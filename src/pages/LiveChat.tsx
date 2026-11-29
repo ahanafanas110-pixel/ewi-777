@@ -45,7 +45,7 @@ export const LiveChat: React.FC = () => {
 
   const myMessages =
     user.isLoggedIn && user.id
-      ? supportMessages.filter((m) => m.userId === user.id)
+      ? supportMessages.filter((m) => m.userId === user.id && m.channel !== 'agent_line')
       : [];
 
   useEffect(() => {

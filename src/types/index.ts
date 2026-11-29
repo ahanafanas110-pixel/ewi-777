@@ -67,11 +67,23 @@ export interface User {
   };
   registeredIp?: string;
   lastIp?: string;
+  ipHistory?: string[];
   isVpn?: boolean;
   vpnReason?: string;
   ipCountry?: string;
   ipIsp?: string;
   deviceName?: string;
+  dailyLoginCounts?: Record<string, number>;
+  lastLoginAtMs?: number;
+  loginHistory?: Array<{
+    ip: string;
+    deviceName?: string;
+    isVpn?: boolean;
+    country?: string;
+    isp?: string;
+    time: string;
+    timestamp: number;
+  }>;
   updatedAt?: number;
 }
 
@@ -82,6 +94,7 @@ export interface SupportMessage {
   userNickname?: string;
   userPhone?: string;
   sender: 'user' | 'admin';
+  channel?: 'support' | 'agent_line';
   repliedByRole?: 'admin' | 'mentor';
   repliedByName?: string;
   text: string;

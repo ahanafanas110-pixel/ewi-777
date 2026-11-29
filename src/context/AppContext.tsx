@@ -198,6 +198,7 @@ interface AppContextType {
     sender: 'user' | 'admin';
     repliedByRole?: 'admin' | 'mentor';
     repliedByName?: string;
+    channel?: 'support' | 'agent_line';
     text: string;
     imageUrl?: string;
   }) => Promise<void>;
@@ -1117,6 +1118,107 @@ export const parseUsdtCheckoutRoute = (): UsdtCheckoutRouteParams | null => {
   }
 };
 
+export interface ClientIpIntelPayload {
+  publicIp?: string;
+  isp?: string;
+  country?: string;
+  countryCode?: string;
+  timezone?: string;
+  utcOffsetMinutes?: number;
+  isVpnHint?: boolean;
+  vpnReasonHint?: string;
+}
+
+let cachedClientIpIntel: { ts: number; data: ClientIpIntelPayload } | null = null;
+let inflightClientIpIntel: Promise<ClientIpIntelPayload> | null = null;
+
+async function fetchJsonWithTimeout(url: string, ms = 3000): Promise<any> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  try {
+    const res = await fetch(url, { signal: controller.signal, cache: 'no-store' });
+    if (!res.ok) return null;
+    return await res.json().catch(() => null);
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function detectClientIpIntel(forceRefresh = false): Promise<ClientIpIntelPayload> {
+  if (!forceRefresh && cachedClientIpIntel && Date.now() - cachedClientIpIntel.ts < 30000) {
+    return cachedClientIpIntel.data;
+  }
+  if (!forceRefresh && inflightClientIpIntel) {
+    return inflightClientIpIntel;
+  }
+
+  inflightClientIpIntel = (async (): Promise<ClientIpIntelPayload> => {
+    const vpnKwRegex =
+      /\b(vpn|proxy|tor|mullvad|nordvpn|expressvpn|surfshark|proton|cyberghost|windscribe|private internet|pia|tunnelbear|hotspot shield|cloudflare|warp|digitalocean|amazon|aws|google cloud|azure|linode|vultr|hetzner|ovh|contabo|choopa|oracle|akamai|fastly|datacamp|m247|zenlayer|cogent|packethub|cdn77|hostinger|hostgator|scaleway|upcloud|kamatera|gcore|psychz|quadranet|leaseweb)\b/i;
+
+    try {
+      const d1 = await fetchJsonWithTimeout('https://ipwho.is/', 3200);
+      if (d1 && d1.success !== false && d1.ip) {
+        const ispStr = [d1.connection?.isp, d1.connection?.org, d1.connection?.domain].filter(Boolean).join(' / ');
+        const isVpnHint =
+          Boolean(d1.security?.vpn || d1.security?.proxy || d1.security?.tor || d1.security?.hosting) ||
+          vpnKwRegex.test(ispStr);
+        const reasons: string[] = [];
+        if (d1.security?.vpn) reasons.push('VPN');
+        if (d1.security?.proxy) reasons.push('Proxy');
+        if (d1.security?.tor) reasons.push('Tor');
+        if (d1.security?.hosting) reasons.push('Hosting/Datacenter');
+        if (vpnKwRegex.test(ispStr)) reasons.push(`ISP (${ispStr.slice(0, 40)})`);
+        const payload: ClientIpIntelPayload = {
+          publicIp: String(d1.ip).trim(),
+          isp: ispStr,
+          country: String(d1.country || d1.country_code || '').trim(),
+          countryCode: String(d1.country_code || '').trim(),
+          timezone: String(d1.timezone?.id || '').trim(),
+          utcOffsetMinutes: typeof d1.timezone?.offset === 'number' ? Math.round(d1.timezone.offset / 60) : undefined,
+          isVpnHint,
+          vpnReasonHint: reasons.join(', ')
+        };
+        cachedClientIpIntel = { ts: Date.now(), data: payload };
+        return payload;
+      }
+
+      const d2 = await fetchJsonWithTimeout('https://ipapi.co/json/', 3200);
+      if (d2 && d2.ip) {
+        const ispStr = [d2.org, d2.asn].filter(Boolean).join(' / ');
+        const isVpnHint = vpnKwRegex.test(ispStr);
+        const payload: ClientIpIntelPayload = {
+          publicIp: String(d2.ip).trim(),
+          isp: ispStr,
+          country: String(d2.country_name || d2.country_code || '').trim(),
+          countryCode: String(d2.country_code || '').trim(),
+          timezone: String(d2.timezone || '').trim(),
+          isVpnHint,
+          vpnReasonHint: isVpnHint ? `ISP (${ispStr.slice(0, 40)})` : ''
+        };
+        cachedClientIpIntel = { ts: Date.now(), data: payload };
+        return payload;
+      }
+
+      const d3 = await fetchJsonWithTimeout('https://api64.ipify.org?format=json', 2500);
+      if (d3 && d3.ip) {
+        const payload: ClientIpIntelPayload = { publicIp: String(d3.ip).trim() };
+        cachedClientIpIntel = { ts: Date.now(), data: payload };
+        return payload;
+      }
+    } catch {}
+    return {};
+  })();
+
+  try {
+    return await inflightClientIpIntel;
+  } finally {
+    inflightClientIpIntel = null;
+  }
+}
+
 // Robust route parsing supporting /#/wallet, #/wallet, /wallet, and enforcing strict auth gate
 export const resolveCurrentRoute = (isLoggedIn = true): string => {
   let resolved = 'home';
@@ -1156,6 +1258,11 @@ export const resolveCurrentRoute = (isLoggedIn = true): string => {
     else if (target === 'binary' || target === 'binary-market') resolved = 'binary';
     else if (target === 'activity') resolved = 'activity';
     else if (target === 'promotion' || target === 'invite') resolved = 'promotion';
+    else if (target === 'partners-reward' || target === 'partner-rewards') resolved = 'partners-reward';
+    else if (target === 'subordinate-data') resolved = 'subordinate-data';
+    else if (target === 'commission-detail' || target === 'commission-detai') resolved = 'commission-detail';
+    else if (target === 'agent-line-customer-service' || target === 'agent-line-service') resolved = 'agent-line-customer-service';
+    else if (target === 'rebate-ratio') resolved = 'rebate-ratio';
     else if (target === 'account') resolved = 'account';
     else if (target === 'login') resolved = 'login';
     else if (target === 'register' || target === 'registration') resolved = 'register';
@@ -1913,20 +2020,105 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   useEffect(() => {
     if (!user.isLoggedIn || !user.id) return;
-    let tz = '';
-    try {
-      tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
-    } catch {}
-    fetch(apiUrl('/api/users/ip-ping'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        userId: user.id,
-        uid: user.uid,
-        phone: user.phone,
-        clientTimezone: tz
-      })
-    }).catch(() => {});
+    let active = true;
+
+    const pingIpTelemetry = async (forceRefreshIntel = false) => {
+      if (!active || !userRef.current.isLoggedIn || !userRef.current.id) return;
+      let tz = '';
+      let clientUtcOffset: number | undefined;
+      try {
+        tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+        clientUtcOffset = -new Date().getTimezoneOffset();
+      } catch {}
+
+      const intel = await detectClientIpIntel(forceRefreshIntel).catch(() => ({} as ClientIpIntelPayload));
+      if (!active || !userRef.current.isLoggedIn || !userRef.current.id) return;
+
+      const sessionVisitKey = `deshi_visit_pinged_${userRef.current.id}`;
+      let isSessionVisit = false;
+      try {
+        if (!sessionStorage.getItem(sessionVisitKey)) {
+          isSessionVisit = true;
+          sessionStorage.setItem(sessionVisitKey, String(Date.now()));
+        }
+      } catch {}
+
+      try {
+        const res = await fetch(apiUrl('/api/users/ip-ping'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userId: userRef.current.id,
+            uid: userRef.current.uid,
+            phone: userRef.current.phone,
+            clientTimezone: tz,
+            clientUtcOffset,
+            clientPublicIp: intel.publicIp,
+            clientIpIntel: intel,
+            deviceName: getClientDeviceName(),
+            sessionVisit: isSessionVisit
+          })
+        });
+        const ct = res.headers.get('content-type') || '';
+        if (res.ok && ct.includes('application/json')) {
+          const data = await res.json().catch(() => null);
+          const srvUser = data?.user as User | undefined;
+          if (srvUser && srvUser.id && active) {
+            const cur = userRef.current;
+            const changed =
+              srvUser.lastIp !== cur.lastIp ||
+              srvUser.registeredIp !== cur.registeredIp ||
+              Boolean(srvUser.isVpn) !== Boolean(cur.isVpn) ||
+              (srvUser.vpnReason || '') !== (cur.vpnReason || '') ||
+              (srvUser.ipCountry || '') !== (cur.ipCountry || '') ||
+              (srvUser.ipIsp || '') !== (cur.ipIsp || '') ||
+              (srvUser.ipHistory?.length || 0) !== (cur.ipHistory?.length || 0) ||
+              (srvUser.loginHistory?.length || 0) !== (cur.loginHistory?.length || 0) ||
+              Number(srvUser.lastLoginAtMs || 0) !== Number(cur.lastLoginAtMs || 0);
+
+            if (changed) {
+              const patched: User = {
+                ...cur,
+                registeredIp: srvUser.registeredIp || cur.registeredIp,
+                lastIp: srvUser.lastIp || cur.lastIp,
+                ipHistory: srvUser.ipHistory || cur.ipHistory,
+                isVpn: srvUser.isVpn,
+                vpnReason: srvUser.vpnReason,
+                ipCountry: srvUser.ipCountry || cur.ipCountry,
+                ipIsp: srvUser.ipIsp || cur.ipIsp,
+                dailyLoginCounts: srvUser.dailyLoginCounts || cur.dailyLoginCounts,
+                lastLoginAtMs: srvUser.lastLoginAtMs || cur.lastLoginAtMs,
+                loginHistory: srvUser.loginHistory || cur.loginHistory,
+                deviceName: srvUser.deviceName || cur.deviceName
+              };
+              setUser(patched);
+              setAllUsers((prev) => prev.map((u) => (u.id === patched.id ? { ...u, ...patched } : u)));
+              saveUserToFirebase(patched).catch(() => {});
+            }
+          }
+        }
+      } catch {}
+    };
+
+    pingIpTelemetry(false);
+    const iv = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        pingIpTelemetry(true);
+      }
+    }, 25000);
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === 'visible') {
+        pingIpTelemetry(true);
+      }
+    };
+    window.addEventListener('focus', onFocusOrVisible);
+    document.addEventListener('visibilitychange', onFocusOrVisible);
+    return () => {
+      active = false;
+      clearInterval(iv);
+      window.removeEventListener('focus', onFocusOrVisible);
+      document.removeEventListener('visibilitychange', onFocusOrVisible);
+    };
   }, [user.isLoggedIn, user.id]);
 
   useEffect(() => {
@@ -2089,6 +2281,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       matched.banReason !== userRef.current.banReason ||
       matched.turnoverRequired !== userRef.current.turnoverRequired ||
       matched.role !== userRef.current.role ||
+      (matched.lastIp || '') !== (userRef.current.lastIp || '') ||
+      (matched.registeredIp || '') !== (userRef.current.registeredIp || '') ||
+      Boolean(matched.isVpn) !== Boolean(userRef.current.isVpn) ||
+      (matched.vpnReason || '') !== (userRef.current.vpnReason || '') ||
+      (matched.ipCountry || '') !== (userRef.current.ipCountry || '') ||
+      (matched.ipIsp || '') !== (userRef.current.ipIsp || '') ||
+      (matched.ipHistory?.length || 0) !== (userRef.current.ipHistory?.length || 0) ||
+      (matched.loginHistory?.length || 0) !== (userRef.current.loginHistory?.length || 0) ||
+      Number(matched.lastLoginAtMs || 0) !== Number(userRef.current.lastLoginAtMs || 0) ||
       (matched.pendingDepositBonusCode || '') !== (userRef.current.pendingDepositBonusCode || '') ||
       (matched.lastGiftReason || '') !== (userRef.current.lastGiftReason || '') ||
       (matched.loginPassword && matched.loginPassword !== userRef.current.loginPassword) ||
@@ -2108,6 +2309,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           turnoverRequired: Number(matched.turnoverRequired) || 0,
           isBanned: matched.isBanned,
           banReason: matched.banReason,
+          registeredIp: matched.registeredIp || userRef.current.registeredIp,
+          lastIp: matched.lastIp || userRef.current.lastIp,
+          ipHistory: matched.ipHistory || userRef.current.ipHistory,
+          isVpn: matched.isVpn ?? userRef.current.isVpn,
+          vpnReason: matched.vpnReason ?? userRef.current.vpnReason,
+          ipCountry: matched.ipCountry || userRef.current.ipCountry,
+          ipIsp: matched.ipIsp || userRef.current.ipIsp,
+          dailyLoginCounts: matched.dailyLoginCounts || userRef.current.dailyLoginCounts,
+          lastLoginAtMs: matched.lastLoginAtMs || userRef.current.lastLoginAtMs,
+          loginHistory: matched.loginHistory || userRef.current.loginHistory,
           pendingDepositBonusCode: matched.pendingDepositBonusCode,
           creditedDepositBonusCodes: matched.creditedDepositBonusCodes,
           lastGiftReason: matched.lastGiftReason,
@@ -2150,7 +2361,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const curUser = userRef.current;
       const isLoggedInUser = Boolean(curUser.isLoggedIn && curUser.id);
       const onFastSupportView =
-        activeTabRef.current === 'live-chat' || activeTabRef.current === 'customer-service';
+        activeTabRef.current === 'live-chat' ||
+        activeTabRef.current === 'customer-service' ||
+        activeTabRef.current === 'agent-line-customer-service';
       const minGap = isPrivileged
         ? 2200
         : onFastSupportView
@@ -4078,13 +4291,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     try {
       let tz = '';
+      let clientUtcOffset: number | undefined;
       try {
         tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+        clientUtcOffset = -new Date().getTimezoneOffset();
       } catch {}
+      const ipIntel = await detectClientIpIntel().catch(() => ({} as ClientIpIntelPayload));
       const res = await fetch(apiUrl('/api/auth/login'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ identifier: trimmed, password: pass, clientTimezone: tz, deviceName: getClientDeviceName() })
+        body: JSON.stringify({
+          identifier: trimmed,
+          password: pass,
+          clientTimezone: tz,
+          clientUtcOffset,
+          clientPublicIp: ipIntel.publicIp,
+          clientIpIntel: ipIntel,
+          deviceName: getClientDeviceName()
+        })
       });
       const contentType = res.headers.get('content-type') || '';
       if (contentType.includes('application/json')) {
@@ -4310,15 +4534,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     };
 
+    let serverRegisteredUser: Partial<User> | null = null;
     try {
       let tz = '';
+      let clientUtcOffset: number | undefined;
       try {
         tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+        clientUtcOffset = -new Date().getTimezoneOffset();
       } catch {}
+      const ipIntel = await detectClientIpIntel().catch(() => ({} as ClientIpIntelPayload));
       const res = await fetch(apiUrl('/api/auth/register'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user: newUser, clientTimezone: tz, deviceName: getClientDeviceName() })
+        body: JSON.stringify({
+          user: newUser,
+          clientTimezone: tz,
+          clientUtcOffset,
+          clientPublicIp: ipIntel.publicIp,
+          clientIpIntel: ipIntel,
+          deviceName: getClientDeviceName()
+        })
       });
       const contentType = res.headers.get('content-type') || '';
       if (contentType.includes('application/json')) {
@@ -4329,10 +4564,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             message: data.message || 'This number is already registered! Only 1 account per number is allowed.'
           };
         }
+        if (data?.user) {
+          serverRegisteredUser = data.user;
+        }
       }
     } catch {
       // Static deploy fallback
     }
+
+    const finalNewUser: User = serverRegisteredUser
+      ? {
+          ...newUser,
+          registeredIp: serverRegisteredUser.registeredIp || newUser.registeredIp,
+          lastIp: serverRegisteredUser.lastIp || newUser.lastIp,
+          ipHistory: serverRegisteredUser.ipHistory || newUser.ipHistory,
+          isVpn: serverRegisteredUser.isVpn ?? newUser.isVpn,
+          vpnReason: serverRegisteredUser.vpnReason ?? newUser.vpnReason,
+          ipCountry: serverRegisteredUser.ipCountry || newUser.ipCountry,
+          ipIsp: serverRegisteredUser.ipIsp || newUser.ipIsp,
+          dailyLoginCounts: serverRegisteredUser.dailyLoginCounts || newUser.dailyLoginCounts,
+          lastLoginAtMs: serverRegisteredUser.lastLoginAtMs || newUser.lastLoginAtMs,
+          loginHistory: serverRegisteredUser.loginHistory || newUser.loginHistory,
+          deviceName: serverRegisteredUser.deviceName || newUser.deviceName
+        }
+      : newUser;
 
     if (matchedReferrer) {
       const refCode = matchedReferrer.inviteCode || matchedReferrer.uid;
@@ -4353,7 +4608,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         referrerCode: refCode,
         phone: maskedPhone,
         uid: newUid,
-        nickname: newUser.nickname,
+        nickname: finalNewUser.nickname,
         registrationDate: nowTimeStr,
         commission: 0,
         depositAmount: 0,
@@ -4369,7 +4624,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           referrerCode: l2Upline.inviteCode || l2Upline.uid,
           phone: maskedPhone,
           uid: newUid,
-          nickname: newUser.nickname,
+          nickname: finalNewUser.nickname,
           registrationDate: nowTimeStr,
           commission: 0,
           depositAmount: 0,
@@ -4390,7 +4645,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             referrerCode: l3Upline.inviteCode || l3Upline.uid,
             phone: maskedPhone,
             uid: newUid,
-            nickname: newUser.nickname,
+            nickname: finalNewUser.nickname,
             registrationDate: nowTimeStr,
             commission: 0,
             depositAmount: 0,
@@ -4423,10 +4678,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       );
     }
 
-    saveUserToFirebase(newUser).catch(() => {});
-    setAllUsers((prev) => [...prev, newUser]);
+    saveUserToFirebase(finalNewUser).catch(() => {});
+    setAllUsers((prev) => [...prev, finalNewUser]);
     clearBanNotice();
-    setUser(newUser);
+    setUser(finalNewUser);
     showToast('Registration successful! Welcome to Deshi Win.');
     try {
       sessionStorage.setItem('deshi_force_announcement', '1');
@@ -6787,7 +7042,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     fetch(apiUrl('/api/binary/bet'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ asset, direction, amount, endTime })
+      body: JSON.stringify({ userId: user.id, asset, direction, amount, endTime })
     }).catch(() => {});
 
     const tx: Transaction = {
@@ -7517,16 +7772,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     sender: 'user' | 'admin';
     repliedByRole?: 'admin' | 'mentor';
     repliedByName?: string;
+    channel?: 'support' | 'agent_line';
     text: string;
     imageUrl?: string;
   }) => {
     if (!payload.userId || (!payload.text.trim() && !payload.imageUrl)) return;
+    const resolvedChannel: 'support' | 'agent_line' =
+      payload.channel === 'agent_line' ? 'agent_line' : 'support';
     let savedMsg: SupportMessage | null = null;
     try {
       const res = await fetch(apiUrl('/api/support/messages'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+        body: JSON.stringify({ ...payload, channel: resolvedChannel })
       });
       const ct = res.headers.get('content-type') || '';
       const data = res.ok && ct.includes('application/json') ? await res.json().catch(() => null) : null;
@@ -7543,6 +7801,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         userNickname: payload.userNickname,
         userPhone: payload.userPhone,
         sender: payload.sender,
+        channel: resolvedChannel,
         ...(payload.repliedByRole ? { repliedByRole: payload.repliedByRole } : {}),
         ...(payload.repliedByName ? { repliedByName: payload.repliedByName } : {}),
         text: payload.text.trim(),

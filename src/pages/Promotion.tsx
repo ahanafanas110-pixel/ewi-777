@@ -1,6 +1,7 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import { Header } from '../components/Header';
+import { buildThreeLevelTeamSummary } from '../utils/referralTree';
 import {
   Copy,
   Users,
@@ -9,28 +10,23 @@ import {
   QrCode,
   Award,
   ChevronRight,
-  GitBranch
+  GitBranch,
+  UserCheck,
+  CalendarDays,
+  CircleDollarSign,
+  BookOpen,
+  Headphones,
+  Coins,
+  Banknote
 } from 'lucide-react';
 import { getTranslation } from '../utils/i18n';
-
-interface TeamMemberNode {
-  id: string;
-  uid: string;
-  phone: string;
-  nickname: string;
-  inviteCode: string;
-  registrationDate: string;
-  commission: number;
-  depositAmount: number;
-  level: 1 | 2 | 3;
-  viaName?: string;
-}
 
 export const Promotion: React.FC = () => {
   const {
     user,
     allUsers,
     referrals,
+    adminSettings,
     language,
     setActiveTab,
     copyInviteLink,
@@ -41,119 +37,24 @@ export const Promotion: React.FC = () => {
   const [activeSubTab, setActiveSubTab] = useState<'members' | 'tiers' | 'rules'>('members');
   const [levelFilter, setLevelFilter] = useState<'all' | 1 | 2 | 3>('all');
   const [showQrModal, setShowQrModal] = useState(false);
+  const rulesSectionRef = useRef<HTMLDivElement | null>(null);
 
-  // Build deduplicated 3-Level tree (Level 1 -> Level 2 -> Level 3) from invite link chains
-  const { level1, level2, level3, allLevels } = useMemo(() => {
-    const normalize = (v?: string) => String(v || '').trim().toUpperCase();
-    const myCodes = new Set([normalize(user.inviteCode), normalize(user.uid)].filter(Boolean));
+  const tzOffset =
+    typeof adminSettings.timezoneOffsetMinutes === 'number' ? adminSettings.timezoneOffsetMinutes : 360;
 
-    const userByCode = new Map<string, typeof allUsers[number]>();
-    allUsers.forEach((u) => {
-      const c1 = normalize(u.inviteCode);
-      const c2 = normalize(u.uid);
-      if (c1) userByCode.set(c1, u);
-      if (c2) userByCode.set(c2, u);
-    });
-
-    const collectChildren = (
-      parentCodes: Set<string>,
-      lvl: 1 | 2 | 3,
-      excludeKeys: Set<string>,
-      parentNameByCode?: Map<string, string>
-    ): TeamMemberNode[] => {
-      const map = new Map<string, TeamMemberNode>();
-
-      referrals.forEach((r) => {
-        const refC = normalize(r.referrerCode);
-        if (!refC || !parentCodes.has(refC)) return;
-        const key = normalize(r.uid || r.phone || r.id);
-        if (!key || excludeKeys.has(key)) return;
-        const matchedUser = userByCode.get(normalize(r.uid));
-        map.set(key, {
-          id: r.id,
-          uid: r.uid || key,
-          phone: r.phone || matchedUser?.phone || 'Member',
-          nickname: matchedUser?.nickname || r.nickname || 'Member',
-          inviteCode: normalize(matchedUser?.inviteCode || r.uid),
-          registrationDate: r.registrationDate || new Date().toISOString().slice(0, 10),
-          commission: Number(r.commission || 0),
-          depositAmount: Math.max(Number(r.depositAmount) || 0, Number(matchedUser?.totalDeposited) || 0),
-          level: lvl,
-          viaName: parentNameByCode?.get(refC)
-        });
-      });
-
-      allUsers.forEach((u) => {
-        const refBy = normalize(u.referredBy);
-        if (!refBy || !parentCodes.has(refBy)) return;
-        const key = normalize(u.uid || u.phone || u.id);
-        if (!key || excludeKeys.has(key)) return;
-        const existing = map.get(key);
-        const dep = Number(u.totalDeposited || 0);
-        if (!existing) {
-          map.set(key, {
-            id: `u_${u.id}`,
-            uid: u.uid || u.id,
-            phone: u.phone || u.email || 'Member',
-            nickname: u.nickname || 'Member',
-            inviteCode: normalize(u.inviteCode || u.uid),
-            registrationDate: u.createdAt ? u.createdAt.slice(0, 10) : new Date().toISOString().slice(0, 10),
-            commission: 0,
-            depositAmount: dep,
-            level: lvl,
-            viaName: parentNameByCode?.get(refBy)
-          });
-        } else {
-          map.set(key, {
-            ...existing,
-            inviteCode: existing.inviteCode || normalize(u.inviteCode || u.uid),
-            depositAmount: Math.max(existing.depositAmount, dep),
-            nickname: u.nickname || existing.nickname,
-            viaName: existing.viaName || parentNameByCode?.get(refBy)
-          });
-        }
-      });
-
-      return Array.from(map.values());
-    };
-
-    const seen = new Set<string>(myCodes);
-    const l1 = collectChildren(myCodes, 1, seen);
-    const l1Codes = new Set<string>();
-    const l1NameMap = new Map<string, string>();
-    l1.forEach((n) => {
-      seen.add(normalize(n.uid));
-      if (n.inviteCode) {
-        seen.add(n.inviteCode);
-        l1Codes.add(n.inviteCode);
-        l1NameMap.set(n.inviteCode, `${n.nickname} (${n.uid})`);
-      }
-      if (n.uid) {
-        l1Codes.add(normalize(n.uid));
-        l1NameMap.set(normalize(n.uid), `${n.nickname} (${n.uid})`);
-      }
-    });
-
-    const l2 = l1Codes.size > 0 ? collectChildren(l1Codes, 2, seen, l1NameMap) : [];
-    const l2Codes = new Set<string>();
-    const l2NameMap = new Map<string, string>();
-    l2.forEach((n) => {
-      seen.add(normalize(n.uid));
-      if (n.inviteCode) {
-        seen.add(n.inviteCode);
-        l2Codes.add(n.inviteCode);
-        l2NameMap.set(n.inviteCode, `${n.nickname} (${n.uid})`);
-      }
-      if (n.uid) {
-        l2Codes.add(normalize(n.uid));
-        l2NameMap.set(normalize(n.uid), `${n.nickname} (${n.uid})`);
-      }
-    });
-
-    const l3 = l2Codes.size > 0 ? collectChildren(l2Codes, 3, seen, l2NameMap) : [];
-    const combined = [...l1, ...l2, ...l3];
-    return { level1: l1, level2: l2, level3: l3, allLevels: combined };
-  }, [referrals, allUsers, user.inviteCode, user.uid]);
+  // Build deduplicated 3-Level tree (Level 1 -> Level 2 -> Level 3) & exact live stats
+  const {
+    level1,
+    level2,
+    level3,
+    allLevels,
+    thisWeekCount,
+    totalCommission,
+    yesterdayCommission
+  } = useMemo(
+    () => buildThreeLevelTeamSummary(user, allUsers, referrals, tzOffset),
+    [user, allUsers, referrals, tzOffset]
+  );
 
   const filteredMembers = useMemo(() => {
     if (levelFilter === 'all') return allLevels;
@@ -164,12 +65,6 @@ export const Promotion: React.FC = () => {
   const l2Deposit = level2.reduce((sum, m) => sum + m.depositAmount, 0);
   const l3Deposit = level3.reduce((sum, m) => sum + m.depositAmount, 0);
 
-  const totalCommission = allLevels.reduce((sum, r) => sum + Number(r.commission || 0), 0);
-  const yesterdayStr = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-  const yesterdayCommission = allLevels
-    .filter((r) => r.registrationDate.startsWith(yesterdayStr))
-    .reduce((sum, r) => sum + Number(r.commission || 0), 0);
-
   const inviteLink = getInviteLink();
   const shareText = encodeURIComponent(
     `Join Deshi Win Premium Lottery & Trading! Register with my invite code: ${user.inviteCode} and start playing: ${inviteLink}`
@@ -177,6 +72,11 @@ export const Promotion: React.FC = () => {
   const whatsappUrl = `https://api.whatsapp.com/send?text=${shareText}`;
   const telegramUrl = `https://t.me/share/url?url=${encodeURIComponent(inviteLink)}&text=${shareText}`;
   const facebookUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(inviteLink)}`;
+
+  const navigateRoute = (tab: string, hashPath: string) => {
+    setActiveTab(tab);
+    window.location.hash = `#/${hashPath}`;
+  };
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-28">
@@ -223,7 +123,7 @@ export const Promotion: React.FC = () => {
               {getTranslation(language, 'directTeam')}: {level1.length} {getTranslation(language, 'membersUnit')}
             </span>
             <span>
-              L1: {level1.length} • L2: {level2.length} • L3: {level3.length} ({adminInfoRate(user.vipLevel)})
+              L1: {level1.length} · L2: {level2.length} · L3: {level3.length} ({adminInfoRate(user.vipLevel)})
             </span>
           </div>
         </div>
@@ -268,9 +168,7 @@ export const Promotion: React.FC = () => {
               <GitBranch className="w-4 h-4 text-cyan-600" />
               <span>{getTranslation(language, 'threeLevelTracking')}</span>
             </div>
-            <span className="text-[10px] font-bold text-cyan-700 bg-cyan-50 px-2 py-0.5 rounded-md border border-cyan-200">
-              L1 → L2 → L3
-            </span>
+            <span className="text-[10px] font-bold text-cyan-700">L1 → L2 → L3</span>
           </div>
           <div className="grid grid-cols-3 gap-2 text-center tabular-nums">
             <button
@@ -348,7 +246,7 @@ export const Promotion: React.FC = () => {
         </div>
       </div>
 
-      {/* INVITATION LINK & CODE SECTION */}
+      {/* MAIN BODY */}
       <div className="px-4 space-y-4">
         <button
           onClick={() => {
@@ -375,13 +273,14 @@ export const Promotion: React.FC = () => {
           <ChevronRight className="w-5 h-5 text-cyan-200 flex-shrink-0" />
         </button>
 
+        {/* INVITATION LINK & CODE SECTION */}
         <div className="bg-white rounded-3xl p-5 shadow-xs border border-slate-200 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-2">
               <Share2 className="w-4 h-4 text-cyan-600" />
               <span>{getTranslation(language, 'inviteFriendsEarn')}</span>
             </h3>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-cyan-50 text-cyan-700 border border-cyan-200 whitespace-nowrap">
+            <span className="text-[10px] font-bold text-cyan-700 whitespace-nowrap">
               {getTranslation(language, 'threeLevelTracking')}
             </span>
           </div>
@@ -479,8 +378,119 @@ export const Promotion: React.FC = () => {
           </div>
         </div>
 
+        {/* Agency Promotion Menu List (7 Rows, Deshi Win Cyan/Teal Theme) */}
+        <div className="space-y-2.5">
+          {[
+            {
+              label: 'Partner rewards',
+              icon: <UserCheck className="w-4 h-4 text-white" />,
+              onClick: () => navigateRoute('partners-reward', 'partners-reward')
+            },
+            {
+              label: 'Copy invitation code',
+              icon: <Copy className="w-4 h-4 text-white" />,
+              rightText: user.inviteCode,
+              isCopy: true,
+              onClick: copyInviteCode
+            },
+            {
+              label: 'Subordinate data',
+              icon: <CalendarDays className="w-4 h-4 text-white" />,
+              onClick: () => navigateRoute('subordinate-data', 'subordinate-data')
+            },
+            {
+              label: 'Commission detail',
+              icon: <CircleDollarSign className="w-4 h-4 text-white" />,
+              onClick: () => navigateRoute('commission-detail', 'commission-detail')
+            },
+            {
+              label: 'Invitation rules',
+              icon: <BookOpen className="w-4 h-4 text-white" />,
+              onClick: () => {
+                setActiveSubTab('rules');
+                setTimeout(() => {
+                  rulesSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }, 50);
+              }
+            },
+            {
+              label: 'Agent line customer service',
+              icon: <Headphones className="w-4 h-4 text-white" />,
+              onClick: () => navigateRoute('agent-line-customer-service', 'agent-line-customer-service')
+            },
+            {
+              label: 'Rebate ratio',
+              icon: <Coins className="w-4 h-4 text-white" />,
+              onClick: () => navigateRoute('rebate-ratio', 'rebate-ratio')
+            }
+          ].map((row) => (
+            <button
+              key={row.label}
+              type="button"
+              onClick={row.onClick}
+              className="w-full min-h-[56px] bg-white rounded-2xl px-4 py-3 border border-slate-200 shadow-2xs flex items-center justify-between gap-3 hover:border-cyan-300 active:scale-[0.99] transition-all text-left"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0891B2] via-[#06B6D4] to-[#0D9488] flex items-center justify-center shadow-2xs flex-shrink-0">
+                  {row.icon}
+                </div>
+                <span className="text-sm font-bold text-slate-900 truncate">{row.label}</span>
+              </div>
+              <div className="flex items-center gap-2 flex-shrink-0">
+                {row.rightText && (
+                  <span className="text-xs font-mono font-bold text-slate-500 tabular-nums">
+                    {row.rightText}
+                  </span>
+                )}
+                {row.isCopy ? (
+                  <Copy className="w-4 h-4 text-cyan-700" />
+                ) : (
+                  <ChevronRight className="w-4 h-4 text-slate-400" />
+                )}
+              </div>
+            </button>
+          ))}
+        </div>
+
+        {/* Promotion Data 2x2 Summary Card (100% Real Computed Values, 0 Initially) */}
+        <div className="bg-white rounded-3xl p-4 shadow-xs border border-slate-200 space-y-4">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#0891B2] to-[#0D9488] text-white flex items-center justify-center shadow-2xs">
+              <Banknote className="w-4 h-4" />
+            </div>
+            <h3 className="text-sm font-black text-slate-900">Promotion data</h3>
+          </div>
+
+          <div className="grid grid-cols-2 divide-x divide-slate-100 text-center tabular-nums">
+            <div className="px-2 py-2">
+              <div className="text-lg font-black text-slate-900">{thisWeekCount}</div>
+              <div className="text-[11px] font-medium text-slate-500 mt-0.5">This Week</div>
+            </div>
+            <div className="px-2 py-2">
+              <div className="text-lg font-black text-slate-900">{totalCommission.toFixed(2)}</div>
+              <div className="text-[11px] font-medium text-slate-500 mt-0.5">Total commission</div>
+            </div>
+          </div>
+
+          <div className="border-t border-slate-100 pt-2 grid grid-cols-2 divide-x divide-slate-100 text-center tabular-nums">
+            <div className="px-2 py-2">
+              <div className="text-lg font-black text-slate-900">{level1.length}</div>
+              <div className="text-[11px] font-medium text-slate-500 mt-0.5">Direct Subordinate</div>
+            </div>
+            <div className="px-2 py-2">
+              <div className="text-lg font-black text-slate-900">{allLevels.length}</div>
+              <div className="text-[11px] font-medium text-slate-500 mt-0.5 leading-snug">
+                Total number of subordinates in the team
+              </div>
+            </div>
+          </div>
+        </div>
+
         {/* Tabs for Invited Members, Tiers, and Rules */}
-        <div className="bg-white rounded-3xl p-4 shadow-xs border border-slate-200">
+        <div
+          ref={rulesSectionRef}
+          className="bg-white rounded-3xl p-4 shadow-xs border border-slate-200"
+        >
           <div className="flex border-b border-slate-200 mb-4">
             <button
               onClick={() => setActiveSubTab('members')}
@@ -545,12 +555,6 @@ export const Promotion: React.FC = () => {
                 </div>
               ) : (
                 filteredMembers.map((member) => {
-                  const badgeStyle =
-                    member.level === 1
-                      ? 'bg-cyan-100 text-cyan-800 border-cyan-200'
-                      : member.level === 2
-                      ? 'bg-teal-100 text-teal-800 border-teal-200'
-                      : 'bg-indigo-100 text-indigo-800 border-indigo-200';
                   return (
                     <div
                       key={`${member.level}_${member.id}`}
@@ -559,15 +563,15 @@ export const Promotion: React.FC = () => {
                       <div className="min-w-0 pr-2">
                         <div className="font-extrabold text-xs text-slate-900 flex items-center gap-1.5 flex-wrap">
                           <span className="truncate">{member.nickname}</span>
-                          <span className={`px-1.5 py-0.5 rounded-md border text-[9px] font-black ${badgeStyle}`}>
-                            Level {member.level}
+                          <span className="text-[10px] font-bold text-cyan-700">
+                            · Level {member.level}
                           </span>
                         </div>
                         <div className="text-[10px] text-slate-500 mt-0.5">
-                          UID: {member.uid} • {member.phone}
+                          UID: {member.uid} · {member.phone}
                         </div>
                         <div className="text-[10px] text-slate-400">
-                          {getTranslation(language, 'joined')}: {member.registrationDate} • {getTranslation(language, 'deposited')}: ৳{(member.depositAmount || 0).toFixed(2)}
+                          {getTranslation(language, 'joined')}: {member.registrationDate} · {getTranslation(language, 'deposited')}: ৳{(member.depositAmount || 0).toFixed(2)}
                         </div>
                         {member.viaName && (
                           <div className="text-[10px] font-bold text-cyan-700 mt-0.5">

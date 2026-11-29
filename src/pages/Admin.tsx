@@ -52,7 +52,9 @@ import {
   Headphones,
   MessageSquare,
   Send,
-  TicketCheck
+  TicketCheck,
+  PhoneCall,
+  Calendar
 } from 'lucide-react';
 import { Ewi777Logo } from '../components/BrandLogos';
 import { compressImageFileToDataUrl } from '../utils/imageCompress';
@@ -68,6 +70,14 @@ import {
 import { computeDailyIssueInfo } from '../utils/lotteryApi';
 import { apiUrl } from '../utils/phoneAndApi';
 import { BINARY_MARKET_MAP } from '../constants/markets';
+
+function getDateKeyWithOffset(ms: number, offsetMinutes = 360): string {
+  const d = new Date(ms + offsetMinutes * 60 * 1000);
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(d.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
 import {
   ActiveAdminSession,
   D5Mode,
@@ -169,6 +179,11 @@ export const Admin: React.FC = () => {
     bets,
     globalWingoBets,
     globalLotteryBets,
+    aviatorBets,
+    binaryBets,
+    k3Bets,
+    d5Bets,
+    ewiWingoBets,
     syncServerDataNow,
     marketPools,
     adminAccessLogs,
@@ -255,6 +270,10 @@ export const Admin: React.FC = () => {
   const [userSearch, setUserSearch] = useState('');
   const [userRoleFilter, setUserRoleFilter] = useState<'ALL' | 'USER' | 'VIP' | 'ADMIN' | 'BANNED' | 'MULTI_IP' | 'VPN'>('ALL');
   const [controlUser, setControlUser] = useState<User | null>(null);
+  const [controlModalTab, setControlModalTab] = useState<'controls' | 'logins' | 'wallets' | 'bonuses' | 'trades'>('controls');
+  const [financeDateDraft, setFinanceDateDraft] = useState<string>(() =>
+    getDateKeyWithOffset(Date.now(), adminSettings.timezoneOffsetMinutes ?? 360)
+  );
   const [balanceModalUser, setBalanceModalUser] = useState<User | null>(null);
   const [balAction, setBalAction] = useState<'add' | 'deduct' | 'set'>('add');
   const [balAmount, setBalAmount] = useState('');
@@ -270,6 +289,12 @@ export const Admin: React.FC = () => {
   const [releaseDraft, setReleaseDraft] = useState('');
   const [releaseModalUser, setReleaseModalUser] = useState<User | null>(null);
   const [confirmDeleteUser, setConfirmDeleteUser] = useState<User | null>(null);
+
+  useEffect(() => {
+    if (controlUser?.id) {
+      setControlModalTab('controls');
+    }
+  }, [controlUser?.id]);
 
   // =================== GAMES MANAGEMENT STATE ===================
   const [gameSearch, setGameSearch] = useState('');
@@ -365,6 +390,7 @@ export const Admin: React.FC = () => {
 
   // =================== SUPPORT & LIVE CHAT ADMIN STATE ===================
   const [supportSubTab, setSupportSubTab] = useState<'tickets' | 'chat' | 'password'>('tickets');
+  const [supportChannelFilter, setSupportChannelFilter] = useState<'all' | 'support' | 'agent_line'>('all');
   const [ticketReplyDrafts, setTicketReplyDrafts] = useState<Record<string, string>>({});
   const [activeChatUserId, setActiveChatUserId] = useState<string>('');
   const [adminChatDraft, setAdminChatDraft] = useState('');
@@ -668,28 +694,147 @@ export const Admin: React.FC = () => {
   const supportThreads = useMemo(() => {
     const map = new Map<
       string,
-      { userId: string; userUid: string; userPhone: string; userNickname: string; messages: SupportMessage[]; lastTs: number }
+      {
+        userId: string;
+        userUid: string;
+        userPhone: string;
+        userNickname: string;
+        messages: SupportMessage[];
+        lastTs: number;
+        hasAgentLine: boolean;
+        hasSupport: boolean;
+        latestChannel: 'support' | 'agent_line';
+      }
     >();
     supportMessages.forEach((m) => {
       const key = m.userId || 'unknown';
+      const ch: 'support' | 'agent_line' = m.channel === 'agent_line' ? 'agent_line' : 'support';
       const existing = map.get(key) || {
         userId: key,
         userUid: m.userUid || key,
         userPhone: m.userPhone || '',
         userNickname: m.userNickname || m.userPhone || 'Member',
         messages: [],
-        lastTs: 0
+        lastTs: 0,
+        hasAgentLine: false,
+        hasSupport: false,
+        latestChannel: ch
       };
       existing.messages.push(m);
+      if (ch === 'agent_line') existing.hasAgentLine = true;
+      else existing.hasSupport = true;
+      const msgTs = Number(m.timestamp) || 0;
+      if (msgTs >= existing.lastTs) {
+        existing.latestChannel = ch;
+      }
       if (m.userUid && (!existing.userUid || existing.userUid === key)) existing.userUid = m.userUid;
       if (m.userPhone && !existing.userPhone) existing.userPhone = m.userPhone;
       if (m.userNickname && existing.userNickname === 'Member') existing.userNickname = m.userNickname;
-      existing.lastTs = Math.max(existing.lastTs, Number(m.timestamp) || 0);
+      existing.lastTs = Math.max(existing.lastTs, msgTs);
       map.set(key, existing);
     });
     return Array.from(map.values()).sort((a, b) => b.lastTs - a.lastTs);
   }, [supportMessages]);
   const openSupportCount = openTicketsCount;
+
+  const tzOffsetMin =
+    typeof adminSettings.timezoneOffsetMinutes === 'number' ? adminSettings.timezoneOffsetMinutes : 360;
+
+  const financialStats = useMemo(() => {
+    const todayKey = getDateKeyWithOffset(Date.now(), tzOffsetMin);
+    const targetDateKey = financeDateDraft || todayKey;
+
+    const resolveDateKey = (rec: { createdAtMs?: number; id?: string; time?: string }): string => {
+      let ms = 0;
+      if (typeof rec.createdAtMs === 'number' && rec.createdAtMs > 0) {
+        ms = rec.createdAtMs;
+      } else {
+        const m = String(rec.id || '').match(/_(\d{13})(?:_|$)/);
+        if (m) {
+          ms = Number(m[1]) || 0;
+        } else if (rec.time) {
+          const parsed = Date.parse(rec.time);
+          if (Number.isFinite(parsed) && parsed > 0) ms = parsed;
+        }
+      }
+      if (ms > 0) return getDateKeyWithOffset(ms, tzOffsetMin);
+      const raw = String(rec.time || '');
+      const isoMatch = raw.match(/^(\d{4}-\d{2}-\d{2})/);
+      if (isoMatch) return isoMatch[1];
+      return todayKey;
+    };
+
+    const dailyMap = new Map<
+      string,
+      { dateKey: string; depAmount: number; depCount: number; wdAmount: number; wdCount: number }
+    >();
+
+    const ensureDay = (dk: string) => {
+      let row = dailyMap.get(dk);
+      if (!row) {
+        row = { dateKey: dk, depAmount: 0, depCount: 0, wdAmount: 0, wdCount: 0 };
+        dailyMap.set(dk, row);
+      }
+      return row;
+    };
+
+    let totalDep = 0;
+    let totalDepCount = 0;
+    depositRequests.forEach((d) => {
+      if (d.status !== 'approved') return;
+      const amt = Math.max(0, Number(d.amount) || 0);
+      totalDep += amt;
+      totalDepCount += 1;
+      const dk = resolveDateKey(d);
+      const row = ensureDay(dk);
+      row.depAmount += amt;
+      row.depCount += 1;
+    });
+
+    let totalWd = 0;
+    let totalWdCount = 0;
+    withdrawRequests.forEach((w) => {
+      if (w.status !== 'completed') return;
+      const amt = Math.max(0, Number(w.amount) || 0);
+      totalWd += amt;
+      totalWdCount += 1;
+      const dk = resolveDateKey(w);
+      const row = ensureDay(dk);
+      row.wdAmount += amt;
+      row.wdCount += 1;
+    });
+
+    const todayRow = dailyMap.get(todayKey) || { dateKey: todayKey, depAmount: 0, depCount: 0, wdAmount: 0, wdCount: 0 };
+    const selectedRow = dailyMap.get(targetDateKey) || { dateKey: targetDateKey, depAmount: 0, depCount: 0, wdAmount: 0, wdCount: 0 };
+
+    const dailyRows = Array.from(dailyMap.values())
+      .map((r) => ({
+        ...r,
+        profit: +(r.depAmount - r.wdAmount).toFixed(2)
+      }))
+      .sort((a, b) => (b.dateKey > a.dateKey ? 1 : b.dateKey < a.dateKey ? -1 : 0));
+
+    return {
+      todayKey,
+      targetDateKey,
+      todayDep: +todayRow.depAmount.toFixed(2),
+      todayDepCount: todayRow.depCount,
+      todayWd: +todayRow.wdAmount.toFixed(2),
+      todayWdCount: todayRow.wdCount,
+      todayProfit: +(todayRow.depAmount - todayRow.wdAmount).toFixed(2),
+      selectedDep: +selectedRow.depAmount.toFixed(2),
+      selectedDepCount: selectedRow.depCount,
+      selectedWd: +selectedRow.wdAmount.toFixed(2),
+      selectedWdCount: selectedRow.wdCount,
+      selectedProfit: +(selectedRow.depAmount - selectedRow.wdAmount).toFixed(2),
+      totalDep: +totalDep.toFixed(2),
+      totalDepCount,
+      totalWd: +totalWd.toFixed(2),
+      totalWdCount,
+      totalProfit: +(totalDep - totalWd).toFixed(2),
+      dailyRows
+    };
+  }, [depositRequests, withdrawRequests, tzOffsetMin, financeDateDraft]);
   const giftClaimedTotal = useMemo(
     () =>
       adminSettings.activeGiftCodes.reduce(
@@ -780,14 +925,24 @@ export const Admin: React.FC = () => {
     const ipBuckets = new Map<string, any[]>();
     const vpnMap = new Map<string, any>();
 
+    const isUsableIp = (ip?: string) => {
+      const s = String(ip || '').trim();
+      if (!s || s === 'Unknown' || s === '0.0.0.0' || s === '127.0.0.1' || s === '::1') return '';
+      if (s.startsWith('10.') || s.startsWith('192.168.') || /^172\.(1[6-9]|2\d|3[01])\./.test(s)) return '';
+      return s;
+    };
+
     const upsertUserIntoBuckets = (raw: any) => {
       if (!raw || !raw.id) return;
       const liveMatch = allUsers.find(
         (x) => x.id === raw.id || (raw.uid && x.uid === raw.uid) || (raw.phone && x.phone === raw.phone)
       );
       const merged = liveMatch ? { ...raw, ...liveMatch } : raw;
-      const primaryIp = String(merged.lastIp || merged.registeredIp || '').trim();
-      const regIp = String(merged.registeredIp || '').trim();
+      const primaryIp = isUsableIp(merged.lastIp) || isUsableIp(merged.registeredIp) || '';
+      const regIp = isUsableIp(merged.registeredIp) || '';
+      const histIps: string[] = Array.isArray(merged.ipHistory)
+        ? merged.ipHistory.map((ip: string) => isUsableIp(ip)).filter(Boolean)
+        : [];
       const summary = {
         id: merged.id,
         uid: merged.uid || 'N/A',
@@ -796,6 +951,7 @@ export const Admin: React.FC = () => {
         balance: Number(merged.balance) || 0,
         registeredIp: regIp || primaryIp || 'Unknown',
         lastIp: primaryIp || 'Unknown',
+        ipHistory: histIps,
         isVpn: Boolean(merged.isVpn || merged.vpnDetected),
         vpnReason: merged.vpnReason || '',
         ipCountry: merged.ipCountry || '',
@@ -807,8 +963,9 @@ export const Admin: React.FC = () => {
         vpnMap.set(summary.id, summary);
       }
       const ips = new Set<string>();
-      if (primaryIp && primaryIp !== 'Unknown') ips.add(primaryIp);
-      if (regIp && regIp !== 'Unknown') ips.add(regIp);
+      if (primaryIp) ips.add(primaryIp);
+      if (regIp) ips.add(regIp);
+      histIps.forEach((hIp) => ips.add(hIp));
       ips.forEach((ipAddr) => {
         const list = ipBuckets.get(ipAddr) || [];
         if (!list.some((x) => x.id === summary.id)) {
@@ -843,7 +1000,18 @@ export const Admin: React.FC = () => {
   }, [allUsers, ipReport]);
 
   const getUserIpClusterInfo = (u: Partial<User>) => {
-    const ips = [u.lastIp, u.registeredIp].filter((x): x is string => Boolean(x && x !== 'Unknown'));
+    const rawIps = [
+      u.lastIp,
+      u.registeredIp,
+      ...(Array.isArray(u.ipHistory) ? u.ipHistory : [])
+    ];
+    const ips = Array.from(
+      new Set(
+        rawIps
+          .map((x) => String(x || '').trim())
+          .filter((x) => Boolean(x && x !== 'Unknown' && x !== '127.0.0.1' && x !== '::1'))
+      )
+    );
     const peerMap = new Map<string, { id: string; uid: string; nickname: string; isBanned?: boolean }>();
     let bestIp = ips[0] || '';
     let bestLen = 0;
@@ -1767,6 +1935,161 @@ export const Admin: React.FC = () => {
                   <div className="text-[10px] font-bold text-slate-500 tracking-wider">ACTIVE BANNERS</div>
                   <div className="text-2xl font-black text-cyan-700 font-mono mt-1">{activeBannersCount}</div>
                 </div>
+              </div>
+
+              {/* Financial Profit Summary (Today + Selected Date + All Time + Daily Ledger) */}
+              <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-xs font-black text-cyan-700 tracking-wider uppercase flex items-center gap-1.5">
+                      <DollarSign className="w-4 h-4" />
+                      <span>DAILY &amp; TOTAL FINANCIAL PROFIT SUMMARY</span>
+                    </h3>
+                    <div className="text-[11px] text-slate-500 mt-0.5">
+                      Approved Deposits minus Completed Withdraws ({formatOffsetLabel(tzOffsetMin)})
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <label className="text-[11px] font-bold text-slate-600 flex items-center gap-1">
+                      <Calendar className="w-3.5 h-3.5 text-cyan-700" />
+                      <span>Check Date:</span>
+                    </label>
+                    <input
+                      type="date"
+                      value={financeDateDraft}
+                      onChange={(e) => setFinanceDateDraft(e.target.value || financialStats.todayKey)}
+                      className="px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono font-bold text-slate-800"
+                    />
+                  </div>
+                </div>
+
+                {/* Today + Selected Date + All Time Cards */}
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 tabular-nums">
+                  <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200">
+                    <div className="text-[10px] font-bold text-emerald-700 uppercase">Today Deposit</div>
+                    <div className="text-lg font-black font-mono text-emerald-700 mt-0.5">
+                      ৳{financialStats.todayDep.toLocaleString()}
+                    </div>
+                    <div className="text-[10px] text-slate-500">{financialStats.todayDepCount} approved</div>
+                  </div>
+                  <div className="p-3 rounded-xl bg-rose-50/70 border border-rose-200">
+                    <div className="text-[10px] font-bold text-rose-700 uppercase">Today Withdraw</div>
+                    <div className="text-lg font-black font-mono text-rose-600 mt-0.5">
+                      ৳{financialStats.todayWd.toLocaleString()}
+                    </div>
+                    <div className="text-[10px] text-slate-500">{financialStats.todayWdCount} completed</div>
+                  </div>
+                  <div className="p-3 rounded-xl bg-cyan-50/80 border border-cyan-200">
+                    <div className="text-[10px] font-bold text-cyan-800 uppercase">Today Net Profit</div>
+                    <div
+                      className={`text-lg font-black font-mono mt-0.5 ${
+                        financialStats.todayProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'
+                      }`}
+                    >
+                      {financialStats.todayProfit >= 0 ? '+' : '-'}৳
+                      {Math.abs(financialStats.todayProfit).toLocaleString()}
+                    </div>
+                    <div className="text-[10px] text-slate-500">{financialStats.todayKey}</div>
+                  </div>
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                    <div className="text-[10px] font-bold text-slate-500 uppercase">Total Deposit</div>
+                    <div className="text-lg font-black font-mono text-emerald-700 mt-0.5">
+                      ৳{financialStats.totalDep.toLocaleString()}
+                    </div>
+                    <div className="text-[10px] text-slate-500">{financialStats.totalDepCount} approved</div>
+                  </div>
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                    <div className="text-[10px] font-bold text-slate-500 uppercase">Total Withdraw</div>
+                    <div className="text-lg font-black font-mono text-rose-600 mt-0.5">
+                      ৳{financialStats.totalWd.toLocaleString()}
+                    </div>
+                    <div className="text-[10px] text-slate-500">{financialStats.totalWdCount} completed</div>
+                  </div>
+                  <div className="p-3 rounded-xl bg-[#0B2235] text-white border border-slate-800">
+                    <div className="text-[10px] font-bold text-cyan-200 uppercase">Total Net Profit</div>
+                    <div
+                      className={`text-lg font-black font-mono mt-0.5 ${
+                        financialStats.totalProfit >= 0 ? 'text-emerald-300' : 'text-rose-300'
+                      }`}
+                    >
+                      {financialStats.totalProfit >= 0 ? '+' : '-'}৳
+                      {Math.abs(financialStats.totalProfit).toLocaleString()}
+                    </div>
+                    <div className="text-[10px] text-cyan-100/75">All-Time</div>
+                  </div>
+                </div>
+
+                {/* Selected Date Readout (when browsing historical dates) */}
+                {financialStats.targetDateKey !== financialStats.todayKey && (
+                  <div className="p-3 rounded-xl bg-cyan-50/70 border border-cyan-200 flex flex-wrap items-center justify-between gap-3 text-xs tabular-nums">
+                    <span className="font-black text-cyan-900">
+                      Date Filter ({financialStats.targetDateKey}):
+                    </span>
+                    <div className="flex flex-wrap items-center gap-4 font-mono">
+                      <span className="text-emerald-700 font-bold">
+                        Deposit: ৳{financialStats.selectedDep.toLocaleString()} ({financialStats.selectedDepCount})
+                      </span>
+                      <span className="text-rose-600 font-bold">
+                        Withdraw: ৳{financialStats.selectedWd.toLocaleString()} ({financialStats.selectedWdCount})
+                      </span>
+                      <span
+                        className={`font-black ${
+                          financialStats.selectedProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'
+                        }`}
+                      >
+                        Net Profit: {financialStats.selectedProfit >= 0 ? '+' : '-'}৳
+                        {Math.abs(financialStats.selectedProfit).toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {/* Day-by-Day Historical Breakdown Table */}
+                {financialStats.dailyRows.length > 0 && (
+                  <div className="border border-slate-200 rounded-xl overflow-hidden">
+                    <div className="max-h-52 overflow-y-auto overflow-x-auto">
+                      <table className="w-full text-left text-xs tabular-nums">
+                        <thead className="bg-slate-50 text-[10px] font-black text-slate-500 uppercase border-b border-slate-200 sticky top-0">
+                          <tr>
+                            <th className="px-3 py-2">Date</th>
+                            <th className="px-3 py-2">Deposit (Count)</th>
+                            <th className="px-3 py-2">Withdraw (Count)</th>
+                            <th className="px-3 py-2 text-right">Net Profit</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 font-mono">
+                          {financialStats.dailyRows.map((row) => (
+                            <tr
+                              key={row.dateKey}
+                              onClick={() => setFinanceDateDraft(row.dateKey)}
+                              className={`cursor-pointer hover:bg-slate-50 ${
+                                row.dateKey === financialStats.targetDateKey ? 'bg-cyan-50/50' : ''
+                              }`}
+                            >
+                              <td className="px-3 py-2 font-bold text-slate-800">
+                                {row.dateKey}
+                                {row.dateKey === financialStats.todayKey ? ' (Today)' : ''}
+                              </td>
+                              <td className="px-3 py-2 text-emerald-700 font-bold">
+                                ৳{row.depAmount.toLocaleString()} ({row.depCount})
+                              </td>
+                              <td className="px-3 py-2 text-rose-600 font-bold">
+                                ৳{row.wdAmount.toLocaleString()} ({row.wdCount})
+                              </td>
+                              <td
+                                className={`px-3 py-2 text-right font-black ${
+                                  row.profit >= 0 ? 'text-emerald-700' : 'text-rose-600'
+                                }`}
+                              >
+                                {row.profit >= 0 ? '+' : '-'}৳{Math.abs(row.profit).toLocaleString()}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Row 3 Recent Activity Columns */}
@@ -4458,6 +4781,30 @@ export const Admin: React.FC = () => {
           {/* ---------------- 7. DEPOSITS ---------------- */}
           {navTab === 'deposits' && (
             <div className="space-y-4">
+              <div className="grid grid-cols-3 gap-3 tabular-nums">
+                <div className="bg-white border border-emerald-200 rounded-2xl p-3">
+                  <div className="text-[10px] font-bold text-slate-500 uppercase">Today Deposit</div>
+                  <div className="text-base font-black font-mono text-emerald-700 mt-0.5">
+                    ৳{financialStats.todayDep.toLocaleString()}
+                  </div>
+                </div>
+                <div className="bg-white border border-slate-200 rounded-2xl p-3">
+                  <div className="text-[10px] font-bold text-slate-500 uppercase">All-Time Deposit</div>
+                  <div className="text-base font-black font-mono text-slate-900 mt-0.5">
+                    ৳{financialStats.totalDep.toLocaleString()}
+                  </div>
+                </div>
+                <div className="bg-white border border-cyan-200 rounded-2xl p-3">
+                  <div className="text-[10px] font-bold text-slate-500 uppercase">Today Net Profit</div>
+                  <div
+                    className={`text-base font-black font-mono mt-0.5 ${
+                      financialStats.todayProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'
+                    }`}
+                  >
+                    {financialStats.todayProfit >= 0 ? '+' : '-'}৳{Math.abs(financialStats.todayProfit).toLocaleString()}
+                  </div>
+                </div>
+              </div>
               <div className="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="relative flex-1 max-w-sm">
@@ -4675,6 +5022,30 @@ export const Admin: React.FC = () => {
           {/* ---------------- 8. WITHDRAWS ---------------- */}
           {navTab === 'withdraws' && (
             <div className="space-y-4">
+              <div className="grid grid-cols-3 gap-3 tabular-nums">
+                <div className="bg-white border border-rose-200 rounded-2xl p-3">
+                  <div className="text-[10px] font-bold text-slate-500 uppercase">Today Withdraw</div>
+                  <div className="text-base font-black font-mono text-rose-600 mt-0.5">
+                    ৳{financialStats.todayWd.toLocaleString()}
+                  </div>
+                </div>
+                <div className="bg-white border border-slate-200 rounded-2xl p-3">
+                  <div className="text-[10px] font-bold text-slate-500 uppercase">All-Time Withdraw</div>
+                  <div className="text-base font-black font-mono text-slate-900 mt-0.5">
+                    ৳{financialStats.totalWd.toLocaleString()}
+                  </div>
+                </div>
+                <div className="bg-white border border-cyan-200 rounded-2xl p-3">
+                  <div className="text-[10px] font-bold text-slate-500 uppercase">Total Net Profit</div>
+                  <div
+                    className={`text-base font-black font-mono mt-0.5 ${
+                      financialStats.totalProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'
+                    }`}
+                  >
+                    {financialStats.totalProfit >= 0 ? '+' : '-'}৳{Math.abs(financialStats.totalProfit).toLocaleString()}
+                  </div>
+                </div>
+              </div>
               <div className="bg-white border border-slate-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap gap-1.5">
                   {([
@@ -7202,18 +7573,68 @@ export const Admin: React.FC = () => {
                 </div>
               )}
 
-              {supportSubTab === 'chat' && (
+              {supportSubTab === 'chat' && (() => {
+                const filteredThreads = supportThreads.filter((th) => {
+                  if (supportChannelFilter === 'agent_line') return th.hasAgentLine;
+                  if (supportChannelFilter === 'support') return th.hasSupport;
+                  return true;
+                });
+                const activeThread =
+                  filteredThreads.find((th) => th.userId === activeChatUserId) || filteredThreads[0] || null;
+                const activeThreadMessages = activeThread
+                  ? activeThread.messages.filter((m) => {
+                      if (supportChannelFilter === 'agent_line') return m.channel === 'agent_line';
+                      if (supportChannelFilter === 'support') return m.channel !== 'agent_line';
+                      return true;
+                    })
+                  : [];
+                const replyChannel: 'support' | 'agent_line' =
+                  supportChannelFilter === 'agent_line'
+                    ? 'agent_line'
+                    : supportChannelFilter === 'support'
+                    ? 'support'
+                    : activeThread?.latestChannel || 'support';
+
+                return (
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                   {/* Thread List */}
-                  <div className="bg-white border border-slate-200 rounded-2xl p-3 space-y-2 max-h-[540px] overflow-y-auto">
-                    <div className="text-[11px] font-black text-slate-500 uppercase px-1">
-                      User Chat Threads ({supportThreads.length})
+                  <div className="bg-white border border-slate-200 rounded-2xl p-3 space-y-2.5 max-h-[540px] overflow-y-auto">
+                    <div className="flex items-center justify-between gap-2 px-1">
+                      <div className="text-[11px] font-black text-slate-500 uppercase">
+                        Chat Threads ({filteredThreads.length})
+                      </div>
                     </div>
-                    {supportThreads.length === 0 ? (
-                      <div className="py-10 text-center text-xs text-slate-400">No live chat threads yet</div>
+                    <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100">
+                      {[
+                        { id: 'all' as const, label: `All (${supportThreads.length})` },
+                        {
+                          id: 'support' as const,
+                          label: `Live (${supportThreads.filter((x) => x.hasSupport).length})`
+                        },
+                        {
+                          id: 'agent_line' as const,
+                          label: `Agent (${supportThreads.filter((x) => x.hasAgentLine).length})`
+                        }
+                      ].map((tab) => (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setSupportChannelFilter(tab.id)}
+                          className={`py-1 rounded-lg text-[10px] font-black transition-all ${
+                            supportChannelFilter === tab.id
+                              ? 'bg-white text-cyan-800 shadow-2xs'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      ))}
+                    </div>
+                    {filteredThreads.length === 0 ? (
+                      <div className="py-10 text-center text-xs text-slate-400">No chat threads yet</div>
                     ) : (
-                      supportThreads.map((th) => {
-                        const selected = (activeChatUserId || supportThreads[0]?.userId) === th.userId;
+                      filteredThreads.map((th) => {
+                        const selected = activeThread?.userId === th.userId;
                         const lastMsg = th.messages[th.messages.length - 1];
                         return (
                           <button
@@ -7234,7 +7655,15 @@ export const Admin: React.FC = () => {
                                 UID: {th.userUid}
                               </span>
                             </div>
-                            <div className="text-[10px] font-mono text-slate-500">{th.userPhone}</div>
+                            <div className="flex items-center justify-between gap-1.5 text-[10px]">
+                              <span className="font-mono text-slate-500 truncate">{th.userPhone}</span>
+                              {th.hasAgentLine && (
+                                <span className="px-1.5 py-0.2 rounded bg-teal-600 text-white font-black text-[9px] flex items-center gap-0.5 flex-shrink-0">
+                                  <PhoneCall className="w-2.5 h-2.5" />
+                                  <span>Agent Line</span>
+                                </span>
+                              )}
+                            </div>
                             <div className="text-[11px] text-slate-700 truncate">
                               {lastMsg?.imageUrl ? '[Photo]' : lastMsg?.text || ''}
                             </div>
@@ -7246,138 +7675,140 @@ export const Admin: React.FC = () => {
 
                   {/* Active Chat Thread */}
                   <div className="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-4 flex flex-col min-h-[460px] max-h-[540px]">
-                    {(() => {
-                      const activeThread =
-                        supportThreads.find((th) => th.userId === activeChatUserId) || supportThreads[0] || null;
-                      if (!activeThread) {
-                        return (
-                          <div className="flex-1 flex items-center justify-center text-xs text-slate-400">
-                            Select a user chat thread to reply
-                          </div>
-                        );
-                      }
-                      return (
-                        <>
-                          <div className="pb-3 border-b border-slate-100 flex items-center justify-between gap-2">
-                            <div>
-                              <div className="text-xs font-black text-slate-900">
+                    {!activeThread ? (
+                      <div className="flex-1 flex items-center justify-center text-xs text-slate-400">
+                        Select a user chat thread to reply
+                      </div>
+                    ) : (
+                      <>
+                        <div className="pb-3 border-b border-slate-100 flex items-center justify-between gap-2">
+                          <div>
+                            <div className="text-xs font-black text-slate-900 flex items-center gap-2">
+                              <span>
                                 {activeThread.userNickname} • {activeThread.userPhone}
-                              </div>
-                              <div className="text-[10px] font-mono font-bold text-cyan-700">
-                                DESHI WIN UID: {activeThread.userUid}
+                              </span>
+                              <span className="text-[10px] font-bold text-teal-700">
+                                ({replyChannel === 'agent_line' ? 'Agent Line Desk' : 'Live Support Desk'})
+                              </span>
+                            </div>
+                            <div className="text-[10px] font-mono font-bold text-cyan-700">
+                              DESHI WIN UID: {activeThread.userUid}
+                            </div>
+                          </div>
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-black">
+                            {activeThreadMessages.length} msgs
+                          </span>
+                        </div>
+
+                        <div className="flex-1 overflow-y-auto py-3 space-y-2.5 pr-1">
+                          {activeThreadMessages.map((m) => (
+                            <div
+                              key={m.id}
+                              className={`flex flex-col ${m.sender === 'admin' ? 'items-end' : 'items-start'}`}
+                            >
+                              <span className="text-[10px] font-bold text-slate-500 mb-0.5 px-1">
+                                {m.sender === 'admin' ? 'DESHI WIN Agent' : `UID ${m.userUid || activeThread.userUid}`}
+                                {m.channel === 'agent_line' ? ' · Agent Line' : ' · Live Chat'}
+                              </span>
+                              <div
+                                className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-xs font-semibold space-y-1.5 ${
+                                  m.sender === 'admin'
+                                    ? 'bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white'
+                                    : 'bg-slate-100 text-slate-800 border border-slate-200'
+                                }`}
+                              >
+                                {m.imageUrl && (
+                                  <img
+                                    src={m.imageUrl}
+                                    alt="Attachment"
+                                    referrerPolicy="no-referrer"
+                                    className="max-w-[200px] max-h-[200px] rounded-xl object-cover"
+                                  />
+                                )}
+                                {m.text && <div className="whitespace-pre-line break-words">{m.text}</div>}
                               </div>
                             </div>
-                            <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-black">
-                              {activeThread.messages.length} msgs
-                            </span>
-                          </div>
+                          ))}
+                        </div>
 
-                          <div className="flex-1 overflow-y-auto py-3 space-y-2.5 pr-1">
-                            {activeThread.messages.map((m) => (
-                              <div
-                                key={m.id}
-                                className={`flex flex-col ${m.sender === 'admin' ? 'items-end' : 'items-start'}`}
-                              >
-                                <span className="text-[10px] font-bold text-slate-500 mb-0.5 px-1">
-                                  {m.sender === 'admin' ? 'DESHI WIN Agent' : `UID ${m.userUid || activeThread.userUid}`}
-                                </span>
-                                <div
-                                  className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-xs font-semibold space-y-1.5 ${
-                                    m.sender === 'admin'
-                                      ? 'bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white'
-                                      : 'bg-slate-100 text-slate-800 border border-slate-200'
-                                  }`}
-                                >
-                                  {m.imageUrl && (
-                                    <img
-                                      src={m.imageUrl}
-                                      alt="Attachment"
-                                      referrerPolicy="no-referrer"
-                                      className="max-w-[200px] max-h-[200px] rounded-xl object-cover"
-                                    />
-                                  )}
-                                  {m.text && <div className="whitespace-pre-line break-words">{m.text}</div>}
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-
-                          <form
-                            onSubmit={async (e) => {
-                              e.preventDefault();
-                              const msg = adminChatDraft.trim();
-                              if (!msg) return;
-                              setAdminChatDraft('');
-                              await sendSupportMessage({
-                                userId: activeThread.userId,
-                                userUid: activeThread.userUid,
-                                userNickname: activeThread.userNickname,
-                                userPhone: activeThread.userPhone,
-                                sender: 'admin',
-                                repliedByRole: 'admin',
-                                repliedByName: 'DESHI WIN Support',
-                                text: msg
-                              });
-                            }}
-                            className="flex items-center gap-2 pt-3 border-t border-slate-100"
+                        <form
+                          onSubmit={async (e) => {
+                            e.preventDefault();
+                            const msg = adminChatDraft.trim();
+                            if (!msg) return;
+                            setAdminChatDraft('');
+                            await sendSupportMessage({
+                              userId: activeThread.userId,
+                              userUid: activeThread.userUid,
+                              userNickname: activeThread.userNickname,
+                              userPhone: activeThread.userPhone,
+                              sender: 'admin',
+                              repliedByRole: 'admin',
+                              repliedByName: replyChannel === 'agent_line' ? 'Agent Line Desk' : 'DESHI WIN Support',
+                              channel: replyChannel,
+                              text: msg
+                            });
+                          }}
+                          className="flex items-center gap-2 pt-3 border-t border-slate-100"
+                        >
+                          <label
+                            className={`w-9 h-9 rounded-xl bg-cyan-50 border border-cyan-200 text-cyan-700 flex items-center justify-center cursor-pointer flex-shrink-0 ${
+                              isSendingAdminChatImg ? 'opacity-50 pointer-events-none' : ''
+                            }`}
                           >
-                            <label
-                              className={`w-9 h-9 rounded-xl bg-cyan-50 border border-cyan-200 text-cyan-700 flex items-center justify-center cursor-pointer flex-shrink-0 ${
-                                isSendingAdminChatImg ? 'opacity-50 pointer-events-none' : ''
-                              }`}
-                            >
-                              <ImageIcon className="w-4 h-4" />
-                              <input
-                                type="file"
-                                accept="image/*"
-                                className="hidden"
-                                onChange={async (e) => {
-                                  const f = e.target.files?.[0];
-                                  if (!f) return;
-                                  setIsSendingAdminChatImg(true);
-                                  try {
-                                    const url = await compressImageFileToDataUrl(f, 640, 0.7);
-                                    if (url) {
-                                      await sendSupportMessage({
-                                        userId: activeThread.userId,
-                                        userUid: activeThread.userUid,
-                                        userNickname: activeThread.userNickname,
-                                        userPhone: activeThread.userPhone,
-                                        sender: 'admin',
-                                        repliedByRole: 'admin',
-                                        repliedByName: 'DESHI WIN Support',
-                                        text: '',
-                                        imageUrl: url
-                                      });
-                                    }
-                                  } finally {
-                                    setIsSendingAdminChatImg(false);
-                                    e.target.value = '';
-                                  }
-                                }}
-                              />
-                            </label>
+                            <ImageIcon className="w-4 h-4" />
                             <input
-                              type="text"
-                              value={adminChatDraft}
-                              onChange={(e) => setAdminChatDraft(e.target.value)}
-                              placeholder={`Reply to UID ${activeThread.userUid}...`}
-                              className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-900"
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={async (e) => {
+                                const f = e.target.files?.[0];
+                                if (!f) return;
+                                setIsSendingAdminChatImg(true);
+                                try {
+                                  const url = await compressImageFileToDataUrl(f, 640, 0.7);
+                                  if (url) {
+                                    await sendSupportMessage({
+                                      userId: activeThread.userId,
+                                      userUid: activeThread.userUid,
+                                      userNickname: activeThread.userNickname,
+                                      userPhone: activeThread.userPhone,
+                                      sender: 'admin',
+                                      repliedByRole: 'admin',
+                                      repliedByName: replyChannel === 'agent_line' ? 'Agent Line Desk' : 'DESHI WIN Support',
+                                      channel: replyChannel,
+                                      text: '',
+                                      imageUrl: url
+                                    });
+                                  }
+                                } finally {
+                                  setIsSendingAdminChatImg(false);
+                                  e.target.value = '';
+                                }
+                              }}
                             />
-                            <button
-                              type="submit"
-                              className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-black text-xs flex items-center gap-1"
-                            >
-                              <Send className="w-3.5 h-3.5" />
-                              <span>Send</span>
-                            </button>
-                          </form>
-                        </>
-                      );
-                    })()}
+                          </label>
+                          <input
+                            type="text"
+                            value={adminChatDraft}
+                            onChange={(e) => setAdminChatDraft(e.target.value)}
+                            placeholder={`Reply (${replyChannel === 'agent_line' ? 'Agent Line' : 'Live Chat'}) to UID ${activeThread.userUid}...`}
+                            className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-900"
+                          />
+                          <button
+                            type="submit"
+                            className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-black text-xs flex items-center gap-1"
+                          >
+                            <Send className="w-3.5 h-3.5" />
+                            <span>Send</span>
+                          </button>
+                        </form>
+                      </>
+                    )}
                   </div>
                 </div>
-              )}
+                );
+              })()}
 
               {supportSubTab === 'password' && (
                 <div className="space-y-2.5">
@@ -7411,9 +7842,9 @@ export const Admin: React.FC = () => {
       {/* 1. USER CONTROL MODAL */}
       {controlUser && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
-          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-5 space-y-4 shadow-2xl">
+          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-5 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-black text-cyan-700 tracking-wider">USER CONTROL</h3>
+              <h3 className="text-sm font-black text-cyan-700 tracking-wider">USER CONTROL &amp; FULL ACTIVITY DETAILS</h3>
               <button
                 type="button"
                 onClick={() => setControlUser(null)}
@@ -7423,16 +7854,279 @@ export const Admin: React.FC = () => {
               </button>
             </div>
 
-            {/* Profile Header */}
+            {/* Profile Header & 5 Detail Tabs */}
             {(() => {
               const liveUser = allUsers.find((x) => x.id === controlUser.id) || controlUser;
               const role = liveUser.role || (liveUser.vipLevel > 0 ? 'VIP' : 'USER');
               const userTxns = transactions.filter((t) => t.userId === liveUser.id);
               const userRefs = referrals.filter((r) => r.referrerCode === liveUser.inviteCode);
+              const userDeps = depositRequests.filter(
+                (d) =>
+                  d.userId === liveUser.id ||
+                  (liveUser.phone && normalizePhone(d.userPhone || '') === normalizePhone(liveUser.phone))
+              );
+              const userWds = withdrawRequests.filter(
+                (w) =>
+                  w.userId === liveUser.id ||
+                  (liveUser.phone && normalizePhone(w.userPhone || '') === normalizePhone(liveUser.phone))
+              );
               const boundCount =
                 (liveUser.boundWallets?.length || 0) +
                 (liveUser.boundBkash && !liveUser.boundWallets?.length ? 1 : 0) +
                 (liveUser.boundNagad && !liveUser.boundWallets?.length ? 1 : 0);
+
+              const dailyCounts = liveUser.dailyLoginCounts || {};
+              const dailyLoginEntries = Object.entries(dailyCounts).sort(([a], [b]) => (b > a ? 1 : -1));
+              const totalLoginsRecorded = dailyLoginEntries.reduce((s, [, c]) => s + (Number(c) || 0), 0);
+              const todayKeyLocal = financialStats.todayKey;
+              const todayLogins = Number(dailyCounts[todayKeyLocal] || 0);
+              const loginHistList = Array.isArray(liveUser.loginHistory) ? liveUser.loginHistory : [];
+              const allKnownIps = Array.from(
+                new Set(
+                  [
+                    liveUser.lastIp,
+                    liveUser.registeredIp,
+                    ...(Array.isArray(liveUser.ipHistory) ? liveUser.ipHistory : [])
+                  ].filter((ip): ip is string => Boolean(ip && ip !== 'Unknown'))
+                )
+              );
+
+              // Collect all Bonuses for this user
+              const bonusTxns = userTxns.filter((t) => {
+                const tp = String(t.type || '').toLowerCase();
+                const title = String(t.title || '').toLowerCase();
+                return (
+                  tp.includes('bonus') ||
+                  tp.includes('gift') ||
+                  tp.includes('attendance') ||
+                  tp.includes('salary') ||
+                  tp.includes('rebate') ||
+                  tp.includes('commission') ||
+                  tp.includes('referral') ||
+                  tp === 'admin_credit' ||
+                  title.includes('bonus') ||
+                  title.includes('gift') ||
+                  title.includes('vip') ||
+                  title.includes('5%') ||
+                  title.includes('attendance') ||
+                  title.includes('rebate') ||
+                  title.includes('salary')
+                );
+              });
+              const claimedGiftList = adminSettings.activeGiftCodes.flatMap((c) =>
+                (c.claimRecords || [])
+                  .filter(
+                    (rec) =>
+                      rec.contact === liveUser.phone ||
+                      rec.contact === liveUser.email ||
+                      rec.contact === liveUser.uid ||
+                      rec.nickname === liveUser.nickname
+                  )
+                  .map((rec) => ({ code: c.code, amount: rec.amount, time: rec.time }))
+              );
+              const totalBonusCredited = bonusTxns.reduce((s, t) => s + Math.max(0, Number(t.amount) || 0), 0);
+
+              // Collect Game & Trade History across bets & transactions
+              type GameTradeRow = {
+                id: string;
+                game: string;
+                side: string;
+                stake: number;
+                payout: number;
+                status: string;
+                time: string;
+                ts: number;
+              };
+              const tradeRows: GameTradeRow[] = [];
+              const resolveGameFromType = (tType: string, tTitle: string): string => {
+                const s = `${tType} ${tTitle}`.toLowerCase();
+                if (s.includes('ewi') && s.includes('wingo')) return 'EWI WinGo';
+                if (s.includes('wingo')) return 'WinGo';
+                if (s.includes('k3')) return 'K3 Lottery';
+                if (s.includes('5d')) return '5D Lottery';
+                if (s.includes('gold')) return 'Gold Market';
+                if (s.includes('binary')) return 'Binary Trade';
+                if (s.includes('aviator')) return 'Aviator';
+                if (s.includes('lucky')) return 'Lucky Jet';
+                if (s.includes('plane')) return 'Plane Crash';
+                if (s.includes('mines')) return 'Mines';
+                if (s.includes('coin')) return 'Coin Flip';
+                if (s.includes('ludo')) return 'Ludo';
+                if (s.includes('sport')) return 'Sports';
+                if (s.includes('casino')) return 'Casino';
+                if (s.includes('slot')) return 'Slots';
+                return tType.replace(/_/g, ' ').toUpperCase();
+              };
+
+              globalWingoBets
+                .filter((b) => b.userId === liveUser.id)
+                .forEach((b) => {
+                  tradeRows.push({
+                    id: `wg_${b.id}`,
+                    game: `WinGo (${b.mode || '1m'})`,
+                    side: `${b.type}: ${String(b.value)} (#${b.periodNumber})`,
+                    stake: Number(b.totalAmount) || 0,
+                    payout: b.status === 'won' ? Number(b.winAmount) || 0 : 0,
+                    status: b.status || 'pending',
+                    time: b.time || '',
+                    ts: Number(String(b.id).match(/\d{13}/)?.[0] || 0)
+                  });
+                });
+
+              globalLotteryBets
+                .filter((b) => b.userId === liveUser.id)
+                .forEach((b) => {
+                  tradeRows.push({
+                    id: `lot_${b.id}`,
+                    game: `${b.game.toUpperCase()} (${b.mode})`,
+                    side: `${b.selection} (#${b.periodNumber})`,
+                    stake: Number(b.totalAmount) || 0,
+                    payout: 0,
+                    status: b.status || 'pending',
+                    time: b.time || '',
+                    ts: Number(String(b.id).match(/\d{13}/)?.[0] || 0)
+                  });
+                });
+
+              sportsBets
+                .filter((b) => b.userId === liveUser.id)
+                .forEach((b) => {
+                  tradeRows.push({
+                    id: `sp_${b.id}`,
+                    game: 'Sports Betting',
+                    side: `${b.matchTitle} (${b.teamName} @ ${b.odds})`,
+                    stake: Number(b.amount) || 0,
+                    payout: b.status === 'won' ? Number(b.winAmount ?? b.potentialWin) || 0 : 0,
+                    status: b.status,
+                    time: b.time || '',
+                    ts: Number(b.createdAtMs || 0)
+                  });
+                });
+
+              // Also add local bet records if inspecting current browser user
+              if (user.id === liveUser.id) {
+                bets.forEach((b) => {
+                  if (!tradeRows.some((r) => r.id === `wg_${b.id}`)) {
+                    tradeRows.push({
+                      id: `lb_${b.id}`,
+                      game: `WinGo (${b.mode || '1m'})`,
+                      side: `${b.type}: ${String(b.value)} (#${b.periodNumber})`,
+                      stake: Number(b.totalAmount) || 0,
+                      payout: b.status === 'won' ? Number(b.winAmount) || 0 : 0,
+                      status: b.status || 'pending',
+                      time: b.time || '',
+                      ts: 0
+                    });
+                  }
+                });
+                aviatorBets.forEach((b) => {
+                  tradeRows.push({
+                    id: `av_${b.id}`,
+                    game: 'Crash Game',
+                    side: `Round ${b.roundId}${b.cashoutMultiplier ? ` @ ${b.cashoutMultiplier}x` : ''}`,
+                    stake: Number(b.amount) || 0,
+                    payout: b.status === 'cashed_out' ? Number(b.winAmount) || 0 : 0,
+                    status: b.status,
+                    time: b.time || '',
+                    ts: 0
+                  });
+                });
+                binaryBets.forEach((b) => {
+                  tradeRows.push({
+                    id: `bin_${b.id}`,
+                    game: String(b.asset || '').toUpperCase().includes('GOLD') ? 'Gold Market' : 'Binary Trade',
+                    side: `${b.asset} ${b.direction} (${b.durationSeconds}s)`,
+                    stake: Number(b.amount) || 0,
+                    payout: b.status === 'won' ? Number(b.winAmount) || 0 : 0,
+                    status: b.status,
+                    time: '',
+                    ts: Number(b.startTime || 0)
+                  });
+                });
+                k3Bets.forEach((b) => {
+                  tradeRows.push({
+                    id: `k3_${b.id}`,
+                    game: `K3 (${b.mode})`,
+                    side: `${b.betType}: ${b.selection}`,
+                    stake: Number(b.totalAmount) || 0,
+                    payout: b.status === 'won' ? Number(b.winAmount) || 0 : 0,
+                    status: b.status,
+                    time: b.time || '',
+                    ts: 0
+                  });
+                });
+                d5Bets.forEach((b) => {
+                  tradeRows.push({
+                    id: `d5_${b.id}`,
+                    game: `5D (${b.mode})`,
+                    side: `${b.position} ${b.selection}`,
+                    stake: Number(b.totalAmount) || 0,
+                    payout: b.status === 'won' ? Number(b.winAmount) || 0 : 0,
+                    status: b.status,
+                    time: b.time || '',
+                    ts: 0
+                  });
+                });
+                ewiWingoBets.forEach((b) => {
+                  tradeRows.push({
+                    id: `ew_${b.id}`,
+                    game: `EWI WinGo (${b.mode})`,
+                    side: `${b.type}: ${b.value}`,
+                    stake: Number(b.totalAmount) || 0,
+                    payout: b.status === 'won' ? Number(b.winAmount) || 0 : 0,
+                    status: b.status,
+                    time: b.time || '',
+                    ts: 0
+                  });
+                });
+              }
+
+              // Include all gameplay & trading transactions (works across devices via Firebase)
+              const gameTxnRows: GameTradeRow[] = [];
+              userTxns.forEach((t) => {
+                const tp = String(t.type || '').toLowerCase();
+                if (
+                  tp === 'deposit' ||
+                  tp === 'withdraw' ||
+                  tp.includes('bonus') ||
+                  tp.includes('gift') ||
+                  tp.includes('attendance') ||
+                  tp.includes('salary') ||
+                  tp.includes('rebate') ||
+                  tp.includes('commission') ||
+                  tp.includes('safe') ||
+                  tp.includes('hold') ||
+                  tp.includes('admin_')
+                ) {
+                  return;
+                }
+                const amt = Number(t.amount) || 0;
+                const isWin = tp.endsWith('_win') || amt > 0;
+                gameTxnRows.push({
+                  id: `tx_${t.id}`,
+                  game: resolveGameFromType(tp, t.title || ''),
+                  side: t.detail || t.title || tp,
+                  stake: isWin ? 0 : Math.abs(amt),
+                  payout: isWin ? Math.abs(amt) : 0,
+                  status: isWin ? 'win' : 'bet',
+                  time: t.time || '',
+                  ts: Number(String(t.id).match(/\d{13}/)?.[0] || 0)
+                });
+              });
+
+              const allTradeItems = (gameTxnRows.length > 0 ? gameTxnRows : tradeRows).sort(
+                (a, b) => (b.ts || 0) - (a.ts || 0)
+              );
+              const perGameStats = new Map<string, { game: string; count: number; wagered: number; won: number }>();
+              (gameTxnRows.length > 0 ? gameTxnRows : tradeRows).forEach((r) => {
+                const baseGame = r.game.split('(')[0].trim();
+                const entry = perGameStats.get(baseGame) || { game: baseGame, count: 0, wagered: 0, won: 0 };
+                entry.count += 1;
+                entry.wagered += r.stake;
+                entry.won += r.payout;
+                perGameStats.set(baseGame, entry);
+              });
+              const gameBreakdownList = Array.from(perGameStats.values()).sort((a, b) => b.wagered - a.wagered);
 
               return (
                 <>
@@ -7450,7 +8144,9 @@ export const Admin: React.FC = () => {
                         <div className="text-[11px] text-slate-500 font-mono">
                           {liveUser.phone || liveUser.email}
                         </div>
-                        <div className="text-[10px] text-slate-500 font-mono">UID: {liveUser.uid}</div>
+                        <div className="text-[10px] text-slate-500 font-mono">
+                          UID: {liveUser.uid} · Today Logins: {todayLogins} · Total Logins: {totalLoginsRecorded}
+                        </div>
                       </div>
                     </div>
                     <span className="px-2.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-600 text-[10px] font-black">
@@ -7461,19 +8157,22 @@ export const Admin: React.FC = () => {
                   {/* 4 Stat Boxes */}
                   <div className="grid grid-cols-4 gap-2 text-center">
                     <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                      <div className="text-[9px] font-bold text-slate-500">BAL</div>
+                      <div className="text-[9px] font-bold text-slate-500">BAL (HOLD)</div>
                       <div className="text-xs font-mono font-black text-cyan-700 mt-0.5">
                         ৳{Number(liveUser.balance || 0).toFixed(0)}
+                        {Number(liveUser.lockedBalance || 0) > 0 && (
+                          <span className="text-amber-600"> (৳{Number(liveUser.lockedBalance || 0).toFixed(0)})</span>
+                        )}
                       </div>
                     </div>
                     <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                      <div className="text-[9px] font-bold text-slate-500">DEP</div>
+                      <div className="text-[9px] font-bold text-slate-500">DEP ({userDeps.length})</div>
                       <div className="text-xs font-mono font-black text-emerald-600 mt-0.5">
                         ৳{Number(liveUser.totalDeposited || 0).toFixed(0)}
                       </div>
                     </div>
                     <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                      <div className="text-[9px] font-bold text-slate-500">WD</div>
+                      <div className="text-[9px] font-bold text-slate-500">WD ({userWds.length})</div>
                       <div className="text-xs font-mono font-black text-rose-600 mt-0.5">
                         ৳{Number(liveUser.totalWithdrawn || 0).toFixed(0)}
                       </div>
@@ -7486,309 +8185,693 @@ export const Admin: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Assign Role */}
-                  <div>
-                    <div className="text-[10px] font-bold text-slate-500 uppercase mb-1.5">ASSIGN ROLE</div>
-                    <div className="grid grid-cols-3 gap-2">
-                      {(['USER', 'VIP', 'ADMIN'] as const).map((r) => (
-                        <button
-                          type="button"
-                          key={r}
-                          onClick={() => adminUpdateUserRole(liveUser.id, r)}
-                          className={`py-2 rounded-xl text-xs font-black border transition-all ${
-                            role === r
-                              ? 'bg-cyan-50 border-blue-400 text-cyan-700'
-                              : 'bg-slate-50 border-slate-200 text-slate-500 hover:text-slate-900'
-                          }`}
-                        >
-                          {r}
-                        </button>
-                      ))}
-                    </div>
+                  {/* Sub-Navigation Tabs inside User Control Modal */}
+                  <div className="grid grid-cols-5 gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200">
+                    {[
+                      { id: 'controls' as const, label: 'Controls' },
+                      { id: 'logins' as const, label: `Logins (${totalLoginsRecorded})` },
+                      { id: 'wallets' as const, label: `Dep/WD (${userDeps.length + userWds.length})` },
+                      { id: 'bonuses' as const, label: `Bonuses (${bonusTxns.length})` },
+                      { id: 'trades' as const, label: `Trades (${allTradeItems.length})` }
+                    ].map((tb) => (
+                      <button
+                        key={tb.id}
+                        type="button"
+                        onClick={() => setControlModalTab(tb.id)}
+                        className={`py-1.5 px-1 rounded-lg text-[10px] font-black transition-all truncate ${
+                          controlModalTab === tb.id
+                            ? 'bg-white text-cyan-800 shadow-2xs border border-cyan-200'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        {tb.label}
+                      </button>
+                    ))}
                   </div>
 
-                  {/* Meta Info & IP Security Telemetry */}
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-500 space-y-1 font-mono">
-                    <div>
-                      Ref Code: <span className="text-cyan-700 font-bold">{liveUser.inviteCode}</span> ·
-                      Referred By: {liveUser.referredBy || '—'}
-                    </div>
-                    <div>
-                      Joined: {(liveUser.createdAt || liveUser.lastLogin || '').slice(0, 10) || '—'} · Cards:{' '}
-                      {boundCount} · Txns: {userTxns.length}
-                    </div>
-                    <div>
-                      Turnover: ৳{Number(liveUser.turnoverCompleted || 0).toFixed(0)} / ৳
-                      {Number(liveUser.turnoverRequired || 0).toFixed(0)}
-                    </div>
-                    <div className="pt-1 border-t border-slate-200 mt-1 space-y-1">
-                      <div className="flex flex-wrap items-center justify-between gap-1.5">
-                        <span>
-                          Reg IP: <strong className="text-cyan-700">{liveUser.registeredIp || '—'}</strong> · Last IP:{' '}
-                          <strong className="text-cyan-700">{liveUser.lastIp || '—'}</strong>
-                        </span>
-                        {liveUser.isVpn ? (
-                          <span className="px-1.5 py-0.5 rounded bg-rose-50 border border-rose-200 border border-rose-500/40 text-rose-700 text-[9px] font-black">
-                            VPN: {liveUser.vpnReason || 'FLAGGED'}
-                          </span>
-                        ) : (
-                          <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 text-[9px] font-black">
-                            CLEAN IP
-                          </span>
-                        )}
+                  {controlModalTab === 'controls' && (
+                    <div className="space-y-3">
+                      {/* Assign Role */}
+                      <div>
+                        <div className="text-[10px] font-bold text-slate-500 uppercase mb-1.5">ASSIGN ROLE</div>
+                        <div className="grid grid-cols-3 gap-2">
+                          {(['USER', 'VIP', 'ADMIN'] as const).map((r) => (
+                            <button
+                              type="button"
+                              key={r}
+                              onClick={() => adminUpdateUserRole(liveUser.id, r)}
+                              className={`py-2 rounded-xl text-xs font-black border transition-all ${
+                                role === r
+                                  ? 'bg-cyan-50 border-blue-400 text-cyan-700'
+                                  : 'bg-slate-50 border-slate-200 text-slate-500 hover:text-slate-900'
+                              }`}
+                            >
+                              {r}
+                            </button>
+                          ))}
+                        </div>
                       </div>
-                      {(liveUser.ipIsp || liveUser.ipCountry || getUserIpClusterCount(liveUser) >= 2) && (
-                        <div className="space-y-1.5">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="text-[10px] text-slate-500">
-                              {[liveUser.ipIsp, liveUser.ipCountry].filter(Boolean).join(' · ') || 'Network'}
-                              {getUserIpClusterCount(liveUser) >= 2 && (
-                                <span className="ml-1.5 text-cyan-700 font-bold">
-                                  ({getUserIpClusterCount(liveUser)} IDs sharing this IP)
-                                </span>
-                              )}
+
+                      {/* Meta Info & IP Security Telemetry */}
+                      <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-500 space-y-1 font-mono">
+                        <div>
+                          Ref Code: <span className="text-cyan-700 font-bold">{liveUser.inviteCode}</span> ·
+                          Referred By: {liveUser.referredBy || '—'}
+                        </div>
+                        <div>
+                          Joined: {(liveUser.createdAt || liveUser.lastLogin || '').slice(0, 10) || '—'} · Cards:{' '}
+                          {boundCount} · Txns: {userTxns.length}
+                        </div>
+                        <div>
+                          Turnover: ৳{Number(liveUser.turnoverCompleted || 0).toFixed(0)} / ৳
+                          {Number(liveUser.turnoverRequired || 0).toFixed(0)}
+                        </div>
+                        <div className="pt-1 border-t border-slate-200 mt-1 space-y-1">
+                          <div className="flex flex-wrap items-center justify-between gap-1.5">
+                            <span>
+                              Reg IP: <strong className="text-cyan-700">{liveUser.registeredIp || '—'}</strong> · Last IP:{' '}
+                              <strong className="text-cyan-700">{liveUser.lastIp || '—'}</strong>
                             </span>
-                            {(liveUser.isVpn || getUserIpClusterCount(liveUser) >= 2) && !liveUser.isBanned && (
+                            {liveUser.isVpn ? (
+                              <span className="px-1.5 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-700 text-[9px] font-black">
+                                VPN: {liveUser.vpnReason || 'FLAGGED'}
+                              </span>
+                            ) : (
+                              <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 text-[9px] font-black">
+                                CLEAN IP
+                              </span>
+                            )}
+                          </div>
+                          {(liveUser.ipIsp || liveUser.ipCountry || getUserIpClusterCount(liveUser) >= 2) && (
+                            <div className="space-y-1.5">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="text-[10px] text-slate-500">
+                                  {[liveUser.ipIsp, liveUser.ipCountry].filter(Boolean).join(' · ') || 'Network'}
+                                  {getUserIpClusterCount(liveUser) >= 2 && (
+                                    <span className="ml-1.5 text-cyan-700 font-bold">
+                                      ({getUserIpClusterCount(liveUser)} IDs sharing this IP)
+                                    </span>
+                                  )}
+                                </span>
+                                {(liveUser.isVpn || getUserIpClusterCount(liveUser) >= 2) && !liveUser.isBanned && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      toggleUserBan(
+                                        liveUser.id,
+                                        liveUser.isVpn
+                                          ? `VPN / Proxy detected: ${liveUser.vpnReason || 'Proxy traffic'}`
+                                          : `Multi-account IP violation (${liveUser.lastIp || liveUser.registeredIp})`
+                                      )
+                                    }
+                                    className="px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-500 text-white text-[9px] font-black whitespace-nowrap"
+                                  >
+                                    Quick Ban
+                                  </button>
+                                )}
+                              </div>
+                              {(() => {
+                                const cluster = getUserIpClusterInfo(liveUser);
+                                if (cluster.count < 2) return null;
+                                return (
+                                  <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                                    <span className="text-[10px] font-bold text-amber-800">All UIDs on IP:</span>
+                                    {cluster.peers.map((peer) => (
+                                      <button
+                                        key={peer.uid || peer.id}
+                                        type="button"
+                                        onClick={() => handleInspectSecurityUser(peer)}
+                                        className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${
+                                          peer.uid === liveUser.uid
+                                            ? 'bg-cyan-600 text-white border-cyan-600'
+                                            : 'bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100'
+                                        }`}
+                                      >
+                                        {peer.uid} ({peer.nickname})
+                                      </button>
+                                    ))}
+                                  </div>
+                                );
+                              })()}
+                            </div>
+                          )}
+                        </div>
+                        <div className="space-y-2 pt-1.5 border-t border-slate-200 mt-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <div>
+                              <div className="text-[11px]">
+                                Hold Balance:{' '}
+                                <strong className={Number(liveUser.lockedBalance || 0) > 0 ? 'text-amber-700' : 'text-slate-700'}>
+                                  ৳{Number(liveUser.lockedBalance || 0).toFixed(2)}
+                                </strong>
+                                <span className="ml-1.5 text-[10px] text-slate-500">
+                                  (Playable: ৳{Math.max(0, Number(liveUser.balance || 0) - Number(liveUser.lockedBalance || 0)).toFixed(2)})
+                                </span>
+                              </div>
+                              <div className="text-[10px] text-slate-500">
+                                Hold amount cannot play games or withdraw until released by Admin.
+                              </div>
+                            </div>
+                            {Number(liveUser.lockedBalance || 0) > 0 && (
                               <button
                                 type="button"
-                                onClick={() =>
-                                  toggleUserBan(
-                                    liveUser.id,
-                                    liveUser.isVpn
-                                      ? `VPN / Proxy detected: ${liveUser.vpnReason || 'Proxy traffic'}`
-                                      : `Multi-account IP violation (${liveUser.lastIp || liveUser.registeredIp})`
-                                  )
-                                }
-                                className="px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-500 text-white text-[9px] font-black whitespace-nowrap"
+                                onClick={() => {
+                                  const res = releaseLockedBalance(liveUser.id);
+                                  if (res.success) {
+                                    setControlUser((prev) =>
+                                      prev && prev.id === liveUser.id ? { ...prev, lockedBalance: 0 } : prev
+                                    );
+                                    setReleaseDraft('');
+                                  }
+                                }}
+                                className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-black text-[10px] whitespace-nowrap active:scale-95 flex items-center gap-1"
                               >
-                                Quick Ban
+                                <Unlock className="w-3 h-3" />
+                                <span>Release All</span>
                               </button>
                             )}
                           </div>
-                          {(() => {
-                            const cluster = getUserIpClusterInfo(liveUser);
-                            if (cluster.count < 2) return null;
-                            return (
-                              <div className="flex flex-wrap items-center gap-1 pt-0.5">
-                                <span className="text-[10px] font-bold text-amber-800">All UIDs on IP:</span>
-                                {cluster.peers.map((peer) => (
-                                  <button
-                                    key={peer.uid || peer.id}
-                                    type="button"
-                                    onClick={() => handleInspectSecurityUser(peer)}
-                                    className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${
-                                      peer.uid === liveUser.uid
-                                        ? 'bg-cyan-600 text-white border-cyan-600'
-                                        : 'bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100'
-                                    }`}
-                                  >
-                                    {peer.uid} ({peer.nickname})
-                                  </button>
-                                ))}
-                              </div>
-                            );
-                          })()}
+
+                          {Number(liveUser.lockedBalance || 0) > 0 && (
+                            <div className="flex items-center gap-1.5">
+                              <input
+                                type="number"
+                                min={0}
+                                step="any"
+                                value={releaseDraft}
+                                onChange={(e) => setReleaseDraft(e.target.value)}
+                                placeholder={`Release custom ৳ (max ৳${Number(liveUser.lockedBalance || 0).toFixed(2)})`}
+                                className="flex-1 px-2.5 py-1.5 rounded-lg bg-white border border-emerald-300 text-[11px] font-mono text-slate-900"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const parsedRel = releaseDraft.trim() ? Number(releaseDraft) : undefined;
+                                  const res = releaseLockedBalance(liveUser.id, parsedRel);
+                                  if (res.success) {
+                                    const curL = Math.max(0, Number(liveUser.lockedBalance || 0));
+                                    const relAmt = parsedRel && parsedRel > 0 ? Math.min(curL, parsedRel) : curL;
+                                    const nextL = Math.max(0, +(curL - relAmt).toFixed(2));
+                                    setControlUser((prev) =>
+                                      prev && prev.id === liveUser.id ? { ...prev, lockedBalance: nextL } : prev
+                                    );
+                                    setReleaseDraft('');
+                                  }
+                                }}
+                                className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-black text-[10px] whitespace-nowrap active:scale-95 flex items-center gap-1"
+                              >
+                                <Unlock className="w-3 h-3" />
+                                <span>Release Amount</span>
+                              </button>
+                            </div>
+                          )}
+
+                          {Math.max(0, Number(liveUser.balance || 0) - Number(liveUser.lockedBalance || 0)) > 0 && (
+                            <div className="flex items-center gap-1.5">
+                              <input
+                                type="number"
+                                min={0}
+                                value={holdDraft}
+                                onChange={(e) => setHoldDraft(e.target.value)}
+                                placeholder={`Hold amount (empty = all ৳${Math.max(0, Number(liveUser.balance || 0) - Number(liveUser.lockedBalance || 0)).toFixed(0)})`}
+                                className="flex-1 px-2.5 py-1.5 rounded-lg bg-white border border-amber-300 text-[11px] font-mono text-slate-900"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const parsedHold = holdDraft.trim() ? Number(holdDraft) : undefined;
+                                  const res = holdUserBalance(liveUser.id, parsedHold);
+                                  if (res.success) {
+                                    const curBal = Number(liveUser.balance || 0);
+                                    const curL = Number(liveUser.lockedBalance || 0);
+                                    const nextL = Math.min(curBal, parsedHold && parsedHold > 0 ? curL + parsedHold : curBal);
+                                    setControlUser((prev) =>
+                                      prev && prev.id === liveUser.id ? { ...prev, lockedBalance: nextL } : prev
+                                    );
+                                    setHoldDraft('');
+                                  }
+                                }}
+                                className="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-black text-[10px] whitespace-nowrap active:scale-95 flex items-center gap-1"
+                              >
+                                <Lock className="w-3 h-3" />
+                                <span>Hold Balance</span>
+                              </button>
+                            </div>
+                          )}
                         </div>
-                      )}
+                      </div>
+
+                      {/* Inline Turnover Override */}
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="number"
+                          value={turnoverDraft}
+                          onChange={(e) => setTurnoverDraft(e.target.value)}
+                          placeholder="Required turnover ৳"
+                          className="flex-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-900"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setUserTurnover(liveUser.id, Math.max(0, Number(turnoverDraft) || 0))}
+                          className="px-3 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-black"
+                        >
+                          SET TURNOVER
+                        </button>
+                      </div>
+
+                      {/* 6 Action Buttons */}
+                      <div className="grid grid-cols-2 gap-2 text-xs">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setBalanceModalUser(liveUser);
+                            setBalAction('add');
+                            setBalAmount('');
+                            setBalReason('');
+                            setBalLocked(false);
+                            setBalTurnover('');
+                          }}
+                          className="py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-black flex items-center justify-center gap-1.5"
+                        >
+                          <DollarSign className="w-3.5 h-3.5" />
+                          <span>BALANCE</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setTxHistoryModalUser(liveUser)}
+                          className="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-black flex items-center justify-center gap-1.5"
+                        >
+                          <History className="w-3.5 h-3.5 text-cyan-700" />
+                          <span>TXNS</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCardsModalUser(liveUser)}
+                          className="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-black flex items-center justify-center gap-1.5"
+                        >
+                          <CreditCard className="w-3.5 h-3.5 text-purple-700" />
+                          <span>CARDS</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleUserBan(liveUser.id, 'Restricted by Super Controller')}
+                          className={`py-2.5 rounded-xl font-black flex items-center justify-center gap-1.5 border ${
+                            liveUser.isBanned
+                              ? 'bg-emerald-950/60 border-emerald-600/50 text-emerald-700'
+                              : 'bg-rose-50 border-rose-600/50 text-rose-700'
+                          }`}
+                        >
+                          <Ban className="w-3.5 h-3.5" />
+                          <span>{liveUser.isBanned ? 'UNBAN' : 'BAN'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNoticeModalUser(liveUser);
+                            setPersonalNoticeText('');
+                          }}
+                          className="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-black flex items-center justify-center gap-1.5"
+                        >
+                          <Bell className="w-3.5 h-3.5 text-cyan-700" />
+                          <span>NOTICE</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => copyTextSafely(liveUser.uid || liveUser.id, 'User UID copied!')}
+                          className="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-black flex items-center justify-center gap-1.5"
+                        >
+                          <Copy className="w-3.5 h-3.5 text-cyan-700" />
+                          <span>COPY KEY</span>
+                        </button>
+                      </div>
+
+                      {/* Delete Account */}
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteUser(liveUser)}
+                        className="w-full py-2.5 rounded-xl bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-700 text-xs font-black flex items-center justify-center gap-1.5"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>DELETE ACCOUNT</span>
+                      </button>
                     </div>
-                    <div className="space-y-2 pt-1.5 border-t border-slate-200 mt-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <div>
-                          <div className="text-[11px]">
-                            Hold Balance:{' '}
-                            <strong className={Number(liveUser.lockedBalance || 0) > 0 ? 'text-amber-700' : 'text-slate-700'}>
-                              ৳{Number(liveUser.lockedBalance || 0).toFixed(2)}
-                            </strong>
-                            <span className="ml-1.5 text-[10px] text-slate-500">
-                              (Playable: ৳{Math.max(0, Number(liveUser.balance || 0) - Number(liveUser.lockedBalance || 0)).toFixed(2)})
-                            </span>
-                          </div>
-                          <div className="text-[10px] text-slate-500">
-                            Hold amount cannot play games or withdraw until released by Admin.
-                          </div>
+                  )}
+
+                  {controlModalTab === 'logins' && (
+                    <div className="space-y-3 text-xs">
+                      <div className="grid grid-cols-3 gap-2 text-center tabular-nums">
+                        <div className="p-2.5 rounded-xl bg-cyan-50 border border-cyan-200">
+                          <div className="text-[10px] font-bold text-cyan-800">Today Visits</div>
+                          <div className="text-base font-black text-cyan-900">{todayLogins}</div>
                         </div>
-                        {Number(liveUser.lockedBalance || 0) > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const res = releaseLockedBalance(liveUser.id);
-                              if (res.success) {
-                                setControlUser((prev) =>
-                                  prev && prev.id === liveUser.id ? { ...prev, lockedBalance: 0 } : prev
-                                );
-                                setReleaseDraft('');
-                              }
-                            }}
-                            className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-black text-[10px] whitespace-nowrap active:scale-95 flex items-center gap-1"
-                          >
-                            <Unlock className="w-3 h-3" />
-                            <span>Release All</span>
-                          </button>
+                        <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                          <div className="text-[10px] font-bold text-slate-500">Total Visits</div>
+                          <div className="text-base font-black text-slate-900">{totalLoginsRecorded}</div>
+                        </div>
+                        <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                          <div className="text-[10px] font-bold text-slate-500">Unique IPs</div>
+                          <div className="text-base font-black text-slate-900">{allKnownIps.length}</div>
+                        </div>
+                      </div>
+
+                      <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                        <div className="text-[10px] font-black uppercase text-slate-500">Recorded IPs &amp; Device</div>
+                        <div className="font-mono text-[11px] text-slate-700">
+                          Device: <strong>{liveUser.deviceName || 'Unknown'}</strong> · Country:{' '}
+                          <strong>{liveUser.ipCountry || 'Unknown'}</strong> · ISP:{' '}
+                          <strong>{liveUser.ipIsp || 'Unknown'}</strong>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          {allKnownIps.length === 0 ? (
+                            <span className="text-[11px] text-slate-400">No IP logged yet</span>
+                          ) : (
+                            allKnownIps.map((ip) => (
+                              <span
+                                key={ip}
+                                className="px-2 py-0.5 rounded bg-white border border-slate-200 font-mono text-[11px] font-bold text-cyan-800"
+                              >
+                                {ip}
+                              </span>
+                            ))
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="p-3 rounded-xl bg-white border border-slate-200 space-y-2">
+                        <div className="text-[10px] font-black uppercase text-slate-500">
+                          Daily Entry Counts (Date → Times Logged/Visited)
+                        </div>
+                        {dailyLoginEntries.length === 0 ? (
+                          <div className="text-[11px] text-slate-400">No daily visit counts recorded yet.</div>
+                        ) : (
+                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 font-mono text-[11px] tabular-nums">
+                            {dailyLoginEntries.map(([dKey, cnt]) => (
+                              <div
+                                key={dKey}
+                                className="px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between"
+                              >
+                                <span className="text-slate-700">{dKey}</span>
+                                <span className="font-black text-cyan-700">{cnt}x</span>
+                              </div>
+                            ))}
+                          </div>
                         )}
                       </div>
 
-                      {Number(liveUser.lockedBalance || 0) > 0 && (
-                        <div className="flex items-center gap-1.5">
-                          <input
-                            type="number"
-                            min={0}
-                            step="any"
-                            value={releaseDraft}
-                            onChange={(e) => setReleaseDraft(e.target.value)}
-                            placeholder={`Release custom ৳ (max ৳${Number(liveUser.lockedBalance || 0).toFixed(2)})`}
-                            className="flex-1 px-2.5 py-1.5 rounded-lg bg-white border border-emerald-300 text-[11px] font-mono text-slate-900"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const parsedRel = releaseDraft.trim() ? Number(releaseDraft) : undefined;
-                              const res = releaseLockedBalance(liveUser.id, parsedRel);
-                              if (res.success) {
-                                const curL = Math.max(0, Number(liveUser.lockedBalance || 0));
-                                const relAmt = parsedRel && parsedRel > 0 ? Math.min(curL, parsedRel) : curL;
-                                const nextL = Math.max(0, +(curL - relAmt).toFixed(2));
-                                setControlUser((prev) =>
-                                  prev && prev.id === liveUser.id ? { ...prev, lockedBalance: nextL } : prev
-                                );
-                                setReleaseDraft('');
-                              }
-                            }}
-                            className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-black text-[10px] whitespace-nowrap active:scale-95 flex items-center gap-1"
-                          >
-                            <Unlock className="w-3 h-3" />
-                            <span>Release Amount</span>
-                          </button>
+                      <div className="p-3 rounded-xl bg-white border border-slate-200 space-y-2">
+                        <div className="text-[10px] font-black uppercase text-slate-500">
+                          Recent Login &amp; Visit Log ({loginHistList.length})
                         </div>
-                      )}
-
-                      {Math.max(0, Number(liveUser.balance || 0) - Number(liveUser.lockedBalance || 0)) > 0 && (
-                        <div className="flex items-center gap-1.5">
-                          <input
-                            type="number"
-                            min={0}
-                            value={holdDraft}
-                            onChange={(e) => setHoldDraft(e.target.value)}
-                            placeholder={`Hold amount (empty = all ৳${Math.max(0, Number(liveUser.balance || 0) - Number(liveUser.lockedBalance || 0)).toFixed(0)})`}
-                            className="flex-1 px-2.5 py-1.5 rounded-lg bg-white border border-amber-300 text-[11px] font-mono text-slate-900"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const parsedHold = holdDraft.trim() ? Number(holdDraft) : undefined;
-                              const res = holdUserBalance(liveUser.id, parsedHold);
-                              if (res.success) {
-                                const curBal = Number(liveUser.balance || 0);
-                                const curL = Number(liveUser.lockedBalance || 0);
-                                const nextL = Math.min(curBal, parsedHold && parsedHold > 0 ? curL + parsedHold : curBal);
-                                setControlUser((prev) =>
-                                  prev && prev.id === liveUser.id ? { ...prev, lockedBalance: nextL } : prev
-                                );
-                                setHoldDraft('');
-                              }
-                            }}
-                            className="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-black text-[10px] whitespace-nowrap active:scale-95 flex items-center gap-1"
-                          >
-                            <Lock className="w-3 h-3" />
-                            <span>Hold Balance</span>
-                          </button>
+                        <div className="max-h-52 overflow-y-auto space-y-1.5">
+                          {loginHistList.length === 0 ? (
+                            <div className="text-[11px] text-slate-400 py-3 text-center">No visit timestamps yet</div>
+                          ) : (
+                            loginHistList.map((entry, idx) => (
+                              <div
+                                key={`${entry.timestamp}_${idx}`}
+                                className="p-2 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-[11px]"
+                              >
+                                <div className="min-w-0">
+                                  <div className="font-mono font-bold text-slate-900">
+                                    {entry.ip}{' '}
+                                    {entry.isVpn && (
+                                      <span className="ml-1 px-1.5 py-0.2 rounded bg-rose-600 text-white text-[9px] font-black">
+                                        VPN
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="text-[10px] text-slate-500 truncate">
+                                    {entry.deviceName || 'Device'} · {[entry.isp, entry.country].filter(Boolean).join(', ') || 'Network'}
+                                  </div>
+                                </div>
+                                <span className="font-mono text-[10px] text-slate-500 flex-shrink-0">{entry.time}</span>
+                              </div>
+                            ))
+                          )}
                         </div>
-                      )}
+                      </div>
                     </div>
-                  </div>
+                  )}
 
-                  {/* Inline Turnover Override */}
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="number"
-                      value={turnoverDraft}
-                      onChange={(e) => setTurnoverDraft(e.target.value)}
-                      placeholder="Required turnover ৳"
-                      className="flex-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-900"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setUserTurnover(liveUser.id, Math.max(0, Number(turnoverDraft) || 0))}
-                      className="px-3 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-black"
-                    >
-                      SET TURNOVER
-                    </button>
-                  </div>
+                  {controlModalTab === 'wallets' && (
+                    <div className="space-y-3 text-xs">
+                      <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                        <div className="text-[10px] font-black uppercase text-slate-500">
+                          Bound Withdrawal Wallets
+                        </div>
+                        {(liveUser.boundWallets?.length || 0) === 0 && !liveUser.boundBkash && !liveUser.boundNagad ? (
+                          <div className="text-[11px] text-slate-400">No wallet bound yet.</div>
+                        ) : (
+                          <div className="space-y-1.5">
+                            {(liveUser.boundWallets || []).map((w) => (
+                              <div
+                                key={w.id}
+                                className="p-2 rounded-lg bg-white border border-slate-200 flex items-center justify-between font-mono text-[11px]"
+                              >
+                                <span className="font-black text-cyan-800">{w.type}</span>
+                                <span className="font-bold text-slate-900">{w.number}</span>
+                                <span className="text-slate-500">{w.accountName || '—'}</span>
+                              </div>
+                            ))}
+                            {liveUser.boundBkash && !liveUser.boundWallets?.some((w) => w.number === liveUser.boundBkash) && (
+                              <div className="p-2 rounded-lg bg-white border border-slate-200 flex justify-between font-mono text-[11px]">
+                                <span className="font-black text-pink-700">bKash</span>
+                                <span>{liveUser.boundBkash}</span>
+                              </div>
+                            )}
+                            {liveUser.boundNagad && !liveUser.boundWallets?.some((w) => w.number === liveUser.boundNagad) && (
+                              <div className="p-2 rounded-lg bg-white border border-slate-200 flex justify-between font-mono text-[11px]">
+                                <span className="font-black text-orange-700">Nagad</span>
+                                <span>{liveUser.boundNagad}</span>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
 
-                  {/* 6 Action Buttons */}
-                  <div className="grid grid-cols-2 gap-2 text-xs">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setBalanceModalUser(liveUser);
-                        setBalAction('add');
-                        setBalAmount('');
-                        setBalReason('');
-                        setBalLocked(false);
-                        setBalTurnover('');
-                      }}
-                      className="py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-black flex items-center justify-center gap-1.5"
-                    >
-                      <DollarSign className="w-3.5 h-3.5" />
-                      <span>BALANCE</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setTxHistoryModalUser(liveUser)}
-                      className="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-black flex items-center justify-center gap-1.5"
-                    >
-                      <History className="w-3.5 h-3.5 text-cyan-700" />
-                      <span>TXNS</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setCardsModalUser(liveUser)}
-                      className="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-black flex items-center justify-center gap-1.5"
-                    >
-                      <CreditCard className="w-3.5 h-3.5 text-purple-700" />
-                      <span>CARDS</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => toggleUserBan(liveUser.id, 'Restricted by Super Controller')}
-                      className={`py-2.5 rounded-xl font-black flex items-center justify-center gap-1.5 border ${
-                        liveUser.isBanned
-                          ? 'bg-emerald-950/60 border-emerald-600/50 text-emerald-700'
-                          : 'bg-rose-50 border-rose-600/50 text-rose-700'
-                      }`}
-                    >
-                      <Ban className="w-3.5 h-3.5" />
-                      <span>{liveUser.isBanned ? 'UNBAN' : 'BAN'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setNoticeModalUser(liveUser);
-                        setPersonalNoticeText('');
-                      }}
-                      className="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-black flex items-center justify-center gap-1.5"
-                    >
-                      <Bell className="w-3.5 h-3.5 text-cyan-700" />
-                      <span>NOTICE</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => copyTextSafely(liveUser.uid || liveUser.id, 'User UID copied!')}
-                      className="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-black flex items-center justify-center gap-1.5"
-                    >
-                      <Copy className="w-3.5 h-3.5 text-cyan-700" />
-                      <span>COPY KEY</span>
-                    </button>
-                  </div>
+                      <div className="p-3 rounded-xl bg-white border border-slate-200 space-y-2">
+                        <div className="text-[10px] font-black uppercase text-slate-500">
+                          Deposit History &amp; Channels ({userDeps.length})
+                        </div>
+                        <div className="max-h-44 overflow-y-auto space-y-1.5">
+                          {userDeps.length === 0 ? (
+                            <div className="text-[11px] text-slate-400 py-3 text-center">No deposits</div>
+                          ) : (
+                            userDeps.map((d) => (
+                              <div
+                                key={d.id}
+                                className="p-2 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-[11px]"
+                              >
+                                <div className="min-w-0">
+                                  <div className="font-black text-slate-900">
+                                    {d.method} · ৳{Number(d.amount || 0).toFixed(2)}
+                                    {d.usdAmount ? ` ($${d.usdAmount})` : ''}
+                                  </div>
+                                  <div className="text-[10px] font-mono text-slate-500 truncate">
+                                    Sender: {d.senderNumber || '—'} · TrxID: {d.trxId || '—'}
+                                  </div>
+                                </div>
+                                <div className="text-right flex-shrink-0">
+                                  <span
+                                    className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${
+                                      d.status === 'approved'
+                                        ? 'bg-emerald-100 text-emerald-700'
+                                        : d.status === 'rejected'
+                                        ? 'bg-rose-100 text-rose-700'
+                                        : 'bg-cyan-100 text-cyan-700'
+                                    }`}
+                                  >
+                                    {d.status === 'approved' ? 'COMPLETE' : d.status}
+                                  </span>
+                                  <div className="text-[9px] text-slate-400 mt-0.5">{d.time}</div>
+                                </div>
+                              </div>
+                            ))
+                          )}
+                        </div>
+                      </div>
 
-                  {/* Delete Account */}
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDeleteUser(liveUser)}
-                    className="w-full py-2.5 rounded-xl bg-rose-50 border border-rose-200 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-black flex items-center justify-center gap-1.5"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>DELETE ACCOUNT</span>
-                  </button>
+                      <div className="p-3 rounded-xl bg-white border border-slate-200 space-y-2">
+                        <div className="text-[10px] font-black uppercase text-slate-500">
+                          Withdraw Requests ({userWds.length})
+                        </div>
+                        <div className="max-h-44 overflow-y-auto space-y-1.5">
+                          {userWds.length === 0 ? (
+                            <div className="text-[11px] text-slate-400 py-3 text-center">No withdraws</div>
+                          ) : (
+                            userWds.map((w) => (
+                              <div
+                                key={w.id}
+                                className="p-2 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-[11px]"
+                              >
+                                <div className="min-w-0">
+                                  <div className="font-black text-slate-900">
+                                    {w.method} · ৳{Number(w.amount || 0).toFixed(2)}
+                                  </div>
+                                  <div className="text-[10px] font-mono text-slate-500 truncate">
+                                    To: {w.number} ({w.accountName || w.userName || '—'})
+                                  </div>
+                                </div>
+                                <div className="text-right flex-shrink-0">
+                                  <span
+                                    className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${
+                                      w.status === 'completed'
+                                        ? 'bg-emerald-100 text-emerald-700'
+                                        : w.status === 'rejected'
+                                        ? 'bg-rose-100 text-rose-700'
+                                        : 'bg-cyan-100 text-cyan-700'
+                                    }`}
+                                  >
+                                    {w.status}
+                                  </span>
+                                  <div className="text-[9px] text-slate-400 mt-0.5">{w.time}</div>
+                                </div>
+                              </div>
+                            ))
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {controlModalTab === 'bonuses' && (
+                    <div className="space-y-3 text-xs">
+                      <div className="grid grid-cols-3 gap-2 text-center tabular-nums">
+                        <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                          <div className="text-[10px] font-bold text-emerald-800">Total Bonuses</div>
+                          <div className="text-base font-black text-emerald-700">৳{totalBonusCredited.toFixed(2)}</div>
+                        </div>
+                        <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                          <div className="text-[10px] font-bold text-slate-500">Attendance Streak</div>
+                          <div className="text-base font-black text-slate-900">
+                            {liveUser.attendanceState?.streak || 0} days
+                          </div>
+                        </div>
+                        <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                          <div className="text-[10px] font-bold text-slate-500">Gift Codes Used</div>
+                          <div className="text-base font-black text-cyan-700">{claimedGiftList.length}</div>
+                        </div>
+                      </div>
+
+                      {liveUser.pendingDepositBonusCode && (
+                        <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-800">
+                          Pending Deposit Bonus Code: {liveUser.pendingDepositBonusCode}
+                        </div>
+                      )}
+
+                      {claimedGiftList.length > 0 && (
+                        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                          <div className="text-[10px] font-black uppercase text-slate-500">Claimed Gift Codes</div>
+                          {claimedGiftList.map((g, i) => (
+                            <div
+                              key={`${g.code}_${i}`}
+                              className="flex items-center justify-between text-[11px] font-mono bg-white px-2.5 py-1.5 rounded-lg border border-slate-200"
+                            >
+                              <span className="font-bold text-cyan-800">{g.code}</span>
+                              <span className="font-black text-emerald-600">+৳{g.amount.toFixed(2)}</span>
+                              <span className="text-[10px] text-slate-400">{g.time}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="p-3 rounded-xl bg-white border border-slate-200 space-y-2">
+                        <div className="text-[10px] font-black uppercase text-slate-500">
+                          All Credited Bonuses / VIP / Rebates / Salary ({bonusTxns.length})
+                        </div>
+                        <div className="max-h-56 overflow-y-auto space-y-1.5">
+                          {bonusTxns.length === 0 ? (
+                            <div className="text-[11px] text-slate-400 py-4 text-center">No bonus credits yet</div>
+                          ) : (
+                            bonusTxns.map((tx) => (
+                              <div
+                                key={tx.id}
+                                className="p-2 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-[11px]"
+                              >
+                                <div className="min-w-0">
+                                  <div className="font-black text-slate-900 truncate">{tx.title}</div>
+                                  <div className="text-[10px] text-slate-500 truncate">{tx.detail || tx.type}</div>
+                                </div>
+                                <div className="text-right tabular-nums flex-shrink-0">
+                                  <div className="font-black text-emerald-600 font-mono">
+                                    +৳{Math.abs(Number(tx.amount) || 0).toFixed(2)}
+                                  </div>
+                                  <div className="text-[9px] text-slate-400">{tx.time}</div>
+                                </div>
+                              </div>
+                            ))
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {controlModalTab === 'trades' && (
+                    <div className="space-y-3 text-xs">
+                      <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                        <div className="text-[10px] font-black uppercase text-slate-500">
+                          Games &amp; Markets Breakdown
+                        </div>
+                        {gameBreakdownList.length === 0 ? (
+                          <div className="text-[11px] text-slate-400">No gameplay or trades recorded yet.</div>
+                        ) : (
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 tabular-nums">
+                            {gameBreakdownList.map((g) => {
+                              const net = g.won - g.wagered;
+                              return (
+                                <div
+                                  key={g.game}
+                                  className="p-2.5 rounded-lg bg-white border border-slate-200 flex items-center justify-between text-[11px]"
+                                >
+                                  <div>
+                                    <div className="font-black text-slate-900">{g.game}</div>
+                                    <div className="text-[10px] text-slate-500">{g.count} entries</div>
+                                  </div>
+                                  <div className="text-right font-mono">
+                                    <div className="text-slate-700">Bet: ৳{g.wagered.toFixed(0)}</div>
+                                    <div className={net >= 0 ? 'text-emerald-600 font-black' : 'text-rose-600 font-black'}>
+                                      Win: ৳{g.won.toFixed(0)}
+                                    </div>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="p-3 rounded-xl bg-white border border-slate-200 space-y-2">
+                        <div className="text-[10px] font-black uppercase text-slate-500">
+                          Recent Game Bets &amp; Trades ({allTradeItems.length})
+                        </div>
+                        <div className="max-h-56 overflow-y-auto space-y-1.5">
+                          {allTradeItems.length === 0 ? (
+                            <div className="text-[11px] text-slate-400 py-4 text-center">No bets/trades yet</div>
+                          ) : (
+                            allTradeItems.slice(0, 60).map((r) => (
+                              <div
+                                key={r.id}
+                                className="p-2 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-[11px]"
+                              >
+                                <div className="min-w-0">
+                                  <div className="font-black text-slate-900 truncate">{r.game}</div>
+                                  <div className="text-[10px] text-slate-500 truncate">{r.side}</div>
+                                </div>
+                                <div className="text-right font-mono tabular-nums flex-shrink-0">
+                                  {r.payout > 0 ? (
+                                    <div className="font-black text-emerald-600">+৳{r.payout.toFixed(2)}</div>
+                                  ) : (
+                                    <div className="font-bold text-rose-600">-৳{r.stake.toFixed(2)}</div>
+                                  )}
+                                  <div className="text-[9px] text-slate-400">{r.time}</div>
+                                </div>
+                              </div>
+                            ))
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </>
               );
             })()}

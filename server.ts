@@ -72,18 +72,53 @@ interface IpIntelResult {
 
 const ipIntelCache = new Map<string, { data: IpIntelResult; expiresAt: number }>();
 
-const VPN_ISP_REGEX = /(vpn|proxy|tor\s|exit\s?node|mullvad|nordvpn|expressvpn|surfshark|proton|cyberghost|windscribe|private\s?internet|pia\b|digitalocean|amazon|aws\b|google\s?cloud|gcp\b|microsoft\s?azure|linode|akamai|vultr|hetzner|ovh|choopa|datacamp|m247|leaseweb|contabo|cloudflare\s?warp|oracle\s?cloud|alibaba\s?cloud|tencent|scaleway)/i;
+const VPN_ISP_REGEX = /(vpn|proxy|tor\s|exit\s?node|mullvad|nordvpn|expressvpn|surfshark|proton|cyberghost|windscribe|private\s?internet|pia\b|wireguard|openvpn|shadowsocks|v2ray|torguard|ipvanish|hide\.me|hotspot\s?shield|zenmate|psiphon|tunnelbear|purevpn|privatevpn|airvpn|strongvpn|ivpn|urban\s?vpn|cloudflare\s?warp|digitalocean|amazon|aws\b|google\s?cloud|gcp\b|microsoft\s?azure|linode|akamai|vultr|hetzner|ovh|choopa|datacamp|m247|leaseweb|contabo|oracle\s?cloud|alibaba\s?cloud|tencent|scaleway|kamatera|upcloud|cogent|psychz|quadranet|colocrossing|cdn77|fastly)/i;
 
 function isPrivateOrLoopbackIp(ip: string): boolean {
   if (!ip || ip === 'Unknown' || ip === '::1' || ip === '127.0.0.1' || ip === 'localhost') return true;
-  if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|127\.|169\.254\.|fc00:|fe80:)/i.test(ip)) return true;
+  if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|127\.|169\.254\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|fc00:|fd00:|fe80:)/i.test(ip)) return true;
   return false;
+}
+
+function isValidPublicIpString(raw: unknown): string {
+  const clean = normalizeIpValue(String(raw || '').trim());
+  if (!clean || clean === 'Unknown' || isPrivateOrLoopbackIp(clean)) return '';
+  if (/^(\d{1,3}\.){3}\d{1,3}$/.test(clean)) return clean;
+  if (/^[0-9a-f:]{4,}$/i.test(clean) && clean.includes(':')) return clean;
+  return '';
+}
+
+function resolveBestClientIp(req: express.Request, clientPublicIp?: unknown): string {
+  const headerIp = extractClientIp(req);
+  const bodyIp = isValidPublicIpString(clientPublicIp);
+  if (headerIp && headerIp !== 'Unknown' && !isPrivateOrLoopbackIp(headerIp)) {
+    return headerIp;
+  }
+  if (bodyIp) return bodyIp;
+  return headerIp || 'Unknown';
+}
+
+function getLocalDateStrServer(tzOffsetMinutes = 360): string {
+  const d = new Date(Date.now() + tzOffsetMinutes * 60000);
+  return d.toISOString().slice(0, 10);
+}
+
+interface ClientIpIntelHint {
+  publicIp?: string;
+  country?: string;
+  isp?: string;
+  timezone?: string;
+  utcOffsetMinutes?: number;
+  isVpnHint?: boolean;
+  vpnReasonHint?: string;
 }
 
 async function inspectIpIntelligence(
   ip: string,
   clientTimezone?: string,
-  headers?: express.Request['headers']
+  headers?: express.Request['headers'],
+  clientUtcOffsetMinutes?: number,
+  clientHint?: ClientIpIntelHint
 ): Promise<IpIntelResult> {
   const cleanIp = String(ip || '').trim() || 'Unknown';
   const proxyHeaderHint = Boolean(
@@ -94,12 +129,15 @@ async function inspectIpIntelligence(
   );
 
   if (isPrivateOrLoopbackIp(cleanIp)) {
+    const hintReasons: string[] = [];
+    if (proxyHeaderHint) hintReasons.push('Multi-hop proxy header detected');
+    if (clientHint?.isVpnHint && clientHint.vpnReasonHint) hintReasons.push(clientHint.vpnReasonHint);
     return {
       ip: cleanIp,
-      isVpn: proxyHeaderHint,
-      ...(proxyHeaderHint ? { vpnReason: 'Multi-hop proxy header detected' } : {}),
-      country: 'Local/Private',
-      isp: 'Local Network'
+      isVpn: hintReasons.length > 0,
+      ...(hintReasons.length > 0 ? { vpnReason: hintReasons.join(' • ') } : {}),
+      country: clientHint?.country || 'Local/Private',
+      isp: clientHint?.isp || 'Local Network'
     };
   }
 
@@ -110,7 +148,7 @@ async function inspectIpIntelligence(
     baseIntel = { ip: cleanIp, isVpn: false };
     try {
       const ac = new AbortController();
-      const t = setTimeout(() => ac.abort(), 1800);
+      const t = setTimeout(() => ac.abort(), 2200);
       const r = await fetch(`https://ipwho.is/${encodeURIComponent(cleanIp)}?fields=success,country,connection,timezone,security`, {
         signal: ac.signal
       });
@@ -137,10 +175,10 @@ async function inspectIpIntelligence(
       }
     } catch {}
 
-    if (!baseIntel.country) {
+    if (!baseIntel.country || !baseIntel.isVpn) {
       try {
         const ac2 = new AbortController();
-        const t2 = setTimeout(() => ac2.abort(), 1800);
+        const t2 = setTimeout(() => ac2.abort(), 2200);
         const r2 = await fetch(`http://ip-api.com/json/${encodeURIComponent(cleanIp)}?fields=status,country,isp,org,proxy,hosting,timezone`, {
           signal: ac2.signal
         });
@@ -148,15 +186,43 @@ async function inspectIpIntelligence(
         if (r2.ok) {
           const d2: any = await r2.json().catch(() => null);
           if (d2 && d2.status === 'success') {
-            const isp = String(d2.isp || d2.org || '').trim();
+            const isp = String(d2.isp || d2.org || baseIntel.isp || '').trim();
             const flagged = Boolean(d2.proxy || d2.hosting || VPN_ISP_REGEX.test(isp));
             baseIntel = {
               ip: cleanIp,
-              isVpn: flagged,
-              country: String(d2.country || '').trim() || undefined,
+              isVpn: baseIntel.isVpn || flagged,
+              country: String(d2.country || baseIntel.country || '').trim() || undefined,
               isp: isp || undefined,
-              timezone: String(d2.timezone || '').trim() || undefined,
-              ...(flagged ? { vpnReason: d2.proxy ? 'Anonymous Proxy/VPN IP' : `Hosting/Datacenter ISP: ${isp.slice(0, 48)}` } : {})
+              timezone: String(d2.timezone || baseIntel.timezone || '').trim() || undefined,
+              ...(baseIntel.vpnReason
+                ? { vpnReason: baseIntel.vpnReason }
+                : flagged
+                  ? { vpnReason: d2.proxy ? 'Anonymous Proxy/VPN IP' : `Hosting/Datacenter ISP: ${isp.slice(0, 48)}` }
+                  : {})
+            };
+          }
+        }
+      } catch {}
+    }
+
+    if (!baseIntel.country) {
+      try {
+        const ac3 = new AbortController();
+        const t3 = setTimeout(() => ac3.abort(), 2000);
+        const r3 = await fetch(`https://ipapi.co/${encodeURIComponent(cleanIp)}/json/`, { signal: ac3.signal });
+        clearTimeout(t3);
+        if (r3.ok) {
+          const d3: any = await r3.json().catch(() => null);
+          if (d3 && !d3.error) {
+            const isp = String(d3.org || d3.asn || '').trim();
+            const flagged = VPN_ISP_REGEX.test(isp);
+            baseIntel = {
+              ip: cleanIp,
+              isVpn: baseIntel.isVpn || flagged,
+              country: String(d3.country_name || d3.country || '').trim() || undefined,
+              isp: isp || undefined,
+              timezone: String(d3.timezone || '').trim() || undefined,
+              ...(flagged && !baseIntel.vpnReason ? { vpnReason: `Datacenter/VPN ISP: ${isp.slice(0, 48)}` } : baseIntel.vpnReason ? { vpnReason: baseIntel.vpnReason } : {})
             };
           }
         }
@@ -167,25 +233,41 @@ async function inspectIpIntelligence(
       const oldestKey = ipIntelCache.keys().next().value;
       if (oldestKey) ipIntelCache.delete(oldestKey);
     }
-    ipIntelCache.set(cleanIp, { data: baseIntel, expiresAt: Date.now() + 6 * 3600 * 1000 });
+    ipIntelCache.set(cleanIp, { data: baseIntel, expiresAt: Date.now() + 3 * 3600 * 1000 });
   }
 
   const reasons: string[] = [];
   if (baseIntel.vpnReason) reasons.push(baseIntel.vpnReason);
   if (proxyHeaderHint) reasons.push('Multi-hop proxy header');
+  if (clientHint?.isVpnHint && clientHint.vpnReasonHint && !reasons.includes(clientHint.vpnReasonHint)) {
+    reasons.push(clientHint.vpnReasonHint);
+  }
+  const mergedIsp = baseIntel.isp || clientHint?.isp;
+  if (mergedIsp && VPN_ISP_REGEX.test(mergedIsp) && reasons.length === 0) {
+    reasons.push(`Datacenter/VPN ISP: ${mergedIsp.slice(0, 48)}`);
+  }
 
   const tzClient = String(clientTimezone || '').trim();
-  const tzIp = String(baseIntel.timezone || '').trim();
+  const tzIp = String(baseIntel.timezone || clientHint?.timezone || '').trim();
   if (tzClient && tzIp && tzClient !== tzIp) {
     const clientRegion = tzClient.split('/')[0];
     const ipRegion = tzIp.split('/')[0];
     if (clientRegion && ipRegion && clientRegion !== ipRegion) {
       reasons.push(`Timezone mismatch (${tzClient} vs ${tzIp})`);
+    } else if (
+      typeof clientUtcOffsetMinutes === 'number' &&
+      typeof clientHint?.utcOffsetMinutes === 'number' &&
+      Math.abs(clientUtcOffsetMinutes - clientHint.utcOffsetMinutes) >= 120
+    ) {
+      reasons.push(`UTC offset mismatch (${tzClient} vs ${tzIp})`);
     }
   }
 
   return {
-    ...baseIntel,
+    ip: cleanIp,
+    country: baseIntel.country || clientHint?.country,
+    isp: mergedIsp,
+    timezone: tzIp || undefined,
     isVpn: baseIntel.isVpn || reasons.length > 0,
     ...(reasons.length > 0 ? { vpnReason: reasons.join(' • ').slice(0, 140) } : {})
   };
@@ -1001,11 +1083,77 @@ async function startServer() {
     res.json({ success: true, users: store.users });
   });
 
+  function updateUserIpAndVisitTelemetry(
+    target: any,
+    clientIp: string,
+    intel: IpIntelResult,
+    opts?: { deviceName?: string; recordVisit?: boolean }
+  ) {
+    const nowMs = Date.now();
+    const tzOffset =
+      typeof store.settings?.timezoneOffsetMinutes === 'number' ? store.settings.timezoneOffsetMinutes : 360;
+    const todayStr = getLocalDateStrServer(tzOffset);
+    const cleanIp = String(clientIp || '').trim();
+    const hasPublicIp = Boolean(cleanIp && cleanIp !== 'Unknown' && !isPrivateOrLoopbackIp(cleanIp));
+
+    if (hasPublicIp) {
+      if (!target.registeredIp || target.registeredIp === 'Unknown' || isPrivateOrLoopbackIp(String(target.registeredIp))) {
+        target.registeredIp = cleanIp;
+      }
+      target.lastIp = cleanIp;
+      const prevHist = Array.isArray(target.ipHistory) ? target.ipHistory : [];
+      const mergedHist = [cleanIp, ...prevHist.filter((x: string) => x && x !== cleanIp && !isPrivateOrLoopbackIp(x))];
+      if (target.registeredIp && !isPrivateOrLoopbackIp(target.registeredIp) && !mergedHist.includes(target.registeredIp)) {
+        mergedHist.push(target.registeredIp);
+      }
+      target.ipHistory = mergedHist.slice(0, 25);
+    } else if (!target.lastIp) {
+      target.lastIp = cleanIp || 'Unknown';
+    }
+
+    if (opts?.deviceName) target.deviceName = opts.deviceName;
+    target.isVpn = Boolean(intel.isVpn || target.isVpn);
+    if (intel.isVpn && intel.vpnReason) {
+      target.vpnReason = intel.vpnReason;
+    } else if (!target.isVpn) {
+      delete target.vpnReason;
+    }
+    if (intel.country && intel.country !== 'Local/Private') target.ipCountry = intel.country;
+    else if (!target.ipCountry && intel.country) target.ipCountry = intel.country;
+    if (intel.isp && intel.isp !== 'Local Network') target.ipIsp = intel.isp;
+    else if (!target.ipIsp && intel.isp) target.ipIsp = intel.isp;
+
+    if (opts?.recordVisit) {
+      const prevCounts = target.dailyLoginCounts && typeof target.dailyLoginCounts === 'object' ? target.dailyLoginCounts : {};
+      const nextCounts = { ...prevCounts, [todayStr]: (Number(prevCounts[todayStr]) || 0) + 1 };
+      const keys = Object.keys(nextCounts).sort();
+      if (keys.length > 45) {
+        keys.slice(0, keys.length - 45).forEach((k) => delete nextCounts[k]);
+      }
+      target.dailyLoginCounts = nextCounts;
+      target.lastLoginAtMs = nowMs;
+      target.lastLogin = new Date(nowMs + tzOffset * 60000).toISOString().replace('T', ' ').slice(0, 19);
+      const entry = {
+        ip: hasPublicIp ? cleanIp : target.lastIp || 'Unknown',
+        ...(target.deviceName ? { deviceName: target.deviceName } : {}),
+        isVpn: Boolean(target.isVpn),
+        ...(target.ipCountry ? { country: target.ipCountry } : {}),
+        ...(target.ipIsp ? { isp: target.ipIsp } : {}),
+        time: target.lastLogin,
+        timestamp: nowMs
+      };
+      const prevLogins = Array.isArray(target.loginHistory) ? target.loginHistory : [];
+      target.loginHistory = [entry, ...prevLogins].slice(0, 40);
+    }
+
+    target.updatedAt = Math.max(nowMs, Number(target.updatedAt || 0));
+  }
+
   app.post('/api/auth/register', async (req, res) => {
     if (store.settings.registrationEnabled === false) {
       return res.status(403).json({ success: false, message: 'New user registration is currently disabled by Administrator' });
     }
-    const { user: clientUser, clientTimezone } = req.body;
+    const { user: clientUser, clientTimezone, clientUtcOffset, clientPublicIp, clientIpIntel, deviceName } = req.body;
     if (!clientUser) {
       return res.status(400).json({ success: false, message: 'User payload required' });
     }
@@ -1055,29 +1203,30 @@ async function startServer() {
       }
     }
 
-    const clientIp = extractClientIp(req);
-    const intel = await inspectIpIntelligence(clientIp, clientTimezone, req.headers);
-    const resolvedDevice = String(clientUser.deviceName || '').trim() || parseDeviceNameNode(String(req.headers['user-agent'] || ''));
+    const clientIp = resolveBestClientIp(req, clientPublicIp || clientIpIntel?.publicIp);
+    const intel = await inspectIpIntelligence(clientIp, clientTimezone, req.headers, clientUtcOffset, clientIpIntel);
+    const resolvedDevice =
+      String(deviceName || clientUser.deviceName || '').trim() ||
+      parseDeviceNameNode(String(req.headers['user-agent'] || ''));
 
-    const sanitized = {
+    const sanitized: any = {
       ...clientUser,
       phone: normPhone || clientUser.phone,
       email: normEmail || clientUser.email,
       referredBy: matchedReferrer ? (matchedReferrer.inviteCode || rawInvite.toUpperCase()) : '',
       balance: 0,
       safeBalance: 0,
+      lockedBalance: 0,
       totalDeposited: 0,
       turnoverRequired: 0,
       turnoverCompleted: 0,
       minesRoundSeq: 0,
-      registeredIp: clientIp,
-      lastIp: clientIp,
-      deviceName: resolvedDevice,
-      isVpn: intel.isVpn,
-      ...(intel.vpnReason ? { vpnReason: intel.vpnReason } : {}),
-      ...(intel.country ? { ipCountry: intel.country } : {}),
-      ...(intel.isp ? { ipIsp: intel.isp } : {})
+      createdAt: clientUser.createdAt || new Date().toISOString()
     };
+    updateUserIpAndVisitTelemetry(sanitized, clientIp, intel, {
+      deviceName: resolvedDevice,
+      recordVisit: true
+    });
     store.users.push(sanitized);
 
     if (matchedReferrer) {
@@ -1097,11 +1246,12 @@ async function startServer() {
     }
 
     saveStore(store);
-    res.json({ success: true, user: sanitized });
+    patchFirestoreDoc('users', String(sanitized.id), sanitized).catch(() => false);
+    res.json({ success: true, user: sanitized, intel });
   });
 
   app.post('/api/auth/login', async (req, res) => {
-    const { identifier, password, clientTimezone, deviceName } = req.body;
+    const { identifier, password, clientTimezone, clientUtcOffset, clientPublicIp, clientIpIntel, deviceName } = req.body;
     if (!identifier || !password) {
       return res.status(400).json({ success: false, message: 'Phone/email and password are required' });
     }
@@ -1137,25 +1287,26 @@ async function startServer() {
       });
     }
 
-    const clientIp = extractClientIp(req);
-    const intel = await inspectIpIntelligence(clientIp, clientTimezone, req.headers);
-    existing.lastIp = clientIp;
-    if (!existing.registeredIp) existing.registeredIp = clientIp;
-    existing.deviceName = String(deviceName || '').trim() || parseDeviceNameNode(String(req.headers['user-agent'] || '')) || existing.deviceName;
-    existing.isVpn = intel.isVpn;
-    if (intel.vpnReason) existing.vpnReason = intel.vpnReason;
-    else delete existing.vpnReason;
-    if (intel.country) existing.ipCountry = intel.country;
-    if (intel.isp) existing.ipIsp = intel.isp;
+    const clientIp = resolveBestClientIp(req, clientPublicIp || clientIpIntel?.publicIp);
+    const intel = await inspectIpIntelligence(clientIp, clientTimezone, req.headers, clientUtcOffset, clientIpIntel);
+    const resolvedDevice =
+      String(deviceName || '').trim() ||
+      parseDeviceNameNode(String(req.headers['user-agent'] || '')) ||
+      existing.deviceName;
+    updateUserIpAndVisitTelemetry(existing, clientIp, intel, {
+      deviceName: resolvedDevice,
+      recordVisit: true
+    });
     saveStore(store);
+    patchFirestoreDoc('users', String(existing.id), existing).catch(() => false);
 
-    res.json({ success: true, user: existing });
+    res.json({ success: true, user: existing, intel });
   });
 
   app.post('/api/users/ip-ping', async (req, res) => {
-    const { userId, uid, phone, clientTimezone } = req.body || {};
-    const clientIp = extractClientIp(req);
-    const intel = await inspectIpIntelligence(clientIp, clientTimezone, req.headers);
+    const { userId, uid, phone, clientTimezone, clientUtcOffset, clientPublicIp, clientIpIntel, deviceName, sessionVisit } = req.body || {};
+    const clientIp = resolveBestClientIp(req, clientPublicIp || clientIpIntel?.publicIp);
+    const intel = await inspectIpIntelligence(clientIp, clientTimezone, req.headers, clientUtcOffset, clientIpIntel);
     const normPhone = normalizePhoneServer(String(phone || ''));
     const idx = store.users.findIndex(
       (u) =>
@@ -1163,18 +1314,22 @@ async function startServer() {
         (uid && u.uid === uid) ||
         (normPhone && normalizePhoneServer(u.phone || '') === normPhone)
     );
+    let updatedUser: any = null;
     if (idx >= 0) {
       const target = store.users[idx];
-      target.lastIp = clientIp;
-      if (!target.registeredIp) target.registeredIp = clientIp;
-      target.isVpn = intel.isVpn;
-      if (intel.vpnReason) target.vpnReason = intel.vpnReason;
-      else delete target.vpnReason;
-      if (intel.country) target.ipCountry = intel.country;
-      if (intel.isp) target.ipIsp = intel.isp;
+      const resolvedDevice =
+        String(deviceName || '').trim() ||
+        parseDeviceNameNode(String(req.headers['user-agent'] || '')) ||
+        target.deviceName;
+      updateUserIpAndVisitTelemetry(target, clientIp, intel, {
+        deviceName: resolvedDevice,
+        recordVisit: Boolean(sessionVisit)
+      });
+      updatedUser = target;
       saveStore(store);
+      patchFirestoreDoc('users', String(target.id), target).catch(() => false);
     }
-    res.json({ success: true, intel });
+    res.json({ success: true, intel, user: updatedUser });
   });
 
   app.get('/api/security/ip-report', (req, res) => {
@@ -1185,6 +1340,7 @@ async function startServer() {
     for (const u of store.users || []) {
       const primaryIp = String(u.lastIp || u.registeredIp || '').trim();
       const regIp = String(u.registeredIp || '').trim();
+      const histIps = Array.isArray(u.ipHistory) ? u.ipHistory : [];
       const userSummary = {
         id: u.id,
         uid: u.uid,
@@ -1193,6 +1349,7 @@ async function startServer() {
         balance: Number(u.balance) || 0,
         registeredIp: regIp || primaryIp || 'Unknown',
         lastIp: primaryIp || 'Unknown',
+        ipHistory: histIps,
         deviceName: u.deviceName || '',
         isVpn: Boolean(u.isVpn),
         vpnReason: u.vpnReason || '',
@@ -1207,8 +1364,12 @@ async function startServer() {
       }
 
       const ipsToTrack = new Set<string>();
-      if (primaryIp && primaryIp !== 'Unknown') ipsToTrack.add(primaryIp);
-      if (regIp && regIp !== 'Unknown') ipsToTrack.add(regIp);
+      [primaryIp, regIp, ...histIps].forEach((rawIp) => {
+        const clean = normalizeIpValue(String(rawIp || '').trim());
+        if (clean && clean !== 'Unknown' && !isPrivateOrLoopbackIp(clean)) {
+          ipsToTrack.add(clean);
+        }
+      });
       ipsToTrack.forEach((ipAddr) => {
         const list = ipBuckets.get(ipAddr) || [];
         if (!list.some((x) => x.id === userSummary.id)) {
@@ -1292,7 +1453,7 @@ async function startServer() {
 
   app.post('/api/users/sync', (req, res) => {
     const clientUser = req.body.user;
-    const clientIp = extractClientIp(req);
+    const clientIp = resolveBestClientIp(req, clientUser?.lastIp);
     if (clientUser && (clientUser.phone || clientUser.email || clientUser.id)) {
       const normPhone = normalizePhoneServer(clientUser.phone || '');
       const idx = store.users.findIndex(
@@ -1315,18 +1476,51 @@ async function startServer() {
           existing.lockedBalance !== undefined
             ? Math.max(0, Number(existing.lockedBalance) || 0)
             : Math.max(0, Number(clientUser.lockedBalance) || 0);
+        const mergedIpHist = Array.from(
+          new Set([
+            ...(Array.isArray(existing.ipHistory) ? existing.ipHistory : []),
+            ...(Array.isArray(clientUser.ipHistory) ? clientUser.ipHistory : []),
+            ...(existing.lastIp && !isPrivateOrLoopbackIp(existing.lastIp) ? [existing.lastIp] : []),
+            ...(existing.registeredIp && !isPrivateOrLoopbackIp(existing.registeredIp) ? [existing.registeredIp] : [])
+          ].filter((x) => x && x !== 'Unknown' && !isPrivateOrLoopbackIp(x)))
+        ).slice(0, 25);
+
+        const resolvedRegIp =
+          existing.registeredIp && !isPrivateOrLoopbackIp(existing.registeredIp)
+            ? existing.registeredIp
+            : clientUser.registeredIp && !isPrivateOrLoopbackIp(clientUser.registeredIp)
+            ? clientUser.registeredIp
+            : existing.registeredIp || clientUser.registeredIp || (clientIp !== 'Unknown' ? clientIp : undefined);
+
+        const resolvedLastIp =
+          existing.lastIp && !isPrivateOrLoopbackIp(existing.lastIp)
+            ? existing.lastIp
+            : clientUser.lastIp && !isPrivateOrLoopbackIp(clientUser.lastIp)
+            ? clientUser.lastIp
+            : existing.lastIp || clientUser.lastIp || (clientIp !== 'Unknown' ? clientIp : undefined);
+
         store.users[idx] = {
           ...existing,
           ...clientUser,
           balance: Math.max(0, Number(clientUser.balance ?? existing.balance ?? 0) || 0),
           lockedBalance: authoritativeLocked,
           avatar: preservedAvatar,
-          registeredIp: existing.registeredIp || clientUser.registeredIp || (clientIp !== 'Unknown' ? clientIp : undefined),
-          lastIp: existing.lastIp || clientUser.lastIp || (clientIp !== 'Unknown' ? clientIp : undefined),
-          isVpn: existing.isVpn ?? clientUser.isVpn,
+          registeredIp: resolvedRegIp,
+          lastIp: resolvedLastIp,
+          ipHistory: mergedIpHist,
+          dailyLoginCounts: existing.dailyLoginCounts || clientUser.dailyLoginCounts,
+          loginHistory: existing.loginHistory || clientUser.loginHistory,
+          lastLoginAtMs: Math.max(Number(existing.lastLoginAtMs || 0), Number(clientUser.lastLoginAtMs || 0)) || undefined,
+          isVpn: Boolean(existing.isVpn || clientUser.isVpn),
           vpnReason: existing.vpnReason || clientUser.vpnReason,
-          ipCountry: existing.ipCountry || clientUser.ipCountry,
-          ipIsp: existing.ipIsp || clientUser.ipIsp,
+          ipCountry:
+            existing.ipCountry && existing.ipCountry !== 'Local/Private'
+              ? existing.ipCountry
+              : clientUser.ipCountry || existing.ipCountry,
+          ipIsp:
+            existing.ipIsp && existing.ipIsp !== 'Local Network'
+              ? existing.ipIsp
+              : clientUser.ipIsp || existing.ipIsp,
           updatedAt: mergedTs
         };
       } else {
@@ -3121,17 +3315,49 @@ async function startServer() {
     res.json({ success: true, message: '2FA verified successfully', sessionToken });
   });
 
-  app.get('/api/support/messages', (req, res) => {
+  app.get('/api/support/messages', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     const userIdFilter = req.query.userId ? String(req.query.userId) : '';
+    try {
+      const fbMsgs = await listFirestoreCollection('supportMessages', 400).catch(() => []);
+      if (Array.isArray(fbMsgs) && fbMsgs.length > 0) {
+        const msgMap = new Map<string, any>();
+        (store.supportMessages || []).forEach((m: any) => {
+          if (m?.id) msgMap.set(String(m.id), m);
+        });
+        fbMsgs.forEach((fm: any) => {
+          if (fm?.id && !msgMap.has(String(fm.id))) {
+            msgMap.set(String(fm.id), fm);
+          }
+        });
+        const merged = Array.from(msgMap.values())
+          .sort((a, b) => (Number(a.timestamp || 0) - Number(b.timestamp || 0)))
+          .slice(-500);
+        if (merged.length !== (store.supportMessages || []).length) {
+          store.supportMessages = merged;
+        }
+      }
+    } catch {}
     const msgs = userIdFilter
-      ? store.supportMessages.filter((m) => m.userId === userIdFilter)
-      : store.supportMessages;
-    res.json({ success: true, messages: msgs.slice(-500) });
+      ? (store.supportMessages || []).filter((m) => m.userId === userIdFilter)
+      : (store.supportMessages || []);
+    const sorted = [...msgs].sort((a, b) => (Number(a.timestamp || 0) - Number(b.timestamp || 0)));
+    res.json({ success: true, messages: sorted.slice(-500) });
   });
 
-  app.post('/api/support/messages', (req, res) => {
-    const { userId, userUid, userNickname, userPhone, sender, text, imageUrl, repliedByRole, repliedByName } = req.body || {};
+  app.post('/api/support/messages', async (req, res) => {
+    const {
+      userId,
+      userUid,
+      userNickname,
+      userPhone,
+      sender,
+      channel,
+      text,
+      imageUrl,
+      repliedByRole,
+      repliedByName
+    } = req.body || {};
     if (!userId || (!String(text || '').trim() && !imageUrl)) {
       return res.status(400).json({ success: false, message: 'Message text or image is required' });
     }
@@ -3143,6 +3369,7 @@ async function startServer() {
       userNickname: String(userNickname || 'Member'),
       userPhone: String(userPhone || ''),
       sender: sender === 'admin' ? 'admin' : 'user',
+      channel: channel === 'agent_line' ? 'agent_line' : 'support',
       ...(repliedByRole ? { repliedByRole: repliedByRole === 'mentor' ? 'mentor' : 'admin' } : {}),
       ...(repliedByName ? { repliedByName: String(repliedByName) } : {}),
       text: String(text || '').trim(),
@@ -3151,8 +3378,9 @@ async function startServer() {
       timestamp: Date.now()
     };
 
-    store.supportMessages = [...store.supportMessages, msg].slice(-500);
+    store.supportMessages = [...(store.supportMessages || []), msg].slice(-500);
     saveStore(store);
+    await patchFirestoreDoc('supportMessages', msg.id, msg).catch(() => false);
     res.json({ success: true, message: msg });
   });
 
@@ -4655,15 +4883,104 @@ async function startServer() {
     res.status(200).json({ ok: true, success: true, received: evt || 'ok' });
   });
 
-  // 7C. Cross-Device Referrals API
+  // 7C. Cross-Device Referrals API (supports full 3-level team query for Promotion pages)
   app.get('/api/referrals', (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     const inviteCode = String(req.query.inviteCode || '').trim().toUpperCase();
     if (inviteCode) {
-      const l1 = (store.referrals || []).filter(
-        (r: any) => String(r.referrerCode || '').trim().toUpperCase() === inviteCode
+      const maskPhone = (p?: string) => {
+        const s = String(p || '').trim();
+        return s.length >= 7 ? `${s.slice(0, 3)}***${s.slice(-4)}` : s || 'Member';
+      };
+      const normalize = (v?: string) => String(v || '').trim().toUpperCase();
+      const rootUser = (store.users || []).find(
+        (u: any) => normalize(u.inviteCode) === inviteCode || normalize(u.uid) === inviteCode
       );
-      return res.json({ success: true, referrals: l1.slice(0, 500) });
+      const myCodes = new Set([inviteCode, normalize(rootUser?.inviteCode), normalize(rootUser?.uid)].filter(Boolean));
+      const seen = new Set<string>(myCodes);
+      const resultMap = new Map<string, any>();
+
+      // Include direct referrals matching inviteCode
+      for (const r of store.referrals || []) {
+        if (myCodes.has(normalize(r.referrerCode))) {
+          resultMap.set(r.id, r);
+        }
+      }
+
+      // Also traverse L1 -> L2 -> L3 from store.users so multi-level team counts & this-week stats stay 100% synced across devices
+      const l1Users = (store.users || []).filter((u: any) => myCodes.has(normalize(u.referredBy)));
+      const l1Codes = new Set<string>();
+      for (const u of l1Users) {
+        const k = normalize(u.uid || u.id);
+        if (!k || seen.has(k)) continue;
+        seen.add(k);
+        if (u.inviteCode) l1Codes.add(normalize(u.inviteCode));
+        if (u.uid) l1Codes.add(normalize(u.uid));
+        const hasRef = Array.from(resultMap.values()).some((r) => normalize(r.uid) === normalize(u.uid) && Number(r.level || 1) === 1);
+        if (!hasRef) {
+          resultMap.set(`u_l1_${u.id}`, {
+            id: `u_l1_${u.id}`,
+            referrerCode: inviteCode,
+            phone: maskPhone(u.phone || u.email),
+            uid: u.uid || u.id,
+            nickname: u.nickname || 'Member',
+            registrationDate: String(u.createdAt || new Date().toISOString()).slice(0, 10),
+            commission: 0,
+            depositAmount: Number(u.totalDeposited || 0),
+            level: 1,
+            status: 'active'
+          });
+        }
+      }
+
+      const l2Users = l1Codes.size > 0 ? (store.users || []).filter((u: any) => l1Codes.has(normalize(u.referredBy))) : [];
+      const l2Codes = new Set<string>();
+      for (const u of l2Users) {
+        const k = normalize(u.uid || u.id);
+        if (!k || seen.has(k)) continue;
+        seen.add(k);
+        if (u.inviteCode) l2Codes.add(normalize(u.inviteCode));
+        if (u.uid) l2Codes.add(normalize(u.uid));
+        const hasRef = Array.from(resultMap.values()).some((r) => normalize(r.uid) === normalize(u.uid));
+        if (!hasRef) {
+          resultMap.set(`u_l2_${u.id}`, {
+            id: `u_l2_${u.id}`,
+            referrerCode: inviteCode,
+            phone: maskPhone(u.phone || u.email),
+            uid: u.uid || u.id,
+            nickname: u.nickname || 'Member',
+            registrationDate: String(u.createdAt || new Date().toISOString()).slice(0, 10),
+            commission: 0,
+            depositAmount: Number(u.totalDeposited || 0),
+            level: 2,
+            status: 'active'
+          });
+        }
+      }
+
+      const l3Users = l2Codes.size > 0 ? (store.users || []).filter((u: any) => l2Codes.has(normalize(u.referredBy))) : [];
+      for (const u of l3Users) {
+        const k = normalize(u.uid || u.id);
+        if (!k || seen.has(k)) continue;
+        seen.add(k);
+        const hasRef = Array.from(resultMap.values()).some((r) => normalize(r.uid) === normalize(u.uid));
+        if (!hasRef) {
+          resultMap.set(`u_l3_${u.id}`, {
+            id: `u_l3_${u.id}`,
+            referrerCode: inviteCode,
+            phone: maskPhone(u.phone || u.email),
+            uid: u.uid || u.id,
+            nickname: u.nickname || 'Member',
+            registrationDate: String(u.createdAt || new Date().toISOString()).slice(0, 10),
+            commission: 0,
+            depositAmount: Number(u.totalDeposited || 0),
+            level: 3,
+            status: 'active'
+          });
+        }
+      }
+
+      return res.json({ success: true, referrals: Array.from(resultMap.values()).slice(0, 500) });
     }
     res.json({ success: true, referrals: (store.referrals || []).slice(0, 2000) });
   });

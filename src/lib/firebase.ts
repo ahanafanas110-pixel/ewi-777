@@ -572,7 +572,7 @@ export function subscribeSupportMessagesInFirebase(
   onUpdate: (messages: SupportMessage[]) => void
 ): Unsubscribe {
   const path = 'supportMessages';
-  const q = query(collection(db, 'supportMessages'), orderBy('timestamp', 'asc'), limit(400));
+  const q = query(collection(db, 'supportMessages'), orderBy('timestamp', 'desc'), limit(400));
   return onSnapshot(
     q,
     (snap) => {
@@ -581,6 +581,7 @@ export function subscribeSupportMessagesInFirebase(
         const data = d.data() as SupportMessage;
         if (data && data.id) list.push(data);
       });
+      list.sort((a, b) => (Number(a.timestamp || 0) - Number(b.timestamp || 0)));
       onUpdate(list);
     },
     (error) => {
@@ -816,7 +817,7 @@ export async function saveWingoBetToFirebase(bet: WinGoBet): Promise<void> {
 // ================= TRANSACTIONS & NOTIFICATIONS =================
 export function subscribeTransactionsInFirebase(onUpdate: (txs: Transaction[]) => void): Unsubscribe {
   const path = 'transactions';
-  const q = query(collection(db, 'transactions'), limit(300));
+  const q = query(collection(db, 'transactions'), limit(500));
   return onSnapshot(
     q,
     (snap) => {

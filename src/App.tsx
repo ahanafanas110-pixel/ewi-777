@@ -11,6 +11,13 @@ import { Ewi777Logo } from './components/BrandLogos';
 import { Home } from './pages/Home';
 import { Activity } from './pages/Activity';
 import { Promotion } from './pages/Promotion';
+import {
+  PartnerRewards,
+  SubordinateData,
+  CommissionDetail,
+  AgentLineService,
+  RebateRatio
+} from './pages/PromotionPages';
 import { Wallet } from './pages/Wallet';
 import { Withdraw } from './pages/Withdraw';
 import { Account } from './pages/Account';
@@ -245,6 +252,18 @@ const MainApp: React.FC = () => {
         return <Activity />;
       case 'promotion':
         return <Promotion />;
+      case 'partners-reward':
+        return <PartnerRewards />;
+      case 'subordinate-data':
+        return <SubordinateData />;
+      case 'commission-detail':
+      case 'commission-detai':
+        return <CommissionDetail />;
+      case 'agent-line-customer-service':
+      case 'agent-line-service':
+        return <AgentLineService />;
+      case 'rebate-ratio':
+        return <RebateRatio />;
       case 'wallet':
         return <Wallet />;
       case 'withdraw':
@@ -477,6 +496,7 @@ const MainApp: React.FC = () => {
             {user.isLoggedIn &&
               activeTab !== 'customer-service' &&
               activeTab !== 'live-chat' &&
+              activeTab !== 'agent-line-customer-service' &&
               activeTab !== 'usdt-checkout' &&
               activeTab !== 'privacy-&-risk' &&
               activeTab !== 'login' &&

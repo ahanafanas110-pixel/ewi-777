@@ -1,0 +1,951 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useApp } from '../context/AppContext';
+import { Header } from '../components/Header';
+import { buildThreeLevelTeamSummary } from '../utils/referralTree';
+import { compressImageFileToDataUrl } from '../utils/imageCompress';
+import {
+  Award,
+  CheckCircle2,
+  Copy,
+  Gift,
+  Headphones,
+  Image as ImageIcon,
+  Percent,
+  PhoneCall,
+  Search,
+  Send,
+  Share2,
+  ShieldCheck,
+  TrendingUp,
+  Users,
+  Wallet,
+  X
+} from 'lucide-react';
+
+// 1. /partners-reward
+export const PartnerRewards: React.FC = () => {
+  const { user, allUsers, referrals, adminSettings, copyInviteCode, copyInviteLink, goBack, setActiveTab } =
+    useApp();
+
+  const tzOffset =
+    typeof adminSettings.timezoneOffsetMinutes === 'number' ? adminSettings.timezoneOffsetMinutes : 360;
+
+  const team = useMemo(
+    () => buildThreeLevelTeamSummary(user, allUsers, referrals, tzOffset),
+    [user, allUsers, referrals, tzOffset]
+  );
+
+  const qualifiedDirect = useMemo(
+    () => team.level1.filter((m) => m.depositAmount >= 300),
+    [team.level1]
+  );
+
+  const milestones = [
+    { target: 1, reward: 58, title: 'First Active Partner' },
+    { target: 3, reward: 188, title: 'Rising Partner' },
+    { target: 10, reward: 688, title: 'Senior Agency Partner' },
+    { target: 25, reward: 1888, title: 'Executive Partner' },
+    { target: 50, reward: 5888, title: 'Diamond Master Partner' }
+  ];
+
+  const unlockedTotal = milestones
+    .filter((m) => qualifiedDirect.length >= m.target)
+    .reduce((sum, m) => sum + m.reward, 0);
+
+  return (
+    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-24">
+      <Header title="Partner rewards" showBack onBack={() => goBack('promotion')} />
+
+      <div className="p-4 space-y-4">
+        <div className="bg-gradient-to-br from-[#0B2235] via-[#0E314A] to-[#0891B2] rounded-3xl p-5 text-white shadow-md space-y-4">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <div className="text-[11px] font-bold text-cyan-200 uppercase tracking-wider">
+                Qualified Direct Partners (Deposit ≥ ৳300)
+              </div>
+              <div className="text-3xl font-black mt-1 tabular-nums">{qualifiedDirect.length}</div>
+              <div className="text-[11px] text-cyan-100/90 mt-1">
+                Total L1 Invites: {team.level1.length} · 3-Level Team: {team.allLevels.length}
+              </div>
+            </div>
+            <div className="w-12 h-12 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center flex-shrink-0">
+              <Gift className="w-6 h-6 text-cyan-200" />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5 bg-black/20 rounded-2xl p-3 border border-white/10 text-xs tabular-nums">
+            <div>
+              <div className="text-[10px] text-cyan-200 font-semibold">Unlocked Tier Value</div>
+              <div className="text-base font-black text-white">৳{unlockedTotal.toLocaleString()}</div>
+            </div>
+            <div className="text-right">
+              <div className="text-[10px] text-cyan-200 font-semibold">Invitation Commission</div>
+              <div className="text-base font-black text-emerald-300">৳{team.totalCommission.toFixed(2)}</div>
+            </div>
+          </div>
+
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={copyInviteCode}
+              className="flex-1 py-2.5 px-3 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-black flex items-center justify-center gap-1.5 active:scale-95 transition-all"
+            >
+              <Copy className="w-3.5 h-3.5" />
+              <span>Code: {user.inviteCode}</span>
+            </button>
+            <button
+              type="button"
+              onClick={copyInviteLink}
+              className="flex-1 py-2.5 px-3 rounded-xl bg-white text-[#0B2235] text-xs font-black flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all"
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              <span>Copy Invite Link</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-3xl p-4 border border-slate-200 shadow-2xs space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-black text-slate-900 flex items-center gap-2">
+              <Award className="w-4 h-4 text-cyan-600" />
+              <span>Partner Milestone Tiers</span>
+            </h2>
+            <span className="text-[11px] font-bold text-cyan-700 tabular-nums">
+              {qualifiedDirect.length} Qualified
+            </span>
+          </div>
+
+          <div className="space-y-2.5">
+            {milestones.map((tier) => {
+              const reached = qualifiedDirect.length >= tier.target;
+              const pct = Math.min(100, Math.round((qualifiedDirect.length / tier.target) * 100));
+              return (
+                <div
+                  key={tier.target}
+                  className={`p-3.5 rounded-2xl border transition-all ${
+                    reached ? 'bg-cyan-50/70 border-cyan-300' : 'bg-slate-50 border-slate-200'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <div>
+                      <div className="text-xs font-black text-slate-900 flex items-center gap-1.5">
+                        <span>{tier.title}</span>
+                        {reached && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
+                      </div>
+                      <div className="text-[11px] text-slate-500">
+                        Invite {tier.target} depositing L1 partner{tier.target > 1 ? 's' : ''}
+                      </div>
+                    </div>
+                    <div className="text-right tabular-nums">
+                      <div className="text-sm font-black text-cyan-700">+৳{tier.reward}</div>
+                      <div className="text-[10px] font-bold text-slate-500">
+                        {Math.min(qualifiedDirect.length, tier.target)}/{tier.target}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-gradient-to-r from-[#0891B2] to-[#0D9488] rounded-full transition-all"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="bg-white rounded-3xl p-4 border border-slate-200 shadow-2xs space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-black text-slate-900">Direct Partners Status</h2>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('subordinate-data');
+                window.location.hash = '#/subordinate-data';
+              }}
+              className="text-[11px] font-bold text-cyan-700 hover:underline"
+            >
+              View All Team
+            </button>
+          </div>
+          {team.level1.length === 0 ? (
+            <div className="text-center py-6 text-xs text-slate-400">
+              No direct partners yet. Share your invite link to start earning partner rewards!
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {team.level1.map((m) => (
+                <div
+                  key={m.id}
+                  className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-200"
+                >
+                  <div className="min-w-0 pr-2">
+                    <div className="text-xs font-extrabold text-slate-900 truncate">{m.nickname}</div>
+                    <div className="text-[10px] text-slate-500">
+                      UID: {m.uid} · {m.phone}
+                    </div>
+                  </div>
+                  <div className="text-right tabular-nums flex-shrink-0">
+                    <div className="text-xs font-black text-slate-900">৳{m.depositAmount.toFixed(2)}</div>
+                    <div
+                      className={`text-[10px] font-bold ${
+                        m.depositAmount >= 300 ? 'text-emerald-600' : 'text-amber-600'
+                      }`}
+                    >
+                      {m.depositAmount >= 300 ? 'Qualified' : 'Pending Deposit'}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// 2. /subordinate-data
+export const SubordinateData: React.FC = () => {
+  const { user, allUsers, referrals, adminSettings, goBack } = useApp();
+  const [searchQuery, setSearchQuery] = useState('');
+  const [levelFilter, setLevelFilter] = useState<'all' | 1 | 2 | 3>('all');
+  const [dateFilter, setDateFilter] = useState<'all' | 'today' | 'week'>('all');
+
+  const tzOffset =
+    typeof adminSettings.timezoneOffsetMinutes === 'number' ? adminSettings.timezoneOffsetMinutes : 360;
+
+  const team = useMemo(
+    () => buildThreeLevelTeamSummary(user, allUsers, referrals, tzOffset),
+    [user, allUsers, referrals, tzOffset]
+  );
+
+  const todayStr = useMemo(
+    () => new Date(Date.now() + tzOffset * 60000).toISOString().slice(0, 10),
+    [tzOffset]
+  );
+
+  const weekStartMs = useMemo(() => {
+    const localNow = new Date(Date.now() + tzOffset * 60000);
+    const dayOfWeek = localNow.getUTCDay();
+    const daysSinceMonday = (dayOfWeek + 6) % 7;
+    return (
+      Date.UTC(localNow.getUTCFullYear(), localNow.getUTCMonth(), localNow.getUTCDate() - daysSinceMonday) -
+      tzOffset * 60000
+    );
+  }, [tzOffset]);
+
+  const filtered = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return team.allLevels.filter((m) => {
+      if (levelFilter !== 'all' && m.level !== levelFilter) return false;
+      if (dateFilter === 'today' && !String(m.registrationDate || '').startsWith(todayStr)) return false;
+      if (dateFilter === 'week') {
+        const s = String(m.registrationDate || '').trim();
+        const ms = s ? Date.parse(s.includes('T') ? s : s.replace(' ', 'T')) : 0;
+        if (!Number.isFinite(ms) || ms < weekStartMs) return false;
+      }
+      if (q) {
+        const hay = `${m.uid} ${m.phone} ${m.nickname} ${m.viaName || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [team.allLevels, levelFilter, dateFilter, searchQuery, todayStr, weekStartMs]);
+
+  const totalDeposit = filtered.reduce((s, m) => s + Number(m.depositAmount || 0), 0);
+  const totalCommission = filtered.reduce((s, m) => s + Number(m.commission || 0), 0);
+  const depositCount = filtered.filter((m) => m.depositAmount > 0).length;
+
+  return (
+    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-24">
+      <Header title="Subordinate data" showBack onBack={() => goBack('promotion')} />
+
+      <div className="p-4 space-y-3.5">
+        {/* Search Input */}
+        <div className="relative">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search subordinate UID, phone, or nickname..."
+            className="w-full pl-10 pr-4 py-3 rounded-2xl bg-white border border-slate-200 text-xs font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+          />
+        </div>
+
+        {/* Filter Controls */}
+        <div className="flex flex-wrap gap-2">
+          <div className="flex-1 min-w-[200px] grid grid-cols-4 gap-1 p-1 bg-white rounded-xl border border-slate-200">
+            {[
+              { k: 'all' as const, label: `All (${team.allLevels.length})` },
+              { k: 1 as const, label: `L1 (${team.level1.length})` },
+              { k: 2 as const, label: `L2 (${team.level2.length})` },
+              { k: 3 as const, label: `L3 (${team.level3.length})` }
+            ].map((item) => (
+              <button
+                key={String(item.k)}
+                type="button"
+                onClick={() => setLevelFilter(item.k)}
+                className={`py-1.5 rounded-lg text-[11px] font-black transition-all tabular-nums ${
+                  levelFilter === item.k
+                    ? 'bg-[#0891B2] text-white shadow-2xs'
+                    : 'text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-3 gap-1 p-1 bg-white rounded-xl border border-slate-200">
+            {[
+              { k: 'all' as const, label: 'All Time' },
+              { k: 'week' as const, label: 'This Week' },
+              { k: 'today' as const, label: 'Today' }
+            ].map((d) => (
+              <button
+                key={d.k}
+                type="button"
+                onClick={() => setDateFilter(d.k)}
+                className={`px-2.5 py-1.5 rounded-lg text-[11px] font-black transition-all whitespace-nowrap ${
+                  dateFilter === d.k
+                    ? 'bg-cyan-600 text-white'
+                    : 'text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                {d.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Summary Card */}
+        <div className="bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] rounded-3xl p-4 text-white grid grid-cols-3 gap-2 text-center shadow-sm tabular-nums">
+          <div>
+            <div className="text-[10px] text-cyan-200 font-semibold">Depositors</div>
+            <div className="text-lg font-black mt-0.5">{depositCount}</div>
+          </div>
+          <div className="border-x border-white/15">
+            <div className="text-[10px] text-cyan-200 font-semibold">Deposit Total</div>
+            <div className="text-lg font-black mt-0.5">৳{totalDeposit.toLocaleString()}</div>
+          </div>
+          <div>
+            <div className="text-[10px] text-cyan-200 font-semibold">Commission</div>
+            <div className="text-lg font-black text-emerald-300 mt-0.5">৳{totalCommission.toFixed(2)}</div>
+          </div>
+        </div>
+
+        {/* Member List */}
+        <div className="bg-white rounded-3xl p-3.5 border border-slate-200 shadow-2xs space-y-2.5">
+          {filtered.length === 0 ? (
+            <div className="text-center py-10 text-xs text-slate-400">
+              No subordinate records found matching your filter.
+            </div>
+          ) : (
+            filtered.map((m) => (
+              <div
+                key={`${m.level}_${m.id}`}
+                className="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2"
+              >
+                <div className="min-w-0">
+                  <div className="text-xs font-black text-slate-900 flex items-center gap-2 flex-wrap">
+                    <span className="truncate">{m.nickname}</span>
+                    <span className="text-[10px] font-bold text-cyan-700">Level {m.level}</span>
+                  </div>
+                  <div className="text-[10.5px] text-slate-500 mt-0.5 tabular-nums">
+                    UID: {m.uid} · {m.phone}
+                  </div>
+                  <div className="text-[10px] text-slate-400 mt-0.5">
+                    Joined: {m.registrationDate}
+                    {m.viaName ? ` · Via: ${m.viaName}` : ''}
+                  </div>
+                </div>
+                <div className="text-right tabular-nums flex-shrink-0">
+                  <div className="text-xs font-black text-slate-900">৳{m.depositAmount.toFixed(2)}</div>
+                  <div className="text-[10.5px] font-bold text-emerald-600 mt-0.5">
+                    +৳{m.commission.toFixed(2)}
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// 3. /commission-detail (and /commission-detai)
+export const CommissionDetail: React.FC = () => {
+  const { user, allUsers, referrals, transactions, adminSettings, goBack } = useApp();
+
+  const tzOffset =
+    typeof adminSettings.timezoneOffsetMinutes === 'number' ? adminSettings.timezoneOffsetMinutes : 360;
+
+  const team = useMemo(
+    () => buildThreeLevelTeamSummary(user, allUsers, referrals, tzOffset),
+    [user, allUsers, referrals, tzOffset]
+  );
+
+  const l1Commission = team.level1.reduce((s, m) => s + m.commission, 0);
+  const l2Commission = team.level2.reduce((s, m) => s + m.commission, 0);
+  const l3Commission = team.level3.reduce((s, m) => s + m.commission, 0);
+
+  const commissionTxs = useMemo(() => {
+    return transactions.filter(
+      (t) =>
+        t.userId === user.id &&
+        (String(t.type || '').toLowerCase().includes('commission') ||
+          String(t.type || '').toLowerCase().includes('referral') ||
+          String(t.title || '').toLowerCase().includes('commission') ||
+          String(t.title || '').toLowerCase().includes('rebate'))
+    );
+  }, [transactions, user.id]);
+
+  return (
+    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-24">
+      <Header title="Commission detail" showBack onBack={() => goBack('promotion')} />
+
+      <div className="p-4 space-y-4">
+        <div className="bg-gradient-to-br from-[#0B2235] via-[#0E314A] to-[#0891B2] rounded-3xl p-5 text-white shadow-md">
+          <div className="grid grid-cols-2 gap-3 tabular-nums">
+            <div>
+              <div className="text-[11px] font-semibold text-cyan-200">Total Commission</div>
+              <div className="text-2xl font-black mt-1">৳{team.totalCommission.toFixed(2)}</div>
+            </div>
+            <div className="text-right">
+              <div className="text-[11px] font-semibold text-cyan-200">Yesterday Commission</div>
+              <div className="text-2xl font-black text-emerald-300 mt-1">
+                ৳{team.yesterdayCommission.toFixed(2)}
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-white/15 text-center tabular-nums">
+            <div>
+              <div className="text-[10px] text-cyan-200">L1 (0.60%)</div>
+              <div className="text-sm font-black mt-0.5">৳{l1Commission.toFixed(2)}</div>
+            </div>
+            <div>
+              <div className="text-[10px] text-cyan-200">L2 (0.18%)</div>
+              <div className="text-sm font-black mt-0.5">৳{l2Commission.toFixed(2)}</div>
+            </div>
+            <div>
+              <div className="text-[10px] text-cyan-200">L3 (0.05%)</div>
+              <div className="text-sm font-black mt-0.5">৳{l3Commission.toFixed(2)}</div>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-3xl p-4 border border-slate-200 shadow-2xs space-y-3">
+          <h2 className="text-sm font-black text-slate-900 flex items-center gap-2">
+            <Wallet className="w-4 h-4 text-cyan-600" />
+            <span>Commission Earnings Ledger</span>
+          </h2>
+
+          {commissionTxs.length === 0 && team.allLevels.filter((m) => m.commission > 0).length === 0 ? (
+            <div className="text-center py-8 text-xs text-slate-400">
+              No commission payouts recorded yet. Invite players using your code to earn daily commission!
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {commissionTxs.map((tx) => (
+                <div
+                  key={tx.id}
+                  className="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <div className="text-xs font-black text-slate-900 truncate">{tx.title}</div>
+                    <div className="text-[10px] text-slate-500 truncate">{tx.detail || tx.time}</div>
+                  </div>
+                  <div className="text-right tabular-nums flex-shrink-0">
+                    <div className="text-xs font-black text-emerald-600">+৳{Math.abs(tx.amount).toFixed(2)}</div>
+                    <div className="text-[10px] text-slate-400">{tx.time}</div>
+                  </div>
+                </div>
+              ))}
+
+              {team.allLevels
+                .filter((m) => m.commission > 0)
+                .map((m) => (
+                  <div
+                    key={`com_${m.level}_${m.id}`}
+                    className="p-3 rounded-2xl bg-cyan-50/40 border border-cyan-200/70 flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-black text-slate-900">
+                        Level {m.level} Subordinate Commission
+                      </div>
+                      <div className="text-[10px] text-slate-500">
+                        UID: {m.uid} · {m.nickname} · {m.registrationDate}
+                      </div>
+                    </div>
+                    <div className="text-right tabular-nums flex-shrink-0">
+                      <div className="text-xs font-black text-emerald-600">+৳{m.commission.toFixed(2)}</div>
+                      <div className="text-[10px] text-slate-400">Deposited ৳{m.depositAmount.toFixed(0)}</div>
+                    </div>
+                  </div>
+                ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// 4. /agent-line-customer-service (and /agent-line-service)
+const AGENT_QUICK_STARTERS = [
+  'Agent Commission Inquiry',
+  'Subordinate Tracking Issue',
+  'Partner Reward Claim',
+  'Team VIP Rebate Check'
+];
+
+export const AgentLineService: React.FC = () => {
+  const { user, supportMessages, sendSupportMessage, syncServerDataNow, goBack, setActiveTab, showToast } = useApp();
+
+  const [chatOpen, setChatOpen] = useState(false);
+  const [inputMessage, setInputMessage] = useState('');
+  const [isSendingPhoto, setIsSendingPhoto] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+  const [zoomImageUrl, setZoomImageUrl] = useState<string | null>(null);
+  const bottomAnchorRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!user.isLoggedIn || !user.id) {
+      setActiveTab('login');
+      return;
+    }
+    syncServerDataNow().catch(() => {});
+  }, [user.isLoggedIn, user.id, setActiveTab, syncServerDataNow]);
+
+  const agentMessages = useMemo(() => {
+    if (!user.isLoggedIn || !user.id) return [];
+    return supportMessages.filter((m) => m.userId === user.id && m.channel === 'agent_line');
+  }, [supportMessages, user.isLoggedIn, user.id]);
+
+  useEffect(() => {
+    if (agentMessages.length > 0 && !chatOpen) {
+      // Keep banner view initially until user clicks LIVE CHAT, unless sending
+    }
+  }, [agentMessages.length, chatOpen]);
+
+  useEffect(() => {
+    if (chatOpen) {
+      bottomAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    }
+  }, [chatOpen, agentMessages.length]);
+
+  const handleSend = async (overrideText?: string, imageUrl?: string) => {
+    if (!user.isLoggedIn || !user.id) {
+      showToast('Please log in first!');
+      setActiveTab('login');
+      return;
+    }
+    const text = (overrideText ?? inputMessage).trim();
+    if (!text && !imageUrl) return;
+    if (!overrideText) setInputMessage('');
+    setIsSending(true);
+    try {
+      await sendSupportMessage({
+        userId: user.id,
+        userUid: user.uid || user.id,
+        userNickname: user.nickname || user.phone || 'Member',
+        userPhone: user.phone || user.email || '',
+        sender: 'user',
+        channel: 'agent_line',
+        text,
+        imageUrl
+      });
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsSendingPhoto(true);
+    try {
+      const steps: Array<[number, number]> = [
+        [720, 0.72],
+        [520, 0.62],
+        [400, 0.5]
+      ];
+      let dataUrl = '';
+      for (const [maxDim, quality] of steps) {
+        dataUrl = await compressImageFileToDataUrl(file, maxDim, quality);
+        if (dataUrl.length <= 280000) break;
+      }
+      if (!dataUrl || dataUrl.length > 340000) {
+        showToast('Image too large even after compression');
+        return;
+      }
+      await handleSend('', dataUrl);
+      showToast('Image sent to Agent Line Support!');
+    } catch {
+      showToast('Failed to send photo');
+    } finally {
+      setIsSendingPhoto(false);
+      e.target.value = '';
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col pb-8">
+      <Header title="Agent line customer service" showBack onBack={() => goBack('promotion')} />
+
+      <div className="flex-1 flex flex-col p-4 max-w-md w-full mx-auto space-y-4">
+        {/* Official Agent Line Banner Image */}
+        <div className="rounded-3xl overflow-hidden border border-cyan-200 shadow-sm bg-gradient-to-br from-[#0B2235] to-[#0891B2]">
+          <img
+            src="/assets/aistudio/image_15f08ad7.png"
+            alt="DESHI WIN Agent line customer service"
+            referrerPolicy="no-referrer"
+            className="w-full h-52 object-cover object-top block"
+          />
+        </div>
+
+        {/* Dedicated Call-icon LIVE CHAT Button */}
+        {!chatOpen ? (
+          <div className="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-2xl bg-cyan-50 border border-cyan-200 text-cyan-700 flex items-center justify-center flex-shrink-0">
+                <Headphones className="w-6 h-6" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-base font-black text-slate-900">Agent Line Customer Service</h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  24/7 dedicated support desk for agency partners, commissions &amp; team rebates.
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-2xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 flex items-center justify-between text-xs">
+              <span className="font-bold text-slate-600 flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-cyan-600" />
+                <span>Verified Agent UID</span>
+              </span>
+              <span className="font-mono font-black text-cyan-700">{user.uid || user.id}</span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setChatOpen(true)}
+              className="w-full min-h-[52px] py-3.5 px-5 rounded-2xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-sm shadow-md hover:brightness-105 active:scale-[0.98] transition-all flex items-center justify-center gap-2.5"
+            >
+              <PhoneCall className="w-5 h-5" />
+              <span>LIVE CHAT</span>
+            </button>
+
+            {agentMessages.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setChatOpen(true)}
+                className="w-full py-2.5 rounded-xl bg-cyan-50 border border-cyan-200 text-cyan-800 text-xs font-bold hover:bg-cyan-100 transition-colors"
+              >
+                Continue Conversation ({agentMessages.length} message{agentMessages.length > 1 ? 's' : ''})
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="flex-1 bg-white rounded-3xl border border-slate-200 shadow-xs flex flex-col min-h-[410px] max-h-[62vh] overflow-hidden">
+            {/* Messenger Header */}
+            <div className="px-4 py-3 bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] text-white flex items-center justify-between">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-full bg-white/15 border border-white/25 flex items-center justify-center flex-shrink-0">
+                  <PhoneCall className="w-4 h-4 text-cyan-200" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-black truncate">Agent Line Live Chat</div>
+                  <div className="text-[10px] text-cyan-200 font-semibold truncate">
+                    DESHI WIN Agency Desk · UID {user.uid || user.id}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setChatOpen(false)}
+                className="p-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white"
+                aria-label="Minimize chat"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Message Feed */}
+            <div className="flex-1 overflow-y-auto p-3.5 space-y-3 bg-slate-50/40">
+              {agentMessages.length === 0 ? (
+                <div className="text-center py-6 px-3 space-y-3">
+                  <div className="w-12 h-12 rounded-2xl bg-cyan-50 border border-cyan-200 flex items-center justify-center mx-auto">
+                    <PhoneCall className="w-6 h-6 text-cyan-600" />
+                  </div>
+                  <div className="space-y-1">
+                    <div className="text-xs font-black text-slate-800">
+                      Connected to Agent Line Support
+                    </div>
+                    <p className="text-[11px] text-slate-500 leading-relaxed">
+                      Send text messages or attach screenshots directly. Every message &amp; photo goes live to our Admin Agent Desk.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap justify-center gap-1.5 pt-1">
+                    {AGENT_QUICK_STARTERS.map((starter) => (
+                      <button
+                        key={starter}
+                        type="button"
+                        onClick={() => handleSend(starter)}
+                        className="px-2.5 py-1.5 rounded-full bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 text-[10px] font-bold text-cyan-800 active:scale-95 transition-all"
+                      >
+                        {starter}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                agentMessages.map((m) => (
+                  <div
+                    key={m.id}
+                    className={`flex flex-col ${m.sender === 'user' ? 'items-end' : 'items-start'}`}
+                  >
+                    {m.sender === 'admin' && (
+                      <span className="text-[10px] font-black text-cyan-700 mb-0.5 px-1">
+                        {m.repliedByRole === 'mentor'
+                          ? `Agent Mentor · ${m.repliedByName || 'Desk'}`
+                          : 'DESHI WIN Agent Support'}
+                      </span>
+                    )}
+                    <div
+                      className={`max-w-[82%] rounded-2xl px-3.5 py-2.5 text-xs font-semibold leading-relaxed shadow-2xs space-y-2 ${
+                        m.sender === 'user'
+                          ? 'bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white rounded-tr-xs'
+                          : 'bg-white text-slate-800 border border-slate-200 rounded-tl-xs'
+                      }`}
+                    >
+                      {m.imageUrl && (
+                        <img
+                          src={m.imageUrl}
+                          alt="Agent attachment"
+                          referrerPolicy="no-referrer"
+                          onClick={() => setZoomImageUrl(m.imageUrl!)}
+                          className="max-w-[200px] max-h-[200px] rounded-xl object-cover cursor-pointer border border-white/30"
+                        />
+                      )}
+                      {m.text && <div className="break-words whitespace-pre-line">{m.text}</div>}
+                    </div>
+                    <span className="text-[10px] text-slate-400 mt-0.5 px-1">
+                      {m.timestamp
+                        ? new Date(m.timestamp).toLocaleTimeString('en-US', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            hour12: false
+                          })
+                        : m.time}
+                    </span>
+                  </div>
+                ))
+              )}
+              <div ref={bottomAnchorRef} />
+            </div>
+
+            {/* Messenger Input */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleSend();
+              }}
+              className="p-3 border-t border-slate-200 bg-white flex items-center gap-2"
+            >
+              <label
+                title="Send photo from gallery"
+                className={`w-10 h-10 rounded-2xl bg-cyan-50 border border-cyan-200 text-cyan-700 flex items-center justify-center cursor-pointer hover:bg-cyan-100 active:scale-95 flex-shrink-0 ${
+                  isSendingPhoto ? 'opacity-50 pointer-events-none' : ''
+                }`}
+              >
+                <ImageIcon className="w-4 h-4" />
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handlePhotoUpload}
+                  className="hidden"
+                />
+              </label>
+
+              <input
+                type="text"
+                value={inputMessage}
+                onChange={(e) => setInputMessage(e.target.value)}
+                placeholder="Type message to Agent Support..."
+                className="flex-1 bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+              />
+              <button
+                type="submit"
+                disabled={isSending || !inputMessage.trim()}
+                className="w-10 h-10 rounded-2xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white flex items-center justify-center shadow-xs active:scale-95 flex-shrink-0 disabled:opacity-50"
+              >
+                <Send className="w-4 h-4" />
+              </button>
+            </form>
+          </div>
+        )}
+      </div>
+
+      {zoomImageUrl && (
+        <div
+          onClick={() => setZoomImageUrl(null)}
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <button
+            type="button"
+            onClick={() => setZoomImageUrl(null)}
+            className="absolute top-4 right-4 p-2 rounded-full bg-white/15 text-white"
+          >
+            <X className="w-5 h-5" />
+          </button>
+          <img
+            src={zoomImageUrl}
+            alt="Zoomed"
+            referrerPolicy="no-referrer"
+            className="max-w-full max-h-[85vh] rounded-2xl shadow-2xl object-contain"
+          />
+        </div>
+      )}
+    </div>
+  );
+};
+
+// 5. /rebate-ratio
+const REBATE_CATEGORIES = [
+  {
+    id: 'lottery',
+    label: 'Lottery / WinGo',
+    rows: [
+      { level: 'Level 1 (Direct)', rate: '0.60%', note: 'Every valid lottery bet by direct referrals' },
+      { level: 'Level 2 (Team)', rate: '0.18%', note: 'Every valid lottery bet by L2 team members' },
+      { level: 'Level 3 (Extended)', rate: '0.05%', note: 'Every valid lottery bet by L3 team members' }
+    ]
+  },
+  {
+    id: 'crash',
+    label: 'Aviator & Crash',
+    rows: [
+      { level: 'Level 1 (Direct)', rate: '0.65%', note: 'Aviator, Lucky Jet, Plane & Mines rounds' },
+      { level: 'Level 2 (Team)', rate: '0.20%', note: 'L2 Crash & Mines total turnover' },
+      { level: 'Level 3 (Extended)', rate: '0.06%', note: 'L3 Crash & Mines total turnover' }
+    ]
+  },
+  {
+    id: 'casino',
+    label: 'Casino & Slots',
+    rows: [
+      { level: 'Level 1 (Direct)', rate: '0.70%', note: 'Live casino tables & slot spins' },
+      { level: 'Level 2 (Team)', rate: '0.22%', note: 'L2 casino & slots turnover' },
+      { level: 'Level 3 (Extended)', rate: '0.08%', note: 'L3 casino & slots turnover' }
+    ]
+  },
+  {
+    id: 'trading',
+    label: 'Trading & Sports',
+    rows: [
+      { level: 'Level 1 (Direct)', rate: '0.55%', note: 'Binary, Gold Market, Ludo & Sports bets' },
+      { level: 'Level 2 (Team)', rate: '0.15%', note: 'L2 trading & sports stakes' },
+      { level: 'Level 3 (Extended)', rate: '0.05%', note: 'L3 trading & sports stakes' }
+    ]
+  }
+];
+
+export const RebateRatio: React.FC = () => {
+  const { user, goBack } = useApp();
+  const [selectedCat, setSelectedCat] = useState('lottery');
+  const activeCategory = REBATE_CATEGORIES.find((c) => c.id === selectedCat) || REBATE_CATEGORIES[0];
+
+  return (
+    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-24">
+      <Header title="Rebate ratio" showBack onBack={() => goBack('promotion')} />
+
+      <div className="p-4 space-y-4">
+        <div className="bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] rounded-3xl p-5 text-white shadow-sm flex items-center justify-between gap-3">
+          <div>
+            <div className="text-[11px] font-bold text-cyan-200 uppercase">Current Agency Rank</div>
+            <div className="text-2xl font-black mt-0.5">VIP {user.vipLevel}</div>
+            <div className="text-[11px] text-cyan-100 mt-1">
+              Base L1 Bonus Rate: {(0.5 + (user.vipLevel || 0) * 0.05).toFixed(2)}%
+            </div>
+          </div>
+          <div className="w-12 h-12 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center flex-shrink-0">
+            <Percent className="w-6 h-6 text-cyan-200" />
+          </div>
+        </div>
+
+        {/* Category Switcher */}
+        <div className="grid grid-cols-2 gap-2">
+          {REBATE_CATEGORIES.map((cat) => (
+            <button
+              key={cat.id}
+              type="button"
+              onClick={() => setSelectedCat(cat.id)}
+              className={`py-2.5 px-3 rounded-2xl text-xs font-black border transition-all ${
+                selectedCat === cat.id
+                  ? 'bg-[#0891B2] text-white border-[#0891B2] shadow-xs'
+                  : 'bg-white text-slate-700 border-slate-200 hover:border-cyan-300'
+              }`}
+            >
+              {cat.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Selected Category Rates */}
+        <div className="bg-white rounded-3xl p-4 border border-slate-200 shadow-2xs space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-black text-slate-900 flex items-center gap-2">
+              <TrendingUp className="w-4 h-4 text-cyan-600" />
+              <span>{activeCategory.label} Rebate Rates</span>
+            </h2>
+            <span className="text-[10px] font-bold text-cyan-700">3-Level Payout</span>
+          </div>
+
+          <div className="space-y-2.5">
+            {activeCategory.rows.map((r) => (
+              <div
+                key={r.level}
+                className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2"
+              >
+                <div>
+                  <div className="text-xs font-black text-slate-900">{r.level}</div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">{r.note}</div>
+                </div>
+                <div className="text-base font-black text-cyan-700 tabular-nums flex-shrink-0">
+                  {r.rate}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Agency VIP Boost Table */}
+        <div className="bg-white rounded-3xl p-4 border border-slate-200 shadow-2xs space-y-3">
+          <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
+            <Users className="w-4 h-4 text-cyan-600" />
+            <span>VIP Agency Tier Bonus</span>
+          </h3>
+          <div className="grid grid-cols-3 gap-2 text-center text-xs tabular-nums">
+            {[
+              { tier: 'VIP 0-2', l1: '0.60%', team: '0.83%' },
+              { tier: 'VIP 3-5', l1: '0.75%', team: '1.05%' },
+              { tier: 'VIP 6-10', l1: '0.95%', team: '1.35%' }
+            ].map((v) => (
+              <div key={v.tier} className="p-3 rounded-2xl bg-cyan-50/60 border border-cyan-200/80">
+                <div className="font-black text-slate-900">{v.tier}</div>
+                <div className="text-[10px] text-slate-500 mt-1">L1: {v.l1}</div>
+                <div className="text-[11px] font-black text-cyan-700 mt-0.5">Total: {v.team}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
