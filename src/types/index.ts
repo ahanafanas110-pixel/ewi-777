@@ -25,7 +25,7 @@ export interface User {
   boundNagad?: string;
   boundWallets?: Array<{
     id: string;
-    type: 'bKash' | 'Nagad' | 'Upay' | 'SureCash';
+    type: 'bKash' | 'Nagad';
     number: string;
     accountName?: string;
     addedAt: string;
@@ -88,6 +88,25 @@ export interface SupportMessage {
   imageUrl?: string;
   time: string;
   timestamp: number;
+}
+
+export interface SupportTicket {
+  id: string;
+  userId: string;
+  uid: string;
+  userPhone?: string;
+  userNickname?: string;
+  topic: 'deposit_not_received' | 'withdrawal_problem' | 'account_recovery' | 'other';
+  trxId?: string;
+  orderId?: string;
+  amount?: string;
+  message: string;
+  status: 'pending' | 'processing' | 'resolved';
+  adminReply?: string;
+  repliedBy?: string;
+  time: string;
+  createdAtMs: number;
+  updatedAtMs?: number;
 }
 
 export type K3Mode = '1m' | '3m' | '5m' | '10m';
@@ -238,6 +257,9 @@ export interface DepositRequest {
   orderId?: string;
   sessionId?: string;
   checkoutUrl?: string;
+  gatewayId?: string;
+  gatewayName?: string;
+  autoCompleted?: boolean;
   userId: string;
   userPhone: string;
   method: 'bKash' | 'Nagad' | 'USDT';
@@ -245,6 +267,7 @@ export interface DepositRequest {
   channel: string;
   amount: number;
   usdAmount?: number;
+  usdtBonus?: number;
   senderNumber: string;
   trxId: string;
   status: 'pending' | 'processing' | 'approved' | 'rejected';
@@ -468,7 +491,7 @@ export interface WithdrawRequest {
   userPhone: string;
   amount: number;
   usdAmount?: number;
-  method: 'bKash' | 'Nagad' | 'Rocket' | 'Upay' | 'SureCash' | 'USDT';
+  method: 'bKash' | 'Nagad' | 'USDT';
   number: string;
   accountName?: string;
   network?: string;
@@ -628,12 +651,16 @@ export interface MentorActivityLog {
 export interface PaymentGatewaySlot {
   id: string;
   name: string;
-  type: 'bkash' | 'nagad' | 'rocket' | 'usdt' | 'bank' | 'custom';
+  type: 'bkash' | 'nagad' | 'usdt' | 'rocket' | 'bank' | 'custom';
   accountNumber: string;
   accountLabel?: string;
   instructions?: string;
   minAmount?: number;
   maxAmount?: number;
+  apiUrl?: string;
+  statusApiUrl?: string;
+  apiKey?: string;
+  autoComplete?: boolean;
   active: boolean;
 }
 

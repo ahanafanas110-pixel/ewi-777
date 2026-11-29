@@ -13,6 +13,7 @@ interface HistoryCardRow {
   time: string;
   sortMs: number;
   amount: number;
+  usdAmount?: number;
   orderNumber: string;
   status: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'REJECTED';
   checkoutUrl?: string;
@@ -180,10 +181,11 @@ function resolveSortTimeMs(rec: { createdAtMs?: number; id?: string; time?: stri
 export const TransactionHistory: React.FC = () => {
   const {
     user,
+    adminSettings,
     transactions,
     depositRequests,
     withdrawRequests,
-    initiateEwiPayDeposit,
+    initiateChannelDeposit,
     setActiveTab,
     goBack,
     historyFilterTab,
@@ -225,6 +227,12 @@ export const TransactionHistory: React.FC = () => {
   };
 
   const handleCompletePayment = async (row: HistoryCardRow) => {
+    if (row.rawMethod === 'USDT') {
+      const usd = row.usdAmount || Math.max(2, Math.round(Math.abs(row.amount) / Math.max(80, Number(adminSettings.usdtRateBdt) || 120)));
+      const bId = String(adminSettings.binancePayId || adminSettings.usdtAddress || 'BINANCE').trim();
+      setActiveTab('usdt-checkout', `#/pay-usdt-${usd}$/uid-${encodeURIComponent(user.uid || user.id)}/binance/${encodeURIComponent(bId)}`);
+      return;
+    }
     if (row.checkoutUrl) {
       window.location.href = row.checkoutUrl;
       return;
@@ -232,12 +240,12 @@ export const TransactionHistory: React.FC = () => {
     if (resumingId) return;
     setResumingId(row.id);
     try {
-      const res = await initiateEwiPayDeposit(
-        Math.abs(row.amount),
-        row.rawMethod || 'bKash',
-        row.channel || 'Send Money',
-        row.senderNumber || user.phone || ''
-      );
+      const res = await initiateChannelDeposit({
+        amount: Math.abs(row.amount),
+        method: row.rawMethod || 'bKash',
+        channel: row.channel || row.rawMethod || 'bKash',
+        senderNumber: row.senderNumber || user.phone || ''
+      });
       if (res.success && res.checkoutUrl) {
         window.location.href = res.checkoutUrl;
       } else {
@@ -268,8 +276,14 @@ export const TransactionHistory: React.FC = () => {
         if (seenKeys.has(dedupKey)) return;
         seenKeys.add(dedupKey);
         const status: HistoryCardRow['status'] =
-          d.status === 'approved' ? 'COMPLETED' : d.status === 'rejected' ? 'REJECTED' : 'PENDING';
-        const channelStr = String(d.channel || '').trim();
+          d.status === 'approved'
+            ? 'COMPLETED'
+            : d.status === 'processing'
+            ? 'PROCESSING'
+            : d.status === 'rejected'
+            ? 'REJECTED'
+            : 'PENDING';
+        const channelStr = String(d.channel || d.gatewayName || '').trim();
         list.push({
           id: `dep_req_${d.id}`,
           source: 'deposit_req',
@@ -280,12 +294,13 @@ export const TransactionHistory: React.FC = () => {
           time: d.time,
           sortMs: resolveSortTimeMs(d),
           amount: Math.abs(Number(d.amount) || 0),
+          usdAmount: d.usdAmount ? Math.abs(Number(d.usdAmount)) : undefined,
           orderNumber: String(d.orderId || d.trxId || d.sessionId || d.id),
           status,
           checkoutUrl: d.checkoutUrl,
           rejectionReason: d.status === 'rejected' ? d.rejectionReason || d.adminNote : undefined,
           rawMethod: d.method,
-          channel: d.channel,
+          channel: channelStr || undefined,
           senderNumber: d.senderNumber
         });
       });
@@ -537,7 +552,9 @@ export const TransactionHistory: React.FC = () => {
                             : 'text-rose-600'
                         }`}
                       >
-                        {isDep || isWd
+                        {isDep && row.usdAmount
+                          ? `$${row.usdAmount} (৳${Math.abs(row.amount).toFixed(2)})`
+                          : isDep || isWd
                           ? `৳${Math.abs(row.amount).toFixed(2)}`
                           : `${row.amount >= 0 ? '+' : '-'}৳${Math.abs(row.amount).toFixed(2)}`}
                       </span>
@@ -612,8 +629,8 @@ export const TransactionHistory: React.FC = () => {
                     )}
                   </div>
 
-                  {/* Full-width Cyan COMPLETE PAYMENT button on Pending EWI PAY Deposits */}
-                  {isDep && row.status === 'PENDING' && row.rawMethod !== 'USDT' && (
+                  {/* Full-width Cyan COMPLETE PAYMENT button on Pending Checkout Deposits */}
+                  {isDep && row.status === 'PENDING' && row.checkoutUrl && (
                     <button
                       type="button"
                       disabled={resumingId === row.id}

@@ -26,6 +26,7 @@ import type {
   MarketPoolEntry,
   ReferralMember,
   SupportMessage,
+  SupportTicket,
   Transaction,
   User,
   WinGoBet,
@@ -138,7 +139,7 @@ function stripUndefinedDeep<T>(value: T): T {
 // ================= BOUND WALLETS =================
 export interface BoundWalletRecord {
   number: string;
-  type: 'bKash' | 'Nagad' | 'Upay' | 'SureCash';
+  type: 'bKash' | 'Nagad';
   accountName?: string;
   userId: string;
   userPhone?: string;
@@ -627,6 +628,86 @@ export async function saveSupportMessageToFirebase(msg: SupportMessage): Promise
     await setDoc(doc(db, 'supportMessages', id), payload);
   } catch (error) {
     logFirestoreNonFatal(error, OperationType.CREATE, path);
+  }
+}
+
+// ================= SUPPORT TICKETS (WITH USER UID) =================
+export function subscribeSupportTicketsInFirebase(
+  onUpdate: (tickets: SupportTicket[]) => void
+): Unsubscribe {
+  const path = 'supportTickets';
+  const q = query(collection(db, 'supportTickets'), orderBy('createdAtMs', 'desc'), limit(250));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list: SupportTicket[] = [];
+      snap.forEach((d) => {
+        const data = d.data() as SupportTicket;
+        if (data && data.id) list.push(data);
+      });
+      onUpdate(list);
+    },
+    (error) => {
+      logFirestoreNonFatal(error, OperationType.LIST, path);
+    }
+  );
+}
+
+export function subscribeUserSupportTicketsInFirebase(
+  userId: string,
+  onUpdate: (tickets: SupportTicket[]) => void
+): Unsubscribe {
+  const uid = String(userId || '').trim();
+  if (!uid) return () => {};
+  const path = `supportTickets?userId=${uid}`;
+  const q = query(collection(db, 'supportTickets'), where('userId', '==', uid), limit(80));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list: SupportTicket[] = [];
+      snap.forEach((d) => {
+        const data = d.data() as SupportTicket;
+        if (data && data.id) list.push(data);
+      });
+      list.sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0));
+      onUpdate(list);
+    },
+    (error) => {
+      logFirestoreNonFatal(error, OperationType.LIST, path);
+    }
+  );
+}
+
+export async function saveSupportTicketToFirebase(ticket: SupportTicket): Promise<void> {
+  if (!ticket?.id) return;
+  const id = sanitizeFirestoreId(ticket.id);
+  const path = `supportTickets/${id}`;
+  try {
+    await setDoc(
+      doc(db, 'supportTickets', id),
+      stripUndefinedDeep({
+        ...ticket,
+        id,
+        message: String(ticket.message || '').slice(0, 4000)
+      }),
+      { merge: true }
+    );
+  } catch (error) {
+    logFirestoreNonFatal(error, OperationType.WRITE, path);
+  }
+}
+
+export async function updateSupportTicketInFirebase(
+  ticketId: string,
+  patch: Partial<SupportTicket>
+): Promise<void> {
+  if (!ticketId) return;
+  const id = sanitizeFirestoreId(ticketId);
+  const path = `supportTickets/${id}`;
+  try {
+    await updateDoc(doc(db, 'supportTickets', id), stripUndefinedDeep(patch));
+  } catch (error) {
+    logFirestoreNonFatal(error, OperationType.UPDATE, path);
   }
 }
 

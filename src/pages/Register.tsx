@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useApp, PASSWORD_REGEX, PASSWORD_RULE_MSG } from '../context/AppContext';
 import { ArrowLeft, Smartphone, Lock, Eye, EyeOff, Gift, Check, AlertCircle } from 'lucide-react';
 import { getLanguageBadge, getTranslation } from '../utils/i18n';
-import { Ewi777Logo, CustomerServiceLogo } from '../components/BrandLogos';
+import { Ewi777Logo } from '../components/BrandLogos';
 import { SliderCaptchaModal } from '../components/SliderCaptchaModal';
 import {
   isValidBdLocalTenDigits,
@@ -382,18 +382,6 @@ export const Register: React.FC<RegisterProps> = ({ onOpenLanguage }) => {
                 <span className="font-extrabold underline">
                   {getTranslation(language, 'haveAccountLogin')}
                 </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab('customer-service');
-                  window.location.hash = '#/customer-service';
-                }}
-                className="w-full py-2.5 rounded-full bg-slate-50 hover:bg-cyan-50 border border-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center gap-2 active:scale-98 transition-all"
-              >
-                <CustomerServiceLogo size={24} />
-                <span>{getTranslation(language, 'customerService247')}</span>
               </button>
             </div>
           </form>

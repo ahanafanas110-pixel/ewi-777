@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { ArrowLeft, Smartphone, Mail, Lock, Eye, EyeOff, Check, ShieldCheck, Ban } from 'lucide-react';
+import { ArrowLeft, Smartphone, Mail, Lock, Eye, EyeOff, Check, ShieldCheck, Ban, X } from 'lucide-react';
 import { getLanguageBadge, getTranslation } from '../utils/i18n';
-import { Ewi777Logo, CustomerServiceLogo } from '../components/BrandLogos';
+import { Ewi777Logo } from '../components/BrandLogos';
 import { EventRewardsModal } from '../components/AccountIcons';
 import { SliderCaptchaModal } from '../components/SliderCaptchaModal';
 import { isValidBdLocalTenDigits, normalizeBdDigitsInput } from '../utils/phoneAndApi';
@@ -21,7 +21,8 @@ export const Login: React.FC<LoginProps> = ({ onOpenLanguage }) => {
     showToast,
     adminSettings,
     banNotice,
-    clearBanNotice
+    clearBanNotice,
+    requestPasswordRecovery
   } = useApp();
   const langBadge = getLanguageBadge(language);
   const [authMode, setAuthMode] = useState<'phone' | 'email'>('phone');
@@ -37,6 +38,10 @@ export const Login: React.FC<LoginProps> = ({ onOpenLanguage }) => {
   const [pendingTarget, setPendingTarget] = useState<string | null>(null);
   const [showEventRewards, setShowEventRewards] = useState<boolean>(!user.isLoggedIn);
   const [banAlert, setBanAlert] = useState<string | null>(null);
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [forgotPhone, setForgotPhone] = useState('');
+  const [forgotNote, setForgotNote] = useState('');
+  const [forgotSent, setForgotSent] = useState(false);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -146,23 +151,14 @@ export const Login: React.FC<LoginProps> = ({ onOpenLanguage }) => {
       <div className="px-4 -mt-3">
         <div className="bg-white rounded-3xl p-5 shadow-xs border border-cyan-100">
           {activeBanText && (
-            <div className="mb-4 p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 space-y-2 shadow-2xs">
+            <div className="mb-4 p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 space-y-1.5 shadow-2xs">
               <div className="flex items-start gap-2 text-xs font-black">
                 <Ban className="w-4 h-4 text-rose-600 flex-shrink-0 mt-0.5" />
                 <span>{activeBanText}</span>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  clearBanNotice();
-                  setBanAlert(null);
-                  setActiveTab('customer-service');
-                  window.location.hash = '#/customer-service';
-                }}
-                className="w-full py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xs shadow-2xs active:scale-98"
-              >
-                Contact Customer Care →
-              </button>
+              <p className="text-[11px] font-semibold text-rose-600 pl-6">
+                এই অ্যাকাউন্টটি অ্যাডমিনিস্ট্রেটর দ্বারা ব্যান করা হয়েছে। লগইন করা যাবে না।
+              </p>
             </div>
           )}
 
@@ -326,8 +322,10 @@ export const Login: React.FC<LoginProps> = ({ onOpenLanguage }) => {
               <button
                 type="button"
                 onClick={() => {
-                  setActiveTab('customer-service');
-                  window.location.hash = '#/customer-service';
+                  setForgotSent(false);
+                  setForgotPhone('');
+                  setForgotNote('');
+                  setForgotOpen(true);
                 }}
                 className="text-cyan-700 font-semibold hover:underline"
               >
@@ -354,18 +352,6 @@ export const Login: React.FC<LoginProps> = ({ onOpenLanguage }) => {
               >
                 {getTranslation(language, 'register')}
               </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab('customer-service');
-                  window.location.hash = '#/customer-service';
-                }}
-                className="w-full py-2.5 rounded-full bg-slate-50 hover:bg-cyan-50 border border-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center gap-2 active:scale-98 transition-all"
-              >
-                <CustomerServiceLogo size={24} />
-                <span>{getTranslation(language, 'customerService247')}</span>
-              </button>
             </div>
           </form>
         </div>
@@ -385,6 +371,78 @@ export const Login: React.FC<LoginProps> = ({ onOpenLanguage }) => {
         onLoginClick={() => setShowEventRewards(false)}
         onContinueBrowsing={() => setShowEventRewards(false)}
       />
+
+      {forgotOpen && (
+        <div
+          onClick={() => setForgotOpen(false)}
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm bg-white rounded-3xl p-5 border border-cyan-100 shadow-2xl space-y-3"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-black text-slate-900">Password Recovery Request</h3>
+              <button
+                type="button"
+                onClick={() => setForgotOpen(false)}
+                className="p-1.5 rounded-full hover:bg-slate-100 text-slate-500"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {forgotSent ? (
+              <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-800 space-y-2">
+                <p>Your password reset request has been forwarded to the Deshi Win Admin verification team.</p>
+                <button
+                  type="button"
+                  onClick={() => setForgotOpen(false)}
+                  className="w-full py-2.5 rounded-full bg-emerald-600 text-white font-black text-xs"
+                >
+                  Done
+                </button>
+              </div>
+            ) : (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const res = await requestPasswordRecovery(forgotPhone, forgotNote);
+                  if (res.success) {
+                    setForgotSent(true);
+                    showToast('Recovery request submitted to Admin!');
+                  } else {
+                    showToast(res.message);
+                  }
+                }}
+                className="space-y-3"
+              >
+                <input
+                  type="tel"
+                  value={forgotPhone}
+                  onChange={(e) => setForgotPhone(e.target.value)}
+                  placeholder="Registered phone number (e.g. 017XXXXXXXX)"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-900"
+                  required
+                />
+                <textarea
+                  rows={2}
+                  value={forgotNote}
+                  onChange={(e) => setForgotNote(e.target.value)}
+                  placeholder="Optional details (UID or approximate last deposit)"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-medium text-slate-800"
+                />
+                <button
+                  type="submit"
+                  className="w-full py-3 rounded-full bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-black text-xs shadow-md"
+                >
+                  Submit Recovery Request
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

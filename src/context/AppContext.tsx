@@ -38,7 +38,8 @@ import {
   LudoRoomMode,
   LudoBetRecord,
   SportsMatch,
-  SportsBet
+  SportsBet,
+  SupportTicket
 } from '../types';
 import {
   buildLotteryOrderNumber,
@@ -69,6 +70,10 @@ import {
   subscribeSupportMessagesInFirebase,
   subscribeUserSupportMessagesInFirebase,
   saveSupportMessageToFirebase,
+  subscribeSupportTicketsInFirebase,
+  subscribeUserSupportTicketsInFirebase,
+  saveSupportTicketToFirebase,
+  updateSupportTicketInFirebase,
   savePasswordRequestToFirebase,
   subscribeWingoBetsInFirebase,
   subscribeUserWingoBetsInFirebase,
@@ -184,6 +189,7 @@ interface AppContextType {
   wingoApiStatus: Record<WinGoMode, 'live' | 'syncing' | 'fallback'>;
   wingoLastSyncTime: string | null;
   supportMessages: SupportMessage[];
+  supportTickets: SupportTicket[];
   sendSupportMessage: (payload: {
     userId: string;
     userUid?: string;
@@ -195,6 +201,19 @@ interface AppContextType {
     text: string;
     imageUrl?: string;
   }) => Promise<void>;
+  submitSupportTicket: (payload: {
+    topic: SupportTicket['topic'];
+    trxId?: string;
+    orderId?: string;
+    amount?: string;
+    message: string;
+  }) => Promise<{ success: boolean; message: string; ticket?: SupportTicket }>;
+  updateSupportTicketStatus: (
+    id: string,
+    status: SupportTicket['status'],
+    adminReply?: string,
+    repliedBy?: string
+  ) => Promise<void>;
   historyFilterTab: 'all' | 'deposit' | 'withdraw' | 'rebate' | 'gift' | 'lottery_win';
   setHistoryFilterTab: (tab: 'all' | 'deposit' | 'withdraw' | 'rebate' | 'gift' | 'lottery_win') => void;
   firstDepositModalOpen: boolean;
@@ -234,7 +253,7 @@ interface AppContextType {
   ) => { success: boolean; message: string };
   settleEwiWingoRound: (mode: EwiWingoMode, periodNumber: string, resolvedNumber: number) => void;
   popLotteryQueue: (game: 'ewi_wingo' | 'k3' | 'd5', mode: string) => void;
-  setActiveTab: (tab: string) => void;
+  setActiveTab: (tab: string, customHash?: string) => void;
   goBack: (fallbackTab?: string) => void;
   setLanguage: (lang: Language) => void;
   showToast: (msg: string) => void;
@@ -274,13 +293,20 @@ interface AppContextType {
   changeLoginPassword: (currentPassword: string, newPassword: string) => { success: boolean; message: string };
   updateUserAvatar: (avatarDataUrl: string) => void;
   bindWallet: (
-    type: 'bKash' | 'Nagad' | 'Upay' | 'SureCash',
+    type: 'bKash' | 'Nagad',
     number: string,
     loginPassword?: string,
     accountName?: string
   ) => Promise<{ success: boolean; message: string }>;
   bindUsdtAddress: (address: string, network?: string) => Promise<{ success: boolean; message: string }>;
-  submitDepositRequest: (amount: number, method: 'bKash' | 'Nagad' | 'USDT', channel: string, senderNumber: string, trxId: string) => { success: boolean; message: string };
+  submitDepositRequest: (
+    amount: number,
+    method: 'bKash' | 'Nagad' | 'USDT',
+    channel: string,
+    senderNumber: string,
+    trxId: string,
+    extra?: { usdAmount?: number; gatewayId?: string; gatewayName?: string }
+  ) => { success: boolean; message: string };
   initiateEwiPayDeposit: (
     amount: number,
     method: 'bKash' | 'Nagad' | 'USDT',
@@ -288,13 +314,32 @@ interface AppContextType {
     senderNumber?: string,
     usdAmountOverride?: number
   ) => Promise<{ success: boolean; message: string; checkoutUrl?: string; depositId?: string }>;
+  initiateChannelDeposit: (params: {
+    gatewayId?: string;
+    amount: number;
+    method: 'bKash' | 'Nagad' | 'USDT';
+    channel: string;
+    senderNumber?: string;
+    usdAmountOverride?: number;
+    trxId?: string;
+    binancePayId?: string;
+  }) => Promise<{
+    success: boolean;
+    message: string;
+    checkoutUrl?: string;
+    depositId?: string;
+    orderId?: string;
+    autoCompleted?: boolean;
+  }>;
+  verifyChannelDeposit: (orderId: string) => Promise<{ status: string; autoCompleted?: boolean }>;
   syncEwiPayTransactions: () => Promise<any[]>;
   approveDeposit: (requestId: string) => void;
+  markDepositProcessing: (requestId: string) => void;
   rejectDeposit: (requestId: string, note?: string) => void;
   claimDepositBonus: () => { success: boolean; message: string };
   withdraw: (
     amount: number,
-    method: 'bKash' | 'Nagad' | 'Upay' | 'SureCash' | 'USDT',
+    method: 'bKash' | 'Nagad' | 'USDT',
     loginPass?: string,
     opts?: { accountNumber?: string; accountName?: string; usdAmount?: number; network?: string }
   ) => { success: boolean; message: string };
@@ -748,7 +793,7 @@ const INITIAL_ADMIN_SETTINGS: AdminSettings = {
   firstDepositBonusAmount: 50,
   minWithdraw: 300,
   referCommissionPercent: 10,
-  depositInstructions: 'Minimum deposit ৳200 (bKash/Nagad via EWI PAY) or USDT / Binance Pay ($2–$20,000 +5% Instant Bonus).',
+  depositInstructions: 'Minimum deposit ৳200 (bKash/Nagad) or USDT / Binance Pay ($2–$20,000 +5% Instant Bonus).',
   nextWingoOutcome: 'AUTO',
   nextWingoOutcomes: {
     '30s': 'AUTO',
@@ -787,7 +832,7 @@ const INITIAL_ADMIN_SETTINGS: AdminSettings = {
   },
   minesPattern: 'RANDOM',
   binaryNextCandleBias: 'AUTO',
-  marqueeText: 'Notice: Welcome to Deshi Win online entertainment. Fast 24/7 deposits & payouts via EWI PAY (bKash & Nagad) and Binance Pay (+5% USDT Bonus).',
+  marqueeText: 'Notice: Welcome to Deshi Win online entertainment. Fast 24/7 deposits & payouts via bKash, Nagad and Binance Pay (+5% USDT Bonus).',
   popupTitle: 'Daily Recharge USDT 5% Bonus',
   popupMessage: 'Recharge via USDT (Binance Pay) today and get an instant +5% Bonus automatically on every deposit!',
   popupImageUrl: '/assets/brand/deshi-announcement-usdt-5.jpg',
@@ -926,8 +971,6 @@ export const PUBLIC_UNAUTH_TABS = new Set([
   'login',
   'register',
   'registration',
-  'customer-service',
-  'live-chat',
   'privacy-&-risk',
   'admin',
   'mentor'
@@ -1042,6 +1085,38 @@ export function applyAutoVipRewards(targetUser: User): {
   };
 }
 
+export interface UsdtCheckoutRouteParams {
+  usdAmount: number;
+  uid: string;
+  binanceId: string;
+}
+
+export const parseUsdtCheckoutRoute = (): UsdtCheckoutRouteParams | null => {
+  if (typeof window === 'undefined') return null;
+  try {
+    const rawHash = (window.location.hash || '').replace(/^#+/, '').replace(/^\/+/, '').split('?')[0].replace(/\/+$/, '');
+    const rawPath = (window.location.pathname || '').replace(/^\/+/, '').replace(/\/+$/, '');
+    const rawTarget = window.location.hash?.startsWith('#') ? rawHash : rawPath;
+    const decoded = (() => {
+      try {
+        return decodeURIComponent(rawTarget);
+      } catch {
+        return rawTarget;
+      }
+    })();
+    const match = decoded.match(/^pay-usdt-([^/]+?)\$?\/uid-([^/]+)\/binance\/(.+)$/i);
+    if (!match) return null;
+    const parsedUsd = Number(String(match[1] || '').replace(/[^0-9.]/g, ''));
+    return {
+      usdAmount: Number.isFinite(parsedUsd) && parsedUsd > 0 ? parsedUsd : 10,
+      uid: String(match[2] || '').trim(),
+      binanceId: String(match[3] || '').trim()
+    };
+  } catch {
+    return null;
+  }
+};
+
 // Robust route parsing supporting /#/wallet, #/wallet, /wallet, and enforcing strict auth gate
 export const resolveCurrentRoute = (isLoggedIn = true): string => {
   let resolved = 'home';
@@ -1064,7 +1139,9 @@ export const resolveCurrentRoute = (isLoggedIn = true): string => {
       return isLoggedIn ? 'home' : 'login';
     }
 
-    if (!target || target === 'home') resolved = 'home';
+    if (parseUsdtCheckoutRoute()) {
+      resolved = 'usdt-checkout';
+    } else if (!target || target === 'home') resolved = 'home';
     else if (target === 'wallet') resolved = 'wallet';
     else if (target === 'withdraw') resolved = 'withdraw';
     else if (target === 'deposit') resolved = 'deposit';
@@ -1482,6 +1559,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     try {
       const saved = localStorage.getItem('ewi777_support_messages');
       if (saved) return JSON.parse(saved);
+    } catch {}
+    return [];
+  });
+  const [supportTickets, setSupportTickets] = useState<SupportTicket[]>(() => {
+    try {
+      const saved = localStorage.getItem('ewi777_support_tickets');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
     } catch {}
     return [];
   });
@@ -2062,7 +2149,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const isPrivileged = isPrivilegedSessionHost(isAdminLoggedInRef.current);
       const curUser = userRef.current;
       const isLoggedInUser = Boolean(curUser.isLoggedIn && curUser.id);
-      const minGap = isPrivileged ? 2400 : isLoggedInUser ? 4200 : 5800;
+      const onFastSupportView =
+        activeTabRef.current === 'live-chat' || activeTabRef.current === 'customer-service';
+      const minGap = isPrivileged
+        ? 2200
+        : onFastSupportView
+        ? 1900
+        : isLoggedInUser
+        ? 4200
+        : 5800;
       const now = Date.now();
       if (!forceRun && now - lastTickMs < minGap) return;
 
@@ -2075,10 +2170,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           ? `userId=${encodeURIComponent(curUser.id)}${curUser.uid ? `&uid=${encodeURIComponent(curUser.uid)}` : ''}${curUser.phone ? `&phone=${encodeURIComponent(curUser.phone)}` : ''}`
           : '';
         const shouldFetchSupport =
+          isPrivileged ||
           isMentorRouteActive() ||
-          (isLoggedInUser && (activeTabRef.current === 'customer-service' || activeTabRef.current === 'live-chat'));
+          (isLoggedInUser && (onFastSupportView || activeTabRef.current === 'account'));
 
-        const [setRes, depRes, wdRes, usrRes, poolRes, refRes, wBetRes, lBetRes, csRes, logRes] = await Promise.all([
+        const [setRes, depRes, wdRes, usrRes, poolRes, refRes, wBetRes, lBetRes, csRes, ticketRes, logRes] = await Promise.all([
           fetch(apiUrl('/api/settings'), { cache: 'no-store' }).catch(() => null),
           isPrivileged || isLoggedInUser
             ? fetch(apiUrl(isPrivileged ? '/api/deposits' : `/api/deposits?${userQs}`), { cache: 'no-store' }).catch(() => null)
@@ -2106,7 +2202,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             : Promise.resolve(null),
           shouldFetchSupport
             ? fetch(
-                apiUrl(isMentorRouteActive() ? '/api/support/messages' : `/api/support/messages?userId=${encodeURIComponent(curUser.id)}`),
+                apiUrl(
+                  isPrivileged || isMentorRouteActive()
+                    ? '/api/support/messages'
+                    : `/api/support/messages?userId=${encodeURIComponent(curUser.id)}`
+                ),
+                { cache: 'no-store' }
+              ).catch(() => null)
+            : Promise.resolve(null),
+          shouldFetchSupport
+            ? fetch(
+                apiUrl(
+                  isPrivileged || isMentorRouteActive()
+                    ? '/api/support-tickets'
+                    : `/api/support-tickets?${userQs}`
+                ),
                 { cache: 'no-store' }
               ).catch(() => null)
             : Promise.resolve(null),
@@ -2155,7 +2265,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 }
               }
               if (!changed && prev.length === map.size) return prev;
-              return Array.from(map.values()).sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+              const next = Array.from(map.values()).sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+              try {
+                localStorage.setItem('ewi777_support_messages', JSON.stringify(next));
+              } catch {}
+              return next;
+            });
+          }
+        }
+
+        const tktCt = ticketRes?.headers.get('content-type') || '';
+        if (ticketRes && ticketRes.ok && tktCt.includes('application/json')) {
+          const tktData = await ticketRes.json().catch(() => null);
+          if (tktData && Array.isArray(tktData.tickets)) {
+            setSupportTickets((prev) => {
+              const map = new Map<string, SupportTicket>(prev.map((t) => [t.id, t]));
+              let changed = false;
+              for (const t of tktData.tickets) {
+                if (!t?.id) continue;
+                const cur = map.get(t.id);
+                if (!cur || JSON.stringify(cur) !== JSON.stringify(t)) {
+                  map.set(t.id, t);
+                  changed = true;
+                }
+              }
+              if (!changed && prev.length === map.size) return prev;
+              const next = Array.from(map.values()).sort(
+                (a, b) => (Number(b.createdAtMs) || 0) - (Number(a.createdAtMs) || 0)
+              );
+              try {
+                localStorage.setItem('ewi777_support_tickets', JSON.stringify(next));
+              } catch {}
+              return next;
             });
           }
         }
@@ -2827,7 +2968,34 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           }
         }
         if (!changed && prev.length === map.size) return prev;
-        return Array.from(map.values()).sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+        const next = Array.from(map.values()).sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+        try {
+          localStorage.setItem('ewi777_support_messages', JSON.stringify(next));
+        } catch {}
+        return next;
+      });
+    };
+
+    const mergeSupportTickets = (fbTickets: SupportTicket[]) => {
+      setSupportTickets((prev) => {
+        const map = new Map<string, SupportTicket>(prev.map((t) => [t.id, t]));
+        let changed = false;
+        for (const ft of fbTickets) {
+          if (!ft?.id) continue;
+          const cur = map.get(ft.id);
+          if (!cur || JSON.stringify(cur) !== JSON.stringify(ft)) {
+            map.set(ft.id, ft);
+            changed = true;
+          }
+        }
+        if (!changed && prev.length === map.size) return prev;
+        const next = Array.from(map.values()).sort(
+          (a, b) => (Number(b.createdAtMs) || 0) - (Number(a.createdAtMs) || 0)
+        );
+        try {
+          localStorage.setItem('ewi777_support_tickets', JSON.stringify(next));
+        } catch {}
+        return next;
       });
     };
 
@@ -2949,9 +3117,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       );
       unsubs.push(subscribeDepositsInFirebase(mergeDeposits));
       unsubs.push(subscribeWithdrawsInFirebase(mergeWithdraws));
-      if (isMentor) {
-        unsubs.push(subscribeSupportMessagesInFirebase(mergeSupport));
-      }
+      unsubs.push(subscribeSupportMessagesInFirebase(mergeSupport));
+      unsubs.push(subscribeSupportTicketsInFirebase(mergeSupportTickets));
       unsubs.push(subscribeWingoBetsInFirebase(mergeWingoBets));
       unsubs.push(subscribeTransactionsInFirebase(mergeTransactions));
       unsubs.push(subscribeNotificationsInFirebase(mergeNotifications));
@@ -2986,6 +3153,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       unsubs.push(subscribeUserDepositsInFirebase(user.id, mergeDeposits));
       unsubs.push(subscribeUserWithdrawsInFirebase(user.id, mergeWithdraws));
       unsubs.push(subscribeUserSupportMessagesInFirebase(user.id, mergeSupport));
+      unsubs.push(subscribeUserSupportTicketsInFirebase(user.id, mergeSupportTickets));
       unsubs.push(subscribeUserWingoBetsInFirebase(user.id, mergeWingoBets));
       unsubs.push(subscribeUserTransactionsInFirebase(user.id, mergeTransactions));
       unsubs.push(subscribeUserNotificationsInFirebase(user.id, mergeNotifications));
@@ -3373,11 +3541,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [user.isLoggedIn, activeTab]);
 
   // Instant, race-free Tab Switcher with strict login guard, clean pathname normalization & back stack
-  const navigateToTab = (tab: string, pushHistory = true) => {
+  const navigateToTab = (tab: string, pushHistory = true, customHash?: string) => {
     const targetTab =
       !userRef.current.isLoggedIn && !PUBLIC_UNAUTH_TABS.has(tab) ? 'login' : tab;
     if (targetTab !== tab) {
-      showToast('Please login or register first to access Deshi Win markets!');
+      showToast('Please login or register first to access Deshi Win!');
     }
 
     const prevTab = activeTabRef.current;
@@ -3389,8 +3557,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     }
 
+    const existingUsdtHash =
+      targetTab === 'usdt-checkout' &&
+      !customHash &&
+      window.location.hash &&
+      window.location.hash.toLowerCase().startsWith('#/pay-usdt-')
+        ? window.location.hash
+        : undefined;
+
     const targetHash =
-      targetTab === 'home'
+      customHash && targetTab === tab
+        ? customHash.startsWith('#')
+          ? customHash
+          : `#${customHash.startsWith('/') ? customHash : `/${customHash}`}`
+        : existingUsdtHash
+        ? existingUsdtHash
+        : targetTab === 'home'
         ? '#/'
         : targetTab === 'admin'
         ? '#/admin-ewi777-panel-009'
@@ -3424,8 +3606,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  const setActiveTab = (tab: string) => {
-    navigateToTab(tab, true);
+  const setActiveTab = (tab: string, customHash?: string) => {
+    navigateToTab(tab, true, customHash);
   };
 
   const goBack = (fallbackTab = 'home') => {
@@ -4246,6 +4428,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     clearBanNotice();
     setUser(newUser);
     showToast('Registration successful! Welcome to Deshi Win.');
+    try {
+      sessionStorage.setItem('deshi_force_announcement', '1');
+      window.dispatchEvent(new CustomEvent('deshi-open-announcement', { detail: { force: true } }));
+    } catch {}
     let pendingRoom = '';
     try {
       pendingRoom = (sessionStorage.getItem('ewi777_pending_ludo_room') || '').trim().toUpperCase();
@@ -4642,9 +4828,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast('Profile photo saved permanently!');
   };
 
-  // Bind mobile E-Wallet (bKash / Nagad / Upay / SureCash) with global uniqueness across Firebase & server
+  // Bind mobile E-Wallet (bKash / Nagad) with global uniqueness across Firebase & server
   const bindWallet = async (
-    type: 'bKash' | 'Nagad' | 'Upay' | 'SureCash',
+    type: 'bKash' | 'Nagad',
     number: string,
     loginPassword?: string,
     accountName?: string
@@ -4814,7 +5000,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     method: 'bKash' | 'Nagad' | 'USDT',
     channel: string,
     senderNumber: string,
-    trxId: string
+    trxId: string,
+    extra?: { usdAmount?: number; gatewayId?: string; gatewayName?: string }
   ) => {
     if (adminSettings.depositEnabled === false) {
       showToast('NOW NOT AVAILABLE');
@@ -4832,14 +5019,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const nowMs = Date.now();
     const depId = `dep_${nowMs}_${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+    const isUsdt = method === 'USDT';
+    const usdAmount = extra?.usdAmount !== undefined ? Number(extra.usdAmount) : isUsdt ? +(amount / Math.max(80, Number(adminSettings.usdtRateBdt || 120))).toFixed(2) : undefined;
+    const usdtBonus = isUsdt ? +(amount * 0.05).toFixed(2) : undefined;
     const newReq: DepositRequest = {
       id: depId,
       orderId: depId,
       userId: user.id,
       userPhone: senderNumber.trim(),
       method,
-      channel,
+      channel: extra?.gatewayName || channel,
+      ...(extra?.gatewayId ? { gatewayId: extra.gatewayId } : {}),
+      ...(extra?.gatewayName ? { gatewayName: extra.gatewayName } : {}),
       amount,
+      ...(usdAmount !== undefined ? { usdAmount } : {}),
+      ...(usdtBonus !== undefined ? { usdtBonus } : {}),
       senderNumber: senderNumber.trim(),
       trxId: trxId.trim().toUpperCase(),
       status: 'pending',
@@ -4861,7 +5055,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       id: `tx_${Date.now()}`,
       userId: user.id,
       type: 'deposit',
-      title: `Deposit ${method} (Pending)`,
+      title: isUsdt ? `USDT Deposit ($${usdAmount} · ${extra?.gatewayName || channel})` : `Deposit ${method} (${extra?.gatewayName || channel})`,
       detail: `TRX ID: ${trxId.trim().toUpperCase()} • Sent from: ${senderNumber}`,
       amount: amount,
       balanceAfter: user.balance,
@@ -4874,18 +5068,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setTransactions((prev) => [pendingTx, ...prev]);
     saveTransactionToFirebase(pendingTx).catch(() => {});
 
-    showToast('Deposit submitted! Funds will be verified by Administrator and credited.');
+    showToast('Deposit submitted! Verification in progress.');
     return { success: true, message: 'Submitted' };
   };
 
-  // EWI-Pay Live Checkout Creator (bKash / Nagad / Binance USDT $2-$20,000 +2% Bonus)
-  const initiateEwiPayDeposit = async (
-    amount: number,
-    method: 'bKash' | 'Nagad' | 'USDT',
-    channel: string,
-    senderNumber?: string,
-    usdAmountOverride?: number
-  ) => {
+  // Channel Checkout Creator (supports dynamic Admin-configured Payment Channels with optional external API & auto-complete)
+  const initiateChannelDeposit = async (params: {
+    gatewayId?: string;
+    amount: number;
+    method: 'bKash' | 'Nagad' | 'USDT';
+    channel: string;
+    senderNumber?: string;
+    usdAmountOverride?: number;
+    trxId?: string;
+    binancePayId?: string;
+  }) => {
+    const { gatewayId, amount, method, channel, senderNumber, usdAmountOverride, trxId, binancePayId } = params;
     if (adminSettings.depositEnabled === false) {
       showToast('NOW NOT AVAILABLE');
       return { success: false, message: 'NOW NOT AVAILABLE' };
@@ -4894,10 +5092,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return { success: false, message: 'Please log in first to deposit!' };
     }
     if (user.isBanned) {
-      return { success: false, message: 'This account has been banned. Please contact Customer Care.' };
+      return { success: false, message: 'This account has been banned.' };
     }
     const isUsdt = method === 'USDT';
-    const usdtRate = Math.max(100, Number(adminSettingsRef.current.usdtRateBdt || 120));
+    const usdtRate = Math.max(80, Number(adminSettingsRef.current.usdtRateBdt || 120));
     const usdAmount = isUsdt
       ? +(usdAmountOverride !== undefined ? usdAmountOverride : amount / usdtRate).toFixed(2)
       : undefined;
@@ -4905,47 +5103,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     if (isUsdt) {
       if (!usdAmount || usdAmount < 2) {
-        return { success: false, message: 'Minimum Binance / USDT deposit is $2' };
+        return { success: false, message: 'Minimum USDT deposit is $2' };
       }
       if (usdAmount > 20000) {
-        return { success: false, message: 'Maximum Binance / USDT deposit is $20,000' };
+        return { success: false, message: 'Maximum USDT deposit is $20,000' };
       }
     } else {
-      if (bdtAmount < 200) {
-        return { success: false, message: 'Minimum deposit is ৳200' };
-      }
-      if (bdtAmount > 50000) {
-        return { success: false, message: 'Maximum deposit is ৳50,000' };
-      }
+      if (bdtAmount < 200) return { success: false, message: 'Minimum deposit is ৳200' };
+      if (bdtAmount > 50000) return { success: false, message: 'Maximum deposit is ৳50,000' };
     }
 
-    const userIdTag = user.uid || user.id || 'USER_1';
     const orderId = `DEP_${Date.now()}_${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
-    const providerSlug =
-      method === 'bKash' ? 'bkash' : method === 'Nagad' ? 'nagad' : 'usdt';
-    const fallbackUrl = `https://ewi-pay.vercel.app/payment/ewi777?amount=${encodeURIComponent(
-      String(bdtAmount)
-    )}&user_id=${encodeURIComponent(userIdTag)}&method=${providerSlug}`;
-    const returnUrl = `${window.location.origin}/#/transaction-history`;
-    const callbackUrl = `${window.location.origin}/api/ewi-pay/webhook`;
+    const channelLabel = String(channel || (isUsdt ? 'Binance Pay' : `${method} Channel`)).trim();
+    const sender = String(senderNumber || user.phone || user.uid || user.id).trim();
+    const cleanTrx = String(trxId || orderId).trim().toUpperCase();
 
     try {
-      const res = await fetch(apiUrl('/api/ewi-pay/checkout-create'), {
+      const res = await fetch(apiUrl('/api/channels/checkout'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          gatewayId,
           amount: bdtAmount,
           ...(usdAmount !== undefined ? { usdAmount } : {}),
-          siteUserId: userIdTag,
-          user_id: userIdTag,
-          orderId,
-          provider: providerSlug,
+          userId: user.id,
+          uid: user.uid,
+          userPhone: user.phone || sender,
           method,
-          channel: channel || (isUsdt ? 'Binance Pay' : 'EWI PAY'),
-          senderNumber: senderNumber || user.phone || userIdTag,
-          callbackUrl,
-          returnUrl,
-          return_url: returnUrl
+          channel: channelLabel,
+          senderNumber: sender,
+          trxId: cleanTrx,
+          orderId,
+          ...(binancePayId ? { binancePayId } : {})
         })
       });
       const ct = res.headers.get('content-type') || '';
@@ -4953,40 +5142,40 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (ct.includes('application/json') && !res.ok && data?.message) {
         return { success: false, message: data.message };
       }
-      const depId = orderId;
+
       const nowMs = Date.now();
-      const sessionId = data?.sessionId ? String(data.sessionId) : undefined;
-      const paymentUrl = String(data?.paymentUrl || data?.checkoutUrl || fallbackUrl);
       const dep: DepositRequest = {
-        id: depId,
-        orderId,
+        id: data?.deposit?.id || orderId,
+        orderId: data?.orderId || orderId,
         userId: user.id,
-        userPhone: senderNumber || user.phone || userIdTag,
+        userPhone: sender,
         method,
-        provider: providerSlug,
-        channel: channel || (isUsdt ? 'Binance Pay' : 'EWI PAY'),
+        provider: method.toLowerCase(),
+        channel: data?.gateway?.name || channelLabel,
+        ...(gatewayId ? { gatewayId } : {}),
+        ...(data?.gateway?.name ? { gatewayName: data.gateway.name } : { gatewayName: channelLabel }),
         amount: bdtAmount,
         ...(usdAmount !== undefined ? { usdAmount } : {}),
-        senderNumber: senderNumber || user.phone || userIdTag,
-        trxId: String(data?.deposit?.trxId || orderId).toUpperCase(),
+        ...(isUsdt ? { usdtBonus: +(bdtAmount * 0.05).toFixed(2) } : {}),
+        senderNumber: sender,
+        trxId: cleanTrx,
         status: 'pending',
         createdAtMs: nowMs,
         time: new Date(nowMs).toLocaleString(),
-        checkoutUrl: paymentUrl,
-        ...(sessionId ? { sessionId } : {})
+        ...(data?.checkoutUrl ? { checkoutUrl: String(data.checkoutUrl) } : {}),
+        ...(data?.sessionId ? { sessionId: String(data.sessionId) } : {})
       };
+
       lastDepositsMutationAtRef.current = Date.now();
       setDepositRequests((prev) => dedupeDepositsList([dep, ...prev]));
       saveDepositToFirebase(dep).catch(() => {});
 
       const pendingTx: Transaction = {
-        id: `tx_${Date.now()}_ewp`,
+        id: `tx_${nowMs}_ch`,
         userId: user.id,
         type: 'deposit',
-        title: isUsdt ? `Binance Pay Deposit ($${usdAmount})` : `EWI PAY Deposit (${method})`,
-        detail: isUsdt
-          ? `$${usdAmount} USDT • +5% Instant Bonus on completion`
-          : `Order: ${orderId} • EWI PAY Checkout`,
+        title: isUsdt ? `USDT Deposit ($${usdAmount} · ${dep.channel})` : `${method} Deposit (${dep.channel})`,
+        detail: isUsdt ? `$${usdAmount} USDT • +5% Bonus on completion` : `Order: ${dep.orderId} • ${dep.channel}`,
         amount: bdtAmount,
         balanceAfter: user.balance,
         time: new Date(nowMs).toLocaleString(),
@@ -4998,41 +5187,68 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setTransactions((prev) => [pendingTx, ...prev]);
       saveTransactionToFirebase(pendingTx).catch(() => {});
 
+      if (data?.autoCompleted) {
+        setTimeout(() => approveDepositRef.current?.(dep.id), 120);
+      }
+
       return {
         success: true,
-        message: 'Checkout created',
-        checkoutUrl: paymentUrl,
-        depositId: dep.id
+        message: data?.autoCompleted ? 'Deposit auto-completed!' : 'Deposit request created',
+        checkoutUrl: data?.checkoutUrl ? String(data.checkoutUrl) : undefined,
+        depositId: dep.id,
+        orderId: dep.orderId,
+        autoCompleted: Boolean(data?.autoCompleted)
       };
     } catch {
-      const depId = orderId;
-      const nowMs = Date.now();
-      const dep: DepositRequest = {
-        id: depId,
-        orderId,
-        userId: user.id,
-        userPhone: senderNumber || user.phone || userIdTag,
-        method,
-        provider: providerSlug,
-        channel: channel || (isUsdt ? 'Binance Pay' : 'EWI PAY'),
-        amount: bdtAmount,
-        ...(usdAmount !== undefined ? { usdAmount } : {}),
-        senderNumber: senderNumber || user.phone || userIdTag,
-        trxId: orderId.toUpperCase(),
-        status: 'pending',
-        createdAtMs: nowMs,
-        checkoutUrl: fallbackUrl,
-        time: new Date(nowMs).toLocaleString()
-      };
-      setDepositRequests((prev) => dedupeDepositsList([dep, ...prev]));
-      saveDepositToFirebase(dep).catch(() => {});
-      return {
-        success: true,
-        message: 'Checkout link generated',
-        checkoutUrl: fallbackUrl,
-        depositId: dep.id
-      };
+      return { success: false, message: 'Network error starting channel checkout' };
     }
+  };
+
+  const verifyChannelDeposit = async (orderId: string): Promise<{ status: string; autoCompleted?: boolean }> => {
+    try {
+      const res = await fetch(apiUrl(`/api/channels/verify/${encodeURIComponent(orderId)}`), { cache: 'no-store' });
+      const ct = res.headers.get('content-type') || '';
+      const data = res.ok && ct.includes('application/json') ? await res.json().catch(() => null) : null;
+      const st = String(data?.status || 'pending').toLowerCase();
+      if (data?.autoCompleted || st === 'approved' || st === 'completed') {
+        const dep = depositRequestsRef.current.find((d) => d.id === orderId || d.orderId === orderId);
+        if (dep && (dep.status === 'pending' || dep.status === 'processing')) {
+          approveDepositRef.current?.(dep.id);
+        }
+        return { status: 'approved', autoCompleted: true };
+      }
+      if (st === 'processing') {
+        const dep = depositRequestsRef.current.find((d) => d.id === orderId || d.orderId === orderId);
+        if (dep && dep.status === 'pending') {
+          markDepositProcessing(dep.id);
+        }
+      }
+      if (st === 'rejected') {
+        const dep = depositRequestsRef.current.find((d) => d.id === orderId || d.orderId === orderId);
+        if (dep && (dep.status === 'pending' || dep.status === 'processing')) {
+          rejectDepositRef.current?.(dep.id, data?.deposit?.rejectionReason || undefined);
+        }
+      }
+      return { status: st, autoCompleted: Boolean(data?.autoCompleted) };
+    } catch {
+      return { status: 'pending', autoCompleted: false };
+    }
+  };
+
+  const initiateEwiPayDeposit = async (
+    amount: number,
+    method: 'bKash' | 'Nagad' | 'USDT',
+    channel: string,
+    senderNumber?: string,
+    usdAmountOverride?: number
+  ) => {
+    return initiateChannelDeposit({
+      amount,
+      method,
+      channel,
+      senderNumber,
+      usdAmountOverride
+    });
   };
 
   const syncEwiPayTransactions = async () => {
@@ -5112,7 +5328,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               userId: mappedUserId,
               userPhone: mappedPhone,
               method: (item?.method as any) || 'bKash',
-              channel: 'EWI PAY',
+              channel: String(item?.channel || item?.gatewayName || `${item?.method || 'Payment'} Channel`),
               amount: Number(item?.amount) || 0,
               senderNumber: mappedPhone,
               trxId: itemTrx,
@@ -5620,19 +5836,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       vipNotifs.forEach((nf) => saveNotificationToFirebase(nf).catch(() => {}));
     }
 
-    fetch(apiUrl('/api/deposits/approve'), {
+    fetch(apiUrl('/api/deposits/update'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: requestId })
+      body: JSON.stringify({ id: requestId, status: 'approved' })
     }).catch(() => {});
-
-    if (req.channel?.includes('EWI-Pay') || req.channel?.includes('EWI PAY') || requestId.startsWith('ewipay_')) {
-      fetch(apiUrl('/api/ewi-pay/approve'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ depositId: requestId, method: req.method })
-      }).catch(() => {});
-    }
 
     confetti({ particleCount: 70, spread: 60 });
     showToast(
@@ -5647,43 +5855,53 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
   approveDepositRef.current = approveDeposit;
 
-  // Reject Deposit
+  const markDepositProcessing = (requestId: string) => {
+    const req = depositRequestsRef.current.find((r) => r.id === requestId);
+    if (!req || req.status === 'approved' || req.status === 'rejected') return;
+
+    lastDepositsMutationAtRef.current = Date.now();
+    const updated: DepositRequest = { ...req, status: 'processing' };
+    setDepositRequests((prev) => prev.map((r) => (r.id === requestId ? updated : r)));
+    updateDepositInFirebase(requestId, { status: 'processing' }, updated).catch(() => {});
+
+    fetch(apiUrl('/api/deposits/update'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: requestId, status: 'processing' })
+    }).catch(() => {});
+    showToast(`Deposit ${req.trxId || req.id} marked as Processing`);
+  };
+
+  // Reject Deposit (with reason)
   const rejectDeposit = (requestId: string, note?: string) => {
     const req = depositRequestsRef.current.find((r) => r.id === requestId);
     if (!req || req.status === 'rejected' || req.status === 'approved') return;
 
+    const cleanNote = String(note || '').trim() || 'Rejected by Administrator';
     lastDepositsMutationAtRef.current = Date.now();
     const rejectedReq: DepositRequest = {
       ...req,
       status: 'rejected',
-      adminNote: note,
-      ...(note ? { rejectionReason: note } : {})
+      adminNote: cleanNote,
+      rejectionReason: cleanNote
     };
     setDepositRequests((prev) =>
       prev.map((r) => (r.id === requestId ? rejectedReq : r))
     );
     updateDepositInFirebase(
       requestId,
-      { status: 'rejected', adminNote: note || '', ...(note ? { rejectionReason: note } : {}) },
+      { status: 'rejected', adminNote: cleanNote, rejectionReason: cleanNote },
       rejectedReq
     ).catch(() => {});
 
-    fetch(apiUrl('/api/deposits/reject'), {
+    fetch(apiUrl('/api/deposits/update'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: requestId, note })
+      body: JSON.stringify({ id: requestId, status: 'rejected', rejectionReason: cleanNote })
     }).catch(() => {});
 
-    if (req.channel?.includes('EWI-Pay') || req.channel?.includes('EWI PAY') || requestId.startsWith('DEP_') || requestId.startsWith('ewipay_')) {
-      fetch(apiUrl('/api/ewi-pay/reject'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ depositId: requestId, note, method: req.method })
-      }).catch(() => {});
-    }
-
     setTransactions((prev) =>
-      prev.map((t) => (t.trxId === req.trxId ? { ...t, status: 'rejected' as const, ...(note ? { detail: note } : {}) } : t))
+      prev.map((t) => (t.trxId === req.trxId ? { ...t, status: 'rejected' as const, detail: cleanNote } : t))
     );
 
     showToast(`Deposit ৳${req.amount} rejected`);
@@ -5828,10 +6046,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return { success: true, message: 'Claimed' };
   };
 
-  // Withdraw Funds (E-Wallet & USDT; enforces Hold balance block & turnover; auto-dispatches bKash/Nagad to EWI-Pay)
+  // Withdraw Funds (E-Wallet bKash/Nagad & USDT; enforces Hold balance block & turnover)
   const withdraw = (
     amount: number,
-    method: 'bKash' | 'Nagad' | 'Upay' | 'SureCash' | 'USDT',
+    method: 'bKash' | 'Nagad' | 'USDT',
     loginPass?: string,
     opts?: { accountNumber?: string; accountName?: string; usdAmount?: number; network?: string }
   ) => {
@@ -5909,21 +6127,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const nowMs = Date.now();
     const wdOrderId = `WD${nowMs}${Math.floor(1000 + Math.random() * 9000)}`;
-    const canGatewayDispatch = method === 'bKash' || method === 'Nagad';
     const computedUsd = isUsdt ? Number((opts?.usdAmount ?? amount / usdtRate).toFixed(2)) : undefined;
+    const cleanAccName = opts?.accountName?.trim() || undefined;
     const newWd: WithdrawRequest = {
       id: wdOrderId,
       orderId: wdOrderId,
       userId: user.id,
-      userName: opts?.accountName || user.nickname || user.phone || 'User',
+      userName: cleanAccName || user.nickname || user.phone || 'User',
       userPhone: user.phone || user.email || '',
       amount,
       ...(computedUsd !== undefined ? { usdAmount: computedUsd } : {}),
       method,
       number: targetBound,
-      ...(opts?.accountName ? { accountName: opts.accountName } : {}),
+      ...(cleanAccName ? { accountName: cleanAccName } : {}),
       ...(isUsdt ? { network: opts?.network || user.usdtNetwork || 'TRC20' } : {}),
-      status: canGatewayDispatch ? 'processing' : 'pending',
+      status: 'pending',
       createdAtMs: nowMs,
       time: new Date(nowMs).toLocaleString()
     };
@@ -5937,83 +6155,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       body: JSON.stringify(newWd)
     }).catch(() => {});
 
-    if (canGatewayDispatch) {
-      // Immediately auto-dispatch bKash/Nagad withdrawal request to EWI-Pay Gateway
-      const siteUserId = user.uid || user.id;
-      const providerSlug = method.toLowerCase();
-      const callbackUrl = `${window.location.origin}/api/ewi-pay/webhook`;
-      fetch(apiUrl('/api/ewi-pay/withdraw'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          siteUserId,
-          user_id: siteUserId,
-          userId: user.id,
-          orderId: wdOrderId,
-          recipientNumber: targetBound,
-          accountNumber: targetBound,
-          number: targetBound,
-          provider: providerSlug,
-          method,
-          amount,
-          callbackUrl,
-          autoDispatch: true
-        })
-      })
-        .then((r) =>
-          (r.headers.get('content-type') || '').includes('application/json') ? r.json().catch(() => null) : null
-        )
-        .then((gwData) => {
-          const gwId = String(
-            gwData?.withdrawalId ||
-              gwData?.gateway?.withdrawalId ||
-              gwData?.gateway?.withdrawal_id ||
-              gwData?.gateway?.id ||
-              gwData?.gateway?.withdrawal?.id ||
-              gwData?.gateway?.data?.withdrawalId ||
-              ''
-          ).trim();
-          const gwStatus = String(
-            gwData?.gateway?.status || gwData?.gateway?.withdrawal?.status || gwData?.status || ''
-          )
-            .trim()
-            .toLowerCase();
-          if (gwId) {
-            setWithdrawRequests((prev) =>
-              prev.map((w) => (w.id === wdOrderId ? { ...w, ewiPayWithdrawId: gwId } : w))
-            );
-            updateWithdrawInFirebase(
-              wdOrderId,
-              { ewiPayWithdrawId: gwId },
-              { ...newWd, ewiPayWithdrawId: gwId }
-            ).catch(() => {});
-            fetch(apiUrl('/api/withdraws/update'), {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ id: wdOrderId, status: 'processing', ewiPayWithdrawId: gwId })
-            }).catch(() => {});
-          }
-          if (gwStatus === 'completed' || gwData?.gateway?.completed === true) {
-            const payoutTrxId = String(gwData?.gateway?.payoutTrxId || gwData?.payoutTrxId || '').trim();
-            updateWithdrawStatusRef.current?.(wdOrderId, 'completed', undefined, undefined, {
-              payoutTrxId: payoutTrxId || undefined,
-              ewiPayWithdrawId: gwId || undefined
-            });
-          } else if (gwStatus === 'rejected' || gwData?.gateway?.rejected === true || gwData?.gateway?.refundRequired === true) {
-            const reason = String(
-              gwData?.gateway?.rejectionReason || gwData?.gateway?.reason || gwData?.gateway?.message || ''
-            ).trim();
-            const usrMsg = String(gwData?.gateway?.userMessage || 'কিছুক্ষণ পর আবার চেষ্টা করুন').trim();
-            updateWithdrawStatusRef.current?.(wdOrderId, 'rejected', reason || undefined, undefined, {
-              userMessage: usrMsg,
-              rejectionReason: reason || undefined,
-              ewiPayWithdrawId: gwId || undefined
-            });
-          }
-        })
-        .catch(() => {});
-    }
-
     const newTx: Transaction = {
       id: `tx_${Date.now()}`,
       userId: user.id,
@@ -6021,7 +6162,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       title: isUsdt
         ? `Withdraw ${computedUsd} USDT (${targetBound.slice(0, 6)}...${targetBound.slice(-4)})`
         : `Withdraw to ${method} (${targetBound})`,
-      detail: `Order ${wdOrderId} • ${canGatewayDispatch ? 'Processing via EWI PAY' : 'Pending Approval'}`,
+      detail: `Order ${wdOrderId} • Pending Approval`,
       amount: -amount,
       balanceAfter: newBal,
       time: new Date().toLocaleString(),
@@ -6035,7 +6176,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast(
       isUsdt
         ? `USDT withdrawal (${computedUsd} USDT / ৳${amount}) submitted!`
-        : `Withdrawal of ৳${amount} submitted! Status: ${canGatewayDispatch ? 'Processing' : 'Pending'}`
+        : `Withdrawal of ৳${amount} submitted! Status: Pending`
     );
     return { success: true, message: 'Success' };
   };
@@ -7411,8 +7552,119 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       };
     }
 
-    setSupportMessages((prev) => (prev.some((m) => m.id === savedMsg!.id) ? prev : [...prev, savedMsg!]));
+    setSupportMessages((prev) => {
+      if (prev.some((m) => m.id === savedMsg!.id)) return prev;
+      const next = [...prev, savedMsg!];
+      try {
+        localStorage.setItem('ewi777_support_messages', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
     saveSupportMessageToFirebase(savedMsg).catch(() => {});
+  };
+
+  // Structured Support Ticket Submission (strictly requires login, includes UID)
+  const submitSupportTicket = async (payload: {
+    topic: SupportTicket['topic'];
+    trxId?: string;
+    orderId?: string;
+    amount?: string;
+    message: string;
+  }) => {
+    const curUser = userRef.current;
+    if (!curUser.isLoggedIn || !curUser.id) {
+      showToast('Please log in first to submit a support request!');
+      return { success: false, message: 'Please log in first' };
+    }
+    const cleanMsg = String(payload.message || '').trim();
+    if (!cleanMsg) {
+      return { success: false, message: 'Please enter issue details' };
+    }
+    const nowMs = Date.now();
+    const ticketId = `TKT_${nowMs}_${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+    const draftTicket: SupportTicket = {
+      id: ticketId,
+      userId: curUser.id,
+      uid: curUser.uid || curUser.id,
+      userPhone: curUser.phone || curUser.email || '',
+      userNickname: curUser.nickname || '',
+      topic: payload.topic,
+      ...(payload.trxId?.trim() ? { trxId: payload.trxId.trim() } : {}),
+      ...(payload.orderId?.trim() ? { orderId: payload.orderId.trim() } : {}),
+      ...(payload.amount?.trim() ? { amount: payload.amount.trim() } : {}),
+      message: cleanMsg,
+      status: 'pending',
+      createdAtMs: nowMs,
+      time: new Date(nowMs).toLocaleString()
+    };
+
+    try {
+      const res = await fetch(apiUrl('/api/support-tickets'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(draftTicket)
+      });
+      const ct = res.headers.get('content-type') || '';
+      const data = ct.includes('application/json') ? await res.json().catch(() => null) : null;
+      const savedTicket: SupportTicket = data?.ticket || draftTicket;
+
+      setSupportTickets((prev) => {
+        const next = [savedTicket, ...prev.filter((t) => t.id !== savedTicket.id)];
+        try {
+          localStorage.setItem('ewi777_support_tickets', JSON.stringify(next));
+        } catch {}
+        return next;
+      });
+      saveSupportTicketToFirebase(savedTicket).catch(() => {});
+      showToast('Support ticket submitted to Admin!');
+      return { success: true, message: 'Ticket submitted', ticket: savedTicket };
+    } catch {
+      setSupportTickets((prev) => [draftTicket, ...prev]);
+      saveSupportTicketToFirebase(draftTicket).catch(() => {});
+      showToast('Support ticket submitted!');
+      return { success: true, message: 'Ticket submitted', ticket: draftTicket };
+    }
+  };
+
+  const updateSupportTicketStatus = async (
+    id: string,
+    status: SupportTicket['status'],
+    adminReply?: string,
+    repliedBy?: string
+  ) => {
+    const cleanReply = typeof adminReply === 'string' ? adminReply.trim() : undefined;
+    const nowMs = Date.now();
+    setSupportTickets((prev) => {
+      const next = prev.map((t) =>
+        t.id === id
+          ? {
+              ...t,
+              status,
+              ...(cleanReply ? { adminReply: cleanReply, repliedBy: repliedBy || 'Admin' } : {}),
+              updatedAtMs: nowMs
+            }
+          : t
+      );
+      try {
+        localStorage.setItem('ewi777_support_tickets', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+    updateSupportTicketInFirebase(id, {
+      status,
+      ...(cleanReply ? { adminReply: cleanReply, repliedBy: repliedBy || 'Admin' } : {}),
+      updatedAtMs: nowMs
+    }).catch(() => {});
+    await fetch(apiUrl('/api/support-tickets/update'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id,
+        status,
+        ...(cleanReply ? { adminReply: cleanReply, repliedBy: repliedBy || 'Admin' } : {})
+      })
+    }).catch(() => {});
+    showToast(`Ticket updated to ${status.toUpperCase()}`);
   };
 
   // Extra First Deposit Bonus Tier Collector (Strict 1-time lifetime single-tier collect after completed deposit)
@@ -8742,16 +8994,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ id, status: 'processing', ewiPayWithdrawId: gwId })
             }).catch(() => {});
-            showToast(`Sent to EWI PAY (${gwId}) — auto-syncing completion`);
+            showToast(`Withdrawal #${id} moved to Processing`);
           } else {
             const errMsg = String(
               gwData?.gateway?.message || gwData?.gateway?.error || gwData?.message || ''
             ).trim();
-            showToast(errMsg ? `Processing (Gateway: ${errMsg})` : 'Moved to Processing');
+            showToast(errMsg ? `Processing (${errMsg})` : 'Moved to Processing');
           }
         })
         .catch(() => {
-          showToast('Moved to Processing (EWI PAY request queued)');
+          showToast('Moved to Processing');
         });
     }
 
@@ -9353,7 +9605,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         wingoApiStatus,
         wingoLastSyncTime,
         supportMessages,
+        supportTickets,
         sendSupportMessage,
+        submitSupportTicket,
+        updateSupportTicketStatus,
         historyFilterTab,
         setHistoryFilterTab,
         firstDepositModalOpen,
@@ -9402,8 +9657,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         bindUsdtAddress,
         submitDepositRequest,
         initiateEwiPayDeposit,
+        initiateChannelDeposit,
+        verifyChannelDeposit,
         syncEwiPayTransactions,
         approveDeposit,
+        markDepositProcessing,
         rejectDeposit,
         claimDepositBonus,
         claimVipReward,

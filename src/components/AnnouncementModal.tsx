@@ -1,13 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { X, Check, Megaphone, ArrowRight } from 'lucide-react';
 import { getLocalDateStr, useApp } from '../context/AppContext';
+import { loadTransparentSprite } from '../utils/spriteAlpha';
 
 export const DEFAULT_ANNOUNCEMENT_POSTER = '/assets/brand/deshi-announcement-usdt-5.jpg';
+const NOTICE_MEGAPHONE_SRC = '/assets/aistudio/image_1a528c09.png';
 
 export const AnnouncementModal: React.FC = () => {
   const { user, activeTab, adminSettings, setActiveTab } = useApp();
   const [isOpen, setIsOpen] = useState(false);
   const [hideToday, setHideToday] = useState(false);
+  const [megaphoneUrl, setMegaphoneUrl] = useState<string>('');
   const shownThisSessionRef = React.useRef(false);
 
   const isEnabled = adminSettings.enableSystemPopup !== false;
@@ -20,25 +23,53 @@ export const AnnouncementModal: React.FC = () => {
     'Recharge via USDT (Binance Pay) and receive an instant +5% Bonus automatically on every approved deposit!';
 
   useEffect(() => {
+    let active = true;
+    loadTransparentSprite(NOTICE_MEGAPHONE_SRC, 'light-checker')
+      .then((clean) => {
+        if (active && clean) setMegaphoneUrl(clean);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
     if (!user.isLoggedIn || !isEnabled) {
       setIsOpen(false);
       return;
     }
     if (activeTab !== 'home') return;
-    if (shownThisSessionRef.current) return;
-    const hiddenDate = localStorage.getItem('ewi777_announce_hide_date');
-    if (hiddenDate === getLocalDateStr()) return;
+
+    let forceFlag = false;
+    try {
+      forceFlag = sessionStorage.getItem('deshi_force_announcement') === '1';
+      if (forceFlag) sessionStorage.removeItem('deshi_force_announcement');
+    } catch {}
+
+    if (!forceFlag) {
+      if (shownThisSessionRef.current) return;
+      const hiddenDate = localStorage.getItem('ewi777_announce_hide_date');
+      if (hiddenDate === getLocalDateStr()) return;
+    }
 
     shownThisSessionRef.current = true;
     setHideToday(false);
     const timer = setTimeout(() => {
       setIsOpen(true);
-    }, 350);
+    }, 280);
     return () => clearTimeout(timer);
   }, [user.isLoggedIn, activeTab, isEnabled]);
 
   useEffect(() => {
-    const onOpen = () => {
+    const onOpen = (ev: Event) => {
+      const detail = (ev as CustomEvent)?.detail;
+      if (detail?.force) {
+        shownThisSessionRef.current = true;
+        try {
+          sessionStorage.removeItem('deshi_force_announcement');
+        } catch {}
+      }
       setHideToday(false);
       setIsOpen(true);
     };
@@ -64,9 +95,17 @@ export const AnnouncementModal: React.FC = () => {
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-[348px] rounded-3xl overflow-hidden bg-white border border-amber-300/80 shadow-[0_24px_60px_rgba(15,23,42,0.38)] flex flex-col max-h-[84vh]"
       >
-        {/* Top Announcement Header */}
-        <div className="bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] px-4 py-3 text-white flex items-center justify-center gap-2">
-          <Megaphone className="w-4 h-4 text-amber-200 flex-shrink-0" />
+        {/* Top Announcement Header with Transparent Megaphone Sprite */}
+        <div className="bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] px-4 py-2.5 text-white flex items-center justify-center gap-2">
+          {megaphoneUrl ? (
+            <img
+              src={megaphoneUrl}
+              alt="Notice"
+              className="w-7 h-7 object-contain flex-shrink-0 drop-shadow-sm select-none"
+            />
+          ) : (
+            <Megaphone className="w-4 h-4 text-amber-200 flex-shrink-0" />
+          )}
           <h3 className="text-sm font-black tracking-wide uppercase truncate">Announcement</h3>
         </div>
 
@@ -92,7 +131,6 @@ export const AnnouncementModal: React.FC = () => {
               onClick={() => {
                 handleClose();
                 setActiveTab('deposit');
-                window.location.hash = '#/deposit';
               }}
               className="w-full py-2.5 px-4 rounded-full bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-white font-black text-xs shadow-md hover:brightness-105 active:scale-98 transition-all flex items-center justify-center gap-1.5"
             >

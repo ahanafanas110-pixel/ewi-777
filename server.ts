@@ -211,6 +211,7 @@ interface ServerStore {
   lotteryBets: any[];
   lotteryResults: Record<string, any[]>;
   supportMessages: any[];
+  supportTickets: any[];
   adminAccessLogs: any[];
   referrals: any[];
   marketPools: Record<string, any>;
@@ -260,6 +261,7 @@ const DEFAULT_STORE: ServerStore = {
   lotteryBets: [],
   lotteryResults: {},
   supportMessages: [],
+  supportTickets: [],
   adminAccessLogs: [],
   referrals: [],
   marketPools: {},
@@ -278,7 +280,7 @@ const DEFAULT_STORE: ServerStore = {
     firstDepositBonusAmount: 50,
     minWithdraw: 300,
     referCommissionPercent: 10,
-    depositInstructions: 'Pay via EWI PAY instant bKash/Nagad gateway. Minimum deposit ৳200.',
+    depositInstructions: 'Select an active payment channel (bKash, Nagad, or USDT +5% Bonus). Minimum deposit ৳200.',
     nextWingoOutcome: 'AUTO',
     nextWingoOutcomes: {
       '30s': 'AUTO',
@@ -447,6 +449,7 @@ function loadStore(): ServerStore {
         lotteryBets: Array.isArray(parsed.lotteryBets) ? parsed.lotteryBets : [],
         lotteryResults: parsed.lotteryResults && typeof parsed.lotteryResults === 'object' ? parsed.lotteryResults : {},
         supportMessages: Array.isArray(parsed.supportMessages) ? parsed.supportMessages : [],
+        supportTickets: Array.isArray(parsed.supportTickets) ? parsed.supportTickets : [],
         adminAccessLogs: Array.isArray(parsed.adminAccessLogs) ? parsed.adminAccessLogs : [],
         referrals: Array.isArray(parsed.referrals) ? parsed.referrals : [],
         marketPools: parsed.marketPools && typeof parsed.marketPools === 'object' ? parsed.marketPools : {},
@@ -501,10 +504,15 @@ function loadStore(): ServerStore {
             !cleanSaved.appName || /^(ewi\s*777|ewi777|hney\s*win|hneywin|honey\s*win|honey)$/i.test(String(cleanSaved.appName).trim())
               ? 'Deshi Win'
               : String(cleanSaved.appName),
+          depositInstructions:
+            typeof cleanSaved.depositInstructions === 'string' && cleanSaved.depositInstructions && !/ewi\s*pay/i.test(cleanSaved.depositInstructions)
+              ? cleanSaved.depositInstructions
+              : DEFAULT_STORE.settings.depositInstructions,
           marqueeText:
             typeof cleanSaved.marqueeText === 'string' && cleanSaved.marqueeText
               ? cleanSaved.marqueeText
                   .replace(/Hney Win|EWI 777|EWI777/gi, 'Deshi Win')
+                  .replace(/EWI PAY\s*\(?/gi, '')
                   .replace(/\bHney\b/gi, 'Deshi')
                   .replace(/,?\s*Deshi Roulette/gi, '')
               : DEFAULT_STORE.settings.marqueeText,
@@ -549,6 +557,9 @@ function trimStoreForScale(target: ServerStore) {
   }
   if (Array.isArray(target.supportMessages) && target.supportMessages.length > 400) {
     target.supportMessages = target.supportMessages.slice(-400);
+  }
+  if (Array.isArray(target.supportTickets) && target.supportTickets.length > 400) {
+    target.supportTickets = target.supportTickets.slice(0, 400);
   }
   if (Array.isArray(target.notifications) && target.notifications.length > 400) {
     target.notifications = target.notifications.slice(0, 400);
@@ -787,7 +798,7 @@ async function startServer() {
 
   // Global IP Ban check on API routes (allows /api/security/* and /api/settings GET so client can render lock screen)
   app.use('/api', (req, res, next) => {
-    if (req.path.startsWith('/security/') || req.path === '/settings' && req.method === 'GET' || req.path.startsWith('/ewi-pay/webhook')) {
+    if (req.path.startsWith('/security/') || (req.path === '/settings' && req.method === 'GET') || req.path.startsWith('/ewi-pay/webhook') || req.path.startsWith('/channels/webhook')) {
       return next();
     }
     const clientIp = normalizeIpValue(extractClientIp(req));
@@ -826,11 +837,50 @@ async function startServer() {
     res.json({ success: true, deposits: (store.deposits || []).slice(0, 800) });
   });
 
+  const completeDepositOnServer = (dep: any, autoCompletedFlag = false): { dep: any; usdtAutoBonus: number; alreadyApproved: boolean } => {
+    if (!dep) return { dep, usdtAutoBonus: 0, alreadyApproved: false };
+    if (dep.status === 'approved') {
+      return { dep, usdtAutoBonus: Number(dep.usdtBonus || 0), alreadyApproved: true };
+    }
+    dep.status = 'approved';
+    if (autoCompletedFlag) dep.autoCompleted = true;
+    const isUsdtDeposit = String(dep.method || '').toUpperCase() === 'USDT';
+    const depAmt = Number(dep.amount || 0);
+    const usdtAutoBonus = isUsdtDeposit ? +(depAmt * 0.05).toFixed(2) : 0;
+    if (usdtAutoBonus > 0) dep.usdtBonus = usdtAutoBonus;
+
+    const uIdx = store.users.findIndex(
+      (u) => u.id === dep.userId || u.uid === dep.userId || (dep.userPhone && normalizePhoneServer(u.phone || '') === normalizePhoneServer(dep.userPhone))
+    );
+    if (uIdx >= 0 && depAmt > 0) {
+      store.users[uIdx].balance = +(Number(store.users[uIdx].balance || 0) + depAmt + usdtAutoBonus).toFixed(2);
+      store.users[uIdx].totalDeposited = +(Number(store.users[uIdx].totalDeposited || 0) + depAmt).toFixed(2);
+      store.users[uIdx].turnoverRequired = +(Number(store.users[uIdx].turnoverRequired || 0) + depAmt).toFixed(2);
+      store.users[uIdx].updatedAt = Date.now();
+    }
+    saveStore(store);
+    return { dep, usdtAutoBonus, alreadyApproved: false };
+  };
+
   app.post('/api/deposits', (req, res) => {
     if (store.settings.depositEnabled === false) {
       return res.status(403).json({ success: false, message: 'Deposit system is currently disabled by Administrator' });
     }
-    const { id: clientId, orderId, userId, userPhone, method, channel, amount, senderNumber, trxId, createdAtMs } = req.body;
+    const {
+      id: clientId,
+      orderId,
+      userId,
+      userPhone,
+      method,
+      channel,
+      gatewayId,
+      gatewayName,
+      amount,
+      usdAmount,
+      senderNumber,
+      trxId,
+      createdAtMs
+    } = req.body || {};
     if (!amount || !senderNumber || !trxId) {
       return res.status(400).json({ success: false, message: 'Missing required deposit fields' });
     }
@@ -839,15 +889,20 @@ async function startServer() {
     const depId = String(clientId || orderId || `dep_${nowMs}_${Math.random().toString(36).substring(2, 7)}`).trim();
     const cleanTrx = String(trxId).trim().toUpperCase();
     const cleanOrder = String(orderId || depId).trim();
+    const methodClean = (method || 'bKash') as 'bKash' | 'Nagad' | 'USDT';
+    const resolvedChannel = String(gatewayName || channel || methodClean).trim();
 
     const newDep = {
       id: depId,
       orderId: cleanOrder,
+      ...(gatewayId ? { gatewayId: String(gatewayId) } : {}),
+      ...(gatewayName ? { gatewayName: String(gatewayName) } : {}),
       userId: userId || 'guest',
       userPhone: String(userPhone || senderNumber).trim(),
-      method: method || 'bKash',
-      channel: channel || 'App',
+      method: methodClean,
+      channel: resolvedChannel,
       amount: Number(amount),
+      ...(usdAmount !== undefined && Number(usdAmount) > 0 ? { usdAmount: Number(usdAmount) } : {}),
       senderNumber: String(senderNumber).trim(),
       trxId: cleanTrx,
       status: 'pending',
@@ -863,47 +918,70 @@ async function startServer() {
     ];
     saveStore(store);
 
-    console.log(`[DEPOSIT SUBMITTED] ৳${amount} via ${method} (TRX: ${trxId}) from phone: ${senderNumber}`);
+    console.log(`[DEPOSIT SUBMITTED] ৳${amount} via ${methodClean} [${resolvedChannel}] (TRX: ${cleanTrx})`);
     res.json({ success: true, deposit: newDep });
   });
 
   app.post('/api/deposits/approve', (req, res) => {
-    const { id } = req.body;
-    const dep = store.deposits.find((d) => d.id === id);
+    const { id } = req.body || {};
+    const dep = store.deposits.find((d) => d.id === id || d.orderId === id);
+    if (!dep) {
+      return res.status(404).json({ success: false, message: 'Deposit not found' });
+    }
+    const result = completeDepositOnServer(dep, false);
+    res.json({
+      success: true,
+      deposit: result.dep,
+      usdtAutoBonus: result.usdtAutoBonus,
+      alreadyApproved: result.alreadyApproved
+    });
+  });
+
+  app.post('/api/deposits/reject', (req, res) => {
+    const { id, note, rejectionReason } = req.body || {};
+    const dep = store.deposits.find((d) => d.id === id || d.orderId === id);
     if (!dep) {
       return res.status(404).json({ success: false, message: 'Deposit not found' });
     }
     if (dep.status === 'approved') {
-      return res.json({ success: true, deposit: dep, alreadyApproved: true });
+      return res.status(400).json({ success: false, message: 'Cannot reject an already completed deposit' });
     }
-
-    dep.status = 'approved';
-    const isUsdtDeposit = String(dep.method || '').toUpperCase() === 'USDT';
-    const usdtAutoBonus = isUsdtDeposit ? +(Number(dep.amount || 0) * 0.05).toFixed(2) : 0;
-
-    // Credit user if user exists on server
-    const user = store.users.find((u) => u.id === dep.userId || u.phone === dep.userPhone);
-    if (user) {
-      user.balance = +(Number(user.balance || 0) + Number(dep.amount || 0) + usdtAutoBonus).toFixed(2);
-      user.totalDeposited = +(Number(user.totalDeposited || 0) + Number(dep.amount || 0)).toFixed(2);
-      user.updatedAt = Date.now();
-    }
-
+    const reasonText = String(rejectionReason || note || 'Rejected by Administrator').trim();
+    dep.status = 'rejected';
+    dep.adminNote = reasonText;
+    dep.rejectionReason = reasonText;
     saveStore(store);
-    res.json({ success: true, deposit: dep, usdtAutoBonus });
+    res.json({ success: true, deposit: dep });
   });
 
-  app.post('/api/deposits/reject', (req, res) => {
-    const { id, note } = req.body;
-    const dep = store.deposits.find((d) => d.id === id);
+  app.post('/api/deposits/update', (req, res) => {
+    const { id, status, note, rejectionReason } = req.body || {};
+    const dep = store.deposits.find((d) => d.id === id || d.orderId === id);
     if (!dep) {
       return res.status(404).json({ success: false, message: 'Deposit not found' });
     }
-
-    dep.status = 'rejected';
-    dep.adminNote = note;
-    saveStore(store);
-    res.json({ success: true, deposit: dep });
+    if (status === 'approved') {
+      const result = completeDepositOnServer(dep, false);
+      return res.json({ success: true, deposit: result.dep, usdtAutoBonus: result.usdtAutoBonus });
+    }
+    if (status === 'rejected') {
+      if (dep.status === 'approved') {
+        return res.status(400).json({ success: false, message: 'Cannot reject an already completed deposit' });
+      }
+      const reasonText = String(rejectionReason || note || 'Rejected by Administrator').trim();
+      dep.status = 'rejected';
+      dep.adminNote = reasonText;
+      dep.rejectionReason = reasonText;
+      saveStore(store);
+      return res.json({ success: true, deposit: dep });
+    }
+    if (status === 'processing' || status === 'pending') {
+      dep.status = status;
+      if (typeof note === 'string' && note.trim()) dep.adminNote = note.trim();
+      saveStore(store);
+      return res.json({ success: true, deposit: dep });
+    }
+    res.status(400).json({ success: false, message: 'Invalid deposit status' });
   });
 
   // 2. Users & Strict Auth API (Centrally maintained, 1 account per phone)
@@ -3078,6 +3156,73 @@ async function startServer() {
     res.json({ success: true, message: msg });
   });
 
+  // 5F. Structured Support Tickets (Deposit Not Received / Withdrawal Problem — Requires Login & UID)
+  app.get('/api/support-tickets', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const userIdFilter = String(req.query.userId || '').trim();
+    const uidFilter = String(req.query.uid || '').trim();
+    const list = (store.supportTickets || []).filter((t: any) => {
+      if (userIdFilter && t.userId !== userIdFilter) return false;
+      if (uidFilter && t.uid !== uidFilter) return false;
+      return true;
+    });
+    res.json({ success: true, tickets: list.slice(0, 400) });
+  });
+
+  app.post('/api/support-tickets', (req, res) => {
+    const { id, userId, uid, userPhone, userNickname, topic, trxId, orderId, amount, message, createdAtMs } = req.body || {};
+    if (!userId || userId === 'guest' || !uid) {
+      return res.status(401).json({ success: false, message: 'Login and valid UID required to submit support ticket' });
+    }
+    const cleanMsg = String(message || '').trim();
+    if (!cleanMsg) {
+      return res.status(400).json({ success: false, message: 'Please describe your issue' });
+    }
+    const nowMs = Number(createdAtMs) || Date.now();
+    const ticket = {
+      id: String(id || `tkt_${nowMs}_${Math.random().toString(36).slice(2, 7)}`).trim(),
+      userId: String(userId).trim(),
+      uid: String(uid).trim(),
+      userPhone: String(userPhone || '').trim(),
+      userNickname: String(userNickname || '').trim(),
+      topic: ['deposit_not_received', 'withdrawal_problem', 'account_recovery', 'other'].includes(String(topic))
+        ? String(topic)
+        : 'other',
+      ...(trxId ? { trxId: String(trxId).trim().toUpperCase() } : {}),
+      ...(orderId ? { orderId: String(orderId).trim() } : {}),
+      ...(amount !== undefined && String(amount).trim() ? { amount: String(amount).trim() } : {}),
+      message: cleanMsg.slice(0, 4000),
+      status: 'pending',
+      createdAtMs: nowMs,
+      updatedAtMs: nowMs,
+      time: new Date(nowMs).toLocaleString()
+    };
+    store.supportTickets = [
+      ticket,
+      ...(store.supportTickets || []).filter((x: any) => x.id !== ticket.id)
+    ].slice(0, 400);
+    saveStore(store);
+    res.json({ success: true, ticket });
+  });
+
+  app.post('/api/support-tickets/update', (req, res) => {
+    const { id, status, adminReply, repliedBy } = req.body || {};
+    const ticket = (store.supportTickets || []).find((t: any) => t.id === id);
+    if (!ticket) {
+      return res.status(404).json({ success: false, message: 'Ticket not found' });
+    }
+    if (status && ['pending', 'processing', 'resolved'].includes(String(status))) {
+      ticket.status = status;
+    }
+    if (typeof adminReply === 'string' && adminReply.trim()) {
+      ticket.adminReply = adminReply.trim().slice(0, 4000);
+    }
+    if (repliedBy) ticket.repliedBy = String(repliedBy);
+    ticket.updatedAtMs = Date.now();
+    saveStore(store);
+    res.json({ success: true, ticket });
+  });
+
   // 6. External WinGo, K3 & 5D History Proxies with Live Cache Relay & Daily-Aligned 50-Issue Sync
   const seededVal = (seedStr: string, mod: number) => {
     const hash = crypto.createHash('sha256').update(seedStr).digest();
@@ -4157,6 +4302,270 @@ async function startServer() {
     }
   });
 
+  // 7D. Dynamic Admin Payment Channel API (Checkout, Auto-Verify, Webhook)
+  app.post('/api/channels/checkout', async (req, res) => {
+    if (store.settings.depositEnabled === false) {
+      return res.status(403).json({ success: false, message: 'Deposit system is currently paused by Administrator' });
+    }
+    try {
+      const {
+        gatewayId,
+        amount,
+        usdAmount,
+        userId,
+        uid,
+        userPhone,
+        method,
+        senderNumber,
+        trxId,
+        orderId: rawOrderId
+      } = req.body || {};
+      const gateways: any[] = Array.isArray(store.settings?.paymentGateways) ? store.settings.paymentGateways : [];
+      const gw = gateways.find((g: any) => g && g.id === gatewayId) || null;
+      const methodClean = (method || (gw?.type === 'nagad' ? 'Nagad' : gw?.type === 'usdt' ? 'USDT' : 'bKash')) as
+        | 'bKash'
+        | 'Nagad'
+        | 'USDT';
+      const isUsdt = methodClean.toUpperCase() === 'USDT';
+      const usdtRate = Math.max(80, Number(store.settings?.usdtRateBdt || 120));
+      const numUsd = usdAmount !== undefined ? Number(usdAmount) : 0;
+      const numAmt = isUsdt && numUsd > 0 ? +(numUsd * usdtRate).toFixed(2) : Number(amount) || 0;
+
+      if (isUsdt) {
+        const checkUsd = numUsd > 0 ? numUsd : +(numAmt / usdtRate).toFixed(2);
+        if (checkUsd < 2 || checkUsd > 20000) {
+          return res.status(400).json({ success: false, message: 'USDT deposit must be between $2 and $20,000' });
+        }
+      } else if (numAmt < 100 || numAmt > 100000) {
+        return res.status(400).json({ success: false, message: 'Deposit amount must be between ৳100 and ৳100,000' });
+      }
+
+      const nowMs = Date.now();
+      const orderId =
+        String(rawOrderId || '')
+          .trim()
+          .replace(/[^a-zA-Z0-9_-]/g, '_') || `DEP_${nowMs}_${Math.random().toString(36).slice(2, 7)}`;
+      const channelName = String(gw?.name || methodClean).trim();
+      const siteOrigin = getRequestOrigin(req);
+      const callbackUrl = `${siteOrigin}/api/channels/webhook`;
+      const returnUrl = `${siteOrigin}/#/transaction-history`;
+
+      let checkoutUrl = '';
+      let sessionId = orderId;
+      let upstreamJson: any = null;
+      let upstreamAutoApproved = false;
+
+      if (gw?.apiUrl && String(gw.apiUrl).trim()) {
+        try {
+          const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+          if (gw.apiKey) {
+            headers['x-api-key'] = String(gw.apiKey).trim();
+            headers['Authorization'] = `Bearer ${String(gw.apiKey).trim()}`;
+          }
+          const upRes = await fetch(String(gw.apiUrl).trim(), {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+              amount: numAmt,
+              ...(isUsdt && numUsd > 0 ? { usdAmount: numUsd } : {}),
+              orderId,
+              userId: String(userId || 'guest'),
+              uid: String(uid || ''),
+              userPhone: String(userPhone || senderNumber || ''),
+              method: methodClean,
+              channelName,
+              callbackUrl,
+              returnUrl
+            })
+          });
+          upstreamJson = await upRes.json().catch(() => null);
+          checkoutUrl = String(
+            upstreamJson?.checkoutUrl ||
+              upstreamJson?.checkout_url ||
+              upstreamJson?.paymentUrl ||
+              upstreamJson?.payment_url ||
+              upstreamJson?.url ||
+              upstreamJson?.data?.checkoutUrl ||
+              upstreamJson?.data?.paymentUrl ||
+              upstreamJson?.data?.url ||
+              ''
+          ).trim();
+          const upSession =
+            upstreamJson?.sessionId ||
+            upstreamJson?.session_id ||
+            upstreamJson?.depositId ||
+            upstreamJson?.data?.sessionId ||
+            '';
+          if (upSession) sessionId = String(upSession);
+          const upStatus = String(
+            upstreamJson?.status || upstreamJson?.data?.status || ''
+          ).toLowerCase();
+          if (
+            gw.autoComplete !== false &&
+            ['completed', 'approved', 'paid', 'success'].includes(upStatus)
+          ) {
+            upstreamAutoApproved = true;
+          }
+        } catch (err) {
+          console.error('Channel checkout upstream call failed:', err);
+        }
+      }
+
+      const depRecord: any = {
+        id: orderId,
+        orderId,
+        sessionId,
+        ...(checkoutUrl ? { checkoutUrl } : {}),
+        ...(gw?.id ? { gatewayId: gw.id } : {}),
+        gatewayName: channelName,
+        userId: String(userId || 'guest'),
+        userPhone: String(userPhone || senderNumber || '').trim(),
+        method: methodClean,
+        channel: channelName,
+        amount: numAmt,
+        ...(isUsdt && numUsd > 0 ? { usdAmount: numUsd } : {}),
+        senderNumber: String(senderNumber || userPhone || uid || 'Wallet').trim(),
+        trxId: String(trxId || upstreamJson?.trxId || orderId).trim().toUpperCase(),
+        status: 'pending',
+        createdAtMs: nowMs,
+        time: new Date(nowMs).toLocaleString()
+      };
+
+      store.deposits = [
+        depRecord,
+        ...(store.deposits || []).filter(
+          (d: any) => d.id !== depRecord.id && d.orderId !== depRecord.orderId
+        )
+      ];
+      saveStore(store);
+
+      if (upstreamAutoApproved) {
+        completeDepositOnServer(depRecord, true);
+      }
+
+      res.json({
+        success: true,
+        checkoutUrl,
+        orderId,
+        sessionId,
+        autoCompleted: upstreamAutoApproved,
+        deposit: depRecord,
+        gateway: upstreamJson
+      });
+    } catch (err: any) {
+      res.status(500).json({ success: false, message: err?.message || 'Channel checkout error' });
+    }
+  });
+
+  app.get('/api/channels/verify/:orderId', async (req, res) => {
+    const orderId = String(req.params.orderId || '').trim();
+    if (!orderId) return res.status(400).json({ success: false, message: 'orderId required' });
+
+    const dep = (store.deposits || []).find(
+      (d: any) => d.id === orderId || d.orderId === orderId || d.sessionId === orderId
+    );
+    if (!dep) return res.status(404).json({ success: false, message: 'Deposit order not found' });
+
+    if (dep.status === 'approved') {
+      return res.json({ success: true, status: 'approved', autoCompleted: Boolean(dep.autoCompleted), deposit: dep });
+    }
+
+    const gateways: any[] = Array.isArray(store.settings?.paymentGateways) ? store.settings.paymentGateways : [];
+    const gw = gateways.find((g: any) => g && (g.id === dep.gatewayId || g.name === dep.channel));
+
+    if (gw?.statusApiUrl && String(gw.statusApiUrl).trim()) {
+      try {
+        const targetUrl = String(gw.statusApiUrl)
+          .trim()
+          .replace(':orderId', encodeURIComponent(dep.orderId || dep.id))
+          .replace(':sessionId', encodeURIComponent(dep.sessionId || dep.id))
+          .replace(':id', encodeURIComponent(dep.id));
+        const headers: Record<string, string> = {};
+        if (gw.apiKey) {
+          headers['x-api-key'] = String(gw.apiKey).trim();
+          headers['Authorization'] = `Bearer ${String(gw.apiKey).trim()}`;
+        }
+        const upRes = await fetch(targetUrl, { headers });
+        const json = upRes.ok ? await upRes.json().catch(() => ({})) : {};
+        const upStatus = String(
+          json?.status || json?.deposit?.status || json?.data?.status || ''
+        )
+          .trim()
+          .toLowerCase();
+
+        if (
+          gw.autoComplete !== false &&
+          (['completed', 'approved', 'paid', 'success'].includes(upStatus) ||
+            json?.paid === true ||
+            json?.completed === true)
+        ) {
+          const result = completeDepositOnServer(dep, true);
+          return res.json({
+            success: true,
+            status: 'approved',
+            autoCompleted: true,
+            usdtAutoBonus: result.usdtAutoBonus,
+            deposit: result.dep
+          });
+        }
+
+        if (['rejected', 'failed', 'cancelled'].includes(upStatus) && dep.status !== 'rejected') {
+          const reason = String(json?.rejectionReason || json?.reason || json?.message || 'Declined by payment channel').trim();
+          dep.status = 'rejected';
+          dep.rejectionReason = reason;
+          dep.adminNote = reason;
+          saveStore(store);
+        } else if (upStatus === 'processing' && dep.status === 'pending') {
+          dep.status = 'processing';
+          saveStore(store);
+        }
+      } catch (err) {
+        console.error('Channel status verify call failed:', err);
+      }
+    }
+
+    res.json({ success: true, status: dep.status, autoCompleted: false, deposit: dep });
+  });
+
+  app.post('/api/channels/webhook', (req, res) => {
+    const body = req.body || {};
+    const data = body.data && typeof body.data === 'object' ? body.data : body;
+    const orderId = String(
+      data?.orderId || data?.order_id || data?.depositId || data?.deposit_id || data?.sessionId || data?.id || ''
+    ).trim();
+    const statusRaw = String(data?.status || body?.event || '').toLowerCase();
+    const reason = String(data?.rejectionReason || data?.reason || data?.note || '').trim();
+
+    if (!orderId) {
+      return res.status(400).json({ success: false, message: 'orderId required' });
+    }
+    const dep = (store.deposits || []).find(
+      (d: any) => d.id === orderId || d.orderId === orderId || d.sessionId === orderId
+    );
+    if (!dep) {
+      return res.status(404).json({ success: false, message: 'Deposit order not found' });
+    }
+
+    if (['approved', 'completed', 'paid', 'success', 'deposit.approved'].includes(statusRaw)) {
+      const result = completeDepositOnServer(dep, true);
+      return res.json({ success: true, status: 'approved', autoCompleted: true, deposit: result.dep });
+    }
+    if (['rejected', 'failed', 'cancelled', 'deposit.rejected'].includes(statusRaw)) {
+      if (dep.status !== 'approved') {
+        dep.status = 'rejected';
+        dep.rejectionReason = reason || 'Rejected by Payment Channel';
+        dep.adminNote = dep.rejectionReason;
+        saveStore(store);
+      }
+      return res.json({ success: true, status: 'rejected', deposit: dep });
+    }
+    if (['processing'].includes(statusRaw) && dep.status === 'pending') {
+      dep.status = 'processing';
+      saveStore(store);
+    }
+    res.json({ success: true, status: dep.status, deposit: dep });
+  });
+
   app.post('/api/ewi-pay/webhook', async (req: any, res) => {
     const cfg = getServerEwiPayConfig();
     const sig = String(req.headers['x-ewi-signature'] || '').trim().toLowerCase().replace(/^sha256=/, '');
@@ -4191,18 +4600,7 @@ async function startServer() {
         (d: any) => d.id === depId || d.orderId === orderId || d.sessionId === depId
       );
       if (matchedDep && matchedDep.status !== 'approved') {
-        matchedDep.status = 'approved';
-        const depAmt = Number(matchedDep.amount || data?.amount || 0);
-        const isUsdt = String(matchedDep.method || '').toUpperCase() === 'USDT';
-        const bonus = isUsdt ? +(depAmt * 0.05).toFixed(2) : 0;
-        const uIdx = store.users.findIndex((u: any) => u.id === matchedDep.userId || u.uid === matchedDep.userId);
-        if (uIdx >= 0 && depAmt > 0) {
-          store.users[uIdx].balance = +(Number(store.users[uIdx].balance || 0) + depAmt + bonus).toFixed(2);
-          store.users[uIdx].totalDeposited = +(Number(store.users[uIdx].totalDeposited || 0) + depAmt).toFixed(2);
-          store.users[uIdx].turnoverRequired = +(Number(store.users[uIdx].turnoverRequired || 0) + depAmt * 1).toFixed(2);
-          store.users[uIdx].updatedAt = Date.now();
-        }
-        saveStore(store);
+        completeDepositOnServer(matchedDep, true);
       }
     } else if (evt === 'deposit.rejected' && depId) {
       const matchedDep = (store.deposits || []).find(
@@ -4210,7 +4608,7 @@ async function startServer() {
       );
       if (matchedDep && matchedDep.status !== 'approved' && matchedDep.status !== 'rejected') {
         matchedDep.status = 'rejected';
-        matchedDep.rejectionReason = rejectionReason || 'Rejected by EWI PAY Gateway';
+        matchedDep.rejectionReason = rejectionReason || 'Rejected by Payment Channel';
         matchedDep.adminNote = matchedDep.rejectionReason;
         saveStore(store);
       }

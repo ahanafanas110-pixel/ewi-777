@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { normalizePhone, useApp } from '../context/AppContext';
 import {
   ArrowLeft,
@@ -8,7 +8,6 @@ import {
   Lock,
   AlertCircle,
   Check,
-  Wallet,
   Receipt,
   ExternalLink,
   Copy,
@@ -17,39 +16,10 @@ import {
 } from 'lucide-react';
 import { BkashLogo, NagadLogo } from '../components/PaymentLogos';
 import { getTranslation } from '../utils/i18n';
+import { PaymentGatewaySlot } from '../types';
 
 type GatewayCategory = 'ewallet' | 'usdt' | 'custom';
 type EWalletMethod = 'bKash' | 'Nagad';
-type PaymentChannelOption = {
-  id: string;
-  label: string;
-  sublabel: string;
-  min: number;
-  max: number;
-  limitTag: string;
-};
-
-const EWALLET_CHANNELS: PaymentChannelOption[] = [
-  {
-    id: 'Send Money',
-    label: 'Send Money',
-    sublabel: 'Instant Personal',
-    min: 200,
-    max: 50000,
-    limitTag: '৳200 - ৳50K'
-  }
-];
-
-const USDT_CHANNELS: PaymentChannelOption[] = [
-  {
-    id: 'Binance Pay',
-    label: 'Binance Pay (Instant ID)',
-    sublabel: 'Send USDT via Binance Pay ID (+5% Bonus)',
-    min: 2,
-    max: 400,
-    limitTag: '৳200 - ৳50K Equiv.'
-  }
-];
 
 const USDT_USD_PRESETS = [2, 5, 10, 20, 50, 100, 200, 400];
 
@@ -58,7 +28,8 @@ export const Deposit: React.FC = () => {
     user,
     adminSettings,
     depositRequests,
-    initiateEwiPayDeposit,
+    initiateChannelDeposit,
+    verifyChannelDeposit,
     submitDepositRequest,
     claimDepositBonus,
     setActiveTab,
@@ -70,56 +41,136 @@ export const Deposit: React.FC = () => {
 
   const isDepositEnabled = adminSettings.depositEnabled !== false;
   const firstBonusAmt = Math.max(1, Number(adminSettings.firstDepositBonusAmount) || 50);
-  const configuredBinancePayId = String(adminSettings.binancePayId || '').trim();
+  const usdtRateBdt = Math.max(80, Number(adminSettings.usdtRateBdt) || 120);
 
   const [category, setCategory] = useState<GatewayCategory>('ewallet');
   const [selectedEWallet, setSelectedEWallet] = useState<EWalletMethod>('bKash');
-  const [selectedChannel, setSelectedChannel] = useState<string>('Send Money');
+  const [selectedChannelId, setSelectedChannelId] = useState<string>('');
   const [amount, setAmount] = useState<number>(500);
   const [usdAmount, setUsdAmount] = useState<number>(10);
 
-  // Manual Binance Pay & Custom Gateway fields
-  const [binanceSenderId, setBinanceSenderId] = useState<string>('');
-  const [binanceTrxId, setBinanceTrxId] = useState<string>('');
-  const [copiedBinanceId, setCopiedBinanceId] = useState(false);
+  // Manual channel proof fields
+  const [senderNum, setSenderNum] = useState<string>('');
+  const [trxId, setTrxId] = useState<string>('');
+  const [copiedAcc, setCopiedAcc] = useState(false);
 
-  const activeCustomGateways = useMemo(
-    () =>
-      (adminSettings.paymentGateways || [])
-        .filter((g) => g.active && String(g.accountNumber || '').trim().length > 0)
-        .slice(0, 6),
+  // API checkout polling state
+  const [isCreatingCheckout, setIsCreatingCheckout] = useState(false);
+  const [activeCheckoutUrl, setActiveCheckoutUrl] = useState<string | null>(null);
+  const [pollingOrderId, setPollingOrderId] = useState<string | null>(null);
+
+  const allConfiguredGateways = useMemo<PaymentGatewaySlot[]>(
+    () => (Array.isArray(adminSettings.paymentGateways) ? adminSettings.paymentGateways : []).filter((g) => g.active),
     [adminSettings.paymentGateways]
   );
-  const [selectedCustomGwId, setSelectedCustomGwId] = useState<string>('');
-  const selectedCustomGateway = useMemo(
-    () =>
-      activeCustomGateways.find((g) => g.id === selectedCustomGwId) ||
-      activeCustomGateways[0] ||
-      null,
-    [activeCustomGateways, selectedCustomGwId]
+
+  const customOtherGateways = useMemo(
+    () => allConfiguredGateways.filter((g) => g.type === 'bank' || g.type === 'custom'),
+    [allConfiguredGateways]
   );
-  const [customSenderNum, setCustomSenderNum] = useState('');
-  const [customTrxId, setCustomTrxId] = useState('');
-  const [copiedCustomAcc, setCopiedCustomAcc] = useState(false);
 
-  // EWI PAY live checkout state
-  const [isCreatingCheckout, setIsCreatingCheckout] = useState(false);
-  const [ewiPayCheckoutUrl, setEwiPayCheckoutUrl] = useState<string | null>(null);
+  // Build active dynamic channels for the current tab (bKash / Nagad / USDT / Custom)
+  const channels = useMemo<PaymentGatewaySlot[]>(() => {
+    if (category === 'usdt') {
+      const configuredUsdt = allConfiguredGateways.filter((g) => g.type === 'usdt');
+      if (configuredUsdt.length > 0) return configuredUsdt;
+      return [
+        {
+          id: 'usdt_default',
+          name: 'Binance Pay (USDT)',
+          type: 'usdt',
+          accountNumber: String(adminSettings.binancePayId || adminSettings.usdtAddress || '').trim(),
+          accountLabel: 'Binance Pay ID',
+          minAmount: 2,
+          maxAmount: 400,
+          instructions: 'Pay exact USD via Binance Pay (+5% Instant Bonus)',
+          active: true
+        }
+      ];
+    }
 
-  const usdtRateBdt = Math.max(80, Number(adminSettings.usdtRateBdt) || 120);
+    if (category === 'custom' && customOtherGateways.length > 0) {
+      return customOtherGateways;
+    }
+
+    const targetType = selectedEWallet === 'Nagad' ? 'nagad' : 'bkash';
+    const matched = allConfiguredGateways.filter((g) => g.type === targetType);
+    if (matched.length > 0) return matched;
+
+    return [
+      {
+        id: `${targetType}_default`,
+        name: `${selectedEWallet} Fast Channel`,
+        type: targetType,
+        accountNumber: String(
+          targetType === 'nagad' ? adminSettings.nagadNumber || '' : adminSettings.bkashNumber || ''
+        ).trim(),
+        accountLabel: `${selectedEWallet} Wallet`,
+        minAmount: 200,
+        maxAmount: 50000,
+        instructions: `Send exact amount to the ${selectedEWallet} number and enter your TrxID`,
+        active: true
+      }
+    ];
+  }, [
+    category,
+    selectedEWallet,
+    allConfiguredGateways,
+    customOtherGateways,
+    adminSettings.binancePayId,
+    adminSettings.usdtAddress,
+    adminSettings.nagadNumber,
+    adminSettings.bkashNumber
+  ]);
+
+  const activeChannelObj = useMemo(
+    () => channels.find((c) => c.id === selectedChannelId) || channels[0],
+    [channels, selectedChannelId]
+  );
+
+  useEffect(() => {
+    if (channels.length > 0 && !channels.some((c) => c.id === selectedChannelId)) {
+      setSelectedChannelId(channels[0].id);
+    }
+  }, [channels, selectedChannelId]);
+
+  useEffect(() => {
+    if (!pollingOrderId) return;
+    const dep = depositRequests.find(
+      (d) => d.orderId === pollingOrderId || d.id === pollingOrderId
+    );
+    if (dep && (dep.status === 'approved' || dep.status === 'rejected')) {
+      setPollingOrderId(null);
+      return;
+    }
+    const timer = setInterval(() => {
+      verifyChannelDeposit(pollingOrderId).catch(() => {});
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [pollingOrderId, depositRequests, verifyChannelDeposit]);
+
   const isUsdt = category === 'usdt';
+  const configuredBinancePayId = String(
+    (isUsdt ? activeChannelObj?.accountNumber : '') ||
+      adminSettings.binancePayId ||
+      adminSettings.usdtAddress ||
+      ''
+  ).trim();
+
   const effectiveBdtBase = isUsdt ? +(usdAmount * usdtRateBdt).toFixed(2) : amount;
   const usdtAutoBonusBdt = isUsdt ? +(effectiveBdtBase * 0.05).toFixed(2) : 0;
 
   const presets = [200, 500, 1000, 2000, 3000, 5000, 10000, 20000, 50000];
+  const minLimit = Math.max(isUsdt ? 2 : 100, Number(activeChannelObj?.minAmount) || (isUsdt ? 2 : 200));
+  const maxLimit = Math.max(minLimit, Number(activeChannelObj?.maxAmount) || (isUsdt ? 400 : 50000));
 
-  const channels = isUsdt ? USDT_CHANNELS : EWALLET_CHANNELS;
-  const activeChannelObj = useMemo(
-    () => channels.find((c) => c.id === selectedChannel) || channels[0],
-    [channels, selectedChannel]
-  );
-
-  const selectedMethod: 'bKash' | 'Nagad' | 'USDT' = isUsdt ? 'USDT' : selectedEWallet;
+  const selectedMethod: 'bKash' | 'Nagad' | 'USDT' = isUsdt
+    ? 'USDT'
+    : activeChannelObj?.type === 'nagad'
+    ? 'Nagad'
+    : activeChannelObj?.type === 'usdt'
+    ? 'USDT'
+    : selectedEWallet;
 
   const hasCompletedDeposit = useMemo(
     () =>
@@ -143,7 +194,7 @@ export const Deposit: React.FC = () => {
       if (key && seen.has(key)) continue;
       if (key) seen.add(key);
       list.push(d);
-      if (list.length >= 5) break;
+      if (list.length >= 6) break;
     }
     return list;
   }, [depositRequests, user.isLoggedIn, user.id, user.phone]);
@@ -166,22 +217,23 @@ export const Deposit: React.FC = () => {
 
   const handleCategorySwitch = (nextCat: GatewayCategory) => {
     setCategory(nextCat);
+    setActiveCheckoutUrl(null);
+    setSenderNum('');
+    setTrxId('');
     if (nextCat === 'usdt') {
-      setSelectedChannel('Binance Pay');
       if (usdAmount < 2 || usdAmount * usdtRateBdt > 50000) setUsdAmount(10);
-    } else {
-      setSelectedChannel('Send Money');
-      if (amount < 200) setAmount(500);
+    } else if (amount < 200) {
+      setAmount(500);
     }
   };
 
-  const handleCopyBinancePayId = async () => {
-    if (!configuredBinancePayId) return;
+  const copyAccountText = async (txt: string, msg: string) => {
+    if (!txt) return;
     try {
-      await navigator.clipboard.writeText(configuredBinancePayId);
+      await navigator.clipboard.writeText(txt);
     } catch {
       const ta = document.createElement('textarea');
-      ta.value = configuredBinancePayId;
+      ta.value = txt;
       ta.style.position = 'fixed';
       ta.style.opacity = '0';
       document.body.appendChild(ta);
@@ -191,114 +243,103 @@ export const Deposit: React.FC = () => {
       } catch {}
       document.body.removeChild(ta);
     }
-    setCopiedBinanceId(true);
-    showToast('Binance Pay ID copied!');
-    setTimeout(() => setCopiedBinanceId(false), 1800);
+    setCopiedAcc(true);
+    showToast(msg);
+    setTimeout(() => setCopiedAcc(false), 1800);
   };
 
   const goToCustomerCare = () => {
-    setActiveTab('customer-service');
-    window.location.hash = '#/customer-service';
+    setActiveTab('customer-service', '#/customer-service');
   };
 
+  const hasExternalApi = Boolean(activeChannelObj?.apiUrl && activeChannelObj.apiUrl.trim());
+
   const handleProceedDeposit = async () => {
+    if (!user.isLoggedIn) {
+      setActiveTab('login', '#/login');
+      return;
+    }
     if (!isDepositEnabled) {
       showToast('SITE IS NOT COMING — Deposits are paused by Admin.');
       return;
     }
 
+    // USDT: Route to dedicated checkout page /pay-usdt-{usd}$/uid-{uid}/binance/{binanceId}
     if (isUsdt) {
+      if (!Number.isFinite(usdAmount) || usdAmount < minLimit || usdAmount > maxLimit) {
+        showToast(`USDT amount must be between $${minLimit} and $${maxLimit}`);
+        return;
+      }
       if (!configuredBinancePayId) {
-        showToast('Binance Pay ID not configured — contact Care');
+        showToast('Binance Pay ID not configured — contact Support');
         return;
       }
-      if (!Number.isFinite(usdAmount) || effectiveBdtBase < 200 || effectiveBdtBase > 50000) {
-        showToast('Binance Pay deposit equivalent must be between ৳200 and ৳50,000');
-        return;
-      }
-      if (!binanceSenderId.trim() || !binanceTrxId.trim()) {
-        showToast('Please enter your Binance Sender ID and Order / TxID');
-        return;
-      }
-      const res = submitDepositRequest(
-        effectiveBdtBase,
-        'USDT',
-        'Binance Pay',
-        binanceSenderId.trim(),
-        binanceTrxId.trim()
-      );
-      if (res.success) {
-        setBinanceSenderId('');
-        setBinanceTrxId('');
-      } else {
-        showToast(res.message);
+      const uidPart = encodeURIComponent(user.uid || user.id);
+      const binancePart = encodeURIComponent(configuredBinancePayId);
+      setActiveTab('usdt-checkout', `#/pay-usdt-${usdAmount}$/uid-${uidPart}/binance/${binancePart}`);
+      return;
+    }
+
+    if (amount < minLimit || amount > maxLimit) {
+      showToast(`Amount must be between ৳${minLimit.toLocaleString()} and ৳${maxLimit.toLocaleString()}`);
+      return;
+    }
+
+    if (hasExternalApi) {
+      if (isCreatingCheckout) return;
+      setIsCreatingCheckout(true);
+      setActiveCheckoutUrl(null);
+      try {
+        const res = await initiateChannelDeposit({
+          gatewayId: activeChannelObj?.id,
+          amount: effectiveBdtBase,
+          method: selectedMethod,
+          channel: activeChannelObj?.name || selectedMethod,
+          senderNumber: user.phone || ''
+        });
+        if (res.success && res.autoCompleted) {
+          showToast(res.message || `Deposit ৳${effectiveBdtBase} completed automatically!`);
+        } else if (res.success && res.checkoutUrl) {
+          setActiveCheckoutUrl(res.checkoutUrl);
+          if (res.orderId) setPollingOrderId(res.orderId);
+          showToast(`Opening ${activeChannelObj?.name || 'Payment'} checkout...`);
+          setTimeout(() => {
+            window.location.href = res.checkoutUrl!;
+          }, 400);
+        } else if (res.success) {
+          if (res.orderId) setPollingOrderId(res.orderId);
+          showToast(res.message || 'Deposit initiated! Verifying automatically...');
+        } else {
+          showToast(res.message || 'Unable to start channel checkout');
+        }
+      } finally {
+        setIsCreatingCheckout(false);
       }
       return;
     }
 
-    if (category === 'custom') {
-      if (!selectedCustomGateway) {
-        showToast('No custom gateway selected');
-        return;
-      }
-      const minG = Math.max(100, Number(selectedCustomGateway.minAmount) || 200);
-      const maxG = Math.max(minG, Number(selectedCustomGateway.maxAmount) || 50000);
-      if (amount < minG || amount > maxG) {
-        showToast(`Amount must be between ৳${minG} and ৳${maxG.toLocaleString()}`);
-        return;
-      }
-      if (!customSenderNum.trim() || !customTrxId.trim()) {
-        showToast('Enter your sender number/account and TrxID');
-        return;
-      }
-      const methodMapped: 'bKash' | 'Nagad' | 'USDT' =
-        selectedCustomGateway.type === 'nagad'
-          ? 'Nagad'
-          : selectedCustomGateway.type === 'usdt'
-          ? 'USDT'
-          : 'bKash';
-      const res = submitDepositRequest(
-        effectiveBdtBase,
-        methodMapped,
-        selectedCustomGateway.name,
-        customSenderNum.trim(),
-        customTrxId.trim()
-      );
-      if (res.success) {
-        setCustomSenderNum('');
-        setCustomTrxId('');
-      } else {
-        showToast(res.message);
-      }
+    // Manual Channel submission (account number + TrxID)
+    if (!senderNum.trim() || !trxId.trim()) {
+      showToast('Please enter your Sender Number and Transaction ID (TrxID)');
       return;
     }
 
-    if (amount < activeChannelObj.min || amount > activeChannelObj.max) {
-      showToast(`Amount must be between ৳${activeChannelObj.min} and ৳${activeChannelObj.max.toLocaleString()}`);
-      return;
-    }
-    if (isCreatingCheckout) return;
-
-    setIsCreatingCheckout(true);
-    setEwiPayCheckoutUrl(null);
-    try {
-      const res = await initiateEwiPayDeposit(
-        effectiveBdtBase,
-        selectedMethod,
-        selectedChannel,
-        user.phone || ''
-      );
-      if (res.success && res.checkoutUrl) {
-        setEwiPayCheckoutUrl(res.checkoutUrl);
-        showToast('Checkout created! Redirecting to EWI PAY...');
-        setTimeout(() => {
-          window.location.href = res.checkoutUrl!;
-        }, 450);
-      } else {
-        showToast(res.message || 'Unable to start EWI PAY checkout');
+    const res = submitDepositRequest(
+      effectiveBdtBase,
+      selectedMethod,
+      activeChannelObj?.name || selectedMethod,
+      senderNum.trim(),
+      trxId.trim().toUpperCase(),
+      {
+        gatewayId: activeChannelObj?.id,
+        gatewayName: activeChannelObj?.name
       }
-    } finally {
-      setIsCreatingCheckout(false);
+    );
+    if (res.success) {
+      setSenderNum('');
+      setTrxId('');
+    } else {
+      showToast(res.message);
     }
   };
 
@@ -320,8 +361,7 @@ export const Deposit: React.FC = () => {
           type="button"
           onClick={() => {
             setHistoryFilterTab('deposit');
-            setActiveTab('transaction-history');
-            window.location.hash = '#/transaction-history';
+            setActiveTab('transaction-history', '#/transaction-history');
           }}
           className="text-xs font-bold text-cyan-700 hover:underline whitespace-nowrap"
         >
@@ -348,13 +388,16 @@ export const Deposit: React.FC = () => {
           {(user.lockedBalance || 0) > 0 && (
             <div className="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 text-[10px] font-black tabular-nums">
               <Lock className="w-2.5 h-2.5" />
-              <span>Playable: ৳{Math.max(0, user.balance - (user.lockedBalance || 0)).toFixed(2)} • Hold: ৳{(user.lockedBalance || 0).toFixed(2)}</span>
+              <span>
+                Playable: ৳{Math.max(0, user.balance - (user.lockedBalance || 0)).toFixed(2)} • Hold: ৳
+                {(user.lockedBalance || 0).toFixed(2)}
+              </span>
             </div>
           )}
           <div className="text-[11px] text-cyan-100 mt-2 flex items-center justify-between gap-2 font-medium">
             <span className="flex items-center gap-1">
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>24/7 Verified EWI PAY Gateway</span>
+              <span>24/7 Verified Deshi Win Gateway</span>
             </span>
             <button
               type="button"
@@ -407,7 +450,8 @@ export const Deposit: React.FC = () => {
               Reason: {activePendingGift.reason}
             </p>
             <p className="text-[11px] text-white/95">
-              Depositing ৳{effectiveBdtBase.toLocaleString()} unlocks <strong className="text-cyan-200">+৳{activePendingGift.bonusAmt.toLocaleString()}</strong> extra gift bonus automatically upon approval!
+              Depositing ৳{effectiveBdtBase.toLocaleString()} unlocks{' '}
+              <strong className="text-cyan-200">+৳{activePendingGift.bonusAmt.toLocaleString()}</strong> extra gift bonus automatically upon approval!
             </p>
           </div>
         )}
@@ -435,11 +479,7 @@ export const Deposit: React.FC = () => {
                   ? `${getTranslation(language, 'claimDepositBonus')} (৳${firstBonusAmt})`
                   : `${getTranslation(language, 'unlockDepositBonus')} (৳${firstBonusAmt})`}
               </div>
-              <div
-                className={`text-[10px] ${
-                  hasCompletedDeposit ? 'text-cyan-50' : 'text-slate-500'
-                }`}
-              >
+              <div className={`text-[10px] ${hasCompletedDeposit ? 'text-cyan-50' : 'text-slate-500'}`}>
                 {hasCompletedDeposit
                   ? `${getTranslation(language, 'claim')} ৳${firstBonusAmt}`
                   : getTranslation(language, 'unlockDepositBonus')}
@@ -462,13 +502,13 @@ export const Deposit: React.FC = () => {
           </div>
         )}
 
-        {/* Unified Payment Method Cards: bKash, Nagad & USDT (+5% Bonus) side-by-side */}
+        {/* Unified Payment Method Cards: bKash, Nagad & USDT (+5% Bonus) */}
         <div className="space-y-3">
           <div className="flex items-center justify-between px-1">
             <span className="text-[11px] font-black uppercase tracking-wider text-slate-500">
               {getTranslation(language, 'rechargeMethod')}
             </span>
-            {activeCustomGateways.length > 0 && (
+            {customOtherGateways.length > 0 && (
               <button
                 type="button"
                 onClick={() => handleCategorySwitch(category === 'custom' ? 'ewallet' : 'custom')}
@@ -478,7 +518,7 @@ export const Deposit: React.FC = () => {
                     : 'bg-white text-cyan-700 border-cyan-200 hover:bg-cyan-50'
                 }`}
               >
-                {category === 'custom' ? 'Back to bKash / Nagad / USDT' : `Other Gateways (${activeCustomGateways.length})`}
+                {category === 'custom' ? 'Back to bKash / Nagad / USDT' : `More Channels (${customOtherGateways.length})`}
               </button>
             )}
           </div>
@@ -553,80 +593,9 @@ export const Deposit: React.FC = () => {
           </div>
         </div>
 
-        {/* Custom or USDT Info Panel */}
-        {category === 'custom' ? (
-          <div className="space-y-2.5">
-            <div className="grid grid-cols-2 gap-2">
-              {activeCustomGateways.map((gw) => {
-                const isSel = selectedCustomGateway?.id === gw.id;
-                return (
-                  <button
-                    key={gw.id}
-                    type="button"
-                    onClick={() => setSelectedCustomGwId(gw.id)}
-                    className={`p-3 rounded-2xl border-2 text-left transition-all ${
-                      isSel
-                        ? 'bg-cyan-50/90 border-cyan-500 shadow-xs'
-                        : 'bg-white border-slate-200 hover:border-cyan-300'
-                    }`}
-                  >
-                    <div className="font-black text-xs text-slate-900 truncate">{gw.name}</div>
-                    <div className="text-[10px] font-bold uppercase text-cyan-700 mt-0.5">
-                      {gw.type} • {gw.accountLabel || 'Official'}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-            {selectedCustomGateway && (
-              <div className="p-4 rounded-2xl bg-white border border-cyan-200 space-y-2.5 shadow-2xs">
-                <div className="p-3 rounded-xl bg-cyan-50/70 border border-cyan-200 flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="text-[10px] font-bold text-cyan-700 uppercase">
-                      {selectedCustomGateway.name} ({selectedCustomGateway.accountLabel || selectedCustomGateway.type})
-                    </div>
-                    <div className="font-mono font-black text-sm text-slate-900 truncate">
-                      {selectedCustomGateway.accountNumber}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard?.writeText(selectedCustomGateway.accountNumber).catch(() => {});
-                      setCopiedCustomAcc(true);
-                      showToast('Gateway account copied!');
-                      setTimeout(() => setCopiedCustomAcc(false), 1800);
-                    }}
-                    className="px-3 py-1.5 rounded-lg bg-cyan-600 text-white text-[11px] font-black flex items-center gap-1 flex-shrink-0"
-                  >
-                    {copiedCustomAcc ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                    <span>{copiedCustomAcc ? 'Copied' : 'Copy'}</span>
-                  </button>
-                </div>
-                {selectedCustomGateway.instructions && (
-                  <p className="text-[11px] text-slate-600 font-medium">{selectedCustomGateway.instructions}</p>
-                )}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <input
-                    type="text"
-                    value={customSenderNum}
-                    onChange={(e) => setCustomSenderNum(e.target.value)}
-                    placeholder="Sender Number / Account"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-900"
-                  />
-                  <input
-                    type="text"
-                    value={customTrxId}
-                    onChange={(e) => setCustomTrxId(e.target.value)}
-                    placeholder="Transaction ID (TrxID)"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900"
-                  />
-                </div>
-              </div>
-            )}
-          </div>
-        ) : category === 'usdt' ? (
-          <div className="p-4 rounded-2xl bg-white border border-emerald-300 space-y-3 shadow-2xs">
+        {/* USDT Info Card */}
+        {isUsdt && (
+          <div className="p-4 rounded-2xl bg-white border border-emerald-300 space-y-2.5 shadow-2xs">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
                 <img
@@ -636,9 +605,11 @@ export const Deposit: React.FC = () => {
                   className="w-11 h-11 rounded-xl object-cover border border-emerald-200 flex-shrink-0"
                 />
                 <div className="min-w-0">
-                  <div className="font-extrabold text-sm text-slate-900 truncate">Binance Pay (USDT)</div>
+                  <div className="font-extrabold text-sm text-slate-900 truncate">
+                    {activeChannelObj?.name || 'Binance Pay (USDT)'}
+                  </div>
                   <div className="text-[10px] font-bold text-emerald-700">
-                    $1 = ৳{usdtRateBdt} • +5% Instant Bonus
+                    $1 = ৳{usdtRateBdt} • +5% Instant Auto Bonus
                   </div>
                 </div>
               </div>
@@ -646,59 +617,36 @@ export const Deposit: React.FC = () => {
                 +5% BONUS
               </span>
             </div>
-
-            {configuredBinancePayId ? (
-              <div className="p-3 rounded-xl bg-cyan-50/70 border border-cyan-200 flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="text-[10px] font-bold text-cyan-700 uppercase">Official Binance Pay ID</div>
-                  <div className="font-mono font-black text-sm text-slate-900 truncate">
-                    {configuredBinancePayId}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleCopyBinancePayId}
-                  className="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-[11px] font-black flex items-center gap-1 flex-shrink-0"
-                >
-                  {copiedBinanceId ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copiedBinanceId ? 'Copied' : 'Copy ID'}</span>
-                </button>
-              </div>
-            ) : (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-2 text-xs">
-                <span className="font-bold text-rose-700">
-                  Binance Pay ID not configured — contact Care
-                </span>
-                <button
-                  type="button"
-                  onClick={goToCustomerCare}
-                  className="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-[10px] font-black whitespace-nowrap"
-                >
-                  Care
-                </button>
+            {!configuredBinancePayId && (
+              <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700">
+                Binance Pay ID not configured — please contact Support
               </div>
             )}
           </div>
-        ) : null}
+        )}
 
-        {/* SELECT CHANNEL */}
+        {/* SELECT CHANNEL (Dynamic Names from Admin Panel) */}
         <div className="bg-white rounded-3xl p-4 shadow-2xs border border-slate-200 space-y-2.5">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-black uppercase tracking-wider text-slate-500">
               {getTranslation(language, 'selectChannel')}
             </span>
-            <span className="text-[10px] font-bold text-cyan-700">
-              {selectedMethod === 'USDT' ? 'Binance Pay Verified' : `${selectedMethod} · EWI PAY`}
+            <span className="text-[10px] font-bold text-cyan-700 truncate max-w-[60%]">
+              {activeChannelObj?.name || selectedMethod}
             </span>
           </div>
           <div className="grid grid-cols-1 gap-2">
             {channels.map((ch) => {
-              const isSelected = activeChannelObj.id === ch.id;
+              const isSelected = activeChannelObj?.id === ch.id;
+              const unitPrefix = isUsdt ? '$' : '৳';
               return (
                 <button
                   key={ch.id}
                   type="button"
-                  onClick={() => setSelectedChannel(ch.id)}
+                  onClick={() => {
+                    setSelectedChannelId(ch.id);
+                    setActiveCheckoutUrl(null);
+                  }}
                   className={`p-3 rounded-2xl border text-left transition-all active:scale-95 ${
                     isSelected
                       ? 'bg-cyan-50/70 border-cyan-500 ring-1 ring-cyan-500/30 shadow-2xs'
@@ -706,28 +654,86 @@ export const Deposit: React.FC = () => {
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className={`text-xs font-extrabold truncate ${isSelected ? 'text-cyan-800' : 'text-slate-800'}`}>
-                      {ch.label}
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className={`text-xs font-extrabold truncate ${isSelected ? 'text-cyan-800' : 'text-slate-800'}`}>
+                        {ch.name}
+                      </span>
+                      {ch.apiUrl && (
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[9px] font-black uppercase">
+                          Auto
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-[10px] font-black text-slate-700 tabular-nums">
+                      {unitPrefix}{(ch.minAmount || (isUsdt ? 2 : 200)).toLocaleString()} - {unitPrefix}
+                      {(ch.maxAmount || (isUsdt ? 400 : 50000)).toLocaleString()}
                     </span>
-                    <span className="text-[10px] font-black text-slate-700 tabular-nums">{ch.limitTag}</span>
                   </div>
-                  <div className="text-[10px] text-slate-500 truncate mt-0.5">{ch.sublabel}</div>
+                  <div className="text-[10px] text-slate-500 truncate mt-0.5">
+                    {ch.instructions || ch.accountLabel || `${ch.type.toUpperCase()} Channel`}
+                  </div>
                 </button>
               );
             })}
           </div>
         </div>
 
+        {/* Manual Transfer Account Box + Proof Inputs when selected non-USDT channel has no external API */}
+        {!isUsdt && !hasExternalApi && activeChannelObj && (
+          <div className="bg-white rounded-3xl p-4 shadow-2xs border border-cyan-200 space-y-3">
+            {activeChannelObj.accountNumber ? (
+              <div className="p-3 rounded-2xl bg-cyan-50/70 border border-cyan-200 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-[10px] font-bold text-cyan-700 uppercase">
+                    {activeChannelObj.name} ({activeChannelObj.accountLabel || activeChannelObj.type})
+                  </div>
+                  <div className="font-mono font-black text-sm text-slate-900 truncate">
+                    {activeChannelObj.accountNumber}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => copyAccountText(activeChannelObj.accountNumber, 'Channel number copied!')}
+                  className="px-3 py-1.5 rounded-lg bg-cyan-600 text-white text-[11px] font-black flex items-center gap-1 flex-shrink-0"
+                >
+                  {copiedAcc ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copiedAcc ? 'Copied' : 'Copy'}</span>
+                </button>
+              </div>
+            ) : (
+              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-800">
+                No receiver account number configured for this channel yet. Ask Support or Admin to configure it.
+              </div>
+            )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input
+                type="text"
+                value={senderNum}
+                onChange={(e) => setSenderNum(e.target.value)}
+                placeholder="Your Sender Number"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+              />
+              <input
+                type="text"
+                value={trxId}
+                onChange={(e) => setTrxId(e.target.value)}
+                placeholder="Transaction ID (TrxID)"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-mono font-bold uppercase text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+              />
+            </div>
+          </div>
+        )}
+
         {/* DEPOSIT AMOUNT */}
         <div className="bg-white rounded-3xl p-4 shadow-2xs border border-slate-200 space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-black uppercase tracking-wider text-slate-700">
-              {isUsdt ? 'Binance Pay Amount ($ USDT)' : getTranslation(language, 'depositAmount')}
+              {isUsdt ? 'Select Amount ($ USDT)' : getTranslation(language, 'depositAmount')}
             </span>
             <span className="text-[11px] font-extrabold text-cyan-700 tabular-nums">
               {isUsdt
-                ? '৳200 - ৳50,000 Equiv.'
-                : `৳${activeChannelObj.min.toLocaleString()} - ৳${activeChannelObj.max.toLocaleString()}`}
+                ? `$${minLimit} - $${maxLimit} USDT`
+                : `৳${minLimit.toLocaleString()} - ৳${maxLimit.toLocaleString()}`}
             </span>
           </div>
 
@@ -756,8 +762,8 @@ export const Deposit: React.FC = () => {
                 </span>
                 <input
                   type="number"
-                  min={2}
-                  max={400}
+                  min={minLimit}
+                  max={maxLimit}
                   step="any"
                   value={usdAmount || ''}
                   onChange={(e) => setUsdAmount(Number(e.target.value) || 0)}
@@ -767,33 +773,6 @@ export const Deposit: React.FC = () => {
                 <span className="absolute inset-y-0 right-3.5 top-1 flex items-center text-[11px] font-black text-slate-500">
                   USDT
                 </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                <div>
-                  <label className="text-[11px] font-bold text-slate-600 block mb-1">
-                    Your Binance Pay ID / Phone
-                  </label>
-                  <input
-                    type="text"
-                    value={binanceSenderId}
-                    onChange={(e) => setBinanceSenderId(e.target.value)}
-                    placeholder="e.g. 58291042"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500"
-                  />
-                </div>
-                <div>
-                  <label className="text-[11px] font-bold text-slate-600 block mb-1">
-                    Binance Order / TxID
-                  </label>
-                  <input
-                    type="text"
-                    value={binanceTrxId}
-                    onChange={(e) => setBinanceTrxId(e.target.value)}
-                    placeholder="Enter Binance Order ID"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500"
-                  />
-                </div>
               </div>
             </>
           ) : (
@@ -821,12 +800,12 @@ export const Deposit: React.FC = () => {
                 </span>
                 <input
                   type="number"
-                  min={activeChannelObj.min}
-                  max={activeChannelObj.max}
+                  min={minLimit}
+                  max={maxLimit}
                   value={amount || ''}
                   onChange={(e) => setAmount(Number(e.target.value) || 0)}
                   className="w-full bg-slate-50 border border-slate-200 rounded-2xl pl-9 pr-4 py-3 text-sm font-black text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-cyan-500"
-                  placeholder={`Min ৳${activeChannelObj.min}`}
+                  placeholder={`Min ৳${minLimit}`}
                 />
               </div>
             </>
@@ -843,13 +822,13 @@ export const Deposit: React.FC = () => {
               </div>
             )}
             <div className="flex justify-between text-slate-500 font-semibold">
-              <span>Gateway Processing Fee</span>
-              <span className="text-emerald-600 font-extrabold">৳0.00 (Free)</span>
+              <span>Selected Channel</span>
+              <span className="text-slate-800 font-bold">{activeChannelObj?.name || selectedMethod}</span>
             </div>
             <div className="flex justify-between text-slate-500 font-semibold">
               <span>Turnover Requirement (1x)</span>
               <span className="text-slate-800 font-bold tabular-nums">
-                ৳{(effectiveBdtBase * 1).toLocaleString()}
+                ৳{effectiveBdtBase.toLocaleString()}
               </span>
             </div>
             {isUsdt && (
@@ -881,30 +860,30 @@ export const Deposit: React.FC = () => {
                 className="w-full py-3.5 min-h-[48px] rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-sm shadow-md active:scale-98 transition-all hover:brightness-105 disabled:opacity-60 uppercase tracking-wider"
               >
                 {isCreatingCheckout
-                  ? 'Connecting EWI PAY...'
+                  ? 'Connecting Channel...'
                   : isUsdt
-                  ? `Submit $${usdAmount.toLocaleString()} USDT (+5% Bonus)`
-                  : category === 'custom'
-                  ? `Submit ${selectedCustomGateway?.name || 'Gateway'} ৳${amount.toLocaleString()}`
-                  : `PAY ৳${amount.toLocaleString()}`}
+                  ? `PAY ${usdAmount}$`
+                  : hasExternalApi
+                  ? `PAY ৳${amount.toLocaleString()}`
+                  : `SUBMIT ৳${amount.toLocaleString()} (${activeChannelObj?.name || selectedMethod})`}
               </button>
 
-              {ewiPayCheckoutUrl && (
+              {activeCheckoutUrl && (
                 <a
-                  href={ewiPayCheckoutUrl}
+                  href={activeCheckoutUrl}
                   target="_top"
                   rel="noopener noreferrer"
                   className="w-full py-2.5 px-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-extrabold text-xs flex items-center justify-center gap-2 hover:bg-emerald-100 transition-colors"
                 >
                   <ExternalLink className="w-4 h-4" />
-                  <span>Continue to EWI PAY Checkout →</span>
+                  <span>Continue to {activeChannelObj?.name || 'Payment'} Checkout →</span>
                 </a>
               )}
 
               <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600">
                 <span className="flex items-center gap-1.5 font-medium">
                   <Clock className="w-3.5 h-3.5 text-cyan-700 flex-shrink-0" />
-                  <span>Checkout expires in 1 hour. Need help?</span>
+                  <span>Need help with deposit?</span>
                 </span>
                 <button
                   type="button"
@@ -937,8 +916,8 @@ export const Deposit: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
-                  setActiveTab('transaction-history');
-                  window.location.hash = '#/transaction-history';
+                  setHistoryFilterTab('deposit');
+                  setActiveTab('transaction-history', '#/transaction-history');
                 }}
                 className="text-[11px] font-bold text-cyan-700 hover:underline"
               >
@@ -954,7 +933,9 @@ export const Deposit: React.FC = () => {
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <div className="font-extrabold text-slate-900 truncate tabular-nums">
-                        {dep.method} • ৳{dep.amount.toFixed(2)}
+                        {dep.method}
+                        {dep.channel ? ` (${dep.channel})` : ''} •{' '}
+                        {dep.usdAmount ? `$${dep.usdAmount} / ৳${dep.amount.toFixed(2)}` : `৳${dep.amount.toFixed(2)}`}
                       </div>
                       <div className="text-[10px] font-mono text-slate-500 truncate">
                         Order: {dep.orderId || dep.trxId} • {dep.time}
@@ -964,13 +945,17 @@ export const Deposit: React.FC = () => {
                       className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase flex-shrink-0 ${
                         dep.status === 'approved'
                           ? 'bg-emerald-100 text-emerald-700'
+                          : dep.status === 'processing'
+                          ? 'bg-sky-100 text-sky-700'
                           : dep.status === 'rejected'
                           ? 'bg-rose-100 text-rose-700'
-                          : 'bg-cyan-100 text-cyan-800'
+                          : 'bg-amber-100 text-amber-800'
                       }`}
                     >
                       {dep.status === 'approved'
                         ? 'Completed'
+                        : dep.status === 'processing'
+                        ? 'Processing'
                         : dep.status === 'rejected'
                         ? 'Rejected'
                         : 'Pending'}
@@ -981,7 +966,7 @@ export const Deposit: React.FC = () => {
                       Reason: {dep.rejectionReason || dep.adminNote}
                     </div>
                   )}
-                  {dep.status === 'pending' && dep.checkoutUrl && (
+                  {(dep.status === 'pending' || dep.status === 'processing') && dep.checkoutUrl && (
                     <a
                       href={dep.checkoutUrl}
                       className="block w-full py-2 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white text-center font-black text-[11px] uppercase tracking-wider shadow-2xs"

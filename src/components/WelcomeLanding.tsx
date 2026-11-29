@@ -1,7 +1,7 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
 import { Globe, LogIn, UserPlus, ShieldCheck } from 'lucide-react';
-import { CustomerServiceLogo, Ewi777Logo } from './BrandLogos';
+import { Ewi777Logo } from './BrandLogos';
 import welcomeLightImg from '../assets/images/ewi_welcome_light_1795168518724.jpg';
 import { getLanguageBadge, getTranslation } from '../utils/i18n';
 
@@ -22,14 +22,7 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({ onOpenLanguage }
     <div className="min-h-screen bg-white text-slate-900 flex flex-col justify-between pb-8">
       {/* Top Bar */}
       <header className="px-4 pt-3.5 pb-2 flex items-center justify-between gap-2 bg-white">
-        <button
-          type="button"
-          onClick={() => goTab('customer-service', '#/customer-service')}
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white border border-cyan-200 shadow-xs text-xs font-extrabold text-cyan-800 active:scale-95 transition-transform"
-        >
-          <CustomerServiceLogo size={24} />
-          <span>{getTranslation(language, 'supportCare')}</span>
-        </button>
+        <div className="w-16" />
 
         <div className="px-3.5 py-1.5 rounded-2xl bg-white border border-cyan-100 shadow-2xs flex items-center justify-center">
           <Ewi777Logo height={48} logoUrl={adminSettings.appLogoUrl} />
@@ -91,20 +84,11 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({ onOpenLanguage }
             <UserPlus className="w-4 h-4 stroke-[2.5]" />
             <span>{getTranslation(language, 'welcomeRegisterBtn')}</span>
           </button>
-
-          <button
-            type="button"
-            onClick={() => goTab('customer-service', '#/customer-service')}
-            className="w-full py-2.5 rounded-full bg-slate-100 hover:bg-cyan-50 border border-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center gap-2 active:scale-98 transition-all"
-          >
-            <CustomerServiceLogo size={22} />
-            <span>{getTranslation(language, 'welcomeCareBtn')}</span>
-          </button>
         </div>
       </main>
 
       <footer className="px-4 text-center text-[11px] font-semibold text-slate-400">
-        Instant EWI PAY bKash &amp; Nagad • 100% Light Experience
+        Instant bKash, Nagad &amp; USDT • 100% Light Experience
       </footer>
     </div>
   );

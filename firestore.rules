@@ -52,7 +52,7 @@ service cloud.firestore {
     function isValidDeposit(data, depositId) {
       return data is map
         && data.keys().hasAll(['id', 'userId', 'amount', 'status'])
-        && data.keys().size() <= 20
+        && data.keys().size() <= 25
         && data.id is string && data.id == depositId
         && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
         && data.amount is number && data.amount > 0
@@ -81,6 +81,20 @@ service cloud.firestore {
         && (!('repliedByName' in data) || (data.repliedByName is string && data.repliedByName.size() <= 80))
         && (!('text' in data) || (data.text is string && data.text.size() <= 4000))
         && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 350000));
+    }
+
+    function isValidSupportTicket(data, ticketId) {
+      return data is map
+        && data.keys().hasAll(['id', 'userId', 'uid', 'topic', 'message', 'status', 'createdAtMs'])
+        && data.keys().size() <= 20
+        && data.id is string && data.id == ticketId
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 64
+        && data.topic in ['deposit_not_received', 'withdrawal_problem', 'account_recovery', 'other']
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 4000
+        && data.status in ['pending', 'processing', 'resolved']
+        && data.createdAtMs is number
+        && (!('adminReply' in data) || (data.adminReply is string && data.adminReply.size() <= 4000));
     }
 
     function isValidPasswordRequest(data, reqId) {
@@ -241,6 +255,13 @@ service cloud.firestore {
       allow get, list: if true;
       allow create: if isValidId(messageId) && isValidSupportMessage(request.resource.data, messageId);
       allow update, delete: if false;
+    }
+
+    // Structured Support Tickets (Deposit Not Received / Withdrawal Problem with UID)
+    match /supportTickets/{ticketId} {
+      allow get, list: if true;
+      allow create, update: if isValidId(ticketId) && isValidSupportTicket(request.resource.data, ticketId);
+      allow delete: if false;
     }
 
     // Password Recovery Tickets

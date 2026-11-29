@@ -17,7 +17,7 @@ import { useApp } from '../context/AppContext';
 import { BkashLogo, NagadLogo } from '../components/PaymentLogos';
 import { getLocalDateStr } from '../context/AppContext';
 
-type EWalletBrand = 'bKash' | 'Nagad' | 'Upay' | 'SureCash';
+type EWalletBrand = 'bKash' | 'Nagad';
 
 interface SavedEWallet {
   id: string;
@@ -28,9 +28,7 @@ interface SavedEWallet {
 
 const EWALLET_OPTIONS: Array<{ value: EWalletBrand; label: string }> = [
   { value: 'bKash', label: 'BKASH' },
-  { value: 'Upay', label: 'UPAY' },
-  { value: 'Nagad', label: 'NAGAD' },
-  { value: 'SureCash', label: 'Surecash' }
+  { value: 'Nagad', label: 'NAGAD' }
 ];
 
 function maskAccountNumber(raw: string): string {
@@ -59,19 +57,7 @@ const TetherSvgIcon: React.FC<{ className?: string }> = ({ className = 'w-6 h-6'
 
 const EWalletBrandBadge: React.FC<{ type: EWalletBrand }> = ({ type }) => {
   if (type === 'bKash') return <BkashLogo size="sm" showText={false} />;
-  if (type === 'Nagad') return <NagadLogo size="sm" showText={false} />;
-  if (type === 'Upay') {
-    return (
-      <div className="w-6 h-6 rounded-xl bg-amber-400 text-slate-900 font-black text-[10px] flex items-center justify-center shadow-xs flex-shrink-0">
-        UP
-      </div>
-    );
-  }
-  return (
-    <div className="w-6 h-6 rounded-xl bg-cyan-600 text-white font-black text-[10px] flex items-center justify-center shadow-xs flex-shrink-0">
-      SC
-    </div>
-  );
+  return <NagadLogo size="sm" showText={false} />;
 };
 
 export const Withdraw: React.FC = () => {
@@ -102,21 +88,23 @@ export const Withdraw: React.FC = () => {
       list.push(w);
     };
     if (Array.isArray(user.boundWallets)) {
-      user.boundWallets.forEach((w) =>
-        addUnique({
-          id: w.id,
-          type: w.type,
-          number: w.number,
-          accountName: w.accountName || user.nickname || 'Member'
-        })
-      );
+      user.boundWallets
+        .filter((w) => w.type === 'bKash' || w.type === 'Nagad')
+        .forEach((w) =>
+          addUnique({
+            id: w.id,
+            type: w.type,
+            number: w.number,
+            accountName: w.accountName || ''
+          })
+        );
     }
     if (user.boundNagad) {
       addUnique({
         id: `legacy_nagad_${user.boundNagad}`,
         type: 'Nagad',
         number: user.boundNagad,
-        accountName: user.nickname || 'Member'
+        accountName: ''
       });
     }
     if (user.boundBkash) {
@@ -124,11 +112,11 @@ export const Withdraw: React.FC = () => {
         id: `legacy_bkash_${user.boundBkash}`,
         type: 'bKash',
         number: user.boundBkash,
-        accountName: user.nickname || 'Member'
+        accountName: ''
       });
     }
     return list;
-  }, [user.boundWallets, user.boundBkash, user.boundNagad, user.nickname]);
+  }, [user.boundWallets, user.boundBkash, user.boundNagad]);
 
   const [selectedWalletId, setSelectedWalletId] = useState<string>('');
   useEffect(() => {
@@ -150,11 +138,11 @@ export const Withdraw: React.FC = () => {
   const [bdtInput, setBdtInput] = useState<string>('');
   const [usdtInput, setUsdtInput] = useState<string>('');
 
-  // Add E-Wallet form state
+  // Add E-Wallet form state (Full name ALWAYS starts blank, never pre-filled)
   const [newType, setNewType] = useState<EWalletBrand | ''>('');
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerDraft, setPickerDraft] = useState<EWalletBrand>('bKash');
-  const [fullNameInput, setFullNameInput] = useState<string>(user.nickname || '');
+  const [fullNameInput, setFullNameInput] = useState<string>('');
   const [accountInput, setAccountInput] = useState<string>('');
   const [isSavingWallet, setIsSavingWallet] = useState(false);
 
@@ -163,10 +151,6 @@ export const Withdraw: React.FC = () => {
   const [usdtAddrDraft, setUsdtAddrDraft] = useState<string>(user.boundUsdt || '');
   const [usdtNetDraft, setUsdtNetDraft] = useState<string>(user.usdtNetwork || 'TRC20');
   const [isSavingUsdt, setIsSavingUsdt] = useState(false);
-
-  useEffect(() => {
-    if (!fullNameInput && user.nickname) setFullNameInput(user.nickname);
-  }, [user.nickname, fullNameInput]);
 
   // Derived financial constraints
   const lockedAmt = Math.max(0, Number(user.lockedBalance || 0));
@@ -364,6 +348,7 @@ export const Withdraw: React.FC = () => {
     try {
       const res = await bindWallet(newType, cleanDigits, undefined, fullNameInput.trim());
       if (res.success) {
+        setFullNameInput('');
         setAccountInput('');
         setNewType('');
         setView('methods');
@@ -426,7 +411,7 @@ export const Withdraw: React.FC = () => {
             <div className="bg-white rounded-2xl border border-dashed border-cyan-300 p-8 text-center space-y-2">
               <WalletIcon className="w-8 h-8 text-cyan-600 mx-auto" />
               <div className="text-sm font-bold text-slate-800">No E-Wallet added yet</div>
-              <div className="text-xs text-slate-500">Tap below to add bKash, Nagad, Upay, or SureCash.</div>
+              <div className="text-xs text-slate-500">Tap below to add bKash or Nagad.</div>
             </div>
           ) : (
             savedWallets.map((w) => {
@@ -452,9 +437,11 @@ export const Withdraw: React.FC = () => {
                         {w.type.toUpperCase()}
                       </span>
                     </div>
-                    <div className="text-xs font-semibold text-slate-600 truncate">
-                      {w.accountName || user.nickname || 'Member'}
-                    </div>
+                    {w.accountName && (
+                      <div className="text-xs font-semibold text-slate-600 truncate">
+                        {w.accountName}
+                      </div>
+                    )}
                     <div className="text-xs font-mono font-bold text-slate-500 tabular-nums">
                       {maskAccountNumber(w.number)}
                     </div>
@@ -481,7 +468,10 @@ export const Withdraw: React.FC = () => {
             <button
               type="button"
               onClick={() => {
-                setPickerDraft(newType || 'bKash');
+                setFullNameInput('');
+                setAccountInput('');
+                setNewType('');
+                setPickerDraft('bKash');
                 setView('add_ewallet');
               }}
               className="w-full h-12 rounded-xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-sm shadow-md hover:brightness-105 active:scale-[0.99] transition-all"

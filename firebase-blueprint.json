@@ -324,6 +324,25 @@
         "status": { "type": "string", "enum": ["pending", "won", "lost"] }
       },
       "required": ["id", "userId", "matchId", "sport", "selectedTeam", "status"]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Structured customer support ticket submitted by authenticated users with their UID.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "uid": { "type": "string", "maxLength": 64 },
+        "topic": { "type": "string", "enum": ["deposit_not_received", "withdrawal_problem", "account_recovery", "other"] },
+        "trxId": { "type": "string", "maxLength": 128 },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "amount": { "type": "string", "maxLength": 64 },
+        "message": { "type": "string", "maxLength": 4000 },
+        "status": { "type": "string", "enum": ["pending", "processing", "resolved"] },
+        "adminReply": { "type": "string", "maxLength": 4000 },
+        "createdAtMs": { "type": "number" }
+      },
+      "required": ["id", "userId", "uid", "topic", "message", "status", "createdAtMs"]
     }
   },
   "firestore": {
@@ -350,6 +369,10 @@
     "/supportMessages/{messageId}": {
       "schema": { "$ref": "#/entities/SupportMessageDoc" },
       "description": "Customer Service real-time chat stream."
+    },
+    "/supportTickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "Authenticated user support tickets with UID, issue details, and admin responses."
     },
     "/passwordRequests/{requestId}": {
       "schema": { "$ref": "#/entities/PasswordRecoveryTicket" },

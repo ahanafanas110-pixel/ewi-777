@@ -48,7 +48,11 @@ import {
   UserCheck,
   Shield,
   Unlock,
-  Trophy
+  Trophy,
+  Headphones,
+  MessageSquare,
+  Send,
+  TicketCheck
 } from 'lucide-react';
 import { Ewi777Logo } from '../components/BrandLogos';
 import { compressImageFileToDataUrl } from '../utils/imageCompress';
@@ -75,6 +79,7 @@ import {
   MentorAccount,
   MinesPatternMode,
   PaymentGatewaySlot,
+  SupportMessage,
   User,
   WinGoBet,
   WinGoMode
@@ -89,6 +94,7 @@ type AdminNavTab =
   | 'broadcast'
   | 'deposits'
   | 'withdraws'
+  | 'support'
   | 'giftcodes'
   | 'access_logs'
   | 'mentors'
@@ -137,8 +143,13 @@ export const Admin: React.FC = () => {
     depositRequests,
     withdrawRequests,
     approveDeposit,
+    markDepositProcessing,
     rejectDeposit,
     updateWithdrawStatus,
+    supportMessages,
+    supportTickets,
+    sendSupportMessage,
+    updateSupportTicketStatus,
     allUsers,
     referrals,
     transactions,
@@ -159,7 +170,6 @@ export const Admin: React.FC = () => {
     globalWingoBets,
     globalLotteryBets,
     syncServerDataNow,
-    syncEwiPayTransactions,
     marketPools,
     adminAccessLogs,
     logAdminAccessEntry,
@@ -343,6 +353,22 @@ export const Admin: React.FC = () => {
     'আপনি কিছুক্ষণ পর আবার চেষ্টা করুন ধন্যবাদ'
   );
   const [rejectTurnoverPenalty, setRejectTurnoverPenalty] = useState('');
+  const [rejectDepositModal, setRejectDepositModal] = useState<{
+    id: string;
+    userPhone: string;
+    amount: number;
+    usdAmount?: number;
+  } | null>(null);
+  const [rejectDepositReason, setRejectDepositReason] = useState<string>(
+    'Payment verification failed — invalid TrxID or amount mismatch'
+  );
+
+  // =================== SUPPORT & LIVE CHAT ADMIN STATE ===================
+  const [supportSubTab, setSupportSubTab] = useState<'tickets' | 'chat' | 'password'>('tickets');
+  const [ticketReplyDrafts, setTicketReplyDrafts] = useState<Record<string, string>>({});
+  const [activeChatUserId, setActiveChatUserId] = useState<string>('');
+  const [adminChatDraft, setAdminChatDraft] = useState('');
+  const [isSendingAdminChatImg, setIsSendingAdminChatImg] = useState(false);
 
   // =================== GIFT CODES STATE ===================
   const [giftSearch, setGiftSearch] = useState('');
@@ -377,7 +403,6 @@ export const Admin: React.FC = () => {
   // =================== APP SETTINGS STATE ===================
   const [bkashNum, setBkashNum] = useState(adminSettings.bkashNumber);
   const [nagadNum, setNagadNum] = useState(adminSettings.nagadNumber);
-  const [rocketNum, setRocketNum] = useState(adminSettings.rocketNumber || '');
   const [usdtAddr, setUsdtAddr] = useState(adminSettings.usdtAddress || '');
   const [binancePayIdDraft, setBinancePayIdDraft] = useState(adminSettings.binancePayId || '');
   const [firstDepBonusDraft, setFirstDepBonusDraft] = useState(
@@ -386,52 +411,7 @@ export const Admin: React.FC = () => {
   const [minWd, setMinWd] = useState(String(Math.max(300, adminSettings.minWithdraw || 300)));
   const [referPct, setReferPct] = useState(String(adminSettings.referCommissionPercent ?? 10));
   const [depositInstr, setDepositInstr] = useState(adminSettings.depositInstructions);
-
-  // EWI-Pay Deposit & Withdraw API Configuration Drafts (Admin Editable)
-  const [ewiBaseUrl, setEwiBaseUrl] = useState(adminSettings.ewiPayConfig?.baseUrl || 'https://ewi-pay.vercel.app');
-  const [ewiSiteSlug, setEwiSiteSlug] = useState(adminSettings.ewiPayConfig?.siteSlug || 'ewi777');
-  const [ewiApiKey, setEwiApiKey] = useState(adminSettings.ewiPayConfig?.apiKey || '');
-  const [showEwiApiKey, setShowEwiApiKey] = useState(false);
-  const [ewiCheckoutStatusUrl, setEwiCheckoutStatusUrl] = useState(
-    adminSettings.ewiPayConfig?.checkoutStatusUrl || 'https://ewi-pay.vercel.app/api/v1/checkout/status/:sessionId'
-  );
-  const [ewiBkashCheckoutUrl, setEwiBkashCheckoutUrl] = useState(
-    adminSettings.ewiPayConfig?.bkashCheckoutUrl || 'https://ewi-pay.vercel.app/api/v1/bkash/checkout/create'
-  );
-  const [ewiBkashDepositStatusUrl, setEwiBkashDepositStatusUrl] = useState(
-    adminSettings.ewiPayConfig?.bkashDepositStatusUrl || 'https://ewi-pay.vercel.app/api/v1/bkash/deposits/:id/status'
-  );
-  const [ewiBkashTxUrl, setEwiBkashTxUrl] = useState(
-    adminSettings.ewiPayConfig?.bkashTransactionsUrl || 'https://ewi-pay.vercel.app/api/v1/bkash/transactions'
-  );
-  const [ewiBkashWithdrawUrl, setEwiBkashWithdrawUrl] = useState(
-    adminSettings.ewiPayConfig?.bkashWithdrawUrl || 'https://ewi-pay.vercel.app/api/v1/bkash/withdrawals/request'
-  );
-  const [ewiBkashWithdrawStatusUrl, setEwiBkashWithdrawStatusUrl] = useState(
-    adminSettings.ewiPayConfig?.bkashWithdrawStatusUrl || 'https://ewi-pay.vercel.app/api/v1/bkash/withdrawals/:id/status'
-  );
-  const [ewiNagadCheckoutUrl, setEwiNagadCheckoutUrl] = useState(
-    adminSettings.ewiPayConfig?.nagadCheckoutUrl || 'https://ewi-pay.vercel.app/api/v1/nagad/checkout/create'
-  );
-  const [ewiNagadDepositStatusUrl, setEwiNagadDepositStatusUrl] = useState(
-    adminSettings.ewiPayConfig?.nagadDepositStatusUrl || 'https://ewi-pay.vercel.app/api/v1/nagad/deposits/:id/status'
-  );
-  const [ewiNagadTxUrl, setEwiNagadTxUrl] = useState(
-    adminSettings.ewiPayConfig?.nagadTransactionsUrl || 'https://ewi-pay.vercel.app/api/v1/nagad/transactions'
-  );
-  const [ewiNagadWithdrawUrl, setEwiNagadWithdrawUrl] = useState(
-    adminSettings.ewiPayConfig?.nagadWithdrawUrl || 'https://ewi-pay.vercel.app/api/v1/nagad/withdrawals/request'
-  );
-  const [ewiNagadWithdrawStatusUrl, setEwiNagadWithdrawStatusUrl] = useState(
-    adminSettings.ewiPayConfig?.nagadWithdrawStatusUrl || 'https://ewi-pay.vercel.app/api/v1/nagad/withdrawals/:id/status'
-  );
-  const [ewiUnifiedCheckoutUrl, setEwiUnifiedCheckoutUrl] = useState(
-    adminSettings.ewiPayConfig?.unifiedCheckoutUrl || 'https://ewi-pay.vercel.app/api/v1/checkout/create'
-  );
-  const [ewiMemberStatusUrl, setEwiMemberStatusUrl] = useState(
-    adminSettings.ewiPayConfig?.memberStatusUrl || 'https://ewi-pay.vercel.app/api/v1/member/:siteUserId/status'
-  );
-  const [isSyncingWithdraws, setIsSyncingWithdraws] = useState(false);
+  const [isRefreshingFinance, setIsRefreshingFinance] = useState(false);
 
   const [appNameDraft, setAppNameDraft] = useState(adminSettings.appName || 'Deshi Win');
   const [appLogoDraft, setAppLogoDraft] = useState(adminSettings.appLogoUrl || '');
@@ -484,17 +464,58 @@ export const Admin: React.FC = () => {
   const [mentorIpEdits, setMentorIpEdits] = useState<Record<string, string>>({});
   const [mentorPassEdits, setMentorPassEdits] = useState<Record<string, string>>({});
 
-  // 6 Payment Gateways Editor State
+  // Unlimited Dynamic Payment Channels Editor State (bKash / Nagad / USDT / API Channels)
   const buildDefaultGateways = (list?: PaymentGatewaySlot[]): PaymentGatewaySlot[] => {
-    const defaults: PaymentGatewaySlot[] = [
-      { id: 'gw_1', name: 'bKash Agent #1', type: 'bkash', accountNumber: adminSettings.bkashNumber || '', accountLabel: 'Send Money / Cash Out', minAmount: 100, maxAmount: 25000, instructions: 'Send Money to bKash number', active: true },
-      { id: 'gw_2', name: 'Nagad Agent #1', type: 'nagad', accountNumber: adminSettings.nagadNumber || '', accountLabel: 'Send Money', minAmount: 100, maxAmount: 25000, instructions: 'Send Money to Nagad number', active: true },
-      { id: 'gw_3', name: 'Rocket Wallet', type: 'rocket', accountNumber: adminSettings.rocketNumber || '', accountLabel: 'Personal / Agent', minAmount: 100, maxAmount: 25000, instructions: 'Send Money to Rocket number', active: Boolean(adminSettings.rocketNumber) },
-      { id: 'gw_4', name: 'USDT TRC20', type: 'usdt', accountNumber: adminSettings.usdtAddress || '', accountLabel: 'TRC20 Address', minAmount: 5, maxAmount: 10000, instructions: 'Deposit exact TRC20 USDT', active: Boolean(adminSettings.usdtAddress) },
-      { id: 'gw_5', name: 'Local Bank Transfer', type: 'bank', accountNumber: '', accountLabel: 'Account Number', minAmount: 500, maxAmount: 50000, instructions: 'Bank / NPSB transfer', active: false },
-      { id: 'gw_6', name: 'Binance / Custom Pay', type: 'custom', accountNumber: adminSettings.binancePayId || '', accountLabel: 'Pay ID', minAmount: 100, maxAmount: 50000, instructions: 'Instant merchant transfer', active: Boolean(adminSettings.binancePayId) }
+    if (Array.isArray(list) && list.length > 0) {
+      return list.map((g, i) => ({
+        ...g,
+        id: g.id || `ch_${i + 1}`,
+        name: g.name || `Channel #${i + 1}`,
+        type: (g.type === 'rocket' || g.type === 'bank' ? 'custom' : g.type) || 'bkash',
+        accountNumber: g.accountNumber || '',
+        minAmount: Number(g.minAmount) || (g.type === 'usdt' ? 2 : 200),
+        maxAmount: Number(g.maxAmount) || (g.type === 'usdt' ? 400 : 50000),
+        active: g.active !== false
+      }));
+    }
+    return [
+      {
+        id: 'ch_bkash_1',
+        name: 'bKash Instant Channel',
+        type: 'bkash',
+        accountNumber: adminSettings.bkashNumber || '',
+        accountLabel: 'bKash Wallet',
+        minAmount: 200,
+        maxAmount: 50000,
+        instructions: 'Send exact amount to the bKash number and submit TrxID',
+        autoComplete: false,
+        active: true
+      },
+      {
+        id: 'ch_nagad_1',
+        name: 'Nagad Instant Channel',
+        type: 'nagad',
+        accountNumber: adminSettings.nagadNumber || '',
+        accountLabel: 'Nagad Wallet',
+        minAmount: 200,
+        maxAmount: 50000,
+        instructions: 'Send exact amount to the Nagad number and submit TrxID',
+        autoComplete: false,
+        active: true
+      },
+      {
+        id: 'ch_usdt_1',
+        name: 'Binance Pay (USDT)',
+        type: 'usdt',
+        accountNumber: adminSettings.binancePayId || adminSettings.usdtAddress || '',
+        accountLabel: 'Binance Pay ID',
+        minAmount: 2,
+        maxAmount: 400,
+        instructions: 'Pay exact USD via Binance Pay (+5% Auto Bonus)',
+        autoComplete: false,
+        active: true
+      }
     ];
-    return defaults.map((def, idx) => (list && list[idx] ? { ...def, ...list[idx] } : def));
   };
   const [gwSlots, setGwSlots] = useState<PaymentGatewaySlot[]>(() => buildDefaultGateways(adminSettings.paymentGateways));
 
@@ -529,7 +550,6 @@ export const Admin: React.FC = () => {
   const settingsSyncSignature = JSON.stringify({
     bkash: adminSettings.bkashNumber,
     nagad: adminSettings.nagadNumber,
-    rocket: adminSettings.rocketNumber,
     usdt: adminSettings.usdtAddress,
     binancePayId: adminSettings.binancePayId,
     firstDepBonus: adminSettings.firstDepositBonusAmount,
@@ -556,36 +576,17 @@ export const Admin: React.FC = () => {
     pEn: adminSettings.enableSystemPopup,
     wPath: adminSettings.wingoSyncPath,
     wPat: adminSettings.wingoPattern,
-    ewiPay: adminSettings.ewiPayConfig
+    gateways: adminSettings.paymentGateways
   });
   useEffect(() => {
     setBkashNum(adminSettings.bkashNumber || '');
     setNagadNum(adminSettings.nagadNumber || '');
-    setRocketNum(adminSettings.rocketNumber || '');
     setUsdtAddr(adminSettings.usdtAddress || '');
     setBinancePayIdDraft(adminSettings.binancePayId || '');
     setFirstDepBonusDraft(String(adminSettings.firstDepositBonusAmount ?? 50));
     setMinWd(String(Math.max(300, adminSettings.minWithdraw || 300)));
     setReferPct(String(adminSettings.referCommissionPercent ?? 10));
     setDepositInstr(adminSettings.depositInstructions || '');
-    const ep = adminSettings.ewiPayConfig;
-    const base = String(ep?.baseUrl || 'https://ewi-pay.vercel.app').trim().replace(/\/+$/, '') || 'https://ewi-pay.vercel.app';
-    setEwiBaseUrl(base);
-    setEwiSiteSlug(ep?.siteSlug || 'ewi777');
-    setEwiApiKey(ep?.apiKey || '');
-    setEwiCheckoutStatusUrl(ep?.checkoutStatusUrl || `${base}/api/v1/checkout/status/:sessionId`);
-    setEwiBkashCheckoutUrl(ep?.bkashCheckoutUrl || `${base}/api/v1/bkash/checkout/create`);
-    setEwiBkashDepositStatusUrl(ep?.bkashDepositStatusUrl || `${base}/api/v1/bkash/deposits/:id/status`);
-    setEwiBkashTxUrl(ep?.bkashTransactionsUrl || `${base}/api/v1/bkash/transactions`);
-    setEwiBkashWithdrawUrl(ep?.bkashWithdrawUrl || `${base}/api/v1/bkash/withdrawals/request`);
-    setEwiBkashWithdrawStatusUrl(ep?.bkashWithdrawStatusUrl || `${base}/api/v1/bkash/withdrawals/:id/status`);
-    setEwiNagadCheckoutUrl(ep?.nagadCheckoutUrl || `${base}/api/v1/nagad/checkout/create`);
-    setEwiNagadDepositStatusUrl(ep?.nagadDepositStatusUrl || `${base}/api/v1/nagad/deposits/:id/status`);
-    setEwiNagadTxUrl(ep?.nagadTransactionsUrl || `${base}/api/v1/nagad/transactions`);
-    setEwiNagadWithdrawUrl(ep?.nagadWithdrawUrl || `${base}/api/v1/nagad/withdrawals/request`);
-    setEwiNagadWithdrawStatusUrl(ep?.nagadWithdrawStatusUrl || `${base}/api/v1/nagad/withdrawals/:id/status`);
-    setEwiUnifiedCheckoutUrl(ep?.unifiedCheckoutUrl || `${base}/api/v1/checkout/create`);
-    setEwiMemberStatusUrl(ep?.memberStatusUrl || `${base}/api/v1/member/:siteUserId/status`);
     setAppNameDraft(adminSettings.appName || 'Deshi Win');
     setAppLogoDraft(adminSettings.appLogoUrl || '');
     setSupportLinkDraft(adminSettings.supportLink || '');
@@ -653,13 +654,42 @@ export const Admin: React.FC = () => {
   );
   const bannedCount = useMemo(() => allUsers.filter((u) => u.isBanned).length, [allUsers]);
   const pendingDepCount = useMemo(
-    () => depositRequests.filter((d) => d.status === 'pending').length,
+    () => depositRequests.filter((d) => d.status === 'pending' || d.status === 'processing').length,
     [depositRequests]
   );
   const pendingWdCount = useMemo(
     () => withdrawRequests.filter((w) => w.status === 'pending' || w.status === 'processing').length,
     [withdrawRequests]
   );
+  const openTicketsCount = useMemo(
+    () => supportTickets.filter((t) => t.status !== 'resolved').length,
+    [supportTickets]
+  );
+  const supportThreads = useMemo(() => {
+    const map = new Map<
+      string,
+      { userId: string; userUid: string; userPhone: string; userNickname: string; messages: SupportMessage[]; lastTs: number }
+    >();
+    supportMessages.forEach((m) => {
+      const key = m.userId || 'unknown';
+      const existing = map.get(key) || {
+        userId: key,
+        userUid: m.userUid || key,
+        userPhone: m.userPhone || '',
+        userNickname: m.userNickname || m.userPhone || 'Member',
+        messages: [],
+        lastTs: 0
+      };
+      existing.messages.push(m);
+      if (m.userUid && (!existing.userUid || existing.userUid === key)) existing.userUid = m.userUid;
+      if (m.userPhone && !existing.userPhone) existing.userPhone = m.userPhone;
+      if (m.userNickname && existing.userNickname === 'Member') existing.userNickname = m.userNickname;
+      existing.lastTs = Math.max(existing.lastTs, Number(m.timestamp) || 0);
+      map.set(key, existing);
+    });
+    return Array.from(map.values()).sort((a, b) => b.lastTs - a.lastTs);
+  }, [supportMessages]);
+  const openSupportCount = openTicketsCount;
   const giftClaimedTotal = useMemo(
     () =>
       adminSettings.activeGiftCodes.reduce(
@@ -1523,6 +1553,7 @@ export const Admin: React.FC = () => {
     { id: 'broadcast', label: 'Broadcast', icon: <Megaphone className="w-4 h-4" /> },
     { id: 'deposits', label: 'Deposits', icon: <ArrowDownCircle className="w-4 h-4" />, badge: pendingDepCount || undefined },
     { id: 'withdraws', label: 'Withdraws', icon: <ArrowUpCircle className="w-4 h-4" />, badge: pendingWdCount || undefined },
+    { id: 'support', label: 'Support & Chat', icon: <Headphones className="w-4 h-4" />, badge: openSupportCount || undefined },
     { id: 'giftcodes', label: 'Gift Codes', icon: <Gift className="w-4 h-4" /> },
     { id: 'mentors', label: 'Mentor Control', icon: <UserCheck className="w-4 h-4" />, badge: (adminSettings.mentors || []).length || undefined },
     { id: 'sports', label: 'Live Sports', icon: <Trophy className="w-4 h-4" />, badge: sportsMatches.filter((m) => m.status === 'live').length || undefined },
@@ -1539,6 +1570,7 @@ export const Admin: React.FC = () => {
     broadcast: 'SYSTEM BROADCAST',
     deposits: 'DEPOSITS',
     withdraws: 'WITHDRAWS',
+    support: 'SUPPORT TICKETS & DESHI WIN LIVE CHAT',
     giftcodes: 'GIFT CODES',
     mentors: 'MENTOR GOVERNANCE & AUDIT',
     sports: 'LIVE CRICKET & FOOTBALL',
@@ -4441,14 +4473,20 @@ export const Admin: React.FC = () => {
                   <div className="flex items-center gap-2.5">
                     <button
                       type="button"
-                      onClick={() => {
-                        syncEwiPayTransactions();
-                        showToast('Synced live EWI PAY transactions');
+                      disabled={isRefreshingFinance}
+                      onClick={async () => {
+                        setIsRefreshingFinance(true);
+                        try {
+                          await syncServerDataNow();
+                          showToast('Deposits refreshed');
+                        } finally {
+                          setIsRefreshingFinance(false);
+                        }
                       }}
-                      className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] hover:brightness-110 text-white text-xs font-black flex items-center gap-1.5"
+                      className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] hover:brightness-110 disabled:opacity-60 text-white text-xs font-black flex items-center gap-1.5"
                     >
-                      <RefreshCw className="w-3.5 h-3.5" />
-                      <span>Sync EWI PAY Live</span>
+                      <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingFinance ? 'animate-spin' : ''}`} />
+                      <span>Refresh Deposits</span>
                     </button>
                     <span className="text-xs text-slate-500 font-mono">{filteredDeposits.length} requests</span>
                   </div>
@@ -4481,7 +4519,7 @@ export const Admin: React.FC = () => {
                     {([
                       { id: 'all', label: 'All Channels' },
                       { id: 'bkash_nagad', label: 'bKash & Nagad' },
-                      { id: 'binary_usdt', label: 'Binary & USDT' }
+                      { id: 'binary_usdt', label: 'USDT / Binance' }
                     ] as const).map((ch) => (
                       <button
                         key={ch.id}
@@ -4505,9 +4543,9 @@ export const Admin: React.FC = () => {
                   <table className="w-full text-left text-xs">
                     <thead className="bg-slate-50 text-[10px] font-black text-slate-500 uppercase tracking-wider border-b border-slate-200">
                       <tr>
-                        <th className="px-4 py-3">USER</th>
+                        <th className="px-4 py-3">USER &amp; UID</th>
                         <th className="px-4 py-3">AMOUNT</th>
-                        <th className="px-4 py-3">METHOD</th>
+                        <th className="px-4 py-3">CHANNEL</th>
                         <th className="px-4 py-3">TrxID</th>
                         <th className="px-4 py-3">DATE</th>
                         <th className="px-4 py-3">STATUS</th>
@@ -4522,73 +4560,110 @@ export const Admin: React.FC = () => {
                           </td>
                         </tr>
                       ) : (
-                        filteredDeposits.map((d) => (
-                          <tr key={d.id} className="hover:bg-slate-50">
-                            <td className="px-4 py-3">
-                              <div className="font-bold text-slate-900">{d.userPhone}</div>
-                              <div className="text-[10px] text-slate-500 font-mono">From: {d.senderNumber}</div>
-                            </td>
-                            <td className="px-4 py-3 font-mono font-black text-emerald-600">
-                              ৳{d.amount.toFixed(2)}
-                            </td>
-                            <td className="px-4 py-3 font-bold text-slate-700">{d.method}</td>
-                            <td className="px-4 py-3 font-mono font-bold text-cyan-700">
-                              <div>{d.trxId}</div>
-                              <div className="text-[10px] text-slate-500 font-normal">
-                                Order: {d.orderId || d.id}
-                              </div>
-                            </td>
-                            <td className="px-4 py-3 font-mono text-[11px] text-slate-500">{d.time}</td>
-                            <td className="px-4 py-3">
-                              <span
-                                className={`px-2 py-0.5 rounded-md text-[10px] font-black ${
-                                  d.status === 'approved'
-                                    ? 'bg-emerald-50 border border-emerald-200 text-emerald-600'
+                        filteredDeposits.map((d) => {
+                          const depUser = allUsers.find((u) => u.id === d.userId || (d.userPhone && u.phone === d.userPhone));
+                          return (
+                            <tr key={d.id} className="hover:bg-slate-50">
+                              <td className="px-4 py-3">
+                                <div className="font-bold text-slate-900">{d.userPhone}</div>
+                                <div className="text-[10px] text-cyan-700 font-mono font-bold">
+                                  UID: {depUser?.uid || d.userId}
+                                </div>
+                                <div className="text-[10px] text-slate-500 font-mono">From: {d.senderNumber}</div>
+                              </td>
+                              <td className="px-4 py-3 font-mono font-black text-emerald-600">
+                                {d.usdAmount ? (
+                                  <div>
+                                    <div>${d.usdAmount} USDT</div>
+                                    <div className="text-[10px] text-slate-500">৳{d.amount.toFixed(2)}</div>
+                                  </div>
+                                ) : (
+                                  `৳${d.amount.toFixed(2)}`
+                                )}
+                              </td>
+                              <td className="px-4 py-3">
+                                <div className="font-bold text-slate-800">{d.method}</div>
+                                {(d.channel || d.gatewayName) && (
+                                  <div className="text-[10px] font-semibold text-cyan-700">
+                                    {d.gatewayName || d.channel}
+                                  </div>
+                                )}
+                              </td>
+                              <td className="px-4 py-3 font-mono font-bold text-cyan-700">
+                                <div>{d.trxId}</div>
+                                <div className="text-[10px] text-slate-500 font-normal">
+                                  Order: {d.orderId || d.id}
+                                </div>
+                              </td>
+                              <td className="px-4 py-3 font-mono text-[11px] text-slate-500">{d.time}</td>
+                              <td className="px-4 py-3">
+                                <span
+                                  className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${
+                                    d.status === 'approved'
+                                      ? 'bg-emerald-50 border border-emerald-200 text-emerald-700'
+                                      : d.status === 'rejected'
+                                      ? 'bg-rose-50 border border-rose-200 text-rose-600'
+                                      : d.status === 'processing'
+                                      ? 'bg-sky-100 border border-sky-200 text-sky-700'
+                                      : 'bg-amber-50 border border-amber-200 text-amber-800'
+                                  }`}
+                                >
+                                  {d.status === 'approved'
+                                    ? 'Completed'
                                     : d.status === 'rejected'
-                                    ? 'bg-rose-50 border border-rose-200 text-rose-600'
+                                    ? 'Rejected'
                                     : d.status === 'processing'
-                                    ? 'bg-cyan-500/20 text-cyan-700'
-                                    : 'bg-cyan-50 text-cyan-700'
-                                }`}
-                              >
-                                {d.status === 'approved'
-                                  ? 'Completed'
-                                  : d.status === 'rejected'
-                                  ? 'Rejected'
-                                  : d.status === 'processing'
-                                  ? 'Processing'
-                                  : 'Pending'}
-                              </span>
-                              {d.status === 'rejected' && (d.rejectionReason || d.adminNote) && (
-                                <div className="text-[10px] text-rose-600 mt-1 max-w-[180px] break-words">
-                                  {d.rejectionReason || d.adminNote}
-                                </div>
-                              )}
-                            </td>
-                            <td className="px-4 py-3 text-right">
-                              {d.status === 'pending' || d.status === 'processing' ? (
-                                <div className="inline-flex gap-1.5">
-                                  <button
-                                    type="button"
-                                    onClick={() => approveDeposit(d.id)}
-                                    className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-black"
-                                  >
-                                    APPROVE
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => rejectDeposit(d.id, 'Rejected by Super Controller')}
-                                    className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-black"
-                                  >
-                                    REJECT
-                                  </button>
-                                </div>
-                              ) : (
-                                <span className="text-slate-600">—</span>
-                              )}
-                            </td>
-                          </tr>
-                        ))
+                                    ? 'Processing'
+                                    : 'Pending'}
+                                </span>
+                                {d.status === 'rejected' && (d.rejectionReason || d.adminNote) && (
+                                  <div className="text-[10px] text-rose-600 mt-1 max-w-[180px] break-words">
+                                    {d.rejectionReason || d.adminNote}
+                                  </div>
+                                )}
+                              </td>
+                              <td className="px-4 py-3 text-right">
+                                {d.status === 'pending' || d.status === 'processing' ? (
+                                  <div className="inline-flex gap-1.5 flex-wrap justify-end">
+                                    {d.status === 'pending' && (
+                                      <button
+                                        type="button"
+                                        onClick={() => markDepositProcessing(d.id)}
+                                        className="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[10px] font-black"
+                                      >
+                                        PROCESSING
+                                      </button>
+                                    )}
+                                    <button
+                                      type="button"
+                                      onClick={() => approveDeposit(d.id)}
+                                      className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-black"
+                                    >
+                                      COMPLETE
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setRejectDepositReason('Payment verification failed — invalid TrxID or amount mismatch');
+                                        setRejectDepositModal({
+                                          id: d.id,
+                                          userPhone: d.userPhone,
+                                          amount: d.amount,
+                                          usdAmount: d.usdAmount
+                                        });
+                                      }}
+                                      className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-black"
+                                    >
+                                      REJECT
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <span className="text-slate-600">—</span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })
                       )}
                     </tbody>
                   </table>
@@ -4625,90 +4700,20 @@ export const Admin: React.FC = () => {
                 <div className="flex items-center gap-2.5">
                   <button
                     type="button"
-                    disabled={isSyncingWithdraws}
+                    disabled={isRefreshingFinance}
                     onClick={async () => {
-                      setIsSyncingWithdraws(true);
+                      setIsRefreshingFinance(true);
                       try {
-                        const processingItems = withdrawRequests.filter(
-                          (w) => (w.status === 'processing' || w.status === 'pending') && Boolean(w.ewiPayWithdrawId)
-                        );
-                        let updatedCount = 0;
-                        for (const w of processingItems) {
-                          if (!w.ewiPayWithdrawId) continue;
-                          const qs = `?method=${encodeURIComponent(w.method || 'bKash')}`;
-                          const res = await fetch(
-                            apiUrl(`/api/ewi-pay/withdraw-status/${encodeURIComponent(w.ewiPayWithdrawId)}${qs}`),
-                            { cache: 'no-store' }
-                          );
-                          const stData = res.ok ? await res.json().catch(() => null) : null;
-                          const gwObj = stData?.gateway && typeof stData.gateway === 'object' ? stData.gateway : stData;
-                          const rawStatus = String(
-                            gwObj?.status ||
-                              gwObj?.withdrawal?.status ||
-                              gwObj?.data?.status ||
-                              stData?.status ||
-                              ''
-                          )
-                            .trim()
-                            .toLowerCase();
-                          const displayRaw = String(gwObj?.displayStatus || stData?.displayStatus || '').trim().toLowerCase();
-                          const payoutTrxId = String(
-                            gwObj?.payoutTrxId || gwObj?.payout_trx_id || gwObj?.trxId || stData?.payoutTrxId || ''
-                          ).trim();
-                          if (
-                            rawStatus === 'completed' ||
-                            rawStatus === 'approved' ||
-                            rawStatus === 'paid' ||
-                            rawStatus === 'success' ||
-                            gwObj?.completed === true ||
-                            stData?.completed === true ||
-                            displayRaw.includes('completed')
-                          ) {
-                            updateWithdrawStatus(w.id, 'completed', undefined, undefined, {
-                              payoutTrxId: payoutTrxId || undefined
-                            });
-                            updatedCount += 1;
-                          } else if (
-                            rawStatus === 'rejected' ||
-                            rawStatus === 'failed' ||
-                            rawStatus === 'cancelled' ||
-                            gwObj?.rejected === true ||
-                            gwObj?.refundRequired === true ||
-                            stData?.rejected === true
-                          ) {
-                            const reason = String(
-                              gwObj?.rejectionReason ||
-                                gwObj?.reason ||
-                                gwObj?.withdrawal?.reason ||
-                                gwObj?.message ||
-                                'Rejected by EWI PAY Gateway'
-                            ).trim();
-                            const usrMsg = String(gwObj?.userMessage || stData?.userMessage || 'কিছুক্ষণ পর আবার চেষ্টা করুন').trim();
-                            updateWithdrawStatus(w.id, 'rejected', reason || undefined, undefined, {
-                              userMessage: usrMsg,
-                              rejectionReason: reason || undefined
-                            });
-                            updatedCount += 1;
-                          }
-                        }
                         await syncServerDataNow();
-                        showToast(
-                          updatedCount > 0
-                            ? `Synced ${updatedCount} withdrawal(s) from EWI PAY`
-                            : processingItems.length > 0
-                            ? `Checked ${processingItems.length} processing withdrawal(s) — still in queue`
-                            : 'Refreshed withdrawal list'
-                        );
-                      } catch {
-                        showToast('Failed to check EWI PAY withdrawal status');
+                        showToast('Refreshed withdrawal list');
                       } finally {
-                        setIsSyncingWithdraws(false);
+                        setIsRefreshingFinance(false);
                       }
                     }}
                     className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] hover:brightness-110 disabled:opacity-60 text-white text-xs font-black flex items-center gap-1.5 whitespace-nowrap"
                   >
-                    <RefreshCw className={`w-3.5 h-3.5 ${isSyncingWithdraws ? 'animate-spin' : ''}`} />
-                    <span>{isSyncingWithdraws ? 'Checking...' : 'Sync EWI PAY Withdraws'}</span>
+                    <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingFinance ? 'animate-spin' : ''}`} />
+                    <span>Refresh Withdraws</span>
                   </button>
                   <span className="text-xs text-slate-500 font-mono whitespace-nowrap">
                     {filteredWithdraws.length} requests
@@ -4721,10 +4726,11 @@ export const Admin: React.FC = () => {
                   <table className="w-full text-left text-xs">
                     <thead className="bg-slate-50 text-[10px] font-black text-slate-500 uppercase tracking-wider border-b border-slate-200">
                       <tr>
-                        <th className="px-4 py-3">USER</th>
+                        <th className="px-4 py-3">USER &amp; UID</th>
                         <th className="px-4 py-3">AMOUNT</th>
                         <th className="px-4 py-3">METHOD</th>
-                        <th className="px-4 py-3">NUMBER</th>
+                        <th className="px-4 py-3">ACCOUNT NAME</th>
+                        <th className="px-4 py-3">NUMBER / WALLET</th>
                         <th className="px-4 py-3">DATE</th>
                         <th className="px-4 py-3">STATUS</th>
                         <th className="px-4 py-3 text-right">ACTION</th>
@@ -4733,101 +4739,107 @@ export const Admin: React.FC = () => {
                     <tbody className="divide-y divide-slate-200">
                       {filteredWithdraws.length === 0 ? (
                         <tr>
-                          <td colSpan={7} className="py-10 text-center text-slate-500">
+                          <td colSpan={8} className="py-10 text-center text-slate-500">
                             No Withdraw Requests Found
                           </td>
                         </tr>
                       ) : (
-                        filteredWithdraws.map((w) => (
-                          <tr key={w.id} className="hover:bg-slate-50">
-                            <td className="px-4 py-3">
-                              <div className="font-bold text-slate-900">{w.userName}</div>
-                              <div className="text-[10px] text-slate-500 font-mono">{w.userPhone}</div>
-                            </td>
-                            <td className="px-4 py-3 font-mono font-black text-rose-600">
-                              ৳{w.amount.toFixed(2)}
-                            </td>
-                            <td className="px-4 py-3 font-bold text-slate-700">{w.method}</td>
-                            <td className="px-4 py-3 font-mono font-bold text-cyan-700">{w.number}</td>
-                            <td className="px-4 py-3 font-mono text-[11px] text-slate-500">{w.time}</td>
-                            <td className="px-4 py-3">
-                              <span
-                                className={`px-2 py-0.5 rounded-md text-[10px] font-black ${
-                                  w.status === 'completed'
-                                    ? 'bg-emerald-50 border border-emerald-200 text-emerald-600'
+                        filteredWithdraws.map((w) => {
+                          const wdUser = allUsers.find((u) => u.id === w.userId || (w.userPhone && u.phone === w.userPhone));
+                          return (
+                            <tr key={w.id} className="hover:bg-slate-50">
+                              <td className="px-4 py-3">
+                                <div className="font-bold text-slate-900">{w.userName}</div>
+                                <div className="text-[10px] text-cyan-700 font-mono font-bold">
+                                  UID: {wdUser?.uid || w.userId}
+                                </div>
+                                <div className="text-[10px] text-slate-500 font-mono">{w.userPhone}</div>
+                              </td>
+                              <td className="px-4 py-3 font-mono font-black text-rose-600">
+                                ৳{w.amount.toFixed(2)}
+                                {w.usdAmount && (
+                                  <div className="text-[10px] text-slate-500">{w.usdAmount} USDT</div>
+                                )}
+                              </td>
+                              <td className="px-4 py-3 font-bold text-slate-700">{w.method}</td>
+                              <td className="px-4 py-3 font-bold text-slate-900">
+                                {w.accountName || '—'}
+                              </td>
+                              <td className="px-4 py-3 font-mono font-bold text-cyan-700">{w.number}</td>
+                              <td className="px-4 py-3 font-mono text-[11px] text-slate-500">{w.time}</td>
+                              <td className="px-4 py-3">
+                                <span
+                                  className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${
+                                    w.status === 'completed'
+                                      ? 'bg-emerald-50 border border-emerald-200 text-emerald-600'
+                                      : w.status === 'rejected'
+                                      ? 'bg-rose-50 border border-rose-200 text-rose-600'
+                                      : w.status === 'processing'
+                                      ? 'bg-sky-100 border border-sky-200 text-sky-700'
+                                      : 'bg-amber-50 border border-amber-200 text-amber-800'
+                                  }`}
+                                >
+                                  {w.status === 'completed'
+                                    ? 'Completed'
                                     : w.status === 'rejected'
-                                    ? 'bg-rose-50 border border-rose-200 text-rose-600'
+                                    ? 'Rejected'
                                     : w.status === 'processing'
-                                    ? 'bg-cyan-500/20 text-cyan-700'
-                                    : 'bg-blue-500/20 text-cyan-700'
-                                }`}
-                              >
-                                {w.status === 'completed'
-                                  ? 'Completed'
-                                  : w.status === 'rejected'
-                                  ? 'Rejected'
-                                  : w.status === 'processing'
-                                  ? 'Processing'
-                                  : 'Pending'}
-                              </span>
-                              {w.ewiPayWithdrawId && (
-                                <div className="text-[10px] font-mono text-cyan-700/90 mt-1">
-                                  EWI PAY: {w.ewiPayWithdrawId}
-                                </div>
-                              )}
-                              {w.payoutTrxId && (
-                                <div className="text-[10px] font-mono text-emerald-700/95 mt-0.5">
-                                  TrxID: {w.payoutTrxId}
-                                </div>
-                              )}
-                              {w.status === 'rejected' && (w.rejectionReason || w.adminNote) && (
-                                <div className="text-[10px] text-rose-600 mt-1 max-w-[180px] break-words">
-                                  {w.rejectionReason || w.adminNote}
-                                </div>
-                              )}
-                            </td>
-                            <td className="px-4 py-3 text-right">
-                              {w.status === 'pending' || w.status === 'processing' ? (
-                                <div className="inline-flex gap-1">
-                                  {(w.status === 'pending' || (w.status === 'processing' && !w.ewiPayWithdrawId)) && (
+                                    ? 'Processing'
+                                    : 'Pending'}
+                                </span>
+                                {w.payoutTrxId && (
+                                  <div className="text-[10px] font-mono text-emerald-700/95 mt-0.5">
+                                    TrxID: {w.payoutTrxId}
+                                  </div>
+                                )}
+                                {w.status === 'rejected' && (w.rejectionReason || w.adminNote) && (
+                                  <div className="text-[10px] text-rose-600 mt-1 max-w-[180px] break-words">
+                                    {w.rejectionReason || w.adminNote}
+                                  </div>
+                                )}
+                              </td>
+                              <td className="px-4 py-3 text-right">
+                                {w.status === 'pending' || w.status === 'processing' ? (
+                                  <div className="inline-flex gap-1 flex-wrap justify-end">
+                                    {w.status === 'pending' && (
+                                      <button
+                                        type="button"
+                                        onClick={() => updateWithdrawStatus(w.id, 'processing')}
+                                        className="px-2 py-1 rounded-md bg-sky-600 text-white text-[10px] font-black whitespace-nowrap"
+                                      >
+                                        PROCESSING
+                                      </button>
+                                    )}
                                     <button
                                       type="button"
-                                      onClick={() => updateWithdrawStatus(w.id, 'processing')}
-                                      title="Send withdrawal request to EWI PAY & mark Processing"
-                                      className="px-2 py-1 rounded-md bg-cyan-50 border border-cyan-300 text-cyan-700 text-[10px] font-black whitespace-nowrap"
+                                      onClick={() => updateWithdrawStatus(w.id, 'completed')}
+                                      className="px-2 py-1 rounded-md bg-emerald-600 text-white text-[10px] font-black whitespace-nowrap"
                                     >
-                                      {w.status === 'processing' ? 'RETRY EWI PAY' : 'PROC → EWI PAY'}
+                                      COMPLETE
                                     </button>
-                                  )}
-                                  <button
-                                    type="button"
-                                    onClick={() => updateWithdrawStatus(w.id, 'completed')}
-                                    className="px-2 py-1 rounded-md bg-emerald-600/30 border border-emerald-500/40 text-emerald-700 text-[10px] font-black whitespace-nowrap"
-                                  >
-                                    PAY DONE
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setRejectWithdrawReason('আপনি কিছুক্ষণ পর আবার চেষ্টা করুন ধন্যবাদ');
-                                      setRejectTurnoverPenalty('');
-                                      setRejectWithdrawModal({
-                                        id: w.id,
-                                        userName: w.userName,
-                                        amount: w.amount
-                                      });
-                                    }}
-                                    className="px-2 py-1 rounded-md bg-rose-600/30 border border-rose-500/40 text-rose-700 text-[10px] font-black"
-                                  >
-                                    REJECT
-                                  </button>
-                                </div>
-                              ) : (
-                                <span className="text-slate-600">—</span>
-                              )}
-                            </td>
-                          </tr>
-                        ))
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setRejectWithdrawReason('আপনি কিছুক্ষণ পর আবার চেষ্টা করুন ধন্যবাদ');
+                                        setRejectTurnoverPenalty('');
+                                        setRejectWithdrawModal({
+                                          id: w.id,
+                                          userName: w.userName,
+                                          amount: w.amount
+                                        });
+                                      }}
+                                      className="px-2 py-1 rounded-md bg-rose-600 text-white text-[10px] font-black"
+                                    >
+                                      REJECT
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <span className="text-slate-600">—</span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })
                       )}
                     </tbody>
                   </table>
@@ -5169,18 +5181,6 @@ export const Admin: React.FC = () => {
                     </div>
                     <div>
                       <label className="text-[11px] font-bold text-slate-500 block mb-1">
-                        Rocket / Upay Number
-                      </label>
-                      <input
-                        type="text"
-                        value={rocketNum}
-                        onChange={(e) => setRocketNum(e.target.value)}
-                        placeholder="01XXXXXXXXX"
-                        className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono font-bold text-slate-900"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[11px] font-bold text-slate-500 block mb-1">
                         USDT (TRC20 Wallet Address)
                       </label>
                       <input
@@ -5193,7 +5193,7 @@ export const Admin: React.FC = () => {
                     </div>
                     <div>
                       <label className="text-[11px] font-bold text-slate-500 block mb-1">
-                        Binance Pay ID (Merchant ID shown on Deposit page)
+                        Binance Pay ID (Merchant ID shown on Deposit &amp; USDT Checkout)
                       </label>
                       <input
                         type="text"
@@ -5254,7 +5254,7 @@ export const Admin: React.FC = () => {
                         updateAdminSettings({
                           bkashNumber: bkashNum.trim(),
                           nagadNumber: nagadNum.trim(),
-                          rocketNumber: rocketNum.trim(),
+                          rocketNumber: '',
                           usdtAddress: usdtAddr.trim(),
                           binancePayId: binancePayIdDraft.trim(),
                           firstDepositBonusAmount: Math.max(0, Number(firstDepBonusDraft) || 0),
@@ -5346,115 +5346,253 @@ export const Admin: React.FC = () => {
                 </div>
               </div>
 
-              {/* 6 Payment Gateways Configuration */}
-              <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3.5">
+              {/* Dynamic Unlimited Payment Channels & API Configuration */}
+              <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-xs font-black text-cyan-700 tracking-wider uppercase">
-                      6 Payment Gateways Manager
+                    <h3 className="text-xs font-black text-cyan-700 tracking-wider uppercase flex items-center gap-1.5">
+                      <Globe className="w-4 h-4" />
+                      <span>Dynamic Payment Channels &amp; API Manager</span>
                     </h3>
                     <p className="text-[11px] text-slate-500 mt-0.5">
-                      Manage up to 6 deposit gateways displayed on the Deposit More Channels tab.
+                      Add unlimited custom channels for bKash, Nagad, or USDT. Channel Names replace generic labels on the Deposit page and support Auto-Complete APIs.
                     </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setGwSlots((prev) => [
+                          ...prev,
+                          {
+                            id: `ch_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+                            name: `Channel #${prev.length + 1}`,
+                            type: 'bkash',
+                            accountNumber: '',
+                            accountLabel: 'Merchant / Personal',
+                            minAmount: 200,
+                            maxAmount: 50000,
+                            instructions: 'Follow instructions and complete deposit',
+                            apiUrl: '',
+                            statusApiUrl: '',
+                            apiKey: '',
+                            autoComplete: true,
+                            active: true
+                          }
+                        ])
+                      }
+                      className="px-3.5 py-2 rounded-xl bg-slate-900 text-white font-black text-xs flex items-center gap-1.5"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add Channel</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        updateAdminSettings({ paymentGateways: gwSlots });
+                        showToast(`Saved ${gwSlots.length} Payment Channel(s)!`);
+                      }}
+                      className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-black text-xs"
+                    >
+                      SAVE CHANNELS
+                    </button>
+                  </div>
+                </div>
+
+                {/* Webhook URL Helper */}
+                <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs">
+                  <div className="min-w-0">
+                    <div className="text-[10px] font-black text-emerald-800 uppercase">
+                      Auto-Complete Deposit Webhook URL (POST)
+                    </div>
+                    <div className="font-mono text-[11px] text-emerald-900 truncate">
+                      {`${window.location.origin}/api/channels/webhook`}
+                    </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => {
-                      updateAdminSettings({ paymentGateways: gwSlots });
-                      showToast('Saved 6 Payment Gateways!');
+                      navigator.clipboard?.writeText(`${window.location.origin}/api/channels/webhook`).catch(() => {});
+                      showToast('Webhook URL copied!');
                     }}
-                    className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-black text-xs"
+                    className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[10px] font-black whitespace-nowrap"
                   >
-                    SAVE 6 PAYMENT GATEWAYS
+                    COPY WEBHOOK
                   </button>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                   {gwSlots.map((slot, idx) => (
-                    <div key={slot.id} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-                      <div className="flex items-center justify-between">
+                    <div key={slot.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
                         <span className="text-[10px] font-black text-[#0891B2] uppercase">
-                          Gateway #{idx + 1}
+                          Channel #{idx + 1}
                         </span>
-                        <label className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700 cursor-pointer">
+                        <div className="flex items-center gap-3">
+                          <label className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(slot.autoComplete)}
+                              onChange={(e) =>
+                                setGwSlots((prev) =>
+                                  prev.map((g, gi) => (gi === idx ? { ...g, autoComplete: e.target.checked } : g))
+                                )
+                              }
+                            />
+                            <span>Auto-Complete</span>
+                          </label>
+                          <label className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={slot.active}
+                              onChange={(e) =>
+                                setGwSlots((prev) =>
+                                  prev.map((g, gi) => (gi === idx ? { ...g, active: e.target.checked } : g))
+                                )
+                              }
+                            />
+                            <span>Active</span>
+                          </label>
+                          {gwSlots.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => setGwSlots((prev) => prev.filter((_, gi) => gi !== idx))}
+                              className="p-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100"
+                              title="Remove channel"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="text-[10px] font-bold text-slate-500 block mb-0.5">Channel Name (Shown to Users)</label>
                           <input
-                            type="checkbox"
-                            checked={slot.active}
+                            type="text"
+                            value={slot.name}
                             onChange={(e) =>
                               setGwSlots((prev) =>
-                                prev.map((g, gi) => (gi === idx ? { ...g, active: e.target.checked } : g))
+                                prev.map((g, gi) => (gi === idx ? { ...g, name: e.target.value } : g))
                               )
                             }
+                            placeholder="e.g. bKash VIP API"
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-bold text-slate-900"
                           />
-                          <span>Active</span>
-                        </label>
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-bold text-slate-500 block mb-0.5">Method Type</label>
+                          <select
+                            value={slot.type}
+                            onChange={(e) =>
+                              setGwSlots((prev) =>
+                                prev.map((g, gi) =>
+                                  gi === idx ? { ...g, type: e.target.value as PaymentGatewaySlot['type'] } : g
+                                )
+                              )
+                            }
+                            className="w-full px-2 py-1.5 rounded-lg bg-white border border-slate-200 font-bold text-slate-800"
+                          >
+                            <option value="bkash">bKash</option>
+                            <option value="nagad">Nagad</option>
+                            <option value="usdt">USDT / Binance Pay</option>
+                            <option value="custom">Custom Channel</option>
+                          </select>
+                        </div>
                       </div>
-                      <div className="grid grid-cols-2 gap-2">
+
+                      <div>
+                        <label className="text-[10px] font-bold text-slate-500 block mb-0.5">
+                          Account Number / Binance Pay ID (Optional if using Checkout API)
+                        </label>
                         <input
                           type="text"
-                          value={slot.name}
+                          value={slot.accountNumber}
                           onChange={(e) =>
                             setGwSlots((prev) =>
-                              prev.map((g, gi) => (gi === idx ? { ...g, name: e.target.value } : g))
+                              prev.map((g, gi) => (gi === idx ? { ...g, accountNumber: e.target.value } : g))
                             )
                           }
-                          placeholder="Gateway Name"
-                          className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-bold text-slate-900"
+                          placeholder="Wallet number or Binance ID"
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono font-bold text-slate-900"
                         />
-                        <select
-                          value={slot.type}
-                          onChange={(e) =>
-                            setGwSlots((prev) =>
-                              prev.map((g, gi) =>
-                                gi === idx ? { ...g, type: e.target.value as PaymentGatewaySlot['type'] } : g
-                              )
-                            )
-                          }
-                          className="px-2 py-1.5 rounded-lg bg-white border border-slate-200 font-bold text-slate-800"
-                        >
-                          <option value="bkash">bKash</option>
-                          <option value="nagad">Nagad</option>
-                          <option value="rocket">Rocket</option>
-                          <option value="usdt">USDT</option>
-                          <option value="bank">Bank</option>
-                          <option value="custom">Custom</option>
-                        </select>
                       </div>
-                      <input
-                        type="text"
-                        value={slot.accountNumber}
-                        onChange={(e) =>
-                          setGwSlots((prev) =>
-                            prev.map((g, gi) => (gi === idx ? { ...g, accountNumber: e.target.value } : g))
-                          )
-                        }
-                        placeholder="Account / Wallet Number"
-                        className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono font-bold text-slate-900"
-                      />
+
                       <div className="grid grid-cols-2 gap-2">
-                        <input
-                          type="number"
-                          value={slot.minAmount ?? 100}
-                          onChange={(e) =>
-                            setGwSlots((prev) =>
-                              prev.map((g, gi) => (gi === idx ? { ...g, minAmount: Number(e.target.value) || 0 } : g))
-                            )
-                          }
-                          placeholder="Min"
-                          className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono"
-                        />
-                        <input
-                          type="number"
-                          value={slot.maxAmount ?? 25000}
-                          onChange={(e) =>
-                            setGwSlots((prev) =>
-                              prev.map((g, gi) => (gi === idx ? { ...g, maxAmount: Number(e.target.value) || 0 } : g))
-                            )
-                          }
-                          placeholder="Max"
-                          className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono"
-                        />
+                        <div>
+                          <label className="text-[10px] font-bold text-slate-500 block mb-0.5">Checkout Create API URL (POST)</label>
+                          <input
+                            type="text"
+                            value={slot.apiUrl || ''}
+                            onChange={(e) =>
+                              setGwSlots((prev) =>
+                                prev.map((g, gi) => (gi === idx ? { ...g, apiUrl: e.target.value } : g))
+                              )
+                            }
+                            placeholder="https://.../checkout/create"
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-[11px] text-slate-900"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-bold text-slate-500 block mb-0.5">Verify Status API URL (GET)</label>
+                          <input
+                            type="text"
+                            value={slot.statusApiUrl || ''}
+                            onChange={(e) =>
+                              setGwSlots((prev) =>
+                                prev.map((g, gi) => (gi === idx ? { ...g, statusApiUrl: e.target.value } : g))
+                              )
+                            }
+                            placeholder="https://.../status/:orderId"
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-[11px] text-slate-900"
+                          />
+                        </div>
                       </div>
+
+                      <div className="grid grid-cols-3 gap-2">
+                        <div>
+                          <label className="text-[10px] font-bold text-slate-500 block mb-0.5">API Key / Secret</label>
+                          <input
+                            type="text"
+                            value={slot.apiKey || ''}
+                            onChange={(e) =>
+                              setGwSlots((prev) =>
+                                prev.map((g, gi) => (gi === idx ? { ...g, apiKey: e.target.value } : g))
+                              )
+                            }
+                            placeholder="x-api-key"
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-[11px]"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-bold text-slate-500 block mb-0.5">Min</label>
+                          <input
+                            type="number"
+                            value={slot.minAmount ?? 200}
+                            onChange={(e) =>
+                              setGwSlots((prev) =>
+                                prev.map((g, gi) => (gi === idx ? { ...g, minAmount: Number(e.target.value) || 0 } : g))
+                              )
+                            }
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-bold text-slate-500 block mb-0.5">Max</label>
+                          <input
+                            type="number"
+                            value={slot.maxAmount ?? 50000}
+                            onChange={(e) =>
+                              setGwSlots((prev) =>
+                                prev.map((g, gi) => (gi === idx ? { ...g, maxAmount: Number(e.target.value) || 0 } : g))
+                              )
+                            }
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono"
+                          />
+                        </div>
+                      </div>
+
                       <input
                         type="text"
                         value={slot.instructions || ''}
@@ -5463,343 +5601,12 @@ export const Admin: React.FC = () => {
                             prev.map((g, gi) => (gi === idx ? { ...g, instructions: e.target.value } : g))
                           )
                         }
-                        placeholder="Instructions"
+                        placeholder="Short user instruction shown under channel"
                         className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-[11px]"
                       />
                     </div>
                   ))}
                 </div>
-              </div>
-
-              {/* EWI PAY Deposit & Withdraw API Configuration */}
-              <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h3 className="text-xs font-black text-cyan-700 tracking-wider flex items-center gap-1.5">
-                      <Globe className="w-4 h-4" />
-                      <span>EWI PAY DEPOSIT &amp; WITHDRAW API SETTINGS</span>
-                    </h3>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
-                      Configure live bKash &amp; Nagad checkout, deposit verification, and auto-withdraw API endpoints.
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const base = ewiBaseUrl.trim().replace(/\/+$/, '') || 'https://ewi-pay.vercel.app';
-                        setEwiBaseUrl(base);
-                        setEwiCheckoutStatusUrl(`${base}/api/v1/checkout/status/:sessionId`);
-                        setEwiBkashCheckoutUrl(`${base}/api/v1/bkash/checkout/create`);
-                        setEwiBkashDepositStatusUrl(`${base}/api/v1/bkash/deposits/:id/status`);
-                        setEwiBkashTxUrl(`${base}/api/v1/bkash/transactions`);
-                        setEwiBkashWithdrawUrl(`${base}/api/v1/bkash/withdrawals/request`);
-                        setEwiBkashWithdrawStatusUrl(`${base}/api/v1/bkash/withdrawals/:id/status`);
-                        setEwiNagadCheckoutUrl(`${base}/api/v1/nagad/checkout/create`);
-                        setEwiNagadDepositStatusUrl(`${base}/api/v1/nagad/deposits/:id/status`);
-                        setEwiNagadTxUrl(`${base}/api/v1/nagad/transactions`);
-                        setEwiNagadWithdrawUrl(`${base}/api/v1/nagad/withdrawals/request`);
-                        setEwiNagadWithdrawStatusUrl(`${base}/api/v1/nagad/withdrawals/:id/status`);
-                        setEwiUnifiedCheckoutUrl(`${base}/api/v1/checkout/create`);
-                        setEwiMemberStatusUrl(`${base}/api/v1/member/:siteUserId/status`);
-                        showToast('Generated all endpoint URLs from Base URL');
-                      }}
-                      className="px-3 py-1.5 rounded-lg bg-cyan-600/20 border border-cyan-500/40 text-cyan-700 text-[11px] font-black whitespace-nowrap hover:bg-cyan-600/30"
-                    >
-                      Fill From Base URL
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const defBase = 'https://ewi-pay.vercel.app';
-                        setEwiBaseUrl(defBase);
-                        setEwiSiteSlug('ewi777');
-                        setEwiCheckoutStatusUrl(`${defBase}/api/v1/checkout/status/:sessionId`);
-                        setEwiBkashCheckoutUrl(`${defBase}/api/v1/bkash/checkout/create`);
-                        setEwiBkashDepositStatusUrl(`${defBase}/api/v1/bkash/deposits/:id/status`);
-                        setEwiBkashTxUrl(`${defBase}/api/v1/bkash/transactions`);
-                        setEwiBkashWithdrawUrl(`${defBase}/api/v1/bkash/withdrawals/request`);
-                        setEwiBkashWithdrawStatusUrl(`${defBase}/api/v1/bkash/withdrawals/:id/status`);
-                        setEwiNagadCheckoutUrl(`${defBase}/api/v1/nagad/checkout/create`);
-                        setEwiNagadDepositStatusUrl(`${defBase}/api/v1/nagad/deposits/:id/status`);
-                        setEwiNagadTxUrl(`${defBase}/api/v1/nagad/transactions`);
-                        setEwiNagadWithdrawUrl(`${defBase}/api/v1/nagad/withdrawals/request`);
-                        setEwiNagadWithdrawStatusUrl(`${defBase}/api/v1/nagad/withdrawals/:id/status`);
-                        setEwiUnifiedCheckoutUrl(`${defBase}/api/v1/checkout/create`);
-                        setEwiMemberStatusUrl(`${defBase}/api/v1/member/:siteUserId/status`);
-                        showToast('Restored default EWI777 API endpoints (click Save to apply)');
-                      }}
-                      className="px-3 py-1.5 rounded-lg bg-cyan-50 border border-cyan-300 text-cyan-700 text-[11px] font-black whitespace-nowrap hover:bg-cyan-100"
-                    >
-                      Reset EWI777 Defaults
-                    </button>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-500 block mb-1">API Base URL</label>
-                    <input
-                      type="text"
-                      value={ewiBaseUrl}
-                      onChange={(e) => setEwiBaseUrl(e.target.value)}
-                      placeholder="https://ewi-pay.vercel.app"
-                      className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono text-slate-900"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-500 block mb-1">Merchant Site Slug</label>
-                    <input
-                      type="text"
-                      value={ewiSiteSlug}
-                      onChange={(e) => setEwiSiteSlug(e.target.value)}
-                      placeholder="ewi777"
-                      className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono text-slate-900"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-500 block mb-1">
-                      Gateway x-api-key
-                    </label>
-                    <div className="relative">
-                      <input
-                        type={showEwiApiKey ? 'text' : 'password'}
-                        value={ewiApiKey}
-                        onChange={(e) => setEwiApiKey(e.target.value)}
-                        placeholder="Leave blank to keep default key"
-                        className="w-full pl-3 pr-9 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono text-slate-900"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowEwiApiKey((v) => !v)}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-900"
-                        aria-label="Toggle API key visibility"
-                      >
-                        {showEwiApiKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                      </button>
-                    </div>
-                  </div>
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-500 block mb-1">
-                      Checkout Status URL
-                    </label>
-                    <input
-                      type="text"
-                      value={ewiCheckoutStatusUrl}
-                      onChange={(e) => setEwiCheckoutStatusUrl(e.target.value)}
-                      placeholder="https://.../api/v1/checkout/status/:sessionId"
-                      className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono text-slate-900"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
-                  {/* bKash API Group */}
-                  <div className="p-3.5 rounded-xl bg-slate-50 border border-pink-500/25 space-y-2.5">
-                    <div className="text-[11px] font-black text-pink-400 tracking-wider uppercase">
-                      bKash Dedicated API Endpoints
-                    </div>
-                    <div>
-                      <label className="text-[10px] font-bold text-slate-500 block mb-1">
-                        Create bKash Checkout (POST)
-                      </label>
-                      <input
-                        type="text"
-                        value={ewiBkashCheckoutUrl}
-                        onChange={(e) => setEwiBkashCheckoutUrl(e.target.value)}
-                        className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-200 font-mono text-[11px] text-slate-900"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[10px] font-bold text-slate-500 block mb-1">
-                        Check bKash Deposit Status (GET)
-                      </label>
-                      <input
-                        type="text"
-                        value={ewiBkashDepositStatusUrl}
-                        onChange={(e) => setEwiBkashDepositStatusUrl(e.target.value)}
-                        className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-200 font-mono text-[11px] text-slate-900"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[10px] font-bold text-slate-500 block mb-1">
-                        bKash Transactions List (GET)
-                      </label>
-                      <input
-                        type="text"
-                        value={ewiBkashTxUrl}
-                        onChange={(e) => setEwiBkashTxUrl(e.target.value)}
-                        className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-200 font-mono text-[11px] text-slate-900"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[10px] font-bold text-slate-500 block mb-1">
-                        bKash Withdraw Request (POST)
-                      </label>
-                      <input
-                        type="text"
-                        value={ewiBkashWithdrawUrl}
-                        onChange={(e) => setEwiBkashWithdrawUrl(e.target.value)}
-                        className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-200 font-mono text-[11px] text-slate-900"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[10px] font-bold text-slate-500 block mb-1">
-                        bKash Withdraw Status (GET)
-                      </label>
-                      <input
-                        type="text"
-                        value={ewiBkashWithdrawStatusUrl}
-                        onChange={(e) => setEwiBkashWithdrawStatusUrl(e.target.value)}
-                        className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-200 font-mono text-[11px] text-slate-900"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Nagad API Group */}
-                  <div className="p-3.5 rounded-xl bg-slate-50 border border-orange-500/25 space-y-2.5">
-                    <div className="text-[11px] font-black text-orange-400 tracking-wider uppercase">
-                      Nagad Dedicated API Endpoints
-                    </div>
-                    <div>
-                      <label className="text-[10px] font-bold text-slate-500 block mb-1">
-                        Create Nagad Checkout (POST)
-                      </label>
-                      <input
-                        type="text"
-                        value={ewiNagadCheckoutUrl}
-                        onChange={(e) => setEwiNagadCheckoutUrl(e.target.value)}
-                        className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-200 font-mono text-[11px] text-slate-900"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[10px] font-bold text-slate-500 block mb-1">
-                        Check Nagad Deposit Status (GET)
-                      </label>
-                      <input
-                        type="text"
-                        value={ewiNagadDepositStatusUrl}
-                        onChange={(e) => setEwiNagadDepositStatusUrl(e.target.value)}
-                        className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-200 font-mono text-[11px] text-slate-900"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[10px] font-bold text-slate-500 block mb-1">
-                        Nagad Transactions List (GET)
-                      </label>
-                      <input
-                        type="text"
-                        value={ewiNagadTxUrl}
-                        onChange={(e) => setEwiNagadTxUrl(e.target.value)}
-                        className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-200 font-mono text-[11px] text-slate-900"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[10px] font-bold text-slate-500 block mb-1">
-                        Nagad Withdraw Request (POST)
-                      </label>
-                      <input
-                        type="text"
-                        value={ewiNagadWithdrawUrl}
-                        onChange={(e) => setEwiNagadWithdrawUrl(e.target.value)}
-                        className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-200 font-mono text-[11px] text-slate-900"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[10px] font-bold text-slate-500 block mb-1">
-                        Nagad Withdraw Status (GET)
-                      </label>
-                      <input
-                        type="text"
-                        value={ewiNagadWithdrawStatusUrl}
-                        onChange={(e) => setEwiNagadWithdrawStatusUrl(e.target.value)}
-                        className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-200 font-mono text-[11px] text-slate-900"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-500 block mb-1">
-                      Unified Checkout URL (POST)
-                    </label>
-                    <input
-                      type="text"
-                      value={ewiUnifiedCheckoutUrl}
-                      onChange={(e) => setEwiUnifiedCheckoutUrl(e.target.value)}
-                      placeholder="https://ewi-pay.vercel.app/api/v1/checkout/create"
-                      className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono text-slate-900"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-500 block mb-1">
-                      Member Status Sync URL (GET)
-                    </label>
-                    <input
-                      type="text"
-                      value={ewiMemberStatusUrl}
-                      onChange={(e) => setEwiMemberStatusUrl(e.target.value)}
-                      placeholder="https://ewi-pay.vercel.app/api/v1/member/:siteUserId/status"
-                      className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono text-slate-900"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-500 block mb-1">
-                      2-Way HTTPS Webhook Receiver (X-EWI-Signature)
-                    </label>
-                    <div className="flex gap-1.5">
-                      <input
-                        type="text"
-                        readOnly
-                        value={`${window.location.origin}/api/ewi-pay/webhook`}
-                        className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-emerald-500/40 font-mono text-emerald-700 text-[11px]"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          navigator.clipboard?.writeText(`${window.location.origin}/api/ewi-pay/webhook`).catch(() => {});
-                          showToast('Webhook URL copied!');
-                        }}
-                        className="px-2.5 py-2 rounded-xl bg-emerald-50 border border-emerald-500/40 text-emerald-700 text-[10px] font-black whitespace-nowrap"
-                      >
-                        COPY
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    const cleanBase = ewiBaseUrl.trim().replace(/\/+$/, '') || 'https://ewi-pay.vercel.app';
-                    updateAdminSettings({
-                      ewiPayConfig: {
-                        baseUrl: cleanBase,
-                        siteSlug: ewiSiteSlug.trim() || 'ewi777',
-                        apiKey: ewiApiKey.trim(),
-                        unifiedCheckoutUrl: ewiUnifiedCheckoutUrl.trim() || `${cleanBase}/api/v1/checkout/create`,
-                        memberStatusUrl: ewiMemberStatusUrl.trim() || `${cleanBase}/api/v1/member/:siteUserId/status`,
-                        webhookUrl: `${window.location.origin}/api/ewi-pay/webhook`,
-                        checkoutStatusUrl: ewiCheckoutStatusUrl.trim() || `${cleanBase}/api/v1/checkout/status/:sessionId`,
-                        bkashCheckoutUrl: ewiBkashCheckoutUrl.trim() || `${cleanBase}/api/v1/bkash/checkout/create`,
-                        bkashDepositStatusUrl: ewiBkashDepositStatusUrl.trim() || `${cleanBase}/api/v1/bkash/deposits/:id/status`,
-                        bkashTransactionsUrl: ewiBkashTxUrl.trim() || `${cleanBase}/api/v1/bkash/transactions`,
-                        bkashWithdrawUrl: ewiBkashWithdrawUrl.trim() || `${cleanBase}/api/v1/bkash/withdrawals/request`,
-                        bkashWithdrawStatusUrl: ewiBkashWithdrawStatusUrl.trim() || `${cleanBase}/api/v1/bkash/withdrawals/:id/status`,
-                        nagadCheckoutUrl: ewiNagadCheckoutUrl.trim() || `${cleanBase}/api/v1/nagad/checkout/create`,
-                        nagadDepositStatusUrl: ewiNagadDepositStatusUrl.trim() || `${cleanBase}/api/v1/nagad/deposits/:id/status`,
-                        nagadTransactionsUrl: ewiNagadTxUrl.trim() || `${cleanBase}/api/v1/nagad/transactions`,
-                        nagadWithdrawUrl: ewiNagadWithdrawUrl.trim() || `${cleanBase}/api/v1/nagad/withdrawals/request`,
-                        nagadWithdrawStatusUrl: ewiNagadWithdrawStatusUrl.trim() || `${cleanBase}/api/v1/nagad/withdrawals/:id/status`
-                      }
-                    });
-                    showToast('Saved EWI PAY Deposit & Withdraw API Configuration!');
-                  }}
-                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] hover:brightness-110 text-white font-black text-xs"
-                >
-                  SAVE EWI PAY API CONFIG
-                </button>
               </div>
 
               {/* Secret Admin Panel Credentials */}
@@ -7250,6 +7057,350 @@ export const Admin: React.FC = () => {
                   );
                 })}
               </div>
+            </div>
+          )}
+
+          {/* ---------------- SUPPORT TICKETS & LIVE CHAT ---------------- */}
+          {navTab === 'support' && (
+            <div className="space-y-4">
+              <div className="bg-white border border-slate-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setSupportSubTab('tickets')}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 border transition-all ${
+                      supportSubTab === 'tickets'
+                        ? 'bg-cyan-50 border-cyan-500 text-cyan-800'
+                        : 'bg-slate-50 border-slate-200 text-slate-600'
+                    }`}
+                  >
+                    <TicketCheck className="w-3.5 h-3.5" />
+                    <span>Support Tickets ({supportTickets.length})</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSupportSubTab('chat')}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 border transition-all ${
+                      supportSubTab === 'chat'
+                        ? 'bg-cyan-50 border-cyan-500 text-cyan-800'
+                        : 'bg-slate-50 border-slate-200 text-slate-600'
+                    }`}
+                  >
+                    <MessageSquare className="w-3.5 h-3.5" />
+                    <span>DESHI WIN Live Chat ({supportThreads.length})</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSupportSubTab('password')}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 border transition-all ${
+                      supportSubTab === 'password'
+                        ? 'bg-cyan-50 border-cyan-500 text-cyan-800'
+                        : 'bg-slate-50 border-slate-200 text-slate-600'
+                    }`}
+                  >
+                    <KeyRound className="w-3.5 h-3.5" />
+                    <span>Password Requests ({pwRequests.length})</span>
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => syncServerDataNow()}
+                  className="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-black flex items-center gap-1"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>Sync Support</span>
+                </button>
+              </div>
+
+              {supportSubTab === 'tickets' && (
+                <div className="space-y-3">
+                  {supportTickets.length === 0 ? (
+                    <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center text-xs text-slate-500">
+                      No Support Tickets submitted yet (Deposit Not Received / Withdrawal Problem / USDT / Bonus tickets appear here with User UID).
+                    </div>
+                  ) : (
+                    supportTickets.map((t) => {
+                      const replyVal = ticketReplyDrafts[t.id] ?? t.adminReply ?? '';
+                      return (
+                        <div key={t.id} className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 text-xs">
+                          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="px-2.5 py-0.5 rounded-md bg-cyan-50 border border-cyan-200 text-cyan-800 font-black font-mono">
+                                UID: {t.uid || t.userId}
+                              </span>
+                              <span className="font-black text-slate-900 uppercase">
+                                {t.topic.replace(/_/g, ' ')}
+                              </span>
+                              <span className="text-slate-500 font-mono">
+                                {t.userPhone} ({t.userNickname})
+                              </span>
+                            </div>
+                            <span
+                              className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                                t.status === 'resolved'
+                                  ? 'bg-emerald-100 text-emerald-700'
+                                  : t.status === 'processing'
+                                  ? 'bg-sky-100 text-sky-700'
+                                  : 'bg-amber-100 text-amber-800'
+                              }`}
+                            >
+                              {t.status.replace('_', ' ')}
+                            </span>
+                          </div>
+
+                          {(t.trxId || t.orderId || t.amount) && (
+                            <div className="flex flex-wrap gap-3 text-[11px] font-mono text-slate-700 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                              {(t.trxId || t.orderId) && (
+                                <span>
+                                  <strong>TRX / Order:</strong> {t.trxId || t.orderId}
+                                </span>
+                              )}
+                              {t.amount && (
+                                <span>
+                                  <strong>Amount:</strong> ৳{t.amount}
+                                </span>
+                              )}
+                              <span>
+                                <strong>Submitted:</strong> {t.time}
+                              </span>
+                            </div>
+                          )}
+
+                          <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 font-semibold whitespace-pre-line">
+                            {t.message}
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            <input
+                              type="text"
+                              value={replyVal}
+                              onChange={(e) =>
+                                setTicketReplyDrafts((prev) => ({ ...prev, [t.id]: e.target.value }))
+                              }
+                              placeholder="Write Admin reply shown to user..."
+                              className="flex-1 min-w-[200px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => updateSupportTicketStatus(t.id, 'processing', replyVal.trim() || undefined, 'Admin')}
+                              className="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-black text-[11px]"
+                            >
+                              PROCESSING
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => updateSupportTicketStatus(t.id, 'resolved', replyVal.trim() || 'Resolved by Admin Desk', 'Admin')}
+                              className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-[11px]"
+                            >
+                              RESOLVE
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              )}
+
+              {supportSubTab === 'chat' && (
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                  {/* Thread List */}
+                  <div className="bg-white border border-slate-200 rounded-2xl p-3 space-y-2 max-h-[540px] overflow-y-auto">
+                    <div className="text-[11px] font-black text-slate-500 uppercase px-1">
+                      User Chat Threads ({supportThreads.length})
+                    </div>
+                    {supportThreads.length === 0 ? (
+                      <div className="py-10 text-center text-xs text-slate-400">No live chat threads yet</div>
+                    ) : (
+                      supportThreads.map((th) => {
+                        const selected = (activeChatUserId || supportThreads[0]?.userId) === th.userId;
+                        const lastMsg = th.messages[th.messages.length - 1];
+                        return (
+                          <button
+                            key={th.userId}
+                            type="button"
+                            onClick={() => setActiveChatUserId(th.userId)}
+                            className={`w-full text-left p-3 rounded-xl border transition-all space-y-1 ${
+                              selected
+                                ? 'bg-cyan-50 border-cyan-500'
+                                : 'bg-slate-50 border-slate-200 hover:border-cyan-300'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-black text-xs text-slate-900 truncate">
+                                {th.userNickname || th.userPhone || 'User'}
+                              </span>
+                              <span className="px-1.5 py-0.5 rounded bg-cyan-100 text-cyan-800 text-[10px] font-mono font-black">
+                                UID: {th.userUid}
+                              </span>
+                            </div>
+                            <div className="text-[10px] font-mono text-slate-500">{th.userPhone}</div>
+                            <div className="text-[11px] text-slate-700 truncate">
+                              {lastMsg?.imageUrl ? '[Photo]' : lastMsg?.text || ''}
+                            </div>
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+
+                  {/* Active Chat Thread */}
+                  <div className="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-4 flex flex-col min-h-[460px] max-h-[540px]">
+                    {(() => {
+                      const activeThread =
+                        supportThreads.find((th) => th.userId === activeChatUserId) || supportThreads[0] || null;
+                      if (!activeThread) {
+                        return (
+                          <div className="flex-1 flex items-center justify-center text-xs text-slate-400">
+                            Select a user chat thread to reply
+                          </div>
+                        );
+                      }
+                      return (
+                        <>
+                          <div className="pb-3 border-b border-slate-100 flex items-center justify-between gap-2">
+                            <div>
+                              <div className="text-xs font-black text-slate-900">
+                                {activeThread.userNickname} • {activeThread.userPhone}
+                              </div>
+                              <div className="text-[10px] font-mono font-bold text-cyan-700">
+                                DESHI WIN UID: {activeThread.userUid}
+                              </div>
+                            </div>
+                            <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-black">
+                              {activeThread.messages.length} msgs
+                            </span>
+                          </div>
+
+                          <div className="flex-1 overflow-y-auto py-3 space-y-2.5 pr-1">
+                            {activeThread.messages.map((m) => (
+                              <div
+                                key={m.id}
+                                className={`flex flex-col ${m.sender === 'admin' ? 'items-end' : 'items-start'}`}
+                              >
+                                <span className="text-[10px] font-bold text-slate-500 mb-0.5 px-1">
+                                  {m.sender === 'admin' ? 'DESHI WIN Agent' : `UID ${m.userUid || activeThread.userUid}`}
+                                </span>
+                                <div
+                                  className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-xs font-semibold space-y-1.5 ${
+                                    m.sender === 'admin'
+                                      ? 'bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white'
+                                      : 'bg-slate-100 text-slate-800 border border-slate-200'
+                                  }`}
+                                >
+                                  {m.imageUrl && (
+                                    <img
+                                      src={m.imageUrl}
+                                      alt="Attachment"
+                                      referrerPolicy="no-referrer"
+                                      className="max-w-[200px] max-h-[200px] rounded-xl object-cover"
+                                    />
+                                  )}
+                                  {m.text && <div className="whitespace-pre-line break-words">{m.text}</div>}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+
+                          <form
+                            onSubmit={async (e) => {
+                              e.preventDefault();
+                              const msg = adminChatDraft.trim();
+                              if (!msg) return;
+                              setAdminChatDraft('');
+                              await sendSupportMessage({
+                                userId: activeThread.userId,
+                                userUid: activeThread.userUid,
+                                userNickname: activeThread.userNickname,
+                                userPhone: activeThread.userPhone,
+                                sender: 'admin',
+                                repliedByRole: 'admin',
+                                repliedByName: 'DESHI WIN Support',
+                                text: msg
+                              });
+                            }}
+                            className="flex items-center gap-2 pt-3 border-t border-slate-100"
+                          >
+                            <label
+                              className={`w-9 h-9 rounded-xl bg-cyan-50 border border-cyan-200 text-cyan-700 flex items-center justify-center cursor-pointer flex-shrink-0 ${
+                                isSendingAdminChatImg ? 'opacity-50 pointer-events-none' : ''
+                              }`}
+                            >
+                              <ImageIcon className="w-4 h-4" />
+                              <input
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                onChange={async (e) => {
+                                  const f = e.target.files?.[0];
+                                  if (!f) return;
+                                  setIsSendingAdminChatImg(true);
+                                  try {
+                                    const url = await compressImageFileToDataUrl(f, 640, 0.7);
+                                    if (url) {
+                                      await sendSupportMessage({
+                                        userId: activeThread.userId,
+                                        userUid: activeThread.userUid,
+                                        userNickname: activeThread.userNickname,
+                                        userPhone: activeThread.userPhone,
+                                        sender: 'admin',
+                                        repliedByRole: 'admin',
+                                        repliedByName: 'DESHI WIN Support',
+                                        text: '',
+                                        imageUrl: url
+                                      });
+                                    }
+                                  } finally {
+                                    setIsSendingAdminChatImg(false);
+                                    e.target.value = '';
+                                  }
+                                }}
+                              />
+                            </label>
+                            <input
+                              type="text"
+                              value={adminChatDraft}
+                              onChange={(e) => setAdminChatDraft(e.target.value)}
+                              placeholder={`Reply to UID ${activeThread.userUid}...`}
+                              className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-900"
+                            />
+                            <button
+                              type="submit"
+                              className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-black text-xs flex items-center gap-1"
+                            >
+                              <Send className="w-3.5 h-3.5" />
+                              <span>Send</span>
+                            </button>
+                          </form>
+                        </>
+                      );
+                    })()}
+                  </div>
+                </div>
+              )}
+
+              {supportSubTab === 'password' && (
+                <div className="space-y-2.5">
+                  {pwRequests.length === 0 ? (
+                    <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center text-xs text-slate-500">
+                      No Password Recovery requests pending.
+                    </div>
+                  ) : (
+                    pwRequests.map((req: any, idx: number) => (
+                      <div key={req.id || idx} className="bg-white border border-slate-200 rounded-2xl p-4 text-xs flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <div className="font-black text-slate-900">{req.phone}</div>
+                          <div className="text-slate-600">{req.note}</div>
+                          <div className="text-[10px] text-slate-400">{req.time || ''}</div>
+                        </div>
+                        <span className="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 font-black uppercase text-[10px]">
+                          {req.status || 'Pending'}
+                        </span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
             </div>
           )}
         </main>
@@ -8868,13 +9019,76 @@ export const Admin: React.FC = () => {
               >
                 Cancel
               </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const reason = rejectWithdrawReason.trim() || 'আপনি কিছুক্ষণ পর আবার চেষ্টা করুন ধন্যবাদ';
+                    const penalty = Math.max(0, Number(rejectTurnoverPenalty) || 0);
+                    updateWithdrawStatus(rejectWithdrawModal.id, 'rejected', reason, penalty > 0 ? penalty : undefined);
+                    setRejectWithdrawModal(null);
+                  }}
+                  className="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs"
+                >
+                  Confirm Reject
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+      {/* 15. REJECT DEPOSIT WITH REASON MODAL */}
+      {rejectDepositModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
+          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-black text-rose-600">REJECT DEPOSIT</h3>
+              <button
+                type="button"
+                onClick={() => setRejectDepositModal(null)}
+                className="p-1.5 rounded-full bg-slate-100 text-slate-500"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="text-xs text-slate-700 space-y-1">
+              <div>
+                User: <strong className="text-slate-900">{rejectDepositModal.userPhone}</strong>
+              </div>
+              <div>
+                Amount:{' '}
+                <strong className="font-mono text-rose-600">
+                  {rejectDepositModal.usdAmount
+                    ? `$${rejectDepositModal.usdAmount} USDT (৳${rejectDepositModal.amount.toFixed(2)})`
+                    : `৳${rejectDepositModal.amount.toFixed(2)}`}
+                </strong>
+              </div>
+            </div>
+            <div>
+              <label className="text-[10px] font-bold text-slate-500 block mb-1.5 uppercase">
+                Rejection Reason (Shown to User)
+              </label>
+              <textarea
+                rows={3}
+                value={rejectDepositReason}
+                onChange={(e) => setRejectDepositReason(e.target.value)}
+                placeholder="Write clear reason why deposit was rejected..."
+                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-rose-400"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setRejectDepositModal(null)}
+                className="py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs"
+              >
+                Cancel
+              </button>
               <button
                 type="button"
                 onClick={() => {
-                  const reason = rejectWithdrawReason.trim() || 'আপনি কিছুক্ষণ পর আবার চেষ্টা করুন ধন্যবাদ';
-                  const penalty = Math.max(0, Number(rejectTurnoverPenalty) || 0);
-                  updateWithdrawStatus(rejectWithdrawModal.id, 'rejected', reason, penalty > 0 ? penalty : undefined);
-                  setRejectWithdrawModal(null);
+                  const reason = rejectDepositReason.trim() || 'Rejected by Administrator';
+                  rejectDeposit(rejectDepositModal.id, reason);
+                  setRejectDepositModal(null);
                 }}
                 className="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs"
               >

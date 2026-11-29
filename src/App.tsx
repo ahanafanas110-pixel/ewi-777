@@ -22,6 +22,8 @@ import { Safe } from './pages/Safe';
 import { Vip } from './pages/Vip';
 import { TransactionHistory } from './pages/TransactionHistory';
 import { CustomerService } from './pages/CustomerService';
+import { LiveChat } from './pages/LiveChat';
+import { UsdtCheckout } from './pages/UsdtCheckout';
 import { Admin } from './pages/Admin';
 import { BinaryMarket } from './pages/BinaryMarket';
 import { AviatorPlane } from './pages/AviatorPlane';
@@ -265,9 +267,11 @@ const MainApp: React.FC = () => {
       case 'transaction-history':
         return <TransactionHistory />;
       case 'customer-service':
-        return <CustomerService initialMode="menu" />;
+        return <CustomerService />;
       case 'live-chat':
-        return <CustomerService initialMode="chat" />;
+        return <LiveChat />;
+      case 'usdt-checkout':
+        return <UsdtCheckout />;
       case 'admin':
         return isAuthorizedAdminRoute() ? (
           <Admin />
@@ -439,7 +443,7 @@ const MainApp: React.FC = () => {
               <span>Check Status</span>
             </button>
           </div>
-        ) : isUserBanned && activeTab !== 'customer-service' ? (
+        ) : isUserBanned ? (
           <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-[#F8FAFC] to-rose-50">
             <div className="mb-5 drop-shadow-md">
               <Ewi777Logo height={52} logoUrl={adminSettings.appLogoUrl} />
@@ -452,18 +456,9 @@ const MainApp: React.FC = () => {
               Reason: {user.banReason || 'Restricted by Administrator'}
             </p>
             <p className="text-xs text-slate-600 leading-relaxed max-w-xs mb-6">
-              Your account access is currently locked. Contact 24/7 Customer Support for verification assistance.
+              Your account access is currently restricted by the platform administrator.
             </p>
             <div className="flex flex-col gap-2.5 w-full max-w-xs">
-              <button
-                onClick={() => {
-                  setActiveTab('customer-service');
-                  window.location.hash = '#/customer-service';
-                }}
-                className="w-full py-3 rounded-full bg-gradient-to-r from-[#0E7490] to-[#06B6D4] text-white font-black text-xs shadow-md"
-              >
-                Contact Customer Support
-              </button>
               <button
                 onClick={() => logout()}
                 className="w-full py-2.5 rounded-full bg-white border border-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center gap-1.5"
@@ -479,8 +474,10 @@ const MainApp: React.FC = () => {
 
             {showBottomNav && !isNavigating && <BottomNav />}
 
-            {activeTab !== 'customer-service' &&
+            {user.isLoggedIn &&
+              activeTab !== 'customer-service' &&
               activeTab !== 'live-chat' &&
+              activeTab !== 'usdt-checkout' &&
               activeTab !== 'privacy-&-risk' &&
               activeTab !== 'login' &&
               activeTab !== 'register' &&

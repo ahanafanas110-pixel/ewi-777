@@ -12,11 +12,11 @@ function isCheckerPixel(
   const maxC = Math.max(r, g, b);
   const minC = Math.min(r, g, b);
   const sat = maxC - minC;
-  // Checkerboard cells are strictly achromatic neutral grays/whites
-  if (sat > 22) return false;
+  // Checkerboard / studio light backdrop cells are neutral grays/whites
+  if (sat > 26) return false;
   if (mode === 'light-checker') {
-    // White (#FFFFFF) & light neutral grey (#C0C0C0–#ECECEC) checkerboard
-    return minC >= 182;
+    // White (#FFFFFF) & light neutral grey (#B2B2B2–#ECECEC) backdrop
+    return minC >= 178;
   }
   // Dark grey checkerboard (#262626 – #666666)
   return maxC <= 118;
