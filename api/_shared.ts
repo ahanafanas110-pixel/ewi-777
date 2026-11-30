@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import type { IncomingMessage, ServerResponse } from 'http';
-import { fromFirestoreValue, readFirebaseConfig, toFirestoreValue } from './ewi-pay/_config';
+import { fromFirestoreValue, readFirebaseConfig, toFirestoreValue } from './ewi-pay/_config.ts';
 
 export const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 

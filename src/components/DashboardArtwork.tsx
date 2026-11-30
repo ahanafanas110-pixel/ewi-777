@@ -9,6 +9,12 @@ import tileBinaryImg from '../assets/images/binary_trading_emblem_1795251768060.
 import tileGoldImg from '../assets/images/gold_trading_emblem_1795251766450.jpg';
 import tileLudoImg from '../assets/images/ludo_realistic_icon_1795251767143.jpg';
 import aviatorRedPlaneCleanImg from '../assets/images/aviator_red_plane_clean_1795168517074.jpg';
+import CatCrash3dImg from '../assets/images/cat_crash_3d_1796035979716.jpg';
+import CatSlots3dImg from '../assets/images/cat_slots_3d_1796035979765.jpg';
+import CatWingo3dImg from '../assets/images/cat_wingo_3d_1796035980200.jpg';
+import CatCasino3dImg from '../assets/images/cat_casino_3d_1796035980488.jpg';
+
+export { CatCrash3dImg, CatSlots3dImg, CatWingo3dImg, CatCasino3dImg };
 
 export const TileWingoIcon: React.FC<{ size?: number }> = () => (
   <img
@@ -74,22 +80,12 @@ export const TileLudoIcon: React.FC<{ size?: number }> = () => (
 );
 
 export const TileCarromIcon: React.FC<{ size?: number }> = () => (
-  <div className="w-full h-full rounded-xl bg-gradient-to-br from-[#92400E] via-[#B45309] to-[#78350F] p-1 flex items-center justify-center relative overflow-hidden">
-    <svg viewBox="0 0 64 64" className="w-full h-full drop-shadow-xs">
-      <rect x="4" y="4" width="56" height="56" rx="10" fill="#FDE68A" stroke="#78350F" strokeWidth="4" />
-      <circle cx="11" cy="11" r="4" fill="#1E293B" />
-      <circle cx="53" cy="11" r="4" fill="#1E293B" />
-      <circle cx="11" cy="53" r="4" fill="#1E293B" />
-      <circle cx="53" cy="53" r="4" fill="#1E293B" />
-      <circle cx="32" cy="32" r="13" fill="none" stroke="#B45309" strokeWidth="1.5" strokeDasharray="3 2" />
-      <circle cx="32" cy="32" r="4.2" fill="#E11D48" stroke="#9F1239" strokeWidth="1.2" />
-      <circle cx="24" cy="32" r="3.6" fill="#FFFFFF" stroke="#475569" strokeWidth="1.1" />
-      <circle cx="40" cy="32" r="3.6" fill="#1E293B" stroke="#0F172A" strokeWidth="1.1" />
-      <circle cx="32" cy="24" r="3.6" fill="#1E293B" stroke="#0F172A" strokeWidth="1.1" />
-      <circle cx="32" cy="40" r="3.6" fill="#FFFFFF" stroke="#475569" strokeWidth="1.1" />
-      <circle cx="32" cy="51" r="4.4" fill="#06B6D4" stroke="#0E7490" strokeWidth="1.4" />
-    </svg>
-  </div>
+  <img
+    src="/assets/aistudio/image_e264b805.png"
+    alt="Deshi Carrom"
+    referrerPolicy="no-referrer"
+    className="w-full h-full rounded-xl object-cover object-center select-none block bg-amber-950"
+  />
 );
 
 export const TileSportsIcon: React.FC<{ size?: number }> = () => (

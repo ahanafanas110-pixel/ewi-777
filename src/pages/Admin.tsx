@@ -70,6 +70,7 @@ import {
 import { computeDailyIssueInfo } from '../utils/lotteryApi';
 import { apiUrl } from '../utils/phoneAndApi';
 import { BINARY_MARKET_MAP } from '../constants/markets';
+import { subscribeCarromRoomsInFirebase } from '../lib/firebase';
 
 function getDateKeyWithOffset(ms: number, offsetMinutes = 360): string {
   const d = new Date(ms + offsetMinutes * 60 * 1000);
@@ -292,6 +293,7 @@ export const Admin: React.FC = () => {
   const [turnoverDraft, setTurnoverDraft] = useState('');
   const [holdDraft, setHoldDraft] = useState('');
   const [releaseDraft, setReleaseDraft] = useState('');
+  const [releaseTurnoverDraft, setReleaseTurnoverDraft] = useState('');
   const [releaseModalUser, setReleaseModalUser] = useState<User | null>(null);
   const [confirmDeleteUser, setConfirmDeleteUser] = useState<User | null>(null);
 
@@ -961,10 +963,37 @@ export const Admin: React.FC = () => {
   useEffect(() => {
     if (!isAdminLoggedIn) return;
     fetchIpSecurityReport();
-    if (navTab === 'games') {
-      fetchCarromRooms();
-    }
   }, [isAdminLoggedIn, fetchIpSecurityReport]);
+
+  useEffect(() => {
+    if (!isAdminLoggedIn || navTab !== 'games') return;
+    fetchCarromRooms();
+    const unsub = subscribeCarromRoomsInFirebase((rooms) => {
+      if (Array.isArray(rooms) && rooms.length > 0) {
+        setCarromRooms((prev) => {
+          const map = new Map<string, CarromRoom>();
+          [...prev, ...rooms].forEach((r) => {
+            if (!r?.id) return;
+            const cur = map.get(r.id);
+            if (!cur || Number(r.updatedAt || 0) >= Number(cur.updatedAt || 0)) {
+              map.set(r.id, r);
+            }
+          });
+          const statusWeight = (s?: string) => (s === 'playing' ? 3 : s === 'waiting' ? 2 : 1);
+          return Array.from(map.values()).sort(
+            (a, b) =>
+              statusWeight(b.status) - statusWeight(a.status) ||
+              Number(b.updatedAt || 0) - Number(a.updatedAt || 0)
+          );
+        });
+      }
+    });
+    const timer = window.setInterval(fetchCarromRooms, 3500);
+    return () => {
+      unsub();
+      window.clearInterval(timer);
+    };
+  }, [isAdminLoggedIn, navTab, fetchCarromRooms]);
 
   useEffect(() => {
     if (isAdminLoggedIn && (navTab === 'access_logs' || navTab === 'users')) {
@@ -2938,63 +2967,121 @@ export const Admin: React.FC = () => {
                   )}
                 </div>
 
-                {/* Live / Recent Carrom Rooms */}
-                <div className="space-y-2 max-h-72 overflow-y-auto">
-                  {carromRooms.length === 0 ? (
-                    <div className="text-xs text-slate-400 text-center py-4">No active or recent Carrom rooms</div>
-                  ) : (
-                    carromRooms.slice(0, 15).map((rm) => (
-                      <div
-                        key={rm.id}
-                        className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs"
-                      >
-                        <div>
-                          <div className="font-mono font-black text-slate-900">
-                            {rm.code} • {rm.mode.toUpperCase()} • ৳{rm.stake}
+                {/* Live / Running & Recent Carrom Rooms */}
+                {(() => {
+                  const statusWeight = (s?: string) => (s === 'playing' ? 3 : s === 'waiting' ? 2 : 1);
+                  const sortedRooms = carromRooms
+                    .slice()
+                    .sort(
+                      (a, b) =>
+                        statusWeight(b.status) - statusWeight(a.status) ||
+                        Number(b.updatedAt || 0) - Number(a.updatedAt || 0)
+                    );
+                  const runningCount = sortedRooms.filter((r) => r.status === 'playing' || r.status === 'waiting').length;
+                  return (
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between text-[11px] font-black text-slate-700">
+                        <span>LIVE &amp; RECENT ROOMS ({sortedRooms.length})</span>
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px]">
+                          {runningCount} RUNNING / ACTIVE
+                        </span>
+                      </div>
+                      <div className="space-y-2 max-h-80 overflow-y-auto">
+                        {sortedRooms.length === 0 ? (
+                          <div className="text-xs text-slate-400 text-center py-4">
+                            No active or recent Carrom rooms
                           </div>
-                          <div className="text-[10px] text-slate-500">
-                            {rm.players.map((p) => `${p.name} (${p.coinColor})`).join(' vs ')} • Status: <strong>{rm.status}</strong>
-                          </div>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {rm.players.map((pl) => {
-                            const isForced = rm.forcedWinnerUserId === pl.userId;
+                        ) : (
+                          sortedRooms.slice(0, 25).map((rm) => {
+                            const isRunning = rm.status === 'playing';
+                            const isWaiting = rm.status === 'waiting';
                             return (
-                              <button
-                                key={pl.userId}
-                                type="button"
-                                onClick={async () => {
-                                  const res = await fetch(apiUrl('/api/carrom/admin/force-winner'), {
-                                    method: 'POST',
-                                    headers: { 'Content-Type': 'application/json' },
-                                    body: JSON.stringify({
-                                      roomId: rm.id,
-                                      forcedWinnerUserId: isForced ? '' : pl.userId
-                                    })
-                                  });
-                                  const data = await res.json().catch(() => null);
-                                  if (data?.success && data.room) {
-                                    setCarromRooms((prev) => prev.map((x) => (x.id === rm.id ? data.room : x)));
-                                    showToast(
-                                      isForced ? `Cleared forced winner for ${rm.code}` : `Set ${pl.name} to Win ${rm.code}!`
-                                    );
-                                  }
-                                }}
-                                className={`px-2.5 py-1 rounded-lg text-[10px] font-black border ${
-                                  isForced
-                                    ? 'bg-emerald-600 border-emerald-600 text-white'
-                                    : 'bg-white border-slate-200 text-slate-700 hover:border-cyan-400'
+                              <div
+                                key={rm.id}
+                                className={`p-3 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-xs ${
+                                  isRunning
+                                    ? 'bg-emerald-50/70 border-emerald-300 shadow-2xs'
+                                    : isWaiting
+                                    ? 'bg-sky-50/60 border-sky-200'
+                                    : 'bg-slate-50 border-slate-200'
                                 }`}
                               >
-                                {isForced ? `★ Forced: ${pl.name}` : `Force Win: ${pl.name}`}
-                              </button>
+                                <div className="min-w-0 space-y-0.5">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span
+                                      className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase ${
+                                        isRunning
+                                          ? 'bg-emerald-600 text-white animate-pulse'
+                                          : isWaiting
+                                          ? 'bg-sky-600 text-white'
+                                          : 'bg-slate-200 text-slate-700'
+                                      }`}
+                                    >
+                                      {isRunning ? 'LIVE PLAYING' : isWaiting ? 'WAITING FRIEND' : rm.status.toUpperCase()}
+                                    </span>
+                                    <span className="font-mono font-black text-slate-900">
+                                      {rm.code} • {rm.mode.toUpperCase()} • ৳{rm.stake}
+                                    </span>
+                                  </div>
+                                  <div className="text-[11px] text-slate-600">
+                                    {rm.players
+                                      .map(
+                                        (p) =>
+                                          `${p.name}${p.uid ? ` (${p.uid})` : ''} [${p.coinColor}${
+                                            typeof p.score === 'number' ? `: ${p.score}` : ''
+                                          }]`
+                                      )
+                                      .join(' vs ')}
+                                  </div>
+                                  {rm.winnerSummary && (
+                                    <div className="text-[10px] font-bold text-amber-800">{rm.winnerSummary}</div>
+                                  )}
+                                </div>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  {rm.players.map((pl) => {
+                                    const isForced = rm.forcedWinnerUserId === pl.userId;
+                                    return (
+                                      <button
+                                        key={pl.userId}
+                                        type="button"
+                                        onClick={async () => {
+                                          const res = await fetch(apiUrl('/api/carrom/admin/force-winner'), {
+                                            method: 'POST',
+                                            headers: { 'Content-Type': 'application/json' },
+                                            body: JSON.stringify({
+                                              roomId: rm.id,
+                                              forcedWinnerUserId: isForced ? '' : pl.userId
+                                            })
+                                          });
+                                          const data = await res.json().catch(() => null);
+                                          if (data?.success && data.room) {
+                                            setCarromRooms((prev) => prev.map((x) => (x.id === rm.id ? data.room : x)));
+                                            showToast(
+                                              isForced
+                                                ? `Cleared forced winner for ${rm.code}`
+                                                : `Set ${pl.name} to Win ${rm.code}!`
+                                            );
+                                          }
+                                        }}
+                                        className={`px-2.5 py-1 rounded-lg text-[10px] font-black border ${
+                                          isForced
+                                            ? 'bg-emerald-600 border-emerald-600 text-white'
+                                            : 'bg-white border-slate-200 text-slate-700 hover:border-cyan-400'
+                                        }`}
+                                      >
+                                        {isForced ? `★ Forced: ${pl.name}` : `Force Win: ${pl.name}`}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
                             );
-                          })}
-                        </div>
+                          })
+                        )}
                       </div>
-                    ))
-                  )}
-                </div>
+                    </div>
+                  );
+                })()}
               </div>
             </div>
           )}
@@ -6034,9 +6121,12 @@ export const Admin: React.FC = () => {
                             accountLabel: 'Merchant / Personal',
                             minAmount: 200,
                             maxAmount: 50000,
-                            instructions: 'Follow instructions and complete deposit',
+                            instructions: 'Instant auto-credit payment channel',
                             apiUrl: '',
                             statusApiUrl: '',
+                            withdrawApiUrl: '',
+                            withdrawStatusApiUrl: '',
+                            webhookSecret: '',
                             apiKey: '',
                             autoComplete: true,
                             active: true
@@ -6061,26 +6151,31 @@ export const Admin: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Webhook URL Helper */}
-                <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs">
-                  <div className="min-w-0">
-                    <div className="text-[10px] font-black text-emerald-800 uppercase">
-                      Auto-Complete Deposit Webhook URL (POST)
+                {/* Unified Deposit + Withdraw Webhook URL Helper */}
+                <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-[10px] font-black text-emerald-800 uppercase">
+                        Unified Deposit &amp; Withdraw Auto-Webhook URL (POST)
+                      </div>
+                      <div className="font-mono text-[11px] text-emerald-900 truncate">
+                        {`${window.location.origin}/api/channels/webhook`}
+                      </div>
                     </div>
-                    <div className="font-mono text-[11px] text-emerald-900 truncate">
-                      {`${window.location.origin}/api/channels/webhook`}
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(`${window.location.origin}/api/channels/webhook`).catch(() => {});
+                        showToast('Webhook URL copied!');
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[10px] font-black whitespace-nowrap"
+                    >
+                      COPY WEBHOOK
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard?.writeText(`${window.location.origin}/api/channels/webhook`).catch(() => {});
-                      showToast('Webhook URL copied!');
-                    }}
-                    className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[10px] font-black whitespace-nowrap"
-                  >
-                    COPY WEBHOOK
-                  </button>
+                  <div className="text-[10px] text-emerald-800/80 font-mono">
+                    Supports: {`{ orderId, status: "Deposit Complete" | "completed" }`} or {`{ withdrawalId, status: "completed" | "rejected", rejectionReason }`}
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
@@ -6197,7 +6292,7 @@ export const Admin: React.FC = () => {
                           />
                         </div>
                         <div>
-                          <label className="text-[10px] font-bold text-slate-500 block mb-0.5">Verify Status API URL (GET)</label>
+                          <label className="text-[10px] font-bold text-slate-500 block mb-0.5">Verify Deposit API URL (GET)</label>
                           <input
                             type="text"
                             value={slot.statusApiUrl || ''}
@@ -6212,9 +6307,40 @@ export const Admin: React.FC = () => {
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-3 gap-2">
+                      <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <label className="text-[10px] font-bold text-slate-500 block mb-0.5">API Key / Secret</label>
+                          <label className="text-[10px] font-bold text-amber-700 block mb-0.5">Withdraw Payout API URL (POST)</label>
+                          <input
+                            type="text"
+                            value={slot.withdrawApiUrl || ''}
+                            onChange={(e) =>
+                              setGwSlots((prev) =>
+                                prev.map((g, gi) => (gi === idx ? { ...g, withdrawApiUrl: e.target.value } : g))
+                              )
+                            }
+                            placeholder="https://.../withdraw/create"
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-amber-200 font-mono text-[11px] text-slate-900"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-bold text-amber-700 block mb-0.5">Withdraw Status API URL (GET)</label>
+                          <input
+                            type="text"
+                            value={slot.withdrawStatusApiUrl || ''}
+                            onChange={(e) =>
+                              setGwSlots((prev) =>
+                                prev.map((g, gi) => (gi === idx ? { ...g, withdrawStatusApiUrl: e.target.value } : g))
+                              )
+                            }
+                            placeholder="https://.../withdraw/status/:withdrawalId"
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-amber-200 font-mono text-[11px] text-slate-900"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <div>
+                          <label className="text-[10px] font-bold text-slate-500 block mb-0.5">API Key</label>
                           <input
                             type="text"
                             value={slot.apiKey || ''}
@@ -6224,6 +6350,20 @@ export const Admin: React.FC = () => {
                               )
                             }
                             placeholder="x-api-key"
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-[11px]"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-bold text-slate-500 block mb-0.5">Webhook Secret</label>
+                          <input
+                            type="text"
+                            value={slot.webhookSecret || ''}
+                            onChange={(e) =>
+                              setGwSlots((prev) =>
+                                prev.map((g, gi) => (gi === idx ? { ...g, webhookSecret: e.target.value } : g))
+                              )
+                            }
+                            placeholder="Optional secret"
                             className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-[11px]"
                           />
                         </div>
@@ -6253,6 +6393,20 @@ export const Admin: React.FC = () => {
                             className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono"
                           />
                         </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 text-[10px] font-mono text-slate-500 bg-white px-2.5 py-1 rounded-lg border border-slate-200">
+                        <span className="truncate">Channel Webhook: {`/api/channels/webhook/${slot.id}`}</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard?.writeText(`${window.location.origin}/api/channels/webhook/${slot.id}`).catch(() => {});
+                            showToast(`Copied webhook for ${slot.name}`);
+                          }}
+                          className="text-cyan-700 font-black whitespace-nowrap"
+                        >
+                          Copy
+                        </button>
                       </div>
 
                       <input
@@ -8787,12 +8941,20 @@ export const Admin: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => {
-                                  const res = releaseLockedBalance(liveUser.id);
+                                  const extraTurn = Math.max(0, Number(releaseTurnoverDraft) || 0);
+                                  const res = releaseLockedBalance(liveUser.id, undefined, extraTurn);
                                   if (res.success) {
                                     setControlUser((prev) =>
-                                      prev && prev.id === liveUser.id ? { ...prev, lockedBalance: 0 } : prev
+                                      prev && prev.id === liveUser.id
+                                        ? {
+                                            ...prev,
+                                            lockedBalance: 0,
+                                            turnoverRequired: +(Number(liveUser.turnoverRequired || 0) + extraTurn).toFixed(2)
+                                          }
+                                        : prev
                                     );
                                     setReleaseDraft('');
+                                    setReleaseTurnoverDraft('');
                                   }
                                 }}
                                 className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-black text-[10px] whitespace-nowrap active:scale-95 flex items-center gap-1"
@@ -8804,36 +8966,71 @@ export const Admin: React.FC = () => {
                           </div>
 
                           {Number(liveUser.lockedBalance || 0) > 0 && (
-                            <div className="flex items-center gap-1.5">
-                              <input
-                                type="number"
-                                min={0}
-                                step="any"
-                                value={releaseDraft}
-                                onChange={(e) => setReleaseDraft(e.target.value)}
-                                placeholder={`Release custom ৳ (max ৳${Number(liveUser.lockedBalance || 0).toFixed(2)})`}
-                                className="flex-1 px-2.5 py-1.5 rounded-lg bg-white border border-emerald-300 text-[11px] font-mono text-slate-900"
-                              />
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const parsedRel = releaseDraft.trim() ? Number(releaseDraft) : undefined;
-                                  const res = releaseLockedBalance(liveUser.id, parsedRel);
-                                  if (res.success) {
-                                    const curL = Math.max(0, Number(liveUser.lockedBalance || 0));
-                                    const relAmt = parsedRel && parsedRel > 0 ? Math.min(curL, parsedRel) : curL;
-                                    const nextL = Math.max(0, +(curL - relAmt).toFixed(2));
-                                    setControlUser((prev) =>
-                                      prev && prev.id === liveUser.id ? { ...prev, lockedBalance: nextL } : prev
-                                    );
-                                    setReleaseDraft('');
-                                  }
-                                }}
-                                className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-black text-[10px] whitespace-nowrap active:scale-95 flex items-center gap-1"
-                              >
-                                <Unlock className="w-3 h-3" />
-                                <span>Release Amount</span>
-                              </button>
+                            <div className="space-y-1.5">
+                              <div className="flex items-center gap-1.5">
+                                <input
+                                  type="number"
+                                  min={0}
+                                  step="any"
+                                  value={releaseDraft}
+                                  onChange={(e) => setReleaseDraft(e.target.value)}
+                                  placeholder={`Release ৳ (max ৳${Number(liveUser.lockedBalance || 0).toFixed(2)})`}
+                                  className="flex-1 px-2.5 py-1.5 rounded-lg bg-white border border-emerald-300 text-[11px] font-mono text-slate-900"
+                                />
+                                <input
+                                  type="number"
+                                  min={0}
+                                  step="any"
+                                  value={releaseTurnoverDraft}
+                                  onChange={(e) => setReleaseTurnoverDraft(e.target.value)}
+                                  placeholder="+ Turnover (৳)"
+                                  className="w-28 px-2.5 py-1.5 rounded-lg bg-white border border-cyan-300 text-[11px] font-mono text-slate-900"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const parsedRel = releaseDraft.trim() ? Number(releaseDraft) : undefined;
+                                    const extraTurn = Math.max(0, Number(releaseTurnoverDraft) || 0);
+                                    const res = releaseLockedBalance(liveUser.id, parsedRel, extraTurn);
+                                    if (res.success) {
+                                      const curL = Math.max(0, Number(liveUser.lockedBalance || 0));
+                                      const relAmt = parsedRel && parsedRel > 0 ? Math.min(curL, parsedRel) : curL;
+                                      const nextL = Math.max(0, +(curL - relAmt).toFixed(2));
+                                      setControlUser((prev) =>
+                                        prev && prev.id === liveUser.id
+                                          ? {
+                                              ...prev,
+                                              lockedBalance: nextL,
+                                              turnoverRequired: +(Number(liveUser.turnoverRequired || 0) + extraTurn).toFixed(2)
+                                            }
+                                          : prev
+                                      );
+                                      setReleaseDraft('');
+                                      setReleaseTurnoverDraft('');
+                                    }
+                                  }}
+                                  className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-black text-[10px] whitespace-nowrap active:scale-95 flex items-center gap-1"
+                                >
+                                  <Unlock className="w-3 h-3" />
+                                  <span>Release</span>
+                                </button>
+                              </div>
+                              <div className="flex items-center gap-1 text-[10px] font-black">
+                                <span className="text-slate-500 mr-1">Turnover:</span>
+                                {[0, 1, 2, 3].map((mult) => {
+                                  const baseAmt = Number(releaseDraft) > 0 ? Number(releaseDraft) : Number(liveUser.lockedBalance || 0);
+                                  return (
+                                    <button
+                                      key={mult}
+                                      type="button"
+                                      onClick={() => setReleaseTurnoverDraft(mult === 0 ? '0' : (baseAmt * mult).toFixed(0))}
+                                      className="px-2 py-0.5 rounded bg-cyan-50 border border-cyan-200 text-cyan-800 hover:bg-cyan-100"
+                                    >
+                                      {mult}x
+                                    </button>
+                                  );
+                                })}
+                              </div>
                             </div>
                           )}
 
@@ -9704,6 +9901,36 @@ export const Admin: React.FC = () => {
                 </div>
               </div>
 
+              <div className="space-y-2">
+                <label className="block text-xs font-bold text-cyan-800">
+                  Add Turnover Requirement on Release (৳ Optional)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  step="any"
+                  value={releaseTurnoverDraft}
+                  onChange={(e) => setReleaseTurnoverDraft(e.target.value)}
+                  placeholder="0 (No extra turnover)"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-cyan-200 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                />
+                <div className="grid grid-cols-4 gap-1.5 text-[10px] font-black">
+                  {[0, 1, 2, 3].map((mult) => {
+                    const baseAmt = Number(releaseDraft) > 0 ? Number(releaseDraft) : curLocked;
+                    return (
+                      <button
+                        key={mult}
+                        type="button"
+                        onClick={() => setReleaseTurnoverDraft(mult === 0 ? '0' : (baseAmt * mult).toFixed(0))}
+                        className="py-1.5 rounded-lg bg-cyan-50 border border-cyan-200 text-cyan-800 hover:bg-cyan-100"
+                      >
+                        {mult}x Turnover
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <button
                   type="button"
@@ -9713,10 +9940,12 @@ export const Admin: React.FC = () => {
                       showToast('Enter a valid amount to release');
                       return;
                     }
-                    const res = releaseLockedBalance(liveRelUser.id, amt);
+                    const extraTurn = Math.max(0, Number(releaseTurnoverDraft) || 0);
+                    const res = releaseLockedBalance(liveRelUser.id, amt, extraTurn);
                     if (res.success) {
                       setReleaseModalUser(null);
                       setReleaseDraft('');
+                      setReleaseTurnoverDraft('');
                     }
                   }}
                   className="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs"
@@ -9726,10 +9955,12 @@ export const Admin: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => {
-                    const res = releaseLockedBalance(liveRelUser.id);
+                    const extraTurn = Math.max(0, Number(releaseTurnoverDraft) || 0);
+                    const res = releaseLockedBalance(liveRelUser.id, undefined, extraTurn);
                     if (res.success) {
                       setReleaseModalUser(null);
                       setReleaseDraft('');
+                      setReleaseTurnoverDraft('');
                     }
                   }}
                   className="py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-black text-xs"

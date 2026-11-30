@@ -1,4 +1,4 @@
-import { fromFirestoreValue, readFirebaseConfig, toFirestoreValue } from './_config';
+import { fromFirestoreValue, readFirebaseConfig, toFirestoreValue } from './_config.ts';
 
 function sanitizeId(raw: string): string {
   return String(raw || '')

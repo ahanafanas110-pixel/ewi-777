@@ -9,7 +9,6 @@ import {
   Check,
   Receipt,
   ExternalLink,
-  Copy,
   Headphones,
   Clock
 } from 'lucide-react';
@@ -29,7 +28,6 @@ export const Deposit: React.FC = () => {
     depositRequests,
     initiateChannelDeposit,
     verifyChannelDeposit,
-    submitDepositRequest,
     setActiveTab,
     goBack,
     setHistoryFilterTab,
@@ -45,11 +43,6 @@ export const Deposit: React.FC = () => {
   const [selectedChannelId, setSelectedChannelId] = useState<string>('');
   const [amount, setAmount] = useState<number>(500);
   const [usdAmount, setUsdAmount] = useState<number>(10);
-
-  // Manual channel proof fields
-  const [senderNum, setSenderNum] = useState<string>('');
-  const [trxId, setTrxId] = useState<string>('');
-  const [copiedAcc, setCopiedAcc] = useState(false);
 
   // API checkout polling state
   const [isCreatingCheckout, setIsCreatingCheckout] = useState(false);
@@ -105,7 +98,7 @@ export const Deposit: React.FC = () => {
         accountLabel: `${selectedEWallet} Wallet`,
         minAmount: 200,
         maxAmount: 50000,
-        instructions: `Send exact amount to the ${selectedEWallet} number and enter your TrxID`,
+        instructions: `Fast ${selectedEWallet} checkout channel — instant auto-credit upon completion`,
         active: true
       }
     ];
@@ -208,8 +201,6 @@ export const Deposit: React.FC = () => {
   const handleCategorySwitch = (nextCat: GatewayCategory) => {
     setCategory(nextCat);
     setActiveCheckoutUrl(null);
-    setSenderNum('');
-    setTrxId('');
     if (nextCat === 'usdt') {
       if (usdAmount < 2 || usdAmount > 100000) setUsdAmount(10);
     } else if (amount < 200) {
@@ -217,32 +208,9 @@ export const Deposit: React.FC = () => {
     }
   };
 
-  const copyAccountText = async (txt: string, msg: string) => {
-    if (!txt) return;
-    try {
-      await navigator.clipboard.writeText(txt);
-    } catch {
-      const ta = document.createElement('textarea');
-      ta.value = txt;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-      } catch {}
-      document.body.removeChild(ta);
-    }
-    setCopiedAcc(true);
-    showToast(msg);
-    setTimeout(() => setCopiedAcc(false), 1800);
-  };
-
   const goToCustomerCare = () => {
     setActiveTab('customer-service', '#/customer-service');
   };
-
-  const hasExternalApi = Boolean(activeChannelObj?.apiUrl && activeChannelObj.apiUrl.trim());
 
   const handleProceedDeposit = async () => {
     if (!user.isLoggedIn) {
@@ -275,61 +243,34 @@ export const Deposit: React.FC = () => {
       return;
     }
 
-    if (hasExternalApi) {
-      if (isCreatingCheckout) return;
-      setIsCreatingCheckout(true);
-      setActiveCheckoutUrl(null);
-      try {
-        const res = await initiateChannelDeposit({
-          gatewayId: activeChannelObj?.id,
-          amount: effectiveBdtBase,
-          method: selectedMethod,
-          channel: activeChannelObj?.name || selectedMethod,
-          senderNumber: user.phone || ''
-        });
-        if (res.success && res.autoCompleted) {
-          showToast(res.message || `Deposit ৳${effectiveBdtBase} completed automatically!`);
-        } else if (res.success && res.checkoutUrl) {
-          setActiveCheckoutUrl(res.checkoutUrl);
-          if (res.orderId) setPollingOrderId(res.orderId);
-          showToast(`Opening ${activeChannelObj?.name || 'Payment'} checkout...`);
-          setTimeout(() => {
-            window.location.href = res.checkoutUrl!;
-          }, 400);
-        } else if (res.success) {
-          if (res.orderId) setPollingOrderId(res.orderId);
-          showToast(res.message || 'Deposit initiated! Verifying automatically...');
-        } else {
-          showToast(res.message || 'Unable to start channel checkout');
-        }
-      } finally {
-        setIsCreatingCheckout(false);
-      }
-      return;
-    }
-
-    // Manual Channel submission (account number + TrxID)
-    if (!senderNum.trim() || !trxId.trim()) {
-      showToast('Please enter your Sender Number and Transaction ID (TrxID)');
-      return;
-    }
-
-    const res = submitDepositRequest(
-      effectiveBdtBase,
-      selectedMethod,
-      activeChannelObj?.name || selectedMethod,
-      senderNum.trim(),
-      trxId.trim().toUpperCase(),
-      {
+    if (isCreatingCheckout) return;
+    setIsCreatingCheckout(true);
+    setActiveCheckoutUrl(null);
+    try {
+      const res = await initiateChannelDeposit({
         gatewayId: activeChannelObj?.id,
-        gatewayName: activeChannelObj?.name
+        amount: effectiveBdtBase,
+        method: selectedMethod,
+        channel: activeChannelObj?.name || selectedMethod,
+        senderNumber: user.phone || user.uid || 'Wallet'
+      });
+      if (res.success && res.autoCompleted) {
+        showToast(res.message || `Deposit ৳${effectiveBdtBase} completed automatically!`);
+      } else if (res.success && res.checkoutUrl) {
+        setActiveCheckoutUrl(res.checkoutUrl);
+        if (res.orderId) setPollingOrderId(res.orderId);
+        showToast(`Opening ${activeChannelObj?.name || 'Payment'} checkout...`);
+        setTimeout(() => {
+          window.location.href = res.checkoutUrl!;
+        }, 350);
+      } else if (res.success) {
+        if (res.orderId) setPollingOrderId(res.orderId);
+        showToast('Payment order created — awaiting automatic gateway confirmation.');
+      } else {
+        showToast(res.message || 'Unable to start channel checkout');
       }
-    );
-    if (res.success) {
-      setSenderNum('');
-      setTrxId('');
-    } else {
-      showToast(res.message);
+    } finally {
+      setIsCreatingCheckout(false);
     }
   };
 
@@ -613,48 +554,6 @@ export const Deposit: React.FC = () => {
           </div>
         </div>
 
-        {/* Manual Transfer Account Box + Proof Inputs when selected non-USDT channel has no external API */}
-        {!isUsdt && !hasExternalApi && activeChannelObj && (
-          <div className="bg-white rounded-3xl p-4 shadow-2xs border border-cyan-200 space-y-3">
-            {activeChannelObj.accountNumber ? (
-              <div className="p-3 rounded-2xl bg-cyan-50/70 border border-cyan-200 flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="text-[10px] font-bold text-cyan-700 uppercase">
-                    {activeChannelObj.name} ({activeChannelObj.accountLabel || activeChannelObj.type})
-                  </div>
-                  <div className="font-mono font-black text-sm text-slate-900 truncate">
-                    {activeChannelObj.accountNumber}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => copyAccountText(activeChannelObj.accountNumber, 'Channel number copied!')}
-                  className="px-3 py-1.5 rounded-lg bg-cyan-600 text-white text-[11px] font-black flex items-center gap-1 flex-shrink-0"
-                >
-                  {copiedAcc ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copiedAcc ? 'Copied' : 'Copy'}</span>
-                </button>
-              </div>
-            ) : null}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <input
-                type="text"
-                value={senderNum}
-                onChange={(e) => setSenderNum(e.target.value)}
-                placeholder="Your Sender Number"
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500"
-              />
-              <input
-                type="text"
-                value={trxId}
-                onChange={(e) => setTrxId(e.target.value)}
-                placeholder="Transaction ID (TrxID)"
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-mono font-bold uppercase text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500"
-              />
-            </div>
-          </div>
-        )}
-
         {/* DEPOSIT AMOUNT */}
         <div className="bg-white rounded-3xl p-4 shadow-2xs border border-slate-200 space-y-3">
           <div className="flex items-center justify-between">
@@ -794,9 +693,7 @@ export const Deposit: React.FC = () => {
                   ? 'Connecting Channel...'
                   : isUsdt
                   ? `PAY ${usdAmount}$`
-                  : hasExternalApi
-                  ? `PAY ৳${amount.toLocaleString()}`
-                  : `SUBMIT ৳${amount.toLocaleString()} (${activeChannelObj?.name || selectedMethod})`}
+                  : `PAY ৳${amount.toLocaleString()}`}
               </button>
 
               {activeCheckoutUrl && (

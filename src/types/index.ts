@@ -502,6 +502,7 @@ export interface WithdrawRequest {
   id: string;
   orderId?: string;
   ewiPayWithdrawId?: string;
+  gatewayId?: string;
   userId: string;
   userName: string;
   userPhone: string;
@@ -678,6 +679,9 @@ export interface PaymentGatewaySlot {
   maxAmount?: number;
   apiUrl?: string;
   statusApiUrl?: string;
+  withdrawApiUrl?: string;
+  withdrawStatusApiUrl?: string;
+  webhookSecret?: string;
   apiKey?: string;
   autoComplete?: boolean;
   active: boolean;

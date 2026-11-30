@@ -403,7 +403,7 @@ interface AppContextType {
   toggleUserBan: (userId: string, reason?: string) => void;
   adminModifyUserBalance: (userId: string, action: 'add' | 'deduct' | 'set', amount: number, reason?: string, opts?: { locked?: boolean; turnover?: number }) => { success: boolean; message: string };
   holdUserBalance: (userId: string, amount?: number, reason?: string) => { success: boolean; message: string };
-  releaseLockedBalance: (userId: string, amount?: number) => { success: boolean; message: string };
+  releaseLockedBalance: (userId: string, amount?: number, addTurnover?: number) => { success: boolean; message: string };
   adminUpdateUserRole: (userId: string, role: 'USER' | 'VIP' | 'ADMIN') => void;
   adminDeleteUser: (userId: string) => void;
   adminSendUserNotice: (userId: string, message: string) => void;
@@ -2876,9 +2876,161 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       inFlight = true;
       try {
+        // Helper to refresh authoritative user record from server (when server webhook completed deposit/withdraw)
+        const syncServerUserSnapshot = async () => {
+          if (!curUser?.isLoggedIn || !curUser?.id) return;
+          try {
+            const uRes = await fetch(apiUrl(`/api/users?userId=${encodeURIComponent(curUser.id)}`), { cache: 'no-store' });
+            const uJson = uRes.ok ? await uRes.json().catch(() => null) : null;
+            const srvUser = Array.isArray(uJson?.users) ? uJson.users[0] : null;
+            if (srvUser && srvUser.id && active) {
+              setUser((prev) =>
+                prev.id === srvUser.id && Number(srvUser.updatedAt || 0) >= Number(prev.updatedAt || 0)
+                  ? { ...prev, ...srvUser, isLoggedIn: prev.isLoggedIn }
+                  : prev
+              );
+              setAllUsers((prev) =>
+                prev.map((u) =>
+                  u.id === srvUser.id && Number(srvUser.updatedAt || 0) >= Number(u.updatedAt || 0)
+                    ? { ...u, ...srvUser }
+                    : u
+                )
+              );
+            }
+          } catch {}
+        };
+
         if (isPrivileged || hasPendingDep || onFinancePage) {
           try {
             await syncEwiPayTransactions();
+          } catch {}
+        }
+
+        // Poll server /api/deposits & /api/channels/verify for webhook/channel deposit updates (without double-crediting)
+        if (curUser?.isLoggedIn && curUser?.id && (hasPendingDep || onFinancePage || isPrivileged)) {
+          try {
+            const dRes = await fetch(
+              apiUrl(isPrivileged ? '/api/deposits' : `/api/deposits?userId=${encodeURIComponent(curUser.id)}`),
+              { cache: 'no-store' }
+            );
+            const dJson = dRes.ok ? await dRes.json().catch(() => null) : null;
+            const srvDeposits: DepositRequest[] = Array.isArray(dJson?.deposits) ? dJson.deposits : [];
+            let serverCreditedAny = false;
+            for (const sDep of srvDeposits) {
+              const clientDep = depositRequestsRef.current.find((d) => d.id === sDep.id || (sDep.orderId && d.orderId === sDep.orderId));
+              if (clientDep && (clientDep.status === 'pending' || clientDep.status === 'processing')) {
+                if (sDep.status === 'approved') {
+                  serverCreditedAny = true;
+                  setDepositRequests((prev) =>
+                    prev.map((d) => (d.id === clientDep.id ? { ...d, ...sDep, status: 'approved' } : d))
+                  );
+                  setTransactions((prev) =>
+                    prev.map((t) =>
+                      t.trxId === clientDep.trxId || (clientDep.orderId && t.detail?.includes(clientDep.orderId))
+                        ? { ...t, status: 'success' as const }
+                        : t
+                    )
+                  );
+                } else if (sDep.status === 'rejected') {
+                  setDepositRequests((prev) =>
+                    prev.map((d) =>
+                      d.id === clientDep.id
+                        ? { ...d, ...sDep, status: 'rejected', rejectionReason: sDep.rejectionReason || sDep.adminNote }
+                        : d
+                    )
+                  );
+                  setTransactions((prev) =>
+                    prev.map((t) =>
+                      t.trxId === clientDep.trxId ? { ...t, status: 'rejected' as const, detail: sDep.rejectionReason || sDep.adminNote || t.detail } : t
+                    )
+                  );
+                } else if (sDep.status === 'processing') {
+                  setDepositRequests((prev) =>
+                    prev.map((d) => (d.id === clientDep.id ? { ...d, status: 'processing' } : d))
+                  );
+                }
+              }
+            }
+            if (serverCreditedAny) {
+              await syncServerUserSnapshot();
+              showToast('Deposit completed and added to wallet!');
+            }
+
+            // Also poll per-order verify endpoint for pending channel deposits of current user
+            const userPending = depositRequestsRef.current.filter(
+              (d) =>
+                (d.status === 'pending' || d.status === 'processing') &&
+                (d.userId === curUser.id || isPrivileged) &&
+                (d.id.startsWith('DEP_') || Boolean(d.gatewayId))
+            );
+            for (const pDep of userPending.slice(0, 6)) {
+              if (!active) break;
+              await verifyChannelDeposit(pDep.orderId || pDep.id).catch(() => {});
+            }
+          } catch {}
+        }
+
+        // Poll server /api/withdraws & /api/channels/verify-withdraw for channel withdraw webhook updates
+        if (curUser?.isLoggedIn && curUser?.id && (hasPendingWd || onFinancePage || isPrivileged)) {
+          try {
+            const wRes = await fetch(
+              apiUrl(isPrivileged ? '/api/withdraws' : `/api/withdraws?userId=${encodeURIComponent(curUser.id)}`),
+              { cache: 'no-store' }
+            );
+            const wJson = wRes.ok ? await wRes.json().catch(() => null) : null;
+            const srvWithdraws: WithdrawRequest[] = Array.isArray(wJson?.withdraws) ? wJson.withdraws : [];
+            let serverUpdatedUser = false;
+            for (const sWd of srvWithdraws) {
+              const clientWd = withdrawRequestsRef.current.find(
+                (w) => w.id === sWd.id || (sWd.orderId && w.orderId === sWd.orderId)
+              );
+              if (clientWd && clientWd.status !== sWd.status && (sWd.status === 'completed' || sWd.status === 'rejected' || sWd.status === 'processing')) {
+                serverUpdatedUser = sWd.status === 'completed' || sWd.status === 'rejected';
+                setWithdrawRequests((prev) =>
+                  prev.map((w) => (w.id === clientWd.id ? { ...w, ...sWd } : w))
+                );
+                if (sWd.status === 'completed') {
+                  setTransactions((prev) =>
+                    prev.map((t) =>
+                      t.trxId === clientWd.id || (t.type === 'withdraw' && t.detail?.includes(clientWd.id))
+                        ? { ...t, status: 'success' as const, detail: `Completed to ${clientWd.method}${sWd.payoutTrxId ? ` • TrxID: ${sWd.payoutTrxId}` : ''}` }
+                        : t
+                    )
+                  );
+                } else if (sWd.status === 'rejected') {
+                  setTransactions((prev) =>
+                    prev.map((t) =>
+                      t.trxId === clientWd.id || (t.type === 'withdraw' && t.detail?.includes(clientWd.id))
+                        ? { ...t, status: 'rejected' as const, detail: sWd.rejectionReason || sWd.adminNote || t.detail }
+                        : t
+                    )
+                  );
+                }
+              }
+            }
+            if (serverUpdatedUser) {
+              await syncServerUserSnapshot();
+            }
+
+            const activeChannelWds = withdrawRequestsRef.current.filter(
+              (w) => (w.status === 'processing' || w.status === 'pending') && (isPrivileged || w.userId === curUser.id)
+            );
+            for (const w of activeChannelWds.slice(0, 6)) {
+              if (!active) break;
+              try {
+                const vwRes = await fetch(
+                  apiUrl(`/api/channels/verify-withdraw/${encodeURIComponent(w.id)}`),
+                  { cache: 'no-store' }
+                );
+                const vwJson = vwRes.ok ? await vwRes.json().catch(() => null) : null;
+                if (vwJson?.withdraw && (vwJson.status === 'completed' || vwJson.status === 'rejected')) {
+                  setWithdrawRequests((prev) =>
+                    prev.map((x) => (x.id === w.id ? { ...x, ...vwJson.withdraw } : x))
+                  );
+                  await syncServerUserSnapshot();
+                }
+              } catch {}
+            }
           } catch {}
         }
 
@@ -5543,13 +5695,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return { success: false, message: 'Maximum USDT deposit is $100,000' };
       }
     } else {
-      if (bdtAmount < 200) return { success: false, message: 'Minimum deposit is ৳200' };
+      if (bdtAmount < 100) return { success: false, message: 'Minimum deposit is ৳100' };
       if (bdtAmount > 50000) return { success: false, message: 'Maximum deposit is ৳50,000' };
     }
 
     const orderId = `DEP_${Date.now()}_${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
     const channelLabel = String(channel || (isUsdt ? 'Binance Pay' : `${method} Channel`)).trim();
-    const sender = String(senderNumber || user.phone || user.uid || user.id).trim();
+    const sender = String(senderNumber || user.phone || user.uid || 'Wallet').trim();
     const cleanTrx = String(trxId || orderId).trim().toUpperCase();
 
     try {
@@ -5578,6 +5730,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
 
       const nowMs = Date.now();
+      const serverAutoApproved = Boolean(data?.autoCompleted || data?.deposit?.status === 'approved');
       const dep: DepositRequest = {
         id: data?.deposit?.id || orderId,
         orderId: data?.orderId || orderId,
@@ -5593,7 +5746,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ...(isUsdt ? { usdtBonus: +(bdtAmount * 0.05).toFixed(2) } : {}),
         senderNumber: sender,
         trxId: cleanTrx,
-        status: 'pending',
+        status: serverAutoApproved ? 'approved' : 'pending',
         createdAtMs: nowMs,
         time: new Date(nowMs).toLocaleString(),
         ...(data?.checkoutUrl ? { checkoutUrl: String(data.checkoutUrl) } : {}),
@@ -5611,9 +5764,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         title: isUsdt ? `USDT Deposit ($${usdAmount} · ${dep.channel})` : `${method} Deposit (${dep.channel})`,
         detail: isUsdt ? `$${usdAmount} USDT • +5% Bonus on completion` : `Order: ${dep.orderId} • ${dep.channel}`,
         amount: bdtAmount,
-        balanceAfter: user.balance,
+        balanceAfter: serverAutoApproved ? +(user.balance + bdtAmount).toFixed(2) : user.balance,
         time: new Date(nowMs).toLocaleString(),
-        status: 'pending',
+        status: serverAutoApproved ? 'success' : 'pending',
         method,
         trxId: dep.trxId,
         senderNumber: dep.senderNumber
@@ -5621,17 +5774,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setTransactions((prev) => [pendingTx, ...prev]);
       saveTransactionToFirebase(pendingTx).catch(() => {});
 
-      if (data?.autoCompleted) {
-        setTimeout(() => approveDepositRef.current?.(dep.id), 120);
+      if (serverAutoApproved) {
+        // Server already credited the balance via completeDepositOnServer — pull fresh user state without double-crediting
+        try {
+          const uRes = await fetch(apiUrl(`/api/users?userId=${encodeURIComponent(user.id)}`), { cache: 'no-store' });
+          const uJson = uRes.ok ? await uRes.json().catch(() => null) : null;
+          const srvUser = Array.isArray(uJson?.users) ? uJson.users[0] : null;
+          if (srvUser && srvUser.id) {
+            setUser((prev) => (prev.id === srvUser.id ? { ...prev, ...srvUser, isLoggedIn: prev.isLoggedIn } : prev));
+            setAllUsers((prev) => prev.map((u) => (u.id === srvUser.id ? { ...u, ...srvUser } : u)));
+          }
+        } catch {}
+        confetti({ particleCount: 70, spread: 60 });
       }
 
       return {
         success: true,
-        message: data?.autoCompleted ? 'Deposit auto-completed!' : 'Deposit request created',
+        message: serverAutoApproved ? 'Deposit auto-completed!' : 'Deposit request created',
         checkoutUrl: data?.checkoutUrl ? String(data.checkoutUrl) : undefined,
         depositId: dep.id,
         orderId: dep.orderId,
-        autoCompleted: Boolean(data?.autoCompleted)
+        autoCompleted: serverAutoApproved
       };
     } catch {
       return { success: false, message: 'Network error starting channel checkout' };
@@ -5647,7 +5810,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (data?.autoCompleted || st === 'approved' || st === 'completed') {
         const dep = depositRequestsRef.current.find((d) => d.id === orderId || d.orderId === orderId);
         if (dep && (dep.status === 'pending' || dep.status === 'processing')) {
-          approveDepositRef.current?.(dep.id);
+          setDepositRequests((prev) =>
+            prev.map((d) => (d.id === dep.id ? { ...d, ...(data?.deposit || {}), status: 'approved' } : d))
+          );
+          setTransactions((prev) =>
+            prev.map((t) =>
+              t.trxId === dep.trxId || (dep.orderId && t.detail?.includes(dep.orderId))
+                ? { ...t, status: 'success' as const }
+                : t
+            )
+          );
+          // Server already ran completeDepositOnServer — sync authoritative server user snapshot cleanly
+          if (userRef.current?.id) {
+            fetch(apiUrl(`/api/users?userId=${encodeURIComponent(userRef.current.id)}`), { cache: 'no-store' })
+              .then((r) => (r.ok ? r.json().catch(() => null) : null))
+              .then((uJson) => {
+                const srvUser = Array.isArray(uJson?.users) ? uJson.users[0] : null;
+                if (srvUser && srvUser.id) {
+                  setUser((prev) => (prev.id === srvUser.id ? { ...prev, ...srvUser, isLoggedIn: prev.isLoggedIn } : prev));
+                  setAllUsers((prev) => prev.map((u) => (u.id === srvUser.id ? { ...u, ...srvUser } : u)));
+                }
+              })
+              .catch(() => {});
+          }
+          confetti({ particleCount: 70, spread: 60 });
+          showToast(`Deposit ৳${dep.amount} completed & credited!`);
         }
         return { status: 'approved', autoCompleted: true };
       }
@@ -9160,7 +9347,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return { success: true, message: 'Balance placed on hold' };
   };
 
-  const releaseLockedBalance = (userId: string, amount?: number) => {
+  const releaseLockedBalance = (userId: string, amount?: number, addTurnover?: number) => {
     const mutationTs = Date.now();
     const target =
       allUsers.find((u) => matchesTargetUser(u, userId)) ||
@@ -9181,21 +9368,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       releasedAmt = Math.min(curLocked, reqAmt);
     }
     const nextLocked = Math.max(0, +(curLocked - releasedAmt).toFixed(2));
+    const extraTurnover = Math.max(0, +(Number(addTurnover || 0) || 0).toFixed(2));
+    const nextTurnover = +(Math.max(0, Number(target?.turnoverRequired || 0)) + extraTurnover).toFixed(2);
+
     lastUsersMutationAtRef.current = mutationTs + 2000;
     setAllUsers((prev) =>
       prev.map((u) =>
         matchesTargetUser(u, resolvedId, target?.phone)
-          ? { ...u, lockedBalance: nextLocked, updatedAt: mutationTs }
+          ? { ...u, lockedBalance: nextLocked, turnoverRequired: nextTurnover, updatedAt: mutationTs }
           : u
       )
     );
     if (matchesTargetUser(user, resolvedId, target?.phone)) {
-      setUser((u) => ({ ...u, lockedBalance: nextLocked, updatedAt: mutationTs }));
+      setUser((u) => ({ ...u, lockedBalance: nextLocked, turnoverRequired: nextTurnover, updatedAt: mutationTs }));
     }
     updateUserInFirebase(
       resolvedId,
-      { lockedBalance: nextLocked, updatedAt: mutationTs },
-      target ? { ...target, lockedBalance: nextLocked, updatedAt: mutationTs } : undefined
+      { lockedBalance: nextLocked, turnoverRequired: nextTurnover, updatedAt: mutationTs },
+      target ? { ...target, lockedBalance: nextLocked, turnoverRequired: nextTurnover, updatedAt: mutationTs } : undefined
     ).catch(() => {});
     fetch(apiUrl('/api/users/update'), {
       method: 'POST',
@@ -9203,8 +9393,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       body: JSON.stringify({
         userId: resolvedId,
         userPhone: target?.phone,
-        fallbackUser: target ? { ...target, lockedBalance: nextLocked, updatedAt: mutationTs } : undefined,
-        patch: { lockedBalance: nextLocked, updatedAt: mutationTs }
+        fallbackUser: target ? { ...target, lockedBalance: nextLocked, turnoverRequired: nextTurnover, updatedAt: mutationTs } : undefined,
+        patch: { lockedBalance: nextLocked, turnoverRequired: nextTurnover, updatedAt: mutationTs }
       })
     }).catch(() => {});
 
@@ -9215,8 +9405,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       title: 'Admin Released Hold Balance',
       detail:
         nextLocked > 0
-          ? `৳${releasedAmt.toFixed(2)} released by Admin (Remaining Hold: ৳${nextLocked.toFixed(2)}) — Play & Withdraw unlocked for released balance`
-          : `৳${releasedAmt.toFixed(2)} released — Game Play & Withdraw unlocked`,
+          ? `৳${releasedAmt.toFixed(2)} released (Remaining Hold: ৳${nextLocked.toFixed(2)})${extraTurnover > 0 ? ` • +৳${extraTurnover.toFixed(2)} Turnover added` : ''} — Released funds unlocked`
+          : `৳${releasedAmt.toFixed(2)} released${extraTurnover > 0 ? ` • +৳${extraTurnover.toFixed(2)} Turnover added` : ''} — Game Play & Withdraw unlocked`,
       amount: 0,
       balanceAfter: Number(target?.balance || 0),
       time: new Date().toLocaleString(),
@@ -9226,8 +9416,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     saveTransactionToFirebase(relTx).catch(() => {});
     showToast(
       nextLocked > 0
-        ? `Released ৳${releasedAmt.toFixed(2)}! Remaining Hold: ৳${nextLocked.toFixed(2)}`
-        : `Full Hold ৳${releasedAmt.toFixed(2)} released! User can now play games & withdraw.`
+        ? `Released ৳${releasedAmt.toFixed(2)}${extraTurnover > 0 ? ` (+৳${extraTurnover} Turnover)` : ''}! Remaining Hold: ৳${nextLocked.toFixed(2)}`
+        : `Full Hold ৳${releasedAmt.toFixed(2)} released${extraTurnover > 0 ? ` (+৳${extraTurnover} Turnover)` : ''}! User unlocked.`
     );
     return { success: true, message: 'Hold released' };
   };
@@ -9355,27 +9545,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       updatedWd
     ).catch(() => {});
 
-    // Dispatch live EWI-Pay withdrawal payout when Admin marks Processing and it hasn't been dispatched yet
+    // Dispatch live Channel Payout API (or configured EWI-Pay fallback) when Admin marks Processing
     if (status === 'processing' && !resolvedEwiId) {
       const targetUserObj = allUsersRef.current.find((u) => matchesTargetUser(u, target.userId, target.userPhone));
-      const siteUserId = targetUserObj?.uid || target.userId;
       const orderId = target.orderId || target.id;
-      fetch(apiUrl('/api/ewi-pay/withdraw'), {
+      fetch(apiUrl('/api/channels/withdraw'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          siteUserId,
-          user_id: siteUserId,
-          userId: target.userId,
+          withdrawId: id,
           orderId,
-          recipientNumber: target.number,
-          accountNumber: target.number,
-          number: target.number,
-          provider: String(target.method || '').toLowerCase(),
+          gatewayId: target.gatewayId,
+          channel: target.channel,
           method: target.method,
           amount: target.amount,
-          callbackUrl: `${window.location.origin}/api/ewi-pay/webhook`,
-          autoDispatch: true
+          accountNumber: target.number,
+          accountName: target.accountName,
+          userId: target.userId,
+          uid: targetUserObj?.uid,
+          userPhone: target.userPhone
         })
       })
         .then((r) =>
@@ -9388,13 +9576,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             gwData?.withdrawalId ||
               gwData?.gateway?.withdrawalId ||
               gwData?.gateway?.withdrawal_id ||
+              gwData?.gateway?.payoutId ||
               gwData?.gateway?.id ||
-              gwData?.gateway?.withdrawal?.id ||
               gwData?.gateway?.data?.withdrawalId ||
-              gwData?.gateway?.data?.withdrawal_id ||
-              gwData?.gateway?.data?.id ||
               ''
           ).trim();
+          const immediateStatus = String(gwData?.status || '').toLowerCase();
+          if (immediateStatus === 'completed') {
+            updateWithdrawStatusRef.current?.(id, 'completed', undefined, undefined, {
+              payoutTrxId: gwData?.payoutTrxId || undefined,
+              ewiPayWithdrawId: gwId || undefined
+            });
+            return;
+          }
+          if (immediateStatus === 'rejected') {
+            updateWithdrawStatusRef.current?.(id, 'rejected', gwData?.rejectionReason || undefined, undefined, {
+              rejectionReason: gwData?.rejectionReason || undefined,
+              ewiPayWithdrawId: gwId || undefined
+            });
+            return;
+          }
           if (gwId) {
             setWithdrawRequests((prev) =>
               prev.map((w) => (w.id === id ? { ...w, ewiPayWithdrawId: gwId } : w))
@@ -9405,7 +9606,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ id, status: 'processing', ewiPayWithdrawId: gwId })
             }).catch(() => {});
-            showToast(`Withdrawal #${id} moved to Processing`);
+            showToast(`Withdrawal #${id} dispatched to channel (${gwData?.dispatchedTo || 'API'})`);
           } else {
             const errMsg = String(
               gwData?.gateway?.message || gwData?.gateway?.error || gwData?.message || ''

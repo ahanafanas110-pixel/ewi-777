@@ -8,7 +8,8 @@ import {
   Plus,
   Headphones,
   Megaphone,
-  ChevronDown
+  ChevronDown,
+  ChevronRight
 } from 'lucide-react';
 import { Ewi777Logo } from '../components/BrandLogos';
 import {
@@ -16,12 +17,12 @@ import {
   TileEwiWingoIcon,
   TileEwiK3Icon,
   TileEwi5DIcon,
-  TileBinaryIcon,
-  TileGoldIcon,
-  TileCasinoIcon,
-  TileSlotsIcon,
   TileLudoIcon,
-  TileCarromIcon
+  TileCarromIcon,
+  CatCrash3dImg,
+  CatSlots3dImg,
+  CatWingo3dImg,
+  CatCasino3dImg
 } from '../components/DashboardArtwork';
 import { HomeLiveBoard } from '../components/HomeLiveBoard';
 import { GameItem } from '../types';
@@ -255,7 +256,7 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-28">
       {/* Light Mode Top Bar with Customer Care, Official Deshi Win Logo, Balance & Language */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-xl border-b border-cyan-100 px-3 py-2 flex items-center justify-between gap-2">
+      <header className="sticky top-0 z-30 bg-white border-b border-slate-100 px-3 py-2 flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={() => goTab('customer-service')}
@@ -463,83 +464,95 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
           )}
         </div>
 
-        {/* Row 2 & 3: Pic-2 Style Wide Cream Cards (Binary/Gold Trading + Casino/Slots) */}
-        <div className="space-y-2.5">
-          <div className="grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              onClick={handleBinaryClick}
-              className="bg-gradient-to-r from-white via-[#FFFCF5] to-[#FEF5E1] rounded-2xl px-3 py-2.5 border border-amber-200/80 shadow-[0_6px_16px_rgba(15,23,42,0.05)] flex items-center justify-between gap-2 text-left hover:border-amber-300 active:scale-98 transition-all min-h-[82px]"
-            >
-              <div className="min-w-0">
-                <div className="font-black text-sm text-slate-900 leading-tight truncate">
-                  {getTranslation(language, 'binaryPro')}
-                </div>
-                <div className="text-[10px] font-semibold text-slate-500 mt-1 truncate">
-                  Higher · Lower
-                </div>
+        {/* Glossy 3D Pastel Category Grid (Crash/Binary · Slots · Gold Market · Casino) */}
+        <div className="grid grid-cols-2 gap-3 pt-1">
+          {/* Card 1: Binary Pro (Icy Cyan Pastel) */}
+          <button
+            type="button"
+            onClick={handleBinaryClick}
+            className="group relative overflow-visible rounded-[24px] p-3.5 min-h-[112px] text-left bg-gradient-to-br from-[#B8EAFF] via-[#DDF5FF] to-[#EFFBFF] border border-sky-200/90 shadow-[0_10px_24px_rgba(14,165,233,0.14)] active:scale-[0.98] transition-all flex flex-col justify-between"
+          >
+            <div className="w-7 h-7 rounded-full bg-white/95 shadow-xs border border-sky-100 flex items-center justify-center text-sky-700 group-hover:translate-x-0.5 transition-transform">
+              <ChevronRight className="w-4 h-4 stroke-[2.8]" />
+            </div>
+            <div className="relative z-10 pr-12 mt-4">
+              <div className="font-black italic text-[17px] tracking-tight text-slate-900 leading-none uppercase">
+                {getTranslation(language, 'binaryPro')}
               </div>
-              <div className="w-13 h-13 rounded-xl overflow-hidden flex-shrink-0 shadow-2xs border border-amber-200/60">
-                <TileBinaryIcon size={52} />
+              <div className="text-[11px] font-bold text-slate-600 mt-1">
+                Live Up / Down
               </div>
-            </button>
+            </div>
+            <div className="pointer-events-none absolute -top-2.5 right-1 w-[84px] h-[84px] rounded-2xl overflow-hidden shadow-[0_10px_20px_rgba(2,132,199,0.22)] border-2 border-white/80 rotate-2 group-hover:scale-105 transition-transform">
+              <img src={CatCrash3dImg} alt="Binary & Crash" className="w-full h-full object-cover block" />
+            </div>
+          </button>
 
-            <button
-              type="button"
-              onClick={handleGoldMarketClick}
-              className="bg-gradient-to-r from-white via-[#FFFCF5] to-[#FEF5E1] rounded-2xl px-3 py-2.5 border border-amber-200/80 shadow-[0_6px_16px_rgba(15,23,42,0.05)] flex items-center justify-between gap-2 text-left hover:border-amber-300 active:scale-98 transition-all min-h-[82px]"
-            >
-              <div className="min-w-0">
-                <div className="font-black text-sm text-amber-600 leading-tight truncate">
-                  {getTranslation(language, 'goldMarket')}
-                </div>
-                <div className="text-[10px] font-semibold text-slate-500 mt-1 truncate">
-                  XAU/USD Live
-                </div>
+          {/* Card 2: Slots / Crash (Lavender Violet Pastel) */}
+          <button
+            type="button"
+            onClick={() => goTab('slots')}
+            className="group relative overflow-visible rounded-[24px] p-3.5 min-h-[112px] text-left bg-gradient-to-br from-[#D6CEFF] via-[#EAE5FF] to-[#F6F3FF] border border-violet-200/90 shadow-[0_10px_24px_rgba(124,58,237,0.13)] active:scale-[0.98] transition-all flex flex-col justify-between"
+          >
+            <div className="w-7 h-7 rounded-full bg-white/95 shadow-xs border border-violet-100 flex items-center justify-center text-violet-700 group-hover:translate-x-0.5 transition-transform">
+              <ChevronRight className="w-4 h-4 stroke-[2.8]" />
+            </div>
+            <div className="relative z-10 pr-12 mt-4">
+              <div className="font-black italic text-[17px] tracking-tight text-slate-900 leading-none uppercase">
+                {getTranslation(language, 'slots')}
               </div>
-              <div className="w-13 h-13 rounded-xl overflow-hidden flex-shrink-0 shadow-2xs border border-amber-200/60">
-                <TileGoldIcon size={52} />
+              <div className="text-[11px] font-bold text-slate-600 mt-1">
+                Aviator · Mines · 58 Games
               </div>
-            </button>
-          </div>
+            </div>
+            <div className="pointer-events-none absolute -top-2.5 right-1 w-[84px] h-[84px] rounded-2xl overflow-hidden shadow-[0_10px_20px_rgba(109,40,217,0.22)] border-2 border-white/80 -rotate-2 group-hover:scale-105 transition-transform">
+              <img src={CatSlots3dImg} alt="Slots & Jackpot" className="w-full h-full object-cover block" />
+            </div>
+          </button>
 
-          <div className="grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              onClick={() => goTab('casino')}
-              className="bg-gradient-to-r from-white via-[#FFFCF5] to-[#FEF5E1] rounded-2xl px-3 py-2.5 border border-amber-200/80 shadow-[0_6px_16px_rgba(15,23,42,0.05)] flex items-center justify-between gap-2 text-left hover:border-amber-300 active:scale-98 transition-all min-h-[82px]"
-            >
-              <div className="min-w-0">
-                <div className="font-black text-sm text-slate-900 leading-tight truncate">
-                  {getTranslation(language, 'casino')}
-                </div>
-                <div className="text-[10px] font-semibold text-slate-500 mt-1 truncate">
-                  PLANE · Ludo · Tables
-                </div>
+          {/* Card 3: Gold Market (Mint Aqua Pastel) */}
+          <button
+            type="button"
+            onClick={handleGoldMarketClick}
+            className="group relative overflow-visible rounded-[24px] p-3.5 min-h-[112px] text-left bg-gradient-to-br from-[#B9F6E8] via-[#DCFAF3] to-[#F0FDFA] border border-teal-200/90 shadow-[0_10px_24px_rgba(13,148,136,0.13)] active:scale-[0.98] transition-all flex flex-col justify-between"
+          >
+            <div className="w-7 h-7 rounded-full bg-white/95 shadow-xs border border-teal-100 flex items-center justify-center text-teal-700 group-hover:translate-x-0.5 transition-transform">
+              <ChevronRight className="w-4 h-4 stroke-[2.8]" />
+            </div>
+            <div className="relative z-10 pr-12 mt-4">
+              <div className="font-black italic text-[17px] tracking-tight text-slate-900 leading-none uppercase">
+                {getTranslation(language, 'goldMarket')}
               </div>
-              <div className="w-13 h-13 rounded-xl overflow-hidden flex-shrink-0 shadow-2xs border border-amber-200/60">
-                <TileCasinoIcon size={52} />
+              <div className="text-[11px] font-bold text-slate-600 mt-1">
+                XAU/USD Live Charts
               </div>
-            </button>
+            </div>
+            <div className="pointer-events-none absolute -top-2.5 right-1 w-[84px] h-[84px] rounded-2xl overflow-hidden shadow-[0_10px_20px_rgba(13,148,136,0.22)] border-2 border-white/80 rotate-2 group-hover:scale-105 transition-transform">
+              <img src={CatWingo3dImg} alt="Gold Trading" className="w-full h-full object-cover block" />
+            </div>
+          </button>
 
-            <button
-              type="button"
-              onClick={() => goTab('slots')}
-              className="bg-gradient-to-r from-white via-[#FFFCF5] to-[#FEF5E1] rounded-2xl px-3 py-2.5 border border-amber-200/80 shadow-[0_6px_16px_rgba(15,23,42,0.05)] flex items-center justify-between gap-2 text-left hover:border-amber-300 active:scale-98 transition-all min-h-[82px]"
-            >
-              <div className="min-w-0">
-                <div className="font-black text-sm text-rose-600 leading-tight truncate">
-                  {getTranslation(language, 'slots')}
-                </div>
-                <div className="text-[10px] font-semibold text-slate-500 mt-1 truncate">
-                  Aviator · Lucky Jet · Mines
-                </div>
+          {/* Card 4: Casino & Live Tables (Rose Blush Pastel) */}
+          <button
+            type="button"
+            onClick={() => goTab('casino')}
+            className="group relative overflow-visible rounded-[24px] p-3.5 min-h-[112px] text-left bg-gradient-to-br from-[#FFD1DA] via-[#FFE7EC] to-[#FFF5F7] border border-rose-200/90 shadow-[0_10px_24px_rgba(225,29,72,0.13)] active:scale-[0.98] transition-all flex flex-col justify-between"
+          >
+            <div className="w-7 h-7 rounded-full bg-white/95 shadow-xs border border-rose-100 flex items-center justify-center text-rose-600 group-hover:translate-x-0.5 transition-transform">
+              <ChevronRight className="w-4 h-4 stroke-[2.8]" />
+            </div>
+            <div className="relative z-10 pr-12 mt-4">
+              <div className="font-black italic text-[17px] tracking-tight text-slate-900 leading-none uppercase">
+                {getTranslation(language, 'casino')}
               </div>
-              <div className="w-13 h-13 rounded-xl overflow-hidden flex-shrink-0 shadow-2xs border border-amber-200/60">
-                <TileSlotsIcon size={52} />
+              <div className="text-[11px] font-bold text-slate-600 mt-1">
+                Plane · Tables · 12 Games
               </div>
-            </button>
-          </div>
+            </div>
+            <div className="pointer-events-none absolute -top-2.5 right-1 w-[84px] h-[84px] rounded-2xl overflow-hidden shadow-[0_10px_20px_rgba(225,29,72,0.22)] border-2 border-white/80 -rotate-2 group-hover:scale-105 transition-transform">
+              <img src={CatCasino3dImg} alt="Casino & Tables" className="w-full h-full object-cover block" />
+            </div>
+          </button>
         </div>
 
         {/* Featured Deshi Ludo Card — Crisp White with Smooth Animations */}

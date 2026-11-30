@@ -182,9 +182,12 @@ export const CarromGame: React.FC = () => {
 
   const [lobbyMode, setLobbyMode] = useState<'online' | 'friends'>('online');
   const [stakeDraft, setStakeDraft] = useState<string>('100');
-  const [roomPasswordDraft, setRoomPasswordDraft] = useState<string>('');
+  const [roomPasswordDraft, setRoomPasswordDraft] = useState<string>(() =>
+    String(Math.floor(1000 + Math.random() * 9000))
+  );
   const [joinCodeDraft, setJoinCodeDraft] = useState<string>('');
   const [joinPassDraft, setJoinPassDraft] = useState<string>('');
+  const [lobbyError, setLobbyError] = useState<string>('');
   const [roomsList, setRoomsList] = useState<CarromRoom[]>([]);
   const [activeRoom, setActiveRoom] = useState<CarromRoom | null>(null);
   const [isBusy, setIsBusy] = useState(false);
@@ -204,6 +207,20 @@ export const CarromGame: React.FC = () => {
   const refundedIdsRef = useRef<Set<string>>(new Set());
   const botShotTimerRef = useRef<number | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
+  const pocketDropsRef = useRef<
+    Array<{
+      kind: CarromPiece['kind'];
+      startX: number;
+      startY: number;
+      pktX: number;
+      pktY: number;
+      progress: number;
+    }>
+  >([]);
+  const impactBurstsRef = useRef<
+    Array<{ x: number; y: number; radius: number; alpha: number; color: string }>
+  >([]);
+  const fxRafRef = useRef<number | null>(null);
 
   const [strikerX, setStrikerX] = useState<number>(500);
   const [aimDrag, setAimDrag] = useState<{
@@ -408,7 +425,7 @@ export const CarromGame: React.FC = () => {
     );
   }, [activeRoom?.currentTurnIdx, activeRoom?.turnCount, activeRoom?.status]);
 
-  // Draw the wooden Carrom board + coins + aim guide on 60fps canvas
+  // Draw realistic wood grain & tournament Carrom board + coins + raycast aim preview on 60fps canvas
   const drawBoard = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -421,121 +438,502 @@ export const CarromGame: React.FC = () => {
 
     ctx.clearRect(0, 0, BOARD_SIZE, BOARD_SIZE);
 
-    // Outer mahogany frame
+    // 1. Handcrafted Rosewood / Mahogany Outer Frame
     const frameGrad = ctx.createLinearGradient(0, 0, BOARD_SIZE, BOARD_SIZE);
-    frameGrad.addColorStop(0, '#5C2D16');
-    frameGrad.addColorStop(0.5, '#7C3E1D');
-    frameGrad.addColorStop(1, '#431F0E');
+    frameGrad.addColorStop(0, '#4A1D0D');
+    frameGrad.addColorStop(0.28, '#6B2D14');
+    frameGrad.addColorStop(0.55, '#52200E');
+    frameGrad.addColorStop(0.82, '#733117');
+    frameGrad.addColorStop(1, '#3A1508');
     ctx.fillStyle = frameGrad;
     ctx.beginPath();
-    ctx.roundRect(0, 0, BOARD_SIZE, BOARD_SIZE, 38);
+    ctx.roundRect(0, 0, BOARD_SIZE, BOARD_SIZE, 42);
     ctx.fill();
 
-    // Brass corner accents on frame
-    ctx.strokeStyle = 'rgba(251, 191, 36, 0.35)';
-    ctx.lineWidth = 4;
+    // Subtle organic wood grain streaks along frame rails
+    ctx.save();
     ctx.beginPath();
-    ctx.roundRect(10, 10, BOARD_SIZE - 20, BOARD_SIZE - 20, 32);
-    ctx.stroke();
-
-    // Inner birch playing surface
-    const playGrad = ctx.createRadialGradient(500, 500, 80, 500, 500, 620);
-    playGrad.addColorStop(0, '#FEF3C7');
-    playGrad.addColorStop(0.7, '#FDE68A');
-    playGrad.addColorStop(1, '#F5D08A');
-    ctx.fillStyle = playGrad;
-    ctx.beginPath();
-    ctx.roundRect(PLAY_MIN, PLAY_MIN, PLAY_MAX - PLAY_MIN, PLAY_MAX - PLAY_MIN, 16);
-    ctx.fill();
-
-    // Subtle wood grain border
-    ctx.strokeStyle = '#92400E';
-    ctx.lineWidth = 3;
-    ctx.stroke();
-
-    // Center Carrom Rose circles
-    ctx.strokeStyle = 'rgba(180, 83, 9, 0.55)';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(500, 500, 108, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.strokeStyle = 'rgba(225, 29, 72, 0.5)';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.arc(500, 500, 26, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Decorative 8-point center star
-    ctx.fillStyle = 'rgba(180, 83, 9, 0.22)';
-    for (let i = 0; i < 8; i++) {
-      const a = (i * Math.PI) / 4;
+    ctx.roundRect(0, 0, BOARD_SIZE, BOARD_SIZE, 42);
+    ctx.clip();
+    for (let i = 0; i < 24; i++) {
+      ctx.strokeStyle = i % 2 === 0 ? 'rgba(255, 200, 140, 0.045)' : 'rgba(20, 6, 2, 0.14)';
+      ctx.lineWidth = 2 + (i % 3);
       ctx.beginPath();
-      ctx.moveTo(500, 500);
-      ctx.lineTo(500 + 82 * Math.cos(a - 0.14), 500 + 82 * Math.sin(a - 0.14));
-      ctx.lineTo(500 + 104 * Math.cos(a), 500 + 104 * Math.sin(a));
-      ctx.lineTo(500 + 82 * Math.cos(a + 0.14), 500 + 82 * Math.sin(a + 0.14));
+      ctx.moveTo(0, i * 44);
+      ctx.bezierCurveTo(320, i * 44 + 12, 680, i * 44 - 10, BOARD_SIZE, i * 44 + 6);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Specular varnish bevel on outer edge
+    ctx.strokeStyle = 'rgba(253, 224, 170, 0.22)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(4, 4, BOARD_SIZE - 8, BOARD_SIZE - 8, 39);
+    ctx.stroke();
+
+    // Recessed inner frame bevel shadow before birch surface
+    ctx.fillStyle = '#2B0F05';
+    ctx.beginPath();
+    ctx.roundRect(PLAY_MIN - 7, PLAY_MIN - 7, PLAY_MAX - PLAY_MIN + 14, PLAY_MAX - PLAY_MIN + 14, 22);
+    ctx.fill();
+
+    // Brushed Brass L-Brackets & Slotted Screws on all 4 corners
+    const drawCornerBrass = (cx: number, cy: number, sx: number, sy: number) => {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(sx, sy);
+      const bGrad = ctx.createLinearGradient(0, 0, 110, 110);
+      bGrad.addColorStop(0, '#FDE68A');
+      bGrad.addColorStop(0.45, '#D4AF37');
+      bGrad.addColorStop(1, '#854D0E');
+      ctx.fillStyle = bGrad;
+      ctx.beginPath();
+      ctx.moveTo(8, 28);
+      ctx.quadraticCurveTo(8, 8, 28, 8);
+      ctx.lineTo(118, 8);
+      ctx.lineTo(96, 36);
+      ctx.lineTo(44, 36);
+      ctx.quadraticCurveTo(36, 36, 36, 44);
+      ctx.lineTo(36, 96);
+      ctx.lineTo(8, 118);
       ctx.closePath();
       ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 251, 235, 0.55)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Slotted brass screws
+      [
+        { x: 22, y: 22 },
+        { x: 88, y: 21 },
+        { x: 21, y: 88 }
+      ].forEach((sc) => {
+        ctx.fillStyle = '#92400E';
+        ctx.beginPath();
+        ctx.arc(sc.x, sc.y, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#FDE68A';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(sc.x - 2.6, sc.y - 1.5);
+        ctx.lineTo(sc.x + 2.6, sc.y + 1.5);
+        ctx.stroke();
+      });
+      ctx.restore();
+    };
+    drawCornerBrass(0, 0, 1, 1);
+    drawCornerBrass(BOARD_SIZE, 0, -1, 1);
+    drawCornerBrass(0, BOARD_SIZE, 1, -1);
+    drawCornerBrass(BOARD_SIZE, BOARD_SIZE, -1, -1);
+
+    // 2. Warm Golden Birch Playing Surface with Vertical Wood Grain & Boric Powder Sheen
+    const playGrad = ctx.createRadialGradient(500, 480, 70, 500, 500, 640);
+    playGrad.addColorStop(0, '#FDF1C7');
+    playGrad.addColorStop(0.45, '#F6DA93');
+    playGrad.addColorStop(0.85, '#E9BC65');
+    playGrad.addColorStop(1, '#D49E48');
+    ctx.fillStyle = playGrad;
+    ctx.beginPath();
+    ctx.roundRect(PLAY_MIN, PLAY_MIN, PLAY_MAX - PLAY_MIN, PLAY_MAX - PLAY_MIN, 18);
+    ctx.fill();
+
+    // Vertical wood veneer fibers clipped to playing board
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(PLAY_MIN, PLAY_MIN, PLAY_MAX - PLAY_MIN, PLAY_MAX - PLAY_MIN, 18);
+    ctx.clip();
+
+    for (let x = PLAY_MIN; x <= PLAY_MAX; x += 14) {
+      ctx.strokeStyle = x % 28 === 0 ? 'rgba(146, 64, 14, 0.045)' : 'rgba(255, 251, 235, 0.08)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x, PLAY_MIN);
+      ctx.bezierCurveTo(x + 4, 340, x - 4, 660, x, PLAY_MAX);
+      ctx.stroke();
     }
 
-    // 4 Foul diagonal arrows pointing toward pockets
-    ctx.strokeStyle = 'rgba(146, 64, 14, 0.45)';
+    // Soft recessed edge vignette around outer frame lip
+    const innerEdgeShadow = ctx.createRadialGradient(500, 500, 380, 500, 500, 620);
+    innerEdgeShadow.addColorStop(0, 'rgba(0,0,0,0)');
+    innerEdgeShadow.addColorStop(1, 'rgba(67, 20, 7, 0.24)');
+    ctx.fillStyle = innerEdgeShadow;
+    ctx.fillRect(PLAY_MIN, PLAY_MIN, PLAY_MAX - PLAY_MIN, PLAY_MAX - PLAY_MIN);
+    ctx.restore();
+
+    // Fine outer boundary line inside playing surface
+    ctx.strokeStyle = 'rgba(120, 53, 15, 0.72)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(PLAY_MIN, PLAY_MIN, PLAY_MAX - PLAY_MIN, PLAY_MAX - PLAY_MIN, 18);
+    ctx.stroke();
+
+    // 3. Ornate Tournament Center Mandala Rose
+    ctx.save();
+    ctx.translate(500, 500);
+
+    // Outer double ring
+    ctx.strokeStyle = '#3B190A';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, 114, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#B91C1C';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 106, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 16 outer lotus petals
+    for (let i = 0; i < 16; i++) {
+      const a = (i * Math.PI) / 8;
+      ctx.save();
+      ctx.rotate(a);
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(185, 28, 28, 0.82)' : 'rgba(59, 25, 10, 0.82)';
+      ctx.beginPath();
+      ctx.moveTo(0, -64);
+      ctx.quadraticCurveTo(13, -84, 0, -104);
+      ctx.quadraticCurveTo(-13, -84, 0, -64);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Mid decorative ring
+    ctx.fillStyle = '#F8DDA1';
+    ctx.beginPath();
+    ctx.arc(0, 0, 66, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#3B190A';
     ctx.lineWidth = 2.4;
+    ctx.stroke();
+
+    // 8-Point Compass Rose Star inside mid ring
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      ctx.save();
+      ctx.rotate(a);
+      ctx.fillStyle = '#B91C1C';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(11, -34);
+      ctx.lineTo(0, -62);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#3B190A';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-11, -34);
+      ctx.lineTo(0, -62);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Queen Bullseye ring
+    ctx.fillStyle = '#DC2626';
+    ctx.beginPath();
+    ctx.arc(0, 0, 26, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#3B190A';
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+    ctx.fillStyle = '#FDE68A';
+    ctx.beginPath();
+    ctx.arc(0, 0, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // 4. Foul Diagonal Arrows with Curved Tournament Arcs
     for (const p of POCKETS) {
       const dirX = p.x < 500 ? -1 : 1;
       const dirY = p.y < 500 ? -1 : 1;
-      const sx = 500 + dirX * 155;
-      const sy = 500 + dirY * 155;
-      const ex = p.x - dirX * 56;
-      const ey = p.y - dirY * 56;
+      const sx = 500 + dirX * 150;
+      const sy = 500 + dirY * 150;
+      const ex = p.x - dirX * 62;
+      const ey = p.y - dirY * 62;
+
+      ctx.strokeStyle = 'rgba(59, 25, 10, 0.78)';
+      ctx.lineWidth = 2.6;
       ctx.beginPath();
       ctx.moveTo(sx, sy);
       ctx.lineTo(ex, ey);
       ctx.stroke();
+
+      // Decorative curved hook arc near center
+      const arcAngle = Math.atan2(dirY, dirX);
+      ctx.strokeStyle = 'rgba(59, 25, 10, 0.78)';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(sx + dirX * 36, sy + dirY * 36, 36, arcAngle + 0.75, arcAngle + Math.PI * 2 - 0.75);
+      ctx.stroke();
+
+      // Sharp arrowhead near pocket
+      const arrowAng = Math.atan2(ey - sy, ex - sx);
+      ctx.fillStyle = '#B91C1C';
+      ctx.beginPath();
+      ctx.moveTo(ex, ey);
+      ctx.lineTo(ex - 16 * Math.cos(arrowAng - 0.35), ey - 16 * Math.sin(arrowAng - 0.35));
+      ctx.lineTo(ex - 12 * Math.cos(arrowAng), ey - 12 * Math.sin(arrowAng));
+      ctx.lineTo(ex - 16 * Math.cos(arrowAng + 0.35), ey - 16 * Math.sin(arrowAng + 0.35));
+      ctx.closePath();
+      ctx.fill();
     }
 
-    // Baselines (Top & Bottom)
+    // 5. Tournament Baselines & Glossy Ruby Foul Circles (all 4 sides look authentic, active top & bottom interactive)
     [BASELINE_TOP, BASELINE_BOTTOM].forEach((by) => {
       const sy = toScreenY(by);
-      ctx.strokeStyle = '#78350F';
-      ctx.lineWidth = 2.6;
+      // Subtle cream inner strip between double bars
+      ctx.fillStyle = 'rgba(255, 251, 235, 0.32)';
+      ctx.fillRect(BASELINE_X_MIN, sy - 16, BASELINE_X_MAX - BASELINE_X_MIN, 32);
+
+      ctx.strokeStyle = '#291006';
+      ctx.lineWidth = 3.2;
       ctx.beginPath();
       ctx.moveTo(BASELINE_X_MIN, sy - 16);
       ctx.lineTo(BASELINE_X_MAX, sy - 16);
+      ctx.stroke();
+
+      ctx.lineWidth = 2;
+      ctx.beginPath();
       ctx.moveTo(BASELINE_X_MIN, sy + 16);
       ctx.lineTo(BASELINE_X_MAX, sy + 16);
       ctx.stroke();
 
       [BASELINE_X_MIN, BASELINE_X_MAX].forEach((bx) => {
-        ctx.fillStyle = '#E11D48';
+        ctx.fillStyle = '#FEF3C7';
         ctx.beginPath();
-        ctx.arc(bx, sy, 16, 0, Math.PI * 2);
+        ctx.arc(bx, sy, 18, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = '#78350F';
+        ctx.strokeStyle = '#291006';
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+
+        const cg = ctx.createRadialGradient(bx - 4, sy - 4, 2, bx, sy, 14);
+        cg.addColorStop(0, '#FB7185');
+        cg.addColorStop(0.5, '#DC2626');
+        cg.addColorStop(1, '#881337');
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        ctx.arc(bx, sy, 13.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    });
+
+    // Side decorative baselines (left & right rails, traditional 4-sided board look)
+    [BASELINE_TOP, BASELINE_BOTTOM].forEach((bx) => {
+      ctx.fillStyle = 'rgba(255, 251, 235, 0.25)';
+      ctx.fillRect(bx - 16, BASELINE_X_MIN + 24, 32, BASELINE_X_MAX - BASELINE_X_MIN - 48);
+      ctx.strokeStyle = 'rgba(41, 16, 6, 0.72)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(bx - 16, BASELINE_X_MIN + 24);
+      ctx.lineTo(bx - 16, BASELINE_X_MAX - 24);
+      ctx.moveTo(bx + 16, BASELINE_X_MIN + 24);
+      ctx.lineTo(bx + 16, BASELINE_X_MAX - 24);
+      ctx.stroke();
+      [BASELINE_X_MIN + 24, BASELINE_X_MAX - 24].forEach((by) => {
+        ctx.fillStyle = '#DC2626';
+        ctx.beginPath();
+        ctx.arc(bx, by, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#291006';
         ctx.lineWidth = 2;
         ctx.stroke();
       });
     });
 
-    // 4 Corner Pockets
+    // 6. Deep 3D Recessed Corner Pockets with Braided Nylon Net Mesh
     for (const p of POCKETS) {
       const sx = toScreenX(p.x);
       const sy = toScreenY(p.y);
-      ctx.fillStyle = '#0F172A';
+
+      // Outer brass/wood pocket rim
+      const rimGrad = ctx.createRadialGradient(sx - 6, sy - 6, POCKET_R - 8, sx, sy, POCKET_R + 7);
+      rimGrad.addColorStop(0, '#451A03');
+      rimGrad.addColorStop(0.75, '#B45309');
+      rimGrad.addColorStop(1, '#78350F');
+      ctx.fillStyle = rimGrad;
       ctx.beginPath();
-      ctx.arc(sx, sy, POCKET_R + 4, 0, Math.PI * 2);
+      ctx.arc(sx, sy, POCKET_R + 6, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#020617';
+
+      // Deep dark well
+      const wellGrad = ctx.createRadialGradient(sx + 4, sy + 6, 6, sx, sy, POCKET_R);
+      wellGrad.addColorStop(0, '#020617');
+      wellGrad.addColorStop(0.78, '#0F172A');
+      wellGrad.addColorStop(1, '#1E293B');
+      ctx.fillStyle = wellGrad;
       ctx.beginPath();
-      ctx.arc(sx, sy, POCKET_R - 4, 0, Math.PI * 2);
+      ctx.arc(sx, sy, POCKET_R, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#78350F';
-      ctx.lineWidth = 3;
-      ctx.stroke();
+
+      // Braided mesh net inside pocket
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(sx, sy, POCKET_R - 3, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.strokeStyle = 'rgba(203, 213, 225, 0.16)';
+      ctx.lineWidth = 1.4;
+      for (let d = -POCKET_R; d <= POCKET_R; d += 9) {
+        ctx.beginPath();
+        ctx.moveTo(sx + d - 20, sy - POCKET_R);
+        ctx.lineTo(sx + d + 20, sy + POCKET_R);
+        ctx.moveTo(sx + d + 20, sy - POCKET_R);
+        ctx.lineTo(sx + d - 20, sy + POCKET_R);
+        ctx.stroke();
+      }
+      ctx.restore();
     }
 
-    // Aiming Pullback Arrow & Trajectory Line
+    // Helper to draw a realistic lathe-turned coin or pearl striker at arbitrary scale
+    const drawPieceVisual = (
+      kind: CarromPiece['kind'],
+      sx: number,
+      sy: number,
+      scale = 1,
+      alpha = 1
+    ) => {
+      const r = getPieceRadius(kind) * scale;
+      if (r <= 1) return;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      // Ground contact shadow on birch surface
+      if (scale > 0.7) {
+        ctx.fillStyle = 'rgba(30, 12, 4, 0.34)';
+        ctx.beginPath();
+        ctx.arc(sx + 3.5 * scale, sy + 4.5 * scale, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (kind === 'white') {
+        const g = ctx.createRadialGradient(sx - r * 0.32, sy - r * 0.32, r * 0.12, sx, sy, r);
+        g.addColorStop(0, '#FFFDF7');
+        g.addColorStop(0.65, '#F5E7C6');
+        g.addColorStop(1, '#CBB382');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(sx, sy, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#9E8354';
+        ctx.lineWidth = 2 * scale;
+        ctx.stroke();
+
+        // Concentric lathe-turned wood rings
+        [0.72, 0.45, 0.2].forEach((ratio) => {
+          ctx.strokeStyle = 'rgba(138, 107, 62, 0.42)';
+          ctx.lineWidth = 1.4 * scale;
+          ctx.beginPath();
+          ctx.arc(sx, sy, r * ratio, 0, Math.PI * 2);
+          ctx.stroke();
+        });
+      } else if (kind === 'black') {
+        const g = ctx.createRadialGradient(sx - r * 0.32, sy - r * 0.32, r * 0.12, sx, sy, r);
+        g.addColorStop(0, '#475569');
+        g.addColorStop(0.55, '#1E293B');
+        g.addColorStop(1, '#090D16');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(sx, sy, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#020617';
+        ctx.lineWidth = 2 * scale;
+        ctx.stroke();
+
+        // Warm rim sheen + turned grooves
+        [0.72, 0.45, 0.2].forEach((ratio) => {
+          ctx.strokeStyle = 'rgba(226, 232, 240, 0.24)';
+          ctx.lineWidth = 1.3 * scale;
+          ctx.beginPath();
+          ctx.arc(sx, sy, r * ratio, 0, Math.PI * 2);
+          ctx.stroke();
+        });
+      } else if (kind === 'queen') {
+        const g = ctx.createRadialGradient(sx - r * 0.32, sy - r * 0.32, r * 0.12, sx, sy, r);
+        g.addColorStop(0, '#FDA4AF');
+        g.addColorStop(0.45, '#E11D48');
+        g.addColorStop(1, '#881337');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(sx, sy, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#4C0519';
+        ctx.lineWidth = 2 * scale;
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.55)';
+        ctx.lineWidth = 1.4 * scale;
+        ctx.beginPath();
+        ctx.arc(sx, sy, r * 0.66, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Gold crown rosette center
+        ctx.fillStyle = '#FACC15';
+        ctx.beginPath();
+        ctx.arc(sx, sy, r * 0.26, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Mother-of-Pearl & Brushed-Gold Tournament Striker
+        if (isMyTurn && !isAnimatingRef.current) {
+          ctx.strokeStyle = 'rgba(6, 182, 212, 0.65)';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(sx, sy, r + 6, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        const rimG = ctx.createLinearGradient(sx - r, sy - r, sx + r, sy + r);
+        rimG.addColorStop(0, '#FEF08A');
+        rimG.addColorStop(0.5, '#D4AF37');
+        rimG.addColorStop(1, '#92400E');
+        ctx.fillStyle = rimG;
+        ctx.beginPath();
+        ctx.arc(sx, sy, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        const pearlG = ctx.createRadialGradient(sx - r * 0.28, sy - r * 0.28, 3, sx, sy, r * 0.84);
+        pearlG.addColorStop(0, '#FFFFFF');
+        pearlG.addColorStop(0.45, '#E0F2FE');
+        pearlG.addColorStop(0.75, '#BAE6FD');
+        pearlG.addColorStop(1, '#CBD5E1');
+        ctx.fillStyle = pearlG;
+        ctx.beginPath();
+        ctx.arc(sx, sy, r * 0.82, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Precision compass star inlay on striker
+        ctx.strokeStyle = '#0891B2';
+        ctx.lineWidth = 1.6 * scale;
+        ctx.beginPath();
+        ctx.arc(sx, sy, r * 0.56, 0, Math.PI * 2);
+        ctx.stroke();
+        for (let k = 0; k < 4; k++) {
+          const ang = (k * Math.PI) / 4;
+          ctx.beginPath();
+          ctx.moveTo(sx + Math.cos(ang) * (r * 0.45), sy + Math.sin(ang) * (r * 0.45));
+          ctx.lineTo(sx - Math.cos(ang) * (r * 0.45), sy - Math.sin(ang) * (r * 0.45));
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#0E7490';
+        ctx.beginPath();
+        ctx.arc(sx, sy, 4.5 * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    };
+
+    // 7. Pocket-drop shrinking animations
+    for (const drop of pocketDropsRef.current) {
+      const curX = drop.startX + (drop.pktX - drop.startX) * drop.progress;
+      const curY = drop.startY + (drop.pktY - drop.startY) * drop.progress;
+      const sc = Math.max(0.15, 1 - drop.progress * 0.82);
+      const al = Math.max(0, 1 - drop.progress * 0.9);
+      drawPieceVisual(drop.kind, toScreenX(curX), toScreenY(curY), sc, al);
+    }
+
+    // 8. Aiming Pullback Gauge + Raycast Ghost-Ball Impact Preview
     const pieces = animPiecesRef.current;
     const striker = pieces.find((p) => p.kind === 'striker');
     if (aimDrag && striker && !isAnimatingRef.current && isMyTurn) {
@@ -545,122 +943,178 @@ export const CarromGame: React.FC = () => {
       const dy = aimDrag.startY - aimDrag.curY;
       const pullDist = Math.min(230, Math.hypot(dx, dy));
       if (pullDist > 12) {
-        const ux = dx / (Math.hypot(dx, dy) || 1);
-        const uy = dy / (Math.hypot(dx, dy) || 1);
+        const uxScreen = dx / (Math.hypot(dx, dy) || 1);
+        const uyScreen = dy / (Math.hypot(dx, dy) || 1);
         const powerRatio = Math.min(1, pullDist / 210);
+        const powerPct = Math.round(powerRatio * 100);
 
-        // Power ring around striker
-        ctx.strokeStyle = powerRatio > 0.75 ? 'rgba(225, 29, 72, 0.8)' : 'rgba(8, 145, 178, 0.85)';
-        ctx.lineWidth = 5;
+        // Power gauge arc around striker
+        ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+        ctx.lineWidth = 7;
         ctx.beginPath();
-        ctx.arc(sx, sy, 38 + powerRatio * 24, 0, Math.PI * 2);
+        ctx.arc(sx, sy, 46, 0, Math.PI * 2);
         ctx.stroke();
 
-        // Pullback rubber line
-        ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
+        ctx.strokeStyle = powerRatio > 0.78 ? '#E11D48' : powerRatio > 0.45 ? '#F59E0B' : '#0891B2';
+        ctx.lineWidth = 7;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(sx, sy, 46, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * powerRatio);
+        ctx.stroke();
+        ctx.lineCap = 'butt';
+
+        // Slingshot pullback rubber line
+        ctx.strokeStyle = 'rgba(41, 16, 6, 0.55)';
         ctx.lineWidth = 4;
-        ctx.setLineDash([8, 6]);
+        ctx.setLineDash([7, 5]);
         ctx.beginPath();
         ctx.moveTo(sx, sy);
-        ctx.lineTo(sx - ux * pullDist * 0.7, sy - uy * pullDist * 0.7);
+        ctx.lineTo(sx - uxScreen * pullDist * 0.68, sy - uyScreen * pullDist * 0.68);
         ctx.stroke();
 
-        // Forward aim dotted guide
+        // Raycast first coin or rail intersection in board coordinates for Ghost-Ball Target
+        const uxBoard = isBottomUser ? uxScreen : -uxScreen;
+        const uyBoard = isBottomUser ? uyScreen : -uyScreen;
+        let hitDist = 760;
+        let hitCoin: CarromPiece | null = null;
+
+        // Check rail boundary distance
+        if (uxBoard > 0.001) hitDist = Math.min(hitDist, (PLAY_MAX - STRIKER_R - striker.x) / uxBoard);
+        if (uxBoard < -0.001) hitDist = Math.min(hitDist, (PLAY_MIN + STRIKER_R - striker.x) / uxBoard);
+        if (uyBoard > 0.001) hitDist = Math.min(hitDist, (PLAY_MAX - STRIKER_R - striker.y) / uyBoard);
+        if (uyBoard < -0.001) hitDist = Math.min(hitDist, (PLAY_MIN + STRIKER_R - striker.y) / uyBoard);
+
+        // Check closest coin collision distance
+        for (const p of pieces) {
+          if (p.pocketed || p.kind === 'striker') continue;
+          const ocX = striker.x - p.x;
+          const ocY = striker.y - p.y;
+          const sumR = STRIKER_R + COIN_R;
+          const b = ocX * uxBoard + ocY * uyBoard;
+          const c = ocX * ocX + ocY * ocY - sumR * sumR;
+          const disc = b * b - c;
+          if (disc >= 0) {
+            const tHit = -b - Math.sqrt(disc);
+            if (tHit > 0 && tHit < hitDist) {
+              hitDist = tHit;
+              hitCoin = p;
+            }
+          }
+        }
+
+        const ghostBoardX = striker.x + uxBoard * hitDist;
+        const ghostBoardY = striker.y + uyBoard * hitDist;
+        const ghostScreenX = toScreenX(ghostBoardX);
+        const ghostScreenY = toScreenY(ghostBoardY);
+
+        // Forward aim line to ghost impact point
         ctx.strokeStyle = '#0891B2';
-        ctx.lineWidth = 4;
+        ctx.lineWidth = 3.5;
         ctx.setLineDash([10, 8]);
         ctx.beginPath();
         ctx.moveTo(sx, sy);
-        ctx.lineTo(sx + ux * (150 + powerRatio * 260), sy + uy * (150 + powerRatio * 260));
+        ctx.lineTo(ghostScreenX, ghostScreenY);
         ctx.stroke();
         ctx.setLineDash([]);
+
+        // Ghost striker circle at contact
+        ctx.strokeStyle = 'rgba(8, 145, 178, 0.85)';
+        ctx.fillStyle = 'rgba(6, 182, 212, 0.14)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(ghostScreenX, ghostScreenY, STRIKER_R, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Post-impact target coin direction stub
+        if (hitCoin) {
+          const defX = hitCoin.x - ghostBoardX;
+          const defY = hitCoin.y - ghostBoardY;
+          const defLen = Math.hypot(defX, defY) || 1;
+          const coinSx = toScreenX(hitCoin.x);
+          const coinSy = toScreenY(hitCoin.y);
+          const tipSx = toScreenX(hitCoin.x + (defX / defLen) * 115);
+          const tipSy = toScreenY(hitCoin.y + (defY / defLen) * 115);
+          ctx.strokeStyle = 'rgba(225, 29, 72, 0.85)';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([6, 5]);
+          ctx.beginPath();
+          ctx.moveTo(coinSx, coinSy);
+          ctx.lineTo(tipSx, tipSy);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Power percentage pill badge near pullback tail
+        const badgeX = Math.max(80, Math.min(BOARD_SIZE - 80, sx - uxScreen * Math.min(110, pullDist * 0.45)));
+        const badgeY = Math.max(80, Math.min(BOARD_SIZE - 80, sy - uyScreen * Math.min(110, pullDist * 0.45) + 46));
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+        ctx.beginPath();
+        ctx.roundRect(badgeX - 34, badgeY - 15, 68, 28, 14);
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 16px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${powerPct}%`, badgeX, badgeY);
       }
     }
 
-    // Draw all unpocketed coins + striker
+    // 9. Draw all active coins + striker
     for (const p of pieces) {
       if (p.pocketed) continue;
-      const sx = toScreenX(p.x);
-      const sy = toScreenY(p.y);
-      const r = getPieceRadius(p.kind);
+      drawPieceVisual(p.kind, toScreenX(p.x), toScreenY(p.y), 1, 1);
+    }
 
-      // Soft drop shadow
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+    // 10. Impact chalk / wood dust shockwaves
+    for (const b of impactBurstsRef.current) {
+      ctx.save();
+      ctx.globalAlpha = b.alpha;
+      ctx.strokeStyle = b.color;
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.arc(sx + 3, sy + 4, r, 0, Math.PI * 2);
-      ctx.fill();
-
-      if (p.kind === 'white') {
-        const g = ctx.createRadialGradient(sx - 6, sy - 6, 3, sx, sy, r);
-        g.addColorStop(0, '#FFFFFF');
-        g.addColorStop(1, '#E2E8F0');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(sx, sy, r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#94A3B8';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.arc(sx, sy, r * 0.55, 0, Math.PI * 2);
-        ctx.stroke();
-      } else if (p.kind === 'black') {
-        const g = ctx.createRadialGradient(sx - 6, sy - 6, 3, sx, sy, r);
-        g.addColorStop(0, '#475569');
-        g.addColorStop(1, '#0F172A');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(sx, sy, r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#020617';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.strokeStyle = 'rgba(203, 213, 225, 0.28)';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.arc(sx, sy, r * 0.55, 0, Math.PI * 2);
-        ctx.stroke();
-      } else if (p.kind === 'queen') {
-        const g = ctx.createRadialGradient(sx - 6, sy - 6, 3, sx, sy, r);
-        g.addColorStop(0, '#FB7185');
-        g.addColorStop(1, '#BE123C');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(sx, sy, r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#881337';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.fillStyle = '#FDE047';
-        ctx.beginPath();
-        ctx.arc(sx, sy, 6, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        // Cyan & Gold tournament Striker
-        const g = ctx.createRadialGradient(sx - 8, sy - 8, 4, sx, sy, r);
-        g.addColorStop(0, '#67E8F9');
-        g.addColorStop(0.7, '#0891B2');
-        g.addColorStop(1, '#164E63');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(sx, sy, r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#FACC15';
-        ctx.lineWidth = 3;
-        ctx.stroke();
-        ctx.fillStyle = '#FFFFFF';
-        ctx.beginPath();
-        ctx.arc(sx, sy, 8, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      ctx.arc(toScreenX(b.x), toScreenY(b.y), b.radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     }
   }, [aimDrag, isBottomUser, isMyTurn]);
+
+  // Cosmetic FX loop for pocket drops & impact shockwaves
+  const triggerFxLoop = useCallback(() => {
+    if (fxRafRef.current) return;
+    const tickFx = () => {
+      let active = false;
+      if (pocketDropsRef.current.length > 0) {
+        pocketDropsRef.current = pocketDropsRef.current
+          .map((d) => ({ ...d, progress: d.progress + 0.085 }))
+          .filter((d) => d.progress < 1);
+        active = true;
+      }
+      if (impactBurstsRef.current.length > 0) {
+        impactBurstsRef.current = impactBurstsRef.current
+          .map((b) => ({ ...b, radius: b.radius + 3.2, alpha: b.alpha - 0.09 }))
+          .filter((b) => b.alpha > 0.02);
+        active = true;
+      }
+      drawBoard();
+      if (active) {
+        fxRafRef.current = requestAnimationFrame(tickFx);
+      } else {
+        fxRafRef.current = null;
+      }
+    };
+    fxRafRef.current = requestAnimationFrame(tickFx);
+  }, [drawBoard]);
 
   useEffect(() => {
     drawBoard();
   }, [drawBoard, activeRoom, strikerX]);
+
+  useEffect(() => {
+    return () => {
+      if (fxRafRef.current) cancelAnimationFrame(fxRafRef.current);
+    };
+  }, []);
 
   // Execute a strike with full 2D physics + optional stealth pocket-assist if player is Admin-forced winner
   const executeShot = useCallback(
@@ -751,6 +1205,20 @@ export const CarromGame: React.FC = () => {
                   b.vx += (impulse / massB) * nx;
                   b.vy += (impulse / massB) * ny;
 
+                  if (Math.abs(velAlongNormal) > 4.5 && impactBurstsRef.current.length < 14) {
+                    impactBurstsRef.current.push({
+                      x: (a.x + b.x) / 2,
+                      y: (a.y + b.y) / 2,
+                      radius: 10,
+                      alpha: 0.72,
+                      color:
+                        a.kind === 'striker' || b.kind === 'striker'
+                          ? 'rgba(255, 251, 235, 0.9)'
+                          : 'rgba(251, 191, 36, 0.75)'
+                    });
+                    playStrikeSound(Math.min(0.8, Math.abs(velAlongNormal) / 30));
+                  }
+
                   // Stealth Admin Force-Win subtle pocket guidance on coin impact
                   if (
                     stealthWinAssist &&
@@ -800,6 +1268,14 @@ export const CarromGame: React.FC = () => {
             if (p.pocketed) continue;
             for (const pkt of POCKETS) {
               if (Math.hypot(p.x - pkt.x, p.y - pkt.y) < POCKET_R - 4) {
+                pocketDropsRef.current.push({
+                  kind: p.kind,
+                  startX: p.x,
+                  startY: p.y,
+                  pktX: pkt.x,
+                  pktY: pkt.y,
+                  progress: 0.05
+                });
                 p.pocketed = true;
                 p.vx = 0;
                 p.vy = 0;
@@ -817,7 +1293,18 @@ export const CarromGame: React.FC = () => {
           }
         }
 
-        // Apply table felt friction once per frame
+        // Apply table felt friction & step active FX once per frame
+        if (pocketDropsRef.current.length > 0) {
+          pocketDropsRef.current = pocketDropsRef.current
+            .map((d) => ({ ...d, progress: d.progress + 0.085 }))
+            .filter((d) => d.progress < 1);
+        }
+        if (impactBurstsRef.current.length > 0) {
+          impactBurstsRef.current = impactBurstsRef.current
+            .map((b) => ({ ...b, radius: b.radius + 3.2, alpha: b.alpha - 0.09 }))
+            .filter((b) => b.alpha > 0.02);
+        }
+
         for (const p of list) {
           if (p.pocketed) continue;
           p.vx *= 0.981;
@@ -834,6 +1321,9 @@ export const CarromGame: React.FC = () => {
         if (maxSpeed > 0.14) {
           requestAnimationFrame(stepPhysics);
           return;
+        }
+        if (pocketDropsRef.current.length > 0 || impactBurstsRef.current.length > 0) {
+          triggerFxLoop();
         }
 
         // Shot settled -> apply Carrom rules & persist
@@ -1011,7 +1501,7 @@ export const CarromGame: React.FC = () => {
 
       requestAnimationFrame(stepPhysics);
     },
-    [drawBoard, playPocketSound, playStrikeSound]
+    [drawBoard, playPocketSound, playStrikeSound, triggerFxLoop]
   );
 
   // Automatic Bot AI turn in Online Mode (Bot ALWAYS plays razor-sharp when not forced for user)
@@ -1153,6 +1643,7 @@ export const CarromGame: React.FC = () => {
 
   // Start Online Match vs Bot
   const handleStartOnlineMatch = async () => {
+    setLobbyError('');
     if (!user.isLoggedIn || !user.id) {
       showToast('Please log in first to play Deshi Carrom');
       setActiveTab('login');
@@ -1161,12 +1652,19 @@ export const CarromGame: React.FC = () => {
     }
     const stake = Math.floor(Number(stakeDraft) || 0);
     if (stake < 20 || stake > 50000) {
-      showToast('Stake must be between ৳20 and ৳50,000');
+      const msg = 'Stake must be between ৳20 and ৳50,000';
+      setLobbyError(msg);
+      showToast(msg);
       return;
     }
     const playableBal = Math.max(0, Number(user.balance || 0) - Math.max(0, Number(user.lockedBalance || 0)));
     if (playableBal < stake) {
-      showToast('Insufficient playable wallet balance!');
+      const msg =
+        Number(user.lockedBalance || 0) > 0
+          ? `Playable balance is ৳${playableBal.toFixed(0)} (Hold balance cannot play games)`
+          : 'Insufficient playable wallet balance!';
+      setLobbyError(msg);
+      showToast(msg);
       return;
     }
     setIsBusy(true);
@@ -1179,16 +1677,22 @@ export const CarromGame: React.FC = () => {
           uid: user.uid,
           phone: user.phone,
           name: user.nickname || 'Player 1',
-          stake
+          stake,
+          clientBalance: playableBal
         })
       });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.success || !data.room) {
-        showToast(data?.message || 'Unable to start Carrom match');
+        const msg = data?.message || 'Unable to start Carrom match';
+        setLobbyError(msg);
+        showToast(msg);
         return;
       }
       const betRes = placeCarromBet(stake, 'online');
-      if (!betRes.success) return;
+      if (!betRes.success) {
+        setLobbyError(betRes.message || 'Unable to place Carrom bet');
+        return;
+      }
       debitedIdsRef.current.add(data.room.id);
       animPiecesRef.current = (data.room.pieces || createInitialPieces()).map((p: CarromPiece) => ({ ...p }));
       setOnlineMessages([]);
@@ -1196,6 +1700,7 @@ export const CarromGame: React.FC = () => {
       setLocalBanner(data.room.statusText || 'Match Started! Drag Striker & Break');
       await saveCarromRoomToFirebase(data.room).catch(() => {});
     } catch {
+      setLobbyError('Network error starting match');
       showToast('Network error starting match');
     } finally {
       setIsBusy(false);
@@ -1204,6 +1709,7 @@ export const CarromGame: React.FC = () => {
 
   // Create Password Room (Play With Friends)
   const handleCreateFriendRoom = async () => {
+    setLobbyError('');
     if (!user.isLoggedIn || !user.id) {
       showToast('Please log in first to host a Carrom room');
       setActiveTab('login');
@@ -1212,17 +1718,26 @@ export const CarromGame: React.FC = () => {
     }
     const stake = Math.floor(Number(stakeDraft) || 0);
     if (stake < 20 || stake > 50000) {
-      showToast('Room stake must be ৳20 to ৳50,000');
+      const msg = 'Room stake must be ৳20 to ৳50,000';
+      setLobbyError(msg);
+      showToast(msg);
       return;
     }
-    const cleanPass = roomPasswordDraft.trim();
+    const cleanPass = roomPasswordDraft.trim() || String(Math.floor(1000 + Math.random() * 9000));
     if (cleanPass.length < 3) {
-      showToast('Set a room password (min 3 characters)');
+      const msg = 'Room password must be at least 3 characters';
+      setLobbyError(msg);
+      showToast(msg);
       return;
     }
     const playableBal = Math.max(0, Number(user.balance || 0) - Math.max(0, Number(user.lockedBalance || 0)));
     if (playableBal < stake) {
-      showToast('Insufficient wallet balance for this stake!');
+      const msg =
+        Number(user.lockedBalance || 0) > 0
+          ? `Playable balance is ৳${playableBal.toFixed(0)} (Hold balance cannot play games)`
+          : 'Insufficient wallet balance for this stake!';
+      setLobbyError(msg);
+      showToast(msg);
       return;
     }
     setIsBusy(true);
@@ -1236,23 +1751,31 @@ export const CarromGame: React.FC = () => {
           phone: user.phone,
           name: user.nickname || 'Host',
           stake,
-          password: cleanPass
+          password: cleanPass,
+          clientBalance: playableBal
         })
       });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.success || !data.room) {
-        showToast(data?.message || 'Unable to create Carrom room');
+        const msg = data?.message || 'Unable to create Carrom room';
+        setLobbyError(msg);
+        showToast(msg);
         return;
       }
       const betRes = placeCarromBet(stake, 'friends');
-      if (!betRes.success) return;
+      if (!betRes.success) {
+        setLobbyError(betRes.message || 'Unable to deduct room stake');
+        return;
+      }
+      if (data.password) setRoomPasswordDraft(String(data.password));
       debitedIdsRef.current.add(data.room.id);
       animPiecesRef.current = (data.room.pieces || createInitialPieces()).map((p: CarromPiece) => ({ ...p }));
       setActiveRoom(data.room);
       setLocalBanner(data.room.statusText || 'Waiting for friend to join...');
       await saveCarromRoomToFirebase(data.room).catch(() => {});
-      showToast(`Room ${data.room.code} created!`);
+      showToast(`Room ${data.room.code} created! Password: ${data.password || cleanPass}`);
     } catch {
+      setLobbyError('Network error creating room');
       showToast('Network error creating room');
     } finally {
       setIsBusy(false);
@@ -1261,6 +1784,7 @@ export const CarromGame: React.FC = () => {
 
   // Join Friends Room
   const handleJoinRoom = async (code: string, pass: string) => {
+    setLobbyError('');
     if (!user.isLoggedIn || !user.id) {
       showToast('Please log in first to join');
       setActiveTab('login');
@@ -1270,9 +1794,12 @@ export const CarromGame: React.FC = () => {
     const cleanCode = code.trim().toUpperCase();
     const cleanPass = pass.trim();
     if (!cleanCode || !cleanPass) {
-      showToast('Enter Room Code & Password');
+      const msg = 'Enter Room Code & Password';
+      setLobbyError(msg);
+      showToast(msg);
       return;
     }
+    const playableBal = Math.max(0, Number(user.balance || 0) - Math.max(0, Number(user.lockedBalance || 0)));
     setIsBusy(true);
     try {
       const res = await fetch(apiUrl('/api/carrom/join'), {
@@ -1284,12 +1811,15 @@ export const CarromGame: React.FC = () => {
           userId: user.id,
           uid: user.uid,
           phone: user.phone,
-          name: user.nickname || 'Player 2'
+          name: user.nickname || 'Player 2',
+          clientBalance: playableBal
         })
       });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.success || !data.room) {
-        showToast(data?.message || 'Failed to join Carrom room');
+        const msg = data?.message || 'Failed to join Carrom room';
+        setLobbyError(msg);
+        showToast(msg);
         return;
       }
       const joined: CarromRoom = data.room;
@@ -1297,7 +1827,10 @@ export const CarromGame: React.FC = () => {
         debitedIdsRef.current.has(joined.id) || joined.hostUserId === user.id;
       if (!alreadyDebited) {
         const betRes = placeCarromBet(joined.stake, 'friends');
-        if (!betRes.success) return;
+        if (!betRes.success) {
+          setLobbyError(betRes.message || 'Insufficient playable balance');
+          return;
+        }
         debitedIdsRef.current.add(joined.id);
       }
       animPiecesRef.current = (joined.pieces || createInitialPieces()).map((p: CarromPiece) => ({ ...p }));
@@ -1307,6 +1840,7 @@ export const CarromGame: React.FC = () => {
       setLocalBanner(joined.statusText || 'Joined! Match is live');
       await saveCarromRoomToFirebase(joined).catch(() => {});
     } catch {
+      setLobbyError('Network error joining room');
       showToast('Network error joining room');
     } finally {
       setIsBusy(false);
@@ -1503,7 +2037,7 @@ export const CarromGame: React.FC = () => {
               </div>
             )}
 
-            {/* Player Score HUD */}
+            {/* Player Score HUD with Visual Pocketed Coins Tray */}
             <div className="grid grid-cols-2 gap-2.5">
               {[0, 1].map((idx) => {
                 const pl = activeRoom.players[idx];
@@ -1511,40 +2045,65 @@ export const CarromGame: React.FC = () => {
                 const isWhite = (pl?.coinColor || (idx === 0 ? 'white' : 'black')) === 'white';
                 const coinCount = isWhite ? boardScores.whitePocketed : boardScores.blackPocketed;
                 const voiceOn = pl && activeVoicePeers.has(pl.userId);
+                const hasQueen =
+                  (isWhite && activeRoom.queenState === 'covered_white') ||
+                  (!isWhite && activeRoom.queenState === 'covered_black');
                 return (
                   <div
                     key={idx}
-                    className={`rounded-2xl p-2.5 border transition-all flex items-center justify-between gap-2 ${
+                    className={`rounded-2xl p-2.5 border transition-all space-y-1.5 ${
                       isTurn
-                        ? 'bg-cyan-50 border-cyan-500 shadow-sm ring-2 ring-cyan-300/50'
+                        ? 'bg-gradient-to-br from-amber-50 to-white border-amber-500 shadow-sm ring-2 ring-amber-300/60'
                         : 'bg-white border-slate-200'
                     }`}
                   >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <div
-                        className={`w-7 h-7 rounded-full border-2 flex items-center justify-center font-black text-[10px] flex-shrink-0 ${
-                          isWhite
-                            ? 'bg-white border-slate-400 text-slate-900'
-                            : 'bg-slate-900 border-slate-700 text-white'
-                        }`}
-                      >
-                        {isWhite ? 'W' : 'B'}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div
+                          className={`w-7 h-7 rounded-full border-2 flex items-center justify-center font-black text-[10px] flex-shrink-0 shadow-xs ${
+                            isWhite
+                              ? 'bg-gradient-to-br from-[#FFFDF7] to-[#D6BC88] border-[#9E8354] text-amber-950'
+                              : 'bg-gradient-to-br from-slate-600 to-slate-950 border-slate-900 text-white'
+                          }`}
+                        >
+                          {isWhite ? 'W' : 'B'}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="font-black text-xs text-slate-900 truncate flex items-center gap-1">
+                            <span>{pl ? pl.name : 'Waiting...'}</span>
+                            {voiceOn && <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />}
+                          </div>
+                          <div className="text-[10px] font-bold text-slate-500">
+                            {isTurn ? '⚡ Your Turn' : pl?.isBot ? 'Live Opponent' : 'Player'}
+                          </div>
+                        </div>
                       </div>
-                      <div className="min-w-0">
-                        <div className="font-black text-xs text-slate-900 truncate flex items-center gap-1">
-                          <span>{pl ? pl.name : 'Waiting...'}</span>
-                          {voiceOn && <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />}
-                        </div>
-                        <div className="text-[10px] font-bold text-slate-500">
-                          {isTurn ? '⚡ Striking Turn' : pl?.isBot ? 'Online Opponent' : 'Player'}
-                        </div>
+                      <div className="font-mono font-black text-xs text-amber-900 tabular-nums">
+                        {coinCount}/9
                       </div>
                     </div>
-                    <div className="text-right flex-shrink-0">
-                      <div className="font-mono font-black text-sm text-cyan-800">{coinCount}/9</div>
-                      {((isWhite && activeRoom.queenState === 'covered_white') ||
-                        (!isWhite && activeRoom.queenState === 'covered_black')) && (
-                        <span className="text-[9px] font-black text-rose-600">+Queen 🔴</span>
+                    {/* Captured Coins Tray */}
+                    <div className="flex items-center gap-1 pt-0.5">
+                      {Array.from({ length: 9 }).map((_, slotIdx) => {
+                        const filled = slotIdx < coinCount;
+                        return (
+                          <span
+                            key={slotIdx}
+                            className={`w-2.5 h-2.5 rounded-full border transition-all ${
+                              filled
+                                ? isWhite
+                                  ? 'bg-amber-100 border-amber-700 shadow-2xs'
+                                  : 'bg-slate-900 border-slate-950 shadow-2xs'
+                                : 'bg-slate-100 border-slate-200'
+                            }`}
+                          />
+                        );
+                      })}
+                      {hasQueen && (
+                        <span
+                          title="Red Queen Covered"
+                          className="w-3 h-3 rounded-full bg-gradient-to-br from-rose-400 to-rose-700 border border-rose-900 ml-0.5 shadow-2xs"
+                        />
                       )}
                     </div>
                   </div>
@@ -1552,9 +2111,9 @@ export const CarromGame: React.FC = () => {
               })}
             </div>
 
-            {/* 60FPS HTML5 Canvas Carrom Board */}
-            <div className="bg-white rounded-3xl p-2.5 border border-amber-200 shadow-md space-y-2.5">
-              <div className="relative w-full aspect-square rounded-2xl overflow-hidden touch-none select-none bg-[#5C2D16]">
+            {/* 60FPS Photorealistic Rosewood & Birch Carrom Board */}
+            <div className="bg-gradient-to-b from-[#3A1609] to-[#240D05] rounded-[28px] p-2.5 border-2 border-[#78350F] shadow-[0_14px_34px_rgba(40,15,5,0.42)] space-y-2.5">
+              <div className="relative w-full aspect-square rounded-2xl overflow-hidden touch-none select-none bg-[#4A1D0D] shadow-inner">
                 <canvas
                   ref={canvasRef}
                   width={BOARD_SIZE}
@@ -1566,7 +2125,7 @@ export const CarromGame: React.FC = () => {
                   className="w-full h-full block cursor-crosshair touch-none"
                 />
                 {activeRoom.status === 'playing' && (
-                  <div className="absolute bottom-2 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-slate-900/75 text-white text-[10px] font-black pointer-events-none whitespace-nowrap">
+                  <div className="absolute bottom-2 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-slate-950/80 border border-amber-400/30 text-amber-100 text-[10px] font-black pointer-events-none whitespace-nowrap shadow-md">
                     {isMyTurn
                       ? `Slide below & Pull back ${myCoinColor.toUpperCase()} Striker to Shoot`
                       : `${currentTurnPlayer?.name || 'Opponent'}'s turn...`}
@@ -1574,11 +2133,11 @@ export const CarromGame: React.FC = () => {
                 )}
               </div>
 
-              {/* Striker Baseline Slider */}
+              {/* Brass & Rosewood Striker Baseline Slider */}
               {activeRoom.status === 'playing' && (
-                <div className="px-2 py-1.5 rounded-2xl bg-amber-50/80 border border-amber-200 flex items-center gap-3">
-                  <span className="text-[10px] font-black text-amber-900 uppercase whitespace-nowrap">
-                    Slide Striker
+                <div className="px-3 py-2 rounded-2xl bg-gradient-to-r from-[#4E2110] via-[#662D16] to-[#4E2110] border border-amber-500/40 flex items-center gap-3 shadow-inner">
+                  <span className="text-[10px] font-black text-amber-200 uppercase tracking-wide whitespace-nowrap">
+                    Aim Rail
                   </span>
                   <input
                     type="range"
@@ -1587,7 +2146,7 @@ export const CarromGame: React.FC = () => {
                     value={strikerX}
                     disabled={!isMyTurn}
                     onChange={(e) => handleSliderChange(Number(e.target.value))}
-                    className="w-full accent-cyan-600 h-2 rounded-lg cursor-pointer disabled:opacity-40"
+                    className="w-full accent-amber-400 h-2 rounded-lg cursor-pointer disabled:opacity-40"
                   />
                 </div>
               )}
@@ -1646,7 +2205,7 @@ export const CarromGame: React.FC = () => {
           <div className="space-y-4">
             {/* Hero Banner */}
             <div className="bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] rounded-3xl p-4 text-white shadow-md flex items-center justify-between gap-3">
-              <div className="space-y-1">
+              <div className="space-y-1 min-w-0">
                 <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded bg-white/15 text-[10px] font-black uppercase text-amber-200">
                   <Crown className="w-3 h-3" />
                   <span>Deshi Carrom Arena</span>
@@ -1656,10 +2215,27 @@ export const CarromGame: React.FC = () => {
                   1.9x Winner Payout • Online Tables &amp; Private Password Rooms
                 </p>
               </div>
-              <div className="w-16 h-16 rounded-2xl overflow-hidden border-2 border-amber-300/60 flex-shrink-0 shadow-md">
-                <TileCarromIcon />
+              <div className="w-24 h-16 rounded-2xl overflow-hidden border-2 border-amber-300/70 flex-shrink-0 shadow-md">
+                <img
+                  src="/assets/aistudio/image_e264b805.png"
+                  alt="Deshi Carrom Live Board"
+                  className="w-full h-full object-cover object-center"
+                />
               </div>
             </div>
+
+            {lobbyError && (
+              <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700 flex items-center justify-between gap-2">
+                <span>{lobbyError}</span>
+                <button
+                  type="button"
+                  onClick={() => setLobbyError('')}
+                  className="text-rose-500 hover:text-rose-700"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            )}
 
             {/* Mode Switch */}
             <div className="grid grid-cols-2 gap-2 p-1.5 bg-white rounded-2xl border border-slate-200 shadow-2xs">

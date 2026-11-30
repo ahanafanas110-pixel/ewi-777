@@ -12,7 +12,7 @@ import type {
   MinesPatternMode,
   WinGoMode,
   WinGoResult
-} from '../types';
+} from '../types/index.ts';
 
 /**
  * Shared deterministic UTC epoch PRNG & market generators.

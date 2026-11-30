@@ -1,4 +1,4 @@
-import { BinaryMarketConfig } from '../types';
+import type { BinaryMarketConfig } from '../types/index.ts';
 
 export const BINARY_MARKETS: BinaryMarketConfig[] = [
   // Crypto

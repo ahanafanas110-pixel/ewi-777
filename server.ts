@@ -1,5 +1,4 @@
 import express from 'express';
-import { createServer as createViteServer } from 'vite';
 import path from 'path';
 import fs from 'fs';
 import crypto from 'crypto';
@@ -8,10 +7,10 @@ import {
   evaluateCrash30Cap,
   getSyncedCrashEngineState,
   getSyncedBinarySnapshot
-} from './src/utils/syncedMarkets';
-import { BINARY_MARKETS } from './src/constants/markets';
-import { getRequestOrigin } from './api/ewi-pay/_config';
-import { processEwiPayWebhookPayload } from './api/ewi-pay/_firestoreSync';
+} from './src/utils/syncedMarkets.ts';
+import { BINARY_MARKETS } from './src/constants/markets.ts';
+import { getRequestOrigin } from './api/ewi-pay/_config.ts';
+import { processEwiPayWebhookPayload } from './api/ewi-pay/_firestoreSync.ts';
 import {
   deleteFirestoreDoc,
   getFirestoreDoc,
@@ -21,7 +20,7 @@ import {
   patchFirestoreDoc,
   SESSION_TTL_MS,
   signMentorToken
-} from './api/_shared';
+} from './api/_shared.ts';
 
 const EWI_PAY_DEFAULT_BASE = 'https://ewi-pay.vercel.app';
 const EWI_PAY_DEFAULT_KEY = process.env.EWI_PAY_API_KEY || 'ewi_live_ewi777_88789947264e';
@@ -939,10 +938,13 @@ async function startServer() {
     res.json({ success: true, deposits: (store.deposits || []).slice(0, 800) });
   });
 
-  const completeDepositOnServer = (dep: any, autoCompletedFlag = false): { dep: any; usdtAutoBonus: number; alreadyApproved: boolean } => {
+  const completeDepositOnServer = (dep: any, autoCompletedFlag = false): { dep: any; usdtAutoBonus: number; alreadyApproved: boolean; updatedUser?: any } => {
     if (!dep) return { dep, usdtAutoBonus: 0, alreadyApproved: false };
     if (dep.status === 'approved') {
-      return { dep, usdtAutoBonus: Number(dep.usdtBonus || 0), alreadyApproved: true };
+      const matchedExisting = store.users.find(
+        (u) => u.id === dep.userId || u.uid === dep.userId || (dep.userPhone && normalizePhoneServer(u.phone || '') === normalizePhoneServer(dep.userPhone))
+      );
+      return { dep, usdtAutoBonus: Number(dep.usdtBonus || 0), alreadyApproved: true, updatedUser: matchedExisting };
     }
     dep.status = 'approved';
     if (autoCompletedFlag) dep.autoCompleted = true;
@@ -954,19 +956,77 @@ async function startServer() {
     const uIdx = store.users.findIndex(
       (u) => u.id === dep.userId || u.uid === dep.userId || (dep.userPhone && normalizePhoneServer(u.phone || '') === normalizePhoneServer(dep.userPhone))
     );
+    let updatedUser: any = undefined;
     if (uIdx >= 0 && depAmt > 0) {
-      store.users[uIdx].balance = +(Number(store.users[uIdx].balance || 0) + depAmt + usdtAutoBonus).toFixed(2);
-      store.users[uIdx].totalDeposited = +(Number(store.users[uIdx].totalDeposited || 0) + depAmt).toFixed(2);
-      if (!store.users[uIdx].firstDepositAmount || Number(store.users[uIdx].firstDepositAmount) <= 0) {
-        store.users[uIdx].firstDepositAmount = depAmt;
+      const targetUser = store.users[uIdx];
+      let giftBonusCredit = 0;
+      let giftBonusTurnover = 0;
+      const pendingCode = String(targetUser.pendingDepositBonusCode || '').trim().toUpperCase();
+      if (pendingCode) {
+        const codes = Array.isArray(store.settings?.activeGiftCodes) ? store.settings.activeGiftCodes : [];
+        const gcIdx = codes.findIndex(
+          (c: any) =>
+            String(c.code || '').toUpperCase() === pendingCode &&
+            c.active !== false &&
+            c.rewardType === 'deposit_percent' &&
+            Number(c.claimedCount || 0) < Number(c.maxClaims || 1) &&
+            (!c.expiresAt || Number(c.expiresAt) === 0 || Date.now() <= Number(c.expiresAt))
+        );
+        if (gcIdx >= 0) {
+          const gc = codes[gcIdx];
+          const pct = Number(gc.depositBonusPercent || gc.amount || 200);
+          giftBonusCredit = +((depAmt * pct) / 100).toFixed(2);
+          giftBonusTurnover = Number(gc.turnoverAmount && Number(gc.turnoverAmount) > 0 ? gc.turnoverAmount : giftBonusCredit);
+          const reasonText = String(gc.reason || gc.note || `${pct}% Deposit Bonus`).trim();
+          const claimerKey = normalizePhoneServer(targetUser.phone || dep.userPhone || '') || String(targetUser.id || dep.userId);
+          const prevBy: string[] = Array.isArray(gc.claimedBy) ? gc.claimedBy : [];
+          const prevRecs: any[] = Array.isArray(gc.claimRecords) ? gc.claimRecords : [];
+          codes[gcIdx] = {
+            ...gc,
+            claimedCount: Number(gc.claimedCount || 0) + 1,
+            claimedBy: claimerKey && !prevBy.includes(claimerKey) ? [...prevBy, claimerKey] : prevBy,
+            claimRecords: [
+              {
+                userId: targetUser.id || dep.userId,
+                uid: targetUser.uid,
+                nickname: targetUser.nickname || 'Member',
+                contact: targetUser.phone || targetUser.email || dep.userPhone || '',
+                amount: giftBonusCredit,
+                depositAmount: depAmt,
+                reason: reasonText,
+                time: new Date().toLocaleString()
+              },
+              ...prevRecs
+            ]
+          };
+          store.settings.activeGiftCodes = codes;
+          targetUser.pendingDepositBonusCode = '';
+          targetUser.creditedDepositBonusCodes = [
+            ...(Array.isArray(targetUser.creditedDepositBonusCodes) ? targetUser.creditedDepositBonusCodes : []),
+            `${gc.code}:${dep.id}`
+          ];
+          targetUser.lastGiftClaimTime = new Date().toLocaleString();
+          targetUser.lastGiftCode = gc.code;
+          targetUser.lastGiftAmount = giftBonusCredit;
+          targetUser.lastGiftReason = reasonText;
+          patchFirestoreDoc('appConfig', 'settings', store.settings).catch(() => false);
+        }
       }
-      store.users[uIdx].turnoverRequired = +(Number(store.users[uIdx].turnoverRequired || 0) + depAmt).toFixed(2);
-      store.users[uIdx].updatedAt = Date.now();
-      patchFirestoreDoc('users', String(store.users[uIdx].id), store.users[uIdx]).catch(() => false);
+
+      targetUser.balance = +(Number(targetUser.balance || 0) + depAmt + usdtAutoBonus + giftBonusCredit).toFixed(2);
+      targetUser.exp = Number(targetUser.exp || 0) + depAmt;
+      targetUser.totalDeposited = +(Number(targetUser.totalDeposited || 0) + depAmt).toFixed(2);
+      if (!targetUser.firstDepositAmount || Number(targetUser.firstDepositAmount) <= 0) {
+        targetUser.firstDepositAmount = depAmt;
+      }
+      targetUser.turnoverRequired = +(Number(targetUser.turnoverRequired || 0) + depAmt + giftBonusTurnover).toFixed(2);
+      targetUser.updatedAt = Date.now();
+      updatedUser = targetUser;
+      patchFirestoreDoc('users', String(targetUser.id), targetUser).catch(() => false);
     }
     patchFirestoreDoc('deposits', String(dep.id), dep).catch(() => false);
     saveStore(store);
-    return { dep, usdtAutoBonus, alreadyApproved: false };
+    return { dep, usdtAutoBonus, alreadyApproved: false, updatedUser };
   };
 
   app.post('/api/deposits', (req, res) => {
@@ -988,16 +1048,17 @@ async function startServer() {
       trxId,
       createdAtMs
     } = req.body || {};
-    if (!amount || !senderNumber || !trxId) {
-      return res.status(400).json({ success: false, message: 'Missing required deposit fields' });
+    if (!amount || Number(amount) <= 0) {
+      return res.status(400).json({ success: false, message: 'Valid deposit amount is required' });
     }
 
     const nowMs = Number(createdAtMs) || Date.now();
     const depId = String(clientId || orderId || `dep_${nowMs}_${Math.random().toString(36).substring(2, 7)}`).trim();
-    const cleanTrx = String(trxId).trim().toUpperCase();
     const cleanOrder = String(orderId || depId).trim();
+    const cleanTrx = String(trxId || cleanOrder).trim().toUpperCase();
     const methodClean = (method || 'bKash') as 'bKash' | 'Nagad' | 'USDT';
     const resolvedChannel = String(gatewayName || channel || methodClean).trim();
+    const resolvedSender = String(senderNumber || userPhone || userId || 'Wallet').trim();
 
     const newDep = {
       id: depId,
@@ -1005,12 +1066,12 @@ async function startServer() {
       ...(gatewayId ? { gatewayId: String(gatewayId) } : {}),
       ...(gatewayName ? { gatewayName: String(gatewayName) } : {}),
       userId: userId || 'guest',
-      userPhone: String(userPhone || senderNumber).trim(),
+      userPhone: String(userPhone || resolvedSender).trim(),
       method: methodClean,
       channel: resolvedChannel,
       amount: Number(amount),
       ...(usdAmount !== undefined && Number(usdAmount) > 0 ? { usdAmount: Number(usdAmount) } : {}),
-      senderNumber: String(senderNumber).trim(),
+      senderNumber: resolvedSender,
       trxId: cleanTrx,
       status: 'pending',
       createdAtMs: nowMs,
@@ -1024,8 +1085,9 @@ async function startServer() {
       )
     ];
     saveStore(store);
+    patchFirestoreDoc('deposits', String(newDep.id), newDep).catch(() => false);
 
-    console.log(`[DEPOSIT SUBMITTED] ৳${amount} via ${methodClean} [${resolvedChannel}] (TRX: ${cleanTrx})`);
+    console.log(`[DEPOSIT SUBMITTED] ৳${amount} via ${methodClean} [${resolvedChannel}] (ORDER: ${cleanOrder})`);
     res.json({ success: true, deposit: newDep });
   });
 
@@ -1680,6 +1742,7 @@ async function startServer() {
       id: clientId,
       orderId,
       ewiPayWithdrawId,
+      gatewayId,
       status: requestedStatus,
       userId,
       userName,
@@ -1727,6 +1790,7 @@ async function startServer() {
       id: wdId,
       orderId: cleanOrder,
       ...(ewiPayWithdrawId ? { ewiPayWithdrawId: String(ewiPayWithdrawId).trim() } : {}),
+      ...(gatewayId ? { gatewayId: String(gatewayId).trim() } : {}),
       userId: userId || 'guest',
       userName: userName || userPhone || 'User',
       userPhone: userPhone || '',
@@ -1750,11 +1814,12 @@ async function startServer() {
       store.users[uIdx].updatedAt = Date.now();
     }
     saveStore(store);
+    patchFirestoreDoc('withdraws', String(newWd.id), newWd).catch(() => false);
     res.json({ success: true, withdraw: newWd });
   });
 
   app.post('/api/withdraws/update', (req, res) => {
-    const { id, status, adminNote, ewiPayWithdrawId, payoutTrxId, userMessage, rejectionReason } = req.body || {};
+    const { id, status, adminNote, ewiPayWithdrawId, gatewayId, payoutTrxId, userMessage, rejectionReason } = req.body || {};
     const wd = store.withdraws.find((w) => w.id === id || w.orderId === id || (w.ewiPayWithdrawId && w.ewiPayWithdrawId === id));
     if (!wd) return res.status(404).json({ success: false, message: 'Withdraw request not found' });
     const prevStatus = wd.status;
@@ -1773,6 +1838,9 @@ async function startServer() {
     if (typeof ewiPayWithdrawId === 'string' && ewiPayWithdrawId.trim()) {
       wd.ewiPayWithdrawId = ewiPayWithdrawId.trim();
     }
+    if (typeof gatewayId === 'string' && gatewayId.trim()) {
+      wd.gatewayId = gatewayId.trim();
+    }
     if (typeof payoutTrxId === 'string' && payoutTrxId.trim()) {
       wd.payoutTrxId = payoutTrxId.trim();
     }
@@ -1782,11 +1850,14 @@ async function startServer() {
       if (status === 'completed' && prevStatus !== 'completed') {
         store.users[uIdx].totalWithdrawn = +(Number(store.users[uIdx].totalWithdrawn || 0) + wd.amount).toFixed(2);
         store.users[uIdx].updatedAt = Date.now();
-      } else if (status === 'rejected' && prevStatus !== 'rejected') {
+        patchFirestoreDoc('users', String(store.users[uIdx].id), store.users[uIdx]).catch(() => false);
+      } else if (status === 'rejected' && prevStatus !== 'rejected' && prevStatus !== 'completed') {
         store.users[uIdx].balance = +(Number(store.users[uIdx].balance || 0) + wd.amount).toFixed(2);
         store.users[uIdx].updatedAt = Date.now();
+        patchFirestoreDoc('users', String(store.users[uIdx].id), store.users[uIdx]).catch(() => false);
       }
     }
+    patchFirestoreDoc('withdraws', String(wd.id), wd).catch(() => false);
     saveStore(store);
     res.json({ success: true, withdraw: wd });
   });
@@ -2762,13 +2833,26 @@ async function startServer() {
       const reqAmt = Number(req.body?.amount);
       const releaseAmt = reqAmt > 0 ? Math.min(curLocked, +reqAmt.toFixed(2)) : curLocked;
       const nextLocked = Math.max(0, +(curLocked - releaseAmt).toFixed(2));
+      const addTurnover = Math.max(0, +(Number(req.body?.addTurnover || 0) || 0).toFixed(2));
+      const nextTurnoverRequired = +(Math.max(0, Number(u.turnoverRequired || 0)) + addTurnover).toFixed(2);
       if (uLocal) {
         uLocal.lockedBalance = nextLocked;
+        uLocal.turnoverRequired = nextTurnoverRequired;
         uLocal.updatedAt = nowMs;
       }
-      await patchFirestoreDoc('users', String(u.id || targetKey), { ...u, lockedBalance: nextLocked, updatedAt: nowMs }).catch(() => false);
-      await pushLog('holding_released', `Released ৳${releaseAmt.toFixed(2)} holding balance for UID ${u.uid || u.id} (remaining: ৳${nextLocked.toFixed(2)})`, { targetUid: String(u.uid || u.id), amount: releaseAmt });
-      return res.json({ success: true, lockedBalance: nextLocked, releasedAmount: releaseAmt });
+      saveStore(store);
+      await patchFirestoreDoc('users', String(u.id || targetKey), {
+        ...u,
+        lockedBalance: nextLocked,
+        turnoverRequired: nextTurnoverRequired,
+        updatedAt: nowMs
+      }).catch(() => false);
+      await pushLog(
+        'holding_released',
+        `Released ৳${releaseAmt.toFixed(2)} holding balance for UID ${u.uid || u.id} (remaining: ৳${nextLocked.toFixed(2)}${addTurnover > 0 ? `, +৳${addTurnover.toFixed(2)} turnover` : ''})`,
+        { targetUid: String(u.uid || u.id), amount: releaseAmt }
+      );
+      return res.json({ success: true, lockedBalance: nextLocked, releasedAmount: releaseAmt, turnoverRequired: nextTurnoverRequired });
     }
 
     if (op === 'adjust_turnover') {
@@ -3767,9 +3851,52 @@ async function startServer() {
     return pieces;
   }
 
+  async function resolveCarromPlayerServer(
+    userId?: string,
+    uid?: string,
+    phone?: string,
+    clientBalance?: number
+  ): Promise<{ user: any | null; playableBalance: number; hasHold: boolean }> {
+    const localU = findUserServer(userId, uid, phone);
+    let fbU: any = null;
+    if (userId) {
+      fbU = await getFirestoreDoc('users', String(userId)).catch(() => null);
+    }
+    const u =
+      fbU && Number(fbU.updatedAt || 0) >= Number(localU?.updatedAt || 0)
+        ? { ...(localU || {}), ...fbU }
+        : localU || fbU || null;
+
+    if (u) {
+      const locked = Math.max(0, Number(u.lockedBalance || 0));
+      const baseBal = Math.max(0, Number(u.balance || 0));
+      const cBal = Number(clientBalance);
+      const syncedBal =
+        locked === 0 && Number.isFinite(cBal) && cBal > baseBal
+          ? +cBal.toFixed(2)
+          : baseBal;
+      if (syncedBal !== u.balance) u.balance = syncedBal;
+      const idx = (store.users || []).findIndex((x: any) => x.id === u.id || (u.uid && x.uid === u.uid));
+      if (idx >= 0) store.users[idx] = { ...store.users[idx], ...u };
+      else if (u.id) store.users.push(u);
+      return {
+        user: u,
+        playableBalance: Math.max(0, +(syncedBal - locked).toFixed(2)),
+        hasHold: locked > 0
+      };
+    }
+
+    const cBal = Number(clientBalance);
+    return {
+      user: null,
+      playableBalance: Number.isFinite(cBal) && cBal > 0 ? +cBal.toFixed(2) : 0,
+      hasHold: false
+    };
+  }
+
   app.get('/api/carrom/rooms', async (_req, res) => {
     try {
-      const fbDocs = await listFirestoreCollection('carromRooms', 60).catch(() => []);
+      const fbDocs = await listFirestoreCollection('carromRooms', 80).catch(() => []);
       for (const { id, data } of fbDocs) {
         if (data && id) {
           const existing = store.carromRooms?.[id];
@@ -3779,23 +3906,35 @@ async function startServer() {
         }
       }
     } catch {}
+    const statusWeight = (s?: string) => (s === 'playing' ? 3 : s === 'waiting' ? 2 : 1);
     const rooms = Object.values(store.carromRooms || {})
       .map((r: any) => ({ ...r, password: r.password ? '***' : '' }))
-      .sort((a: any, b: any) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
+      .sort((a: any, b: any) => {
+        const diff = statusWeight(b?.status) - statusWeight(a?.status);
+        if (diff !== 0) return diff;
+        return Number(b.updatedAt || 0) - Number(a.updatedAt || 0);
+      });
     res.json({ success: true, rooms });
   });
 
   app.post('/api/carrom/online-match', async (req, res) => {
-    const { userId, uid, phone, name, stake } = req.body || {};
+    const { userId, uid, phone, name, stake, clientBalance } = req.body || {};
     const numStake = Number(stake) || 0;
     if (!userId || numStake < 20 || numStake > 50000) {
       return res.status(400).json({ success: false, message: 'Stake must be ৳20–৳50,000.' });
     }
-    const u = findUserServer(userId, uid, phone);
-    if (u && getPlayableBalanceServer(u) < numStake) {
+    const { user: u, playableBalance, hasHold } = await resolveCarromPlayerServer(
+      userId,
+      uid,
+      phone,
+      clientBalance !== undefined ? Number(clientBalance) : undefined
+    );
+    if (u && playableBalance < numStake) {
       return res.status(403).json({
         success: false,
-        message: 'Insufficient playable balance for Carrom.'
+        message: hasHold
+          ? 'Hold balance cannot be wagered until Admin releases it.'
+          : 'Insufficient playable balance for Carrom.'
       });
     }
     const forcedUids: string[] = Array.isArray(store.settings?.carromForcedUids)
@@ -3839,16 +3978,24 @@ async function startServer() {
   });
 
   app.post('/api/carrom/create', async (req, res) => {
-    const { userId, uid, phone, name, stake, password } = req.body || {};
+    const { userId, uid, phone, name, stake, password, clientBalance } = req.body || {};
     const numStake = Number(stake) || 0;
-    if (!userId || numStake < 20 || numStake > 50000 || !String(password || '').trim()) {
-      return res.status(400).json({ success: false, message: 'Stake must be ৳20–৳50,000 and password is required.' });
+    if (!userId || numStake < 20 || numStake > 50000) {
+      return res.status(400).json({ success: false, message: 'Stake must be ৳20–৳50,000.' });
     }
-    const hostUser = findUserServer(userId, uid, phone);
-    if (hostUser && getPlayableBalanceServer(hostUser) < numStake) {
+    const cleanPass = String(password || '').trim() || String(Math.floor(1000 + Math.random() * 9000));
+    const { user: hostUser, playableBalance, hasHold } = await resolveCarromPlayerServer(
+      userId,
+      uid,
+      phone,
+      clientBalance !== undefined ? Number(clientBalance) : undefined
+    );
+    if (hostUser && playableBalance < numStake) {
       return res.status(403).json({
         success: false,
-        message: 'Insufficient playable balance for Carrom room.'
+        message: hasHold
+          ? 'Hold balance cannot be wagered until Admin releases it.'
+          : 'Insufficient playable balance for Carrom room.'
       });
     }
     const forcedUids: string[] = Array.isArray(store.settings?.carromForcedUids)
@@ -3864,7 +4011,7 @@ async function startServer() {
     const room = {
       id: roomId,
       code,
-      password: String(password).trim(),
+      password: cleanPass,
       hostUserId: String(userId),
       hostName: String(name || 'Host'),
       mode: 'friends' as const,
@@ -3886,11 +4033,11 @@ async function startServer() {
     store.carromRooms[roomId] = room;
     saveStore(store);
     await patchFirestoreDoc('carromRooms', roomId, room).catch(() => false);
-    res.json({ success: true, room });
+    res.json({ success: true, room, password: cleanPass });
   });
 
   app.post('/api/carrom/join', async (req, res) => {
-    const { code, password, userId, uid, phone, name } = req.body || {};
+    const { code, password, userId, uid, phone, name, clientBalance } = req.body || {};
     const cleanCode = String(code || '').trim().toUpperCase();
     let roomEntry: any = Object.values(store.carromRooms || {}).find((r: any) => String(r.code || '').toUpperCase() === cleanCode);
     if (!roomEntry) {
@@ -3905,11 +4052,18 @@ async function startServer() {
     if (String(roomEntry.password || '') !== String(password || '').trim()) {
       return res.status(401).json({ success: false, message: 'Incorrect room password!' });
     }
-    const joinerUser = findUserServer(userId, uid, phone);
-    if (joinerUser && getPlayableBalanceServer(joinerUser) < Number(roomEntry.stake || 0)) {
+    const { user: joinerUser, playableBalance, hasHold } = await resolveCarromPlayerServer(
+      userId,
+      uid,
+      phone,
+      clientBalance !== undefined ? Number(clientBalance) : undefined
+    );
+    if (joinerUser && playableBalance < Number(roomEntry.stake || 0)) {
       return res.status(403).json({
         success: false,
-        message: 'Insufficient playable balance for Carrom room.'
+        message: hasHold
+          ? 'Hold balance cannot be wagered until Admin releases it.'
+          : 'Insufficient playable balance for Carrom room.'
       });
     }
     const players: any[] = Array.isArray(roomEntry.players) ? [...roomEntry.players] : [];
@@ -5168,7 +5322,7 @@ async function startServer() {
     }
   });
 
-  // 7D. Dynamic Admin Payment Channel API (Checkout, Auto-Verify, Webhook)
+  // 7D. Dynamic Admin Payment Channel API (Deposit & Withdraw Dispatch, Verify, Bidirectional Webhook)
   app.post('/api/channels/checkout', async (req, res) => {
     if (store.settings.depositEnabled === false) {
       return res.status(403).json({ success: false, message: 'Deposit system is currently paused by Administrator' });
@@ -5187,7 +5341,10 @@ async function startServer() {
         orderId: rawOrderId
       } = req.body || {};
       const gateways: any[] = Array.isArray(store.settings?.paymentGateways) ? store.settings.paymentGateways : [];
-      const gw = gateways.find((g: any) => g && g.id === gatewayId) || null;
+      const gw =
+        gateways.find((g: any) => g && g.id === gatewayId) ||
+        gateways.find((g: any) => g && g.active && g.type === String(method || '').toLowerCase() && g.apiUrl) ||
+        null;
       const methodClean = (method || (gw?.type === 'nagad' ? 'Nagad' : gw?.type === 'usdt' ? 'USDT' : 'bKash')) as
         | 'bKash'
         | 'Nagad'
@@ -5213,13 +5370,17 @@ async function startServer() {
           .replace(/[^a-zA-Z0-9_-]/g, '_') || `DEP_${nowMs}_${Math.random().toString(36).slice(2, 7)}`;
       const channelName = String(gw?.name || methodClean).trim();
       const siteOrigin = getRequestOrigin(req);
-      const callbackUrl = `${siteOrigin}/api/channels/webhook`;
+      const callbackUrl = gw?.id
+        ? `${siteOrigin}/api/channels/webhook/${encodeURIComponent(gw.id)}`
+        : `${siteOrigin}/api/channels/webhook`;
+      const globalCallbackUrl = `${siteOrigin}/api/channels/webhook`;
       const returnUrl = `${siteOrigin}/#/transaction-history`;
 
       let checkoutUrl = '';
       let sessionId = orderId;
       let upstreamJson: any = null;
       let upstreamAutoApproved = false;
+      let upstreamError = '';
 
       if (gw?.apiUrl && String(gw.apiUrl).trim()) {
         try {
@@ -5241,10 +5402,15 @@ async function startServer() {
               method: methodClean,
               channelName,
               callbackUrl,
+              webhookUrl: callbackUrl,
+              globalCallbackUrl,
               returnUrl
             })
           });
           upstreamJson = await upRes.json().catch(() => null);
+          if (!upRes.ok) {
+            upstreamError = String(upstreamJson?.message || upstreamJson?.error || `Channel HTTP ${upRes.status}`);
+          }
           checkoutUrl = String(
             upstreamJson?.checkoutUrl ||
               upstreamJson?.checkout_url ||
@@ -5268,11 +5434,12 @@ async function startServer() {
           ).toLowerCase();
           if (
             gw.autoComplete !== false &&
-            ['completed', 'approved', 'paid', 'success'].includes(upStatus)
+            ['completed', 'approved', 'paid', 'success', 'deposit.approved', 'deposit.completed'].includes(upStatus)
           ) {
             upstreamAutoApproved = true;
           }
-        } catch (err) {
+        } catch (err: any) {
+          upstreamError = err?.message || 'External channel API request failed';
           console.error('Channel checkout upstream call failed:', err);
         }
       }
@@ -5304,6 +5471,7 @@ async function startServer() {
         )
       ];
       saveStore(store);
+      patchFirestoreDoc('deposits', String(depRecord.id), depRecord).catch(() => false);
 
       if (upstreamAutoApproved) {
         completeDepositOnServer(depRecord, true);
@@ -5316,10 +5484,190 @@ async function startServer() {
         sessionId,
         autoCompleted: upstreamAutoApproved,
         deposit: depRecord,
-        gateway: upstreamJson
+        gateway: upstreamJson,
+        ...(upstreamError ? { upstreamError } : {})
       });
     } catch (err: any) {
       res.status(500).json({ success: false, message: err?.message || 'Channel checkout error' });
+    }
+  });
+
+  app.post('/api/channels/withdraw', async (req, res) => {
+    try {
+      const {
+        withdrawId,
+        orderId: rawOrderId,
+        gatewayId,
+        channel,
+        method,
+        amount,
+        accountNumber,
+        accountName,
+        userId,
+        uid,
+        userPhone
+      } = req.body || {};
+
+      const wdLookupKey = String(withdrawId || rawOrderId || '').trim();
+      const wdLocal = (store.withdraws || []).find(
+        (w: any) => w.id === wdLookupKey || w.orderId === wdLookupKey
+      );
+      const wd = wdLocal || (wdLookupKey ? await getFirestoreDoc('withdraws', wdLookupKey).catch(() => null) : null);
+      const resolvedOrderId = String(rawOrderId || wd?.orderId || wd?.id || wdLookupKey || `wd_${Date.now()}`).trim();
+      const resolvedMethod = String(method || wd?.method || 'bKash').trim();
+      const resolvedChannel = String(channel || wd?.channel || resolvedMethod).trim();
+      const resolvedAmount = Number(amount || wd?.amount || 0);
+      const resolvedNumber = String(accountNumber || wd?.number || '').trim();
+      const resolvedAccName = String(accountName || wd?.accountName || '').trim();
+      const methodSlug = resolvedMethod.toLowerCase().includes('nagad')
+        ? 'nagad'
+        : resolvedMethod.toLowerCase().includes('usdt')
+        ? 'usdt'
+        : 'bkash';
+
+      const gateways: any[] = Array.isArray(store.settings?.paymentGateways) ? store.settings.paymentGateways : [];
+      const gw =
+        gateways.find((g: any) => g && g.id === (gatewayId || wd?.gatewayId) && g.withdrawApiUrl) ||
+        gateways.find(
+          (g: any) =>
+            g &&
+            g.active !== false &&
+            g.withdrawApiUrl &&
+            (g.name === resolvedChannel || g.type === methodSlug || g.type === 'custom')
+        ) ||
+        null;
+
+      const siteOrigin = getRequestOrigin(req);
+      let externalRefId = '';
+      let gwJson: any = null;
+      let dispatchedTo: 'channel_api' | 'ewi_pay' | 'local_only' = 'local_only';
+      let immediateStatus: 'processing' | 'completed' | 'rejected' = 'processing';
+      let payoutTrxId = '';
+      let rejectionReason = '';
+
+      if (gw?.withdrawApiUrl && String(gw.withdrawApiUrl).trim()) {
+        dispatchedTo = 'channel_api';
+        const callbackUrl = `${siteOrigin}/api/channels/webhook/${encodeURIComponent(gw.id)}`;
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        if (gw.apiKey) {
+          headers['x-api-key'] = String(gw.apiKey).trim();
+          headers['Authorization'] = `Bearer ${String(gw.apiKey).trim()}`;
+        }
+        if (gw.webhookSecret) {
+          headers['x-webhook-secret'] = String(gw.webhookSecret).trim();
+        }
+        try {
+          const upRes = await fetch(String(gw.withdrawApiUrl).trim(), {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+              withdrawalId: resolvedOrderId,
+              orderId: resolvedOrderId,
+              amount: resolvedAmount,
+              accountNumber: resolvedNumber,
+              recipientNumber: resolvedNumber,
+              accountName: resolvedAccName,
+              method: resolvedMethod,
+              channel: resolvedChannel,
+              gatewayId: gw.id,
+              userId: String(userId || wd?.userId || ''),
+              uid: String(uid || ''),
+              userPhone: String(userPhone || wd?.userPhone || ''),
+              callbackUrl,
+              webhookUrl: `${siteOrigin}/api/channels/webhook`
+            })
+          });
+          gwJson = await upRes.json().catch(() => ({}));
+          externalRefId = String(
+            gwJson?.withdrawalId ||
+              gwJson?.withdrawal_id ||
+              gwJson?.payoutId ||
+              gwJson?.id ||
+              gwJson?.data?.withdrawalId ||
+              gwJson?.data?.payoutId ||
+              gwJson?.data?.id ||
+              ''
+          ).trim();
+          const stLower = String(gwJson?.status || gwJson?.data?.status || '').toLowerCase();
+          payoutTrxId = String(gwJson?.payoutTrxId || gwJson?.trxId || gwJson?.data?.payoutTrxId || '').trim();
+          rejectionReason = String(gwJson?.rejectionReason || gwJson?.reason || gwJson?.message || '').trim();
+          if (['completed', 'paid', 'approved', 'success'].includes(stLower)) immediateStatus = 'completed';
+          else if (['rejected', 'failed', 'cancelled'].includes(stLower)) immediateStatus = 'rejected';
+        } catch (err: any) {
+          gwJson = { error: err?.message || 'Channel withdraw API request failed' };
+        }
+      } else {
+        const cfg = getServerEwiPayConfig();
+        const hasEwiCfg = Boolean(cfg.baseUrl && cfg.apiKey && (methodSlug === 'bkash' || methodSlug === 'nagad'));
+        if (hasEwiCfg && (store.settings?.ewiPayConfig?.baseUrl || process.env.EWI_PAY_API_URL)) {
+          dispatchedTo = 'ewi_pay';
+          try {
+            const withdrawUrl = methodSlug === 'nagad' ? cfg.nagadWithdrawUrl : cfg.bkashWithdrawUrl;
+            const recipientNumber = normalizeBdPhone11Server(resolvedNumber);
+            const upRes = await fetch(withdrawUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'x-api-key': cfg.apiKey },
+              body: JSON.stringify({
+                siteUserId: String(uid || userId || 'USER_1'),
+                orderId: resolvedOrderId,
+                recipientNumber,
+                provider: methodSlug,
+                amount: resolvedAmount,
+                callbackUrl: `${siteOrigin}/api/ewi-pay/webhook`,
+                autoDispatch: true
+              })
+            });
+            gwJson = await upRes.json().catch(() => ({}));
+            externalRefId = String(
+              gwJson?.withdrawalId || gwJson?.withdrawal_id || gwJson?.id || gwJson?.data?.withdrawalId || ''
+            ).trim();
+          } catch (err: any) {
+            gwJson = { error: err?.message || 'EWI-Pay withdraw dispatch failed' };
+          }
+        }
+      }
+
+      if (wd) {
+        if (externalRefId) wd.ewiPayWithdrawId = externalRefId;
+        if (gw?.id) wd.gatewayId = gw.id;
+        if (immediateStatus === 'completed' && wd.status !== 'completed') {
+          wd.status = 'completed';
+          if (payoutTrxId) wd.payoutTrxId = payoutTrxId;
+          const uIdx = store.users.findIndex((u: any) => u.id === wd.userId || u.uid === wd.userId);
+          if (uIdx >= 0) {
+            store.users[uIdx].totalWithdrawn = +(Number(store.users[uIdx].totalWithdrawn || 0) + Number(wd.amount || 0)).toFixed(2);
+            store.users[uIdx].updatedAt = Date.now();
+            patchFirestoreDoc('users', String(store.users[uIdx].id), store.users[uIdx]).catch(() => false);
+          }
+        } else if (immediateStatus === 'rejected' && wd.status !== 'rejected' && wd.status !== 'completed') {
+          wd.status = 'rejected';
+          wd.rejectionReason = rejectionReason || 'Rejected by Payment Channel';
+          wd.adminNote = wd.rejectionReason;
+          const uIdx = store.users.findIndex((u: any) => u.id === wd.userId || u.uid === wd.userId);
+          if (uIdx >= 0) {
+            store.users[uIdx].balance = +(Number(store.users[uIdx].balance || 0) + Number(wd.amount || 0)).toFixed(2);
+            store.users[uIdx].updatedAt = Date.now();
+            patchFirestoreDoc('users', String(store.users[uIdx].id), store.users[uIdx]).catch(() => false);
+          }
+        } else if (wd.status === 'pending') {
+          wd.status = 'processing';
+        }
+        saveStore(store);
+        patchFirestoreDoc('withdraws', String(wd.id), wd).catch(() => false);
+      }
+
+      res.json({
+        success: true,
+        dispatchedTo,
+        withdrawalId: externalRefId || resolvedOrderId,
+        orderId: resolvedOrderId,
+        status: wd?.status || immediateStatus,
+        payoutTrxId: payoutTrxId || undefined,
+        rejectionReason: rejectionReason || undefined,
+        gateway: gwJson
+      });
+    } catch (err: any) {
+      res.status(500).json({ success: false, message: err?.message || 'Channel withdraw error' });
     }
   });
 
@@ -5380,9 +5728,11 @@ async function startServer() {
           dep.status = 'rejected';
           dep.rejectionReason = reason;
           dep.adminNote = reason;
+          patchFirestoreDoc('deposits', String(dep.id), dep).catch(() => false);
           saveStore(store);
         } else if (upStatus === 'processing' && dep.status === 'pending') {
           dep.status = 'processing';
+          patchFirestoreDoc('deposits', String(dep.id), dep).catch(() => false);
           saveStore(store);
         }
       } catch (err) {
@@ -5393,44 +5743,224 @@ async function startServer() {
     res.json({ success: true, status: dep.status, autoCompleted: false, deposit: dep });
   });
 
-  app.post('/api/channels/webhook', (req, res) => {
+  app.get('/api/channels/verify-withdraw/:withdrawId', async (req, res) => {
+    const withdrawId = String(req.params.withdrawId || '').trim();
+    if (!withdrawId) return res.status(400).json({ success: false, message: 'withdrawId required' });
+
+    const wd = (store.withdraws || []).find(
+      (w: any) => w.id === withdrawId || w.orderId === withdrawId || w.ewiPayWithdrawId === withdrawId
+    );
+    if (!wd) return res.status(404).json({ success: false, message: 'Withdraw not found' });
+
+    if (wd.status === 'completed' || wd.status === 'rejected') {
+      return res.json({ success: true, status: wd.status, withdraw: wd });
+    }
+
+    const gateways: any[] = Array.isArray(store.settings?.paymentGateways) ? store.settings.paymentGateways : [];
+    const gw = gateways.find((g: any) => g && (g.id === wd.gatewayId || g.name === wd.channel));
+
+    if (gw?.withdrawStatusApiUrl && String(gw.withdrawStatusApiUrl).trim()) {
+      try {
+        const targetUrl = String(gw.withdrawStatusApiUrl)
+          .trim()
+          .replace(':orderId', encodeURIComponent(wd.orderId || wd.id))
+          .replace(':withdrawalId', encodeURIComponent(wd.ewiPayWithdrawId || wd.id))
+          .replace(':id', encodeURIComponent(wd.id));
+        const headers: Record<string, string> = {};
+        if (gw.apiKey) {
+          headers['x-api-key'] = String(gw.apiKey).trim();
+          headers['Authorization'] = `Bearer ${String(gw.apiKey).trim()}`;
+        }
+        const upRes = await fetch(targetUrl, { headers });
+        const json = upRes.ok ? await upRes.json().catch(() => ({})) : {};
+        const stLower = String(json?.status || json?.withdrawal?.status || json?.data?.status || '').trim().toLowerCase();
+        const payoutTrxId = String(json?.payoutTrxId || json?.trxId || json?.data?.payoutTrxId || '').trim();
+        const reason = String(json?.rejectionReason || json?.reason || json?.message || '').trim();
+
+        if (['completed', 'paid', 'approved', 'success', 'settled'].includes(stLower) || json?.completed === true) {
+          wd.status = 'completed';
+          if (payoutTrxId) wd.payoutTrxId = payoutTrxId;
+          const uIdx = store.users.findIndex((u: any) => u.id === wd.userId || u.uid === wd.userId);
+          if (uIdx >= 0) {
+            store.users[uIdx].totalWithdrawn = +(Number(store.users[uIdx].totalWithdrawn || 0) + Number(wd.amount || 0)).toFixed(2);
+            store.users[uIdx].updatedAt = Date.now();
+            patchFirestoreDoc('users', String(store.users[uIdx].id), store.users[uIdx]).catch(() => false);
+          }
+          patchFirestoreDoc('withdraws', String(wd.id), wd).catch(() => false);
+          saveStore(store);
+        } else if (['rejected', 'failed', 'cancelled', 'reversed'].includes(stLower) || json?.rejected === true) {
+          wd.status = 'rejected';
+          wd.rejectionReason = reason || 'Rejected by Payment Channel';
+          wd.adminNote = wd.rejectionReason;
+          wd.userMessage = String(json?.userMessage || wd.rejectionReason);
+          const uIdx = store.users.findIndex((u: any) => u.id === wd.userId || u.uid === wd.userId);
+          if (uIdx >= 0) {
+            store.users[uIdx].balance = +(Number(store.users[uIdx].balance || 0) + Number(wd.amount || 0)).toFixed(2);
+            store.users[uIdx].updatedAt = Date.now();
+            patchFirestoreDoc('users', String(store.users[uIdx].id), store.users[uIdx]).catch(() => false);
+          }
+          patchFirestoreDoc('withdraws', String(wd.id), wd).catch(() => false);
+          saveStore(store);
+        }
+      } catch (err) {
+        console.error('Channel withdraw status check failed:', err);
+      }
+    }
+
+    res.json({ success: true, status: wd.status, withdraw: wd });
+  });
+
+  const handleUnifiedChannelWebhook = async (req: express.Request, res: express.Response) => {
+    const channelParam = String(req.params.channelId || '').trim();
     const body = req.body || {};
     const data = body.data && typeof body.data === 'object' ? body.data : body;
-    const orderId = String(
-      data?.orderId || data?.order_id || data?.depositId || data?.deposit_id || data?.sessionId || data?.id || ''
-    ).trim();
-    const statusRaw = String(data?.status || body?.event || '').toLowerCase();
-    const reason = String(data?.rejectionReason || data?.reason || data?.note || '').trim();
+    const evt = String(body?.event || body?.type || data?.event || '').trim().toLowerCase();
+    const statusRaw = String(data?.status || body?.status || evt || '').trim().toLowerCase();
 
-    if (!orderId) {
-      return res.status(400).json({ success: false, message: 'orderId required' });
+    const gateways: any[] = Array.isArray(store.settings?.paymentGateways) ? store.settings.paymentGateways : [];
+    const matchedGw = channelParam ? gateways.find((g: any) => g && g.id === channelParam) : null;
+    if (matchedGw?.webhookSecret && String(matchedGw.webhookSecret).trim()) {
+      const providedSecret = String(
+        req.headers['x-webhook-secret'] || req.headers['x-api-key'] || body?.secret || data?.secret || ''
+      ).trim();
+      if (providedSecret !== String(matchedGw.webhookSecret).trim()) {
+        return res.status(401).json({ success: false, message: 'Invalid channel webhook secret' });
+      }
     }
-    const dep = (store.deposits || []).find(
-      (d: any) => d.id === orderId || d.orderId === orderId || d.sessionId === orderId
+
+    const explicitWdId = String(
+      data?.withdrawalId || data?.withdrawal_id || data?.payoutId || data?.payout_id || ''
+    ).trim();
+    const explicitDepId = String(
+      data?.depositId || data?.deposit_id || data?.sessionId || ''
+    ).trim();
+    const genericOrderId = String(data?.orderId || data?.order_id || data?.id || body?.orderId || '').trim();
+    const lookupKey = explicitWdId || explicitDepId || genericOrderId;
+    if (!lookupKey) {
+      return res.status(400).json({ success: false, message: 'orderId, depositId, or withdrawalId required' });
+    }
+
+    const reason = String(data?.rejectionReason || data?.reason || data?.note || data?.message || '').trim();
+    const payoutTrxId = String(data?.payoutTrxId || data?.payout_trx_id || data?.trxId || data?.trx_id || '').trim();
+
+    const matchedWd = (store.withdraws || []).find(
+      (w: any) =>
+        (explicitWdId && (w.ewiPayWithdrawId === explicitWdId || w.id === explicitWdId || w.orderId === explicitWdId)) ||
+        (genericOrderId && (w.id === genericOrderId || w.orderId === genericOrderId || w.ewiPayWithdrawId === genericOrderId))
     );
+    const matchedDep = (store.deposits || []).find(
+      (d: any) =>
+        (explicitDepId && (d.id === explicitDepId || d.orderId === explicitDepId || d.sessionId === explicitDepId)) ||
+        (genericOrderId && (d.id === genericOrderId || d.orderId === genericOrderId || d.sessionId === genericOrderId))
+    );
+
+    const isWithdrawEvent =
+      evt.startsWith('withdraw') ||
+      Boolean(explicitWdId) ||
+      (Boolean(matchedWd) && !matchedDep);
+
+    if (isWithdrawEvent) {
+      const wd = matchedWd || (await getFirestoreDoc('withdraws', lookupKey).catch(() => null));
+      if (!wd) return res.status(404).json({ success: false, message: 'Withdraw order not found' });
+      const prevSt = wd.status;
+
+      if (
+        ['completed', 'paid', 'approved', 'success', 'settled', 'withdrawal.completed', 'withdraw.completed'].includes(statusRaw) ||
+        data?.completed === true ||
+        body?.completed === true
+      ) {
+        if (prevSt !== 'completed') {
+          wd.status = 'completed';
+          if (payoutTrxId) wd.payoutTrxId = payoutTrxId;
+          const uIdx = store.users.findIndex((u: any) => u.id === wd.userId || u.uid === wd.userId);
+          if (uIdx >= 0) {
+            store.users[uIdx].totalWithdrawn = +(Number(store.users[uIdx].totalWithdrawn || 0) + Number(wd.amount || 0)).toFixed(2);
+            store.users[uIdx].updatedAt = Date.now();
+            patchFirestoreDoc('users', String(store.users[uIdx].id), store.users[uIdx]).catch(() => false);
+          }
+          patchFirestoreDoc('withdraws', String(wd.id), wd).catch(() => false);
+          saveStore(store);
+        }
+        return res.json({ success: true, type: 'withdraw', status: 'completed', withdraw: wd });
+      }
+
+      if (
+        ['rejected', 'failed', 'cancelled', 'reversed', 'withdrawal.rejected', 'withdraw.rejected'].includes(statusRaw) ||
+        data?.rejected === true ||
+        body?.rejected === true
+      ) {
+        if (prevSt !== 'rejected' && prevSt !== 'completed') {
+          const usrMsg = String(data?.userMessage || reason || 'Withdrawal rejected by channel — balance refunded').trim();
+          wd.status = 'rejected';
+          wd.rejectionReason = reason || 'Rejected by Payment Channel';
+          wd.adminNote = wd.rejectionReason;
+          wd.userMessage = usrMsg;
+          const uIdx = store.users.findIndex((u: any) => u.id === wd.userId || u.uid === wd.userId);
+          if (uIdx >= 0) {
+            store.users[uIdx].balance = +(Number(store.users[uIdx].balance || 0) + Number(wd.amount || 0)).toFixed(2);
+            store.users[uIdx].updatedAt = Date.now();
+            patchFirestoreDoc('users', String(store.users[uIdx].id), store.users[uIdx]).catch(() => false);
+          }
+          const notif = {
+            id: `notif_wd_${Date.now()}`,
+            userId: wd.userId,
+            title: `Withdrawal ৳${wd.amount} Rejected & Refunded`,
+            message: `৳${Number(wd.amount || 0).toFixed(2)} refunded to wallet. ${wd.rejectionReason}`,
+            type: 'system',
+            read: false,
+            time: new Date().toLocaleString()
+          };
+          store.notifications = [notif, ...(store.notifications || [])].slice(0, 200);
+          patchFirestoreDoc('notifications', notif.id, notif).catch(() => false);
+          patchFirestoreDoc('withdraws', String(wd.id), wd).catch(() => false);
+          saveStore(store);
+        }
+        return res.json({ success: true, type: 'withdraw', status: 'rejected', refunded: true, withdraw: wd });
+      }
+
+      if (['processing', 'withdrawal.processing', 'withdraw.processing'].includes(statusRaw) && prevSt === 'pending') {
+        wd.status = 'processing';
+        if (explicitWdId) wd.ewiPayWithdrawId = explicitWdId;
+        patchFirestoreDoc('withdraws', String(wd.id), wd).catch(() => false);
+        saveStore(store);
+      }
+      return res.json({ success: true, type: 'withdraw', status: wd.status, withdraw: wd });
+    }
+
+    const dep = matchedDep || (await getFirestoreDoc('deposits', lookupKey).catch(() => null));
     if (!dep) {
       return res.status(404).json({ success: false, message: 'Deposit order not found' });
     }
 
-    if (['approved', 'completed', 'paid', 'success', 'deposit.approved'].includes(statusRaw)) {
+    if (
+      ['approved', 'completed', 'paid', 'success', 'deposit.approved', 'deposit.completed', 'deposit complete'].includes(statusRaw) ||
+      data?.completed === true ||
+      data?.paid === true ||
+      body?.completed === true
+    ) {
       const result = completeDepositOnServer(dep, true);
-      return res.json({ success: true, status: 'approved', autoCompleted: true, deposit: result.dep });
+      return res.json({ success: true, type: 'deposit', status: 'approved', autoCompleted: true, deposit: result.dep });
     }
-    if (['rejected', 'failed', 'cancelled', 'deposit.rejected'].includes(statusRaw)) {
+    if (['rejected', 'failed', 'cancelled', 'deposit.rejected', 'deposit.failed'].includes(statusRaw) || data?.rejected === true) {
       if (dep.status !== 'approved') {
         dep.status = 'rejected';
         dep.rejectionReason = reason || 'Rejected by Payment Channel';
         dep.adminNote = dep.rejectionReason;
+        patchFirestoreDoc('deposits', String(dep.id), dep).catch(() => false);
         saveStore(store);
       }
-      return res.json({ success: true, status: 'rejected', deposit: dep });
+      return res.json({ success: true, type: 'deposit', status: 'rejected', deposit: dep });
     }
-    if (['processing'].includes(statusRaw) && dep.status === 'pending') {
+    if (['processing', 'deposit.processing'].includes(statusRaw) && dep.status === 'pending') {
       dep.status = 'processing';
+      patchFirestoreDoc('deposits', String(dep.id), dep).catch(() => false);
       saveStore(store);
     }
-    res.json({ success: true, status: dep.status, deposit: dep });
-  });
+    res.json({ success: true, type: 'deposit', status: dep.status, deposit: dep });
+  };
+
+  app.post('/api/channels/webhook', handleUnifiedChannelWebhook);
+  app.post('/api/channels/webhook/:channelId', handleUnifiedChannelWebhook);
 
   app.post('/api/ewi-pay/webhook', async (req: any, res) => {
     const cfg = getServerEwiPayConfig();
@@ -6001,19 +6531,29 @@ async function startServer() {
     }
   });
 
+  app.get('/healthz', (_req, res) => {
+    res.status(200).json({ ok: true });
+  });
+
   // =================== VITE MIDDLEWARE / STATIC FILES ===================
-  const isProduction = process.env.NODE_ENV === 'production' && fs.existsSync(path.join(__dirname, 'dist'));
+  const hasDistIndex = fs.existsSync(path.join(__dirname, 'dist', 'index.html'));
+  const isDevRunner = process.env.npm_lifecycle_event === 'dev' || process.env.DISABLE_HMR === 'true';
+  const isProduction =
+    hasDistIndex &&
+    (process.env.NODE_ENV === 'production' || process.env.npm_lifecycle_event === 'start' || !isDevRunner);
 
   if (isProduction) {
     app.use(express.static(path.join(__dirname, 'dist')));
-    app.get('*', (req, res) => {
+    app.get('*', (_req, res) => {
       res.sendFile(path.join(__dirname, 'dist', 'index.html'));
     });
   } else {
-    const vitePromise = createViteServer({
-      server: { middlewareMode: true, hmr: false },
-      appType: 'spa'
-    });
+    const vitePromise = import('vite').then(({ createServer: createViteServer }) =>
+      createViteServer({
+        server: { middlewareMode: true, hmr: false },
+        appType: 'spa'
+      })
+    );
     app.use(async (req, res, next) => {
       try {
         const vite = await vitePromise;

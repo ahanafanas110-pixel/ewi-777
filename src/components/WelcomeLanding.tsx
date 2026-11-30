@@ -2,7 +2,7 @@ import React from 'react';
 import { useApp } from '../context/AppContext';
 import { Globe, LogIn, UserPlus, ShieldCheck } from 'lucide-react';
 import { Ewi777Logo } from './BrandLogos';
-import welcomeLightImg from '../assets/images/ewi_welcome_light_1795168518724.jpg';
+import welcomeHeroStudioImg from '../assets/images/welcome_hero_studio_1796035978863.jpg';
 import { getLanguageBadge, getTranslation } from '../utils/i18n';
 
 interface WelcomeLandingProps {
@@ -24,7 +24,7 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({ onOpenLanguage }
       <header className="px-4 pt-3.5 pb-2 flex items-center justify-between gap-2 bg-white">
         <div className="w-16" />
 
-        <div className="px-3.5 py-1.5 rounded-2xl bg-white border border-cyan-100 shadow-2xs flex items-center justify-center">
+        <div className="bg-white flex items-center justify-center">
           <Ewi777Logo height={48} logoUrl={adminSettings.appLogoUrl} />
         </div>
 
@@ -39,25 +39,28 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({ onOpenLanguage }
       </header>
 
       {/* Main Content */}
-      <main className="px-4 flex-1 flex flex-col items-center justify-center py-2 space-y-4 max-w-md mx-auto w-full bg-white">
-        <div className="relative w-full max-w-[340px] sm:max-w-[380px] aspect-[768/1030] mx-auto overflow-hidden select-none pointer-events-none bg-white">
-          <img
-            src={welcomeLightImg}
-            alt="Deshi Win Official"
-            className="w-full h-full object-cover object-top mix-blend-multiply [mask-image:radial-gradient(ellipse_78%_76%_at_50%_48%,black_44%,transparent_94%)] [-webkit-mask-image:radial-gradient(ellipse_78%_76%_at_50%_48%,black_44%,transparent_94%)] block"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-[radial-gradient(ellipse_80%_78%_at_50%_48%,transparent_46%,rgba(255,255,255,0.85)_78%,#FFFFFF_100%)]"
-          />
+      <main className="px-4 flex-1 flex flex-col items-center justify-center py-3 space-y-5 max-w-md mx-auto w-full bg-white">
+        <div className="relative w-full max-w-[350px] sm:max-w-[390px] mx-auto bg-white select-none pointer-events-none">
+          <div className="relative aspect-[4/3] rounded-[36px] bg-gradient-to-b from-white via-[#F8FDFF] to-white overflow-hidden flex items-center justify-center">
+            <img
+              src={welcomeHeroStudioImg}
+              alt="Deshi Win Official"
+              className="w-full h-full object-contain mix-blend-multiply scale-105 [mask-image:radial-gradient(ellipse_84%_82%_at_50%_50%,black_58%,transparent_98%)] [-webkit-mask-image:radial-gradient(ellipse_84%_82%_at_50%_50%,black_58%,transparent_98%)] block"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-[radial-gradient(ellipse_86%_84%_at_50%_50%,transparent_58%,rgba(255,255,255,0.88)_86%,#FFFFFF_100%)]"
+            />
+          </div>
+          <div className="mx-auto mt-1 h-px w-40 bg-gradient-to-r from-transparent via-cyan-300/70 to-transparent" />
         </div>
 
-        <div className="text-center space-y-1.5 px-2 -mt-2">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-50 border border-cyan-200 text-[11px] font-black text-cyan-800 uppercase tracking-wider">
+        <div className="text-center space-y-2 px-2">
+          <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-cyan-50/90 border border-cyan-200 text-[11px] font-black text-cyan-800 uppercase tracking-wider shadow-2xs">
             <ShieldCheck className="w-3.5 h-3.5 text-cyan-600" />
             <span>{getTranslation(language, 'welcomePortalTag')}</span>
           </div>
-          <h1 className="text-2xl font-black tracking-tight text-slate-900">
+          <h1 className="text-[26px] leading-tight font-black tracking-tight text-slate-900">
             {getTranslation(language, 'welcomeTitle')}
           </h1>
           <p className="text-xs font-medium text-slate-600 leading-relaxed max-w-xs mx-auto">
