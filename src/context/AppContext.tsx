@@ -39,7 +39,8 @@ import {
   LudoBetRecord,
   SportsMatch,
   SportsBet,
-  SupportTicket
+  SupportTicket,
+  UsdtBindRequest
 } from '../types';
 import {
   buildLotteryOrderNumber,
@@ -95,7 +96,10 @@ import {
   saveCrashStateToFirebase,
   subscribeSportsBetsInFirebase,
   subscribeUserSportsBetsInFirebase,
-  saveSportsBetToFirebase
+  saveSportsBetToFirebase,
+  subscribeUsdtBindRequestsInFirebase,
+  subscribeUserUsdtBindRequestsInFirebase,
+  saveUsdtBindRequestToFirebase
 } from '../lib/firebase';
 import { BINARY_MARKETS, BINARY_MARKET_MAP } from '../constants/markets';
 import { VIP_TIERS } from '../constants/vipTiers';
@@ -277,6 +281,14 @@ interface AppContextType {
     stake: number,
     isRefund?: boolean
   ) => void;
+  placeCarromBet: (stake: number, mode: 'online' | 'friends') => { success: boolean; message: string };
+  settleCarromMatch: (
+    winAmount: number,
+    mode: 'online' | 'friends',
+    detail: string,
+    stake: number,
+    isRefund?: boolean
+  ) => void;
   sportsMatches: SportsMatch[];
   sportsBets: SportsBet[];
   placeSportsBet: (matchId: string, selectedTeam: 'teamA' | 'teamB', amount: number) => Promise<{ success: boolean; message: string }>;
@@ -300,6 +312,21 @@ interface AppContextType {
     accountName?: string
   ) => Promise<{ success: boolean; message: string }>;
   bindUsdtAddress: (address: string, network?: string) => Promise<{ success: boolean; message: string }>;
+  usdtBindRequests: UsdtBindRequest[];
+  submitUsdtBindRequest: (payload: {
+    gameUid: string;
+    usdtAddress: string;
+    addressScreenshot: string;
+    idFrontImage: string;
+    idBackImage: string;
+    network?: string;
+  }) => Promise<{ success: boolean; message: string; request?: UsdtBindRequest }>;
+  reviewUsdtBindRequest: (
+    requestId: string,
+    action: 'approve' | 'reject',
+    rejectionReason?: string
+  ) => Promise<{ success: boolean; message: string }>;
+  resetAllMembers: () => Promise<{ success: boolean; message: string }>;
   submitDepositRequest: (
     amount: number,
     method: 'bKash' | 'Nagad' | 'USDT',
@@ -342,7 +369,7 @@ interface AppContextType {
     amount: number,
     method: 'bKash' | 'Nagad' | 'USDT',
     loginPass?: string,
-    opts?: { accountNumber?: string; accountName?: string; usdAmount?: number; network?: string }
+    opts?: { accountNumber?: string; accountName?: string; usdAmount?: number; network?: string; channel?: string }
   ) => { success: boolean; message: string };
   transferSafe: (amount: number, direction: 'in' | 'out') => { success: boolean; message: string };
   claimGiftCode: (code: string) => Promise<{ success: boolean; message: string; pendingDeposit?: boolean }>;
@@ -520,6 +547,20 @@ export const DEFAULT_GAMES: GameItem[] = [
     featured: true,
     targetTab: 'ludo',
     htmlCode: '<!-- Deshi Win Multiplayer & Match Ludo -->\n<div class="ewi-game" data-game="ludo">Deshi Ludo Live</div>'
+  },
+  {
+    id: 'game_carrom',
+    slug: 'deshi-carrom',
+    title: 'Deshi Carrom',
+    imageUrl: '',
+    category: 'Casino',
+    badge: '1.9X',
+    price: '1.9X',
+    sortOrder: 6.35,
+    active: true,
+    featured: true,
+    targetTab: 'carrom',
+    htmlCode: '<!-- Deshi Win Carrom Board Strike & Friends Live -->\n<div class="ewi-game" data-game="carrom">Deshi Carrom Live</div>'
   },
   {
     id: 'game_sports',
@@ -777,7 +818,7 @@ export const DEFAULT_BANNERS = [
   },
   {
     id: 'ban_ewi777_usdt_2pct',
-    title: 'Deshi Win USDT 5% Instant Bonus ($2 - $20,000)',
+    title: 'Deshi Win USDT 5% Instant Bonus ($2 - $100,000)',
     url: '/assets/brand/deshi-banner-3.jpg',
     link: '#/deposit',
     sortOrder: 3,
@@ -794,7 +835,9 @@ const INITIAL_ADMIN_SETTINGS: AdminSettings = {
   firstDepositBonusAmount: 50,
   minWithdraw: 300,
   referCommissionPercent: 10,
-  depositInstructions: 'Minimum deposit ৳200 (bKash/Nagad) or USDT / Binance Pay ($2–$20,000 +5% Instant Bonus).',
+  depositInstructions: 'Minimum deposit ৳200 (bKash/Nagad) or USDT / Binance Pay ($2–$100,000 +5% Instant Bonus).',
+  membersResetEpoch: 0,
+  carromForcedUids: [],
   nextWingoOutcome: 'AUTO',
   nextWingoOutcomes: {
     '30s': 'AUTO',
@@ -1679,6 +1722,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch {}
     return [];
   });
+  const [usdtBindRequests, setUsdtBindRequests] = useState<UsdtBindRequest[]>(() => {
+    try {
+      const saved = localStorage.getItem('ewi777_usdt_bind_requests');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {}
+    return [];
+  });
   const [historyFilterTab, setHistoryFilterTab] = useState<
     'all' | 'deposit' | 'withdraw' | 'rebate' | 'gift' | 'lottery_win'
   >('all');
@@ -2387,7 +2440,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           isMentorRouteActive() ||
           (isLoggedInUser && (onFastSupportView || activeTabRef.current === 'account'));
 
-        const [setRes, depRes, wdRes, usrRes, poolRes, refRes, wBetRes, lBetRes, csRes, ticketRes, logRes] = await Promise.all([
+        const [setRes, depRes, wdRes, usrRes, poolRes, refRes, wBetRes, lBetRes, csRes, ticketRes, logRes, usdtBindRes] = await Promise.all([
           fetch(apiUrl('/api/settings'), { cache: 'no-store' }).catch(() => null),
           isPrivileged || isLoggedInUser
             ? fetch(apiUrl(isPrivileged ? '/api/deposits' : `/api/deposits?${userQs}`), { cache: 'no-store' }).catch(() => null)
@@ -2435,6 +2488,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             : Promise.resolve(null),
           isPrivileged
             ? fetch(apiUrl('/api/admin/access-logs'), { cache: 'no-store' }).catch(() => null)
+            : Promise.resolve(null),
+          isPrivileged || isLoggedInUser
+            ? fetch(
+                apiUrl(isPrivileged ? '/api/usdt-bind/list' : `/api/usdt-bind/list?${userQs}`),
+                { cache: 'no-store' }
+              ).catch(() => null)
             : Promise.resolve(null)
         ]);
 
@@ -2608,6 +2667,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 .map((g: GameItem) => {
                 if (g.id === 'game_aviator') return { ...g, badge: '10000X', price: '10000X' };
                 if (g.id === 'game_ludo') return { ...g, title: 'Deshi Ludo', category: 'Casino' as const, targetTab: 'ludo' };
+                if (g.id === 'game_carrom') return { ...g, title: 'Deshi Carrom', category: 'Casino' as const, targetTab: 'carrom' };
                 if (g.id === 'game_k3') return { ...g, title: 'Deshi K3' };
                 if (g.id === 'game_5d') return { ...g, title: 'Deshi 5D' };
                 if (g.id === 'game_ewi_wingo') return { ...g, title: 'Deshi WinGo' };
@@ -2682,6 +2742,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               if (JSON.stringify(merged) === JSON.stringify(prev)) return prev;
               adminSettingsRef.current = merged;
               return merged;
+            });
+          }
+        }
+
+        const usdtBindCt = usdtBindRes?.headers.get('content-type') || '';
+        if (usdtBindRes && usdtBindRes.ok && usdtBindCt.includes('application/json')) {
+          const ubData = await usdtBindRes.json().catch(() => null);
+          if (ubData && Array.isArray(ubData.requests)) {
+            setUsdtBindRequests((prev) => {
+              const map = new Map<string, UsdtBindRequest>(prev.map((r) => [r.id, r]));
+              let changed = false;
+              for (const req of ubData.requests) {
+                if (!req?.id) continue;
+                const cur = map.get(req.id);
+                if (!cur || JSON.stringify(cur) !== JSON.stringify(req)) {
+                  map.set(req.id, req);
+                  changed = true;
+                }
+              }
+              if (!changed && prev.length === map.size) return prev;
+              const next = Array.from(map.values()).sort(
+                (a, b) => (Number(b.createdAtMs) || 0) - (Number(a.createdAtMs) || 0)
+              );
+              try {
+                localStorage.setItem('ewi777_usdt_bind_requests', JSON.stringify(next));
+              } catch {}
+              return next;
             });
           }
         }
@@ -3038,6 +3125,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           if (g.id === 'game_coinflip') return { ...g, category: 'Slots' as const, badge: '1.89X', price: '1.89X' };
           if (g.id === 'game_plane') return { ...g, title: 'PLANE', category: 'Casino' as const, targetTab: 'plane', badge: '20000X', price: '20000X' };
           if (g.id === 'game_ludo') return { ...g, title: 'Deshi Ludo', category: 'Casino' as const, targetTab: 'ludo' };
+          if (g.id === 'game_carrom') return { ...g, title: 'Deshi Carrom', category: 'Casino' as const, targetTab: 'carrom' };
           if (g.id === 'game_k3') return { ...g, title: 'Deshi K3' };
           if (g.id === 'game_5d') return { ...g, title: 'Deshi 5D' };
           if (g.id === 'game_ewi_wingo') return { ...g, title: 'Deshi WinGo' };
@@ -3355,6 +3443,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       );
       unsubs.push(subscribeReferralsInFirebase(mergeReferrals));
       unsubs.push(subscribeSportsBetsInFirebase(mergeSportsBets));
+      unsubs.push(
+        subscribeUsdtBindRequestsInFirebase((fbReqs) => {
+          setUsdtBindRequests((prev) => {
+            const map = new Map<string, UsdtBindRequest>(prev.map((r) => [r.id, r]));
+            let changed = false;
+            for (const fr of fbReqs) {
+              if (!fr?.id) continue;
+              const cur = map.get(fr.id);
+              if (!cur || JSON.stringify(cur) !== JSON.stringify(fr)) {
+                map.set(fr.id, fr);
+                changed = true;
+              }
+            }
+            if (!changed && prev.length === map.size) return prev;
+            return Array.from(map.values()).sort(
+              (a, b) => (Number(b.createdAtMs) || 0) - (Number(a.createdAtMs) || 0)
+            );
+          });
+        })
+      );
     } else if (isLoggedIn) {
       unsubs.push(
         subscribeSingleUserInFirebase(user.id, (fu) => {
@@ -3374,6 +3482,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         unsubs.push(subscribeUserReferralsInFirebase(user.inviteCode, mergeReferrals));
       }
       unsubs.push(subscribeUserSportsBetsInFirebase(user.id, mergeSportsBets));
+      unsubs.push(
+        subscribeUserUsdtBindRequestsInFirebase(user.id, (fbReqs) => {
+          setUsdtBindRequests((prev) => {
+            const map = new Map<string, UsdtBindRequest>(prev.map((r) => [r.id, r]));
+            let changed = false;
+            for (const fr of fbReqs) {
+              if (!fr?.id) continue;
+              const cur = map.get(fr.id);
+              if (!cur || JSON.stringify(cur) !== JSON.stringify(fr)) {
+                map.set(fr.id, fr);
+                changed = true;
+              }
+            }
+            if (!changed && prev.length === map.size) return prev;
+            return Array.from(map.values()).sort(
+              (a, b) => (Number(b.createdAtMs) || 0) - (Number(a.createdAtMs) || 0)
+            );
+          });
+        })
+      );
     }
 
     if (isPrivileged || isLoggedIn) {
@@ -3402,6 +3530,57 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
     };
   }, [isAdminLoggedIn, user.isLoggedIn, user.id, user.inviteCode]);
+
+  // Global Admin Full-Member Reset Epoch Watcher: wipes cached member session when epoch increments
+  useEffect(() => {
+    const remoteEpoch = Number(adminSettings.membersResetEpoch || 0);
+    if (remoteEpoch <= 0) return;
+    let localEpoch = 0;
+    try {
+      localEpoch = Number(localStorage.getItem('ewi777_members_reset_epoch') || '0');
+    } catch {}
+    if (remoteEpoch > localEpoch) {
+      try {
+        localStorage.setItem('ewi777_members_reset_epoch', String(remoteEpoch));
+      } catch {}
+      if (!isPrivilegedSessionHost(isAdminLoggedInRef.current)) {
+        const hadSession = Boolean(userRef.current?.isLoggedIn);
+        [
+          'ewi777_user',
+          'ewi777_all_users',
+          'ewi777_deposits',
+          'ewi777_withdraws',
+          'ewi777_transactions',
+          'ewi777_referrals',
+          'ewi777_notifications',
+          'ewi777_support_messages',
+          'ewi777_support_tickets',
+          'ewi777_usdt_bind_requests',
+          'ewi777_fd_hide_date'
+        ].forEach((k) => {
+          try {
+            localStorage.removeItem(k);
+          } catch {}
+        });
+        setAllUsers([]);
+        setDepositRequests([]);
+        setWithdrawRequests([]);
+        setTransactions([]);
+        setReferrals([]);
+        setNotifications([]);
+        setSupportMessages([]);
+        setSupportTickets([]);
+        setUsdtBindRequests([]);
+        setUser(INITIAL_GUEST_USER);
+        if (hadSession) {
+          setFirstDepositModalOpen(false);
+          setActiveTab('login');
+          window.location.hash = '#/login';
+          showToast('Platform members reset by Administrator. Please register again.');
+        }
+      }
+    }
+  }, [adminSettings.membersResetEpoch]);
 
   // Track latest official API issue & next period per WinGo mode
   const apiNextPeriodRef = useRef<Partial<Record<WinGoMode, string>>>({});
@@ -5360,8 +5539,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (!usdAmount || usdAmount < 2) {
         return { success: false, message: 'Minimum USDT deposit is $2' };
       }
-      if (usdAmount > 20000) {
-        return { success: false, message: 'Maximum USDT deposit is $20,000' };
+      if (usdAmount > 100000) {
+        return { success: false, message: 'Maximum USDT deposit is $100,000' };
       }
     } else {
       if (bdtAmount < 200) return { success: false, message: 'Minimum deposit is ৳200' };
@@ -5789,6 +5968,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         balance: +(u.balance + totalCredit + giftBonusCredit).toFixed(2),
         exp: u.exp + depositAmt,
         totalDeposited: (u.totalDeposited || 0) + depositAmt,
+        firstDepositAmount:
+          typeof u.firstDepositAmount === 'number' && u.firstDepositAmount > 0
+            ? u.firstDepositAmount
+            : depositAmt,
         turnoverRequired: (u.turnoverRequired || 0) + totalTurnoverAdded + giftBonusTurnover,
         ...(pendingGiftItem
           ? {
@@ -6184,57 +6367,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   };
 
-  // Claim One-Time Deposit Bonus (Strictly unlocked only after completing a deposit)
+  // Claim One-Time ৳50 Deposit Bonus (Temporarily Paused by Administrator)
   const claimDepositBonus = () => {
-    if (!user.isLoggedIn) {
-      showToast('Please log in first!');
-      return { success: false, message: 'Please log in first!' };
-    }
-    if (user.hasClaimedDepositBonus) {
-      showToast('Deposit bonus can only be claimed 1 time!');
-      return { success: false, message: 'Deposit bonus has already been claimed!' };
-    }
-
-    const hasCompletedDeposit =
-      (Number(user.totalDeposited) || 0) > 0 ||
-      depositRequests.some((d) => d.userId === user.id && d.status === 'approved');
-
-    if (!hasCompletedDeposit) {
-      showToast('Complete your deposit first to unlock this 1-time bonus!');
-      return { success: false, message: 'Deposit must be completed first before claiming!' };
-    }
-
-    const bonusAmount = Math.max(0, Number(adminSettingsRef.current.firstDepositBonusAmount ?? 50));
-    const addedTurnover = +(bonusAmount * 3).toFixed(2);
-    const newBal = +(user.balance + bonusAmount).toFixed(2);
-    const newTurnover = (user.turnoverRequired || 0) + addedTurnover;
-
-    const updatedUser = syncUserEverywhere({
-      ...user,
-      balance: newBal,
-      turnoverRequired: newTurnover,
-      hasClaimedDepositBonus: true
-    });
-    setUser(updatedUser);
-    setAllUsers((prev) => prev.map((u) => (u.id === updatedUser.id ? updatedUser : u)));
-
-    const depBonusTx: Transaction = {
-      id: `tx_${Date.now()}`,
-      userId: user.id,
-      type: 'deposit_bonus',
-      title: 'First Deposit Bonus (1-Time)',
-      detail: `৳${bonusAmount.toFixed(0)} Cash (${addedTurnover.toFixed(0)} Taka Turnover)`,
-      amount: bonusAmount,
-      balanceAfter: newBal,
-      time: new Date().toLocaleString(),
-      status: 'success'
-    };
-    setTransactions((prev) => [depBonusTx, ...prev]);
-    saveTransactionToFirebase(depBonusTx).catch(() => {});
-
-    confetti({ particleCount: 60, spread: 60 });
-    showToast(`Claimed ৳${bonusAmount.toFixed(0)} Deposit Bonus! Added ${addedTurnover.toFixed(0)} turnover.`);
-    return { success: true, message: 'Claimed' };
+    const msg = '৳50 Deposit Bonus is temporarily paused.';
+    showToast(msg);
+    return { success: false, message: msg };
   };
 
   // Claim VIP Level-Up or Monthly Privilege Reward (strictly per-user & synced)
@@ -6306,7 +6443,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     amount: number,
     method: 'bKash' | 'Nagad' | 'USDT',
     loginPass?: string,
-    opts?: { accountNumber?: string; accountName?: string; usdAmount?: number; network?: string }
+    opts?: { accountNumber?: string; accountName?: string; usdAmount?: number; network?: string; channel?: string }
   ) => {
     if (adminSettings.withdrawEnabled === false) {
       showToast('Withdraw system is currently disabled by Administrator!');
@@ -6393,6 +6530,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       amount,
       ...(computedUsd !== undefined ? { usdAmount: computedUsd } : {}),
       method,
+      channel: String(opts?.channel || method).trim(),
       number: targetBound,
       ...(cleanAccName ? { accountName: cleanAccName } : {}),
       ...(isUsdt ? { network: opts?.network || user.usdtNetwork || 'TRC20' } : {}),
@@ -7926,25 +8064,39 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast(`Ticket updated to ${status.toUpperCase()}`);
   };
 
-  // Extra First Deposit Bonus Tier Collector (Strict 1-time lifetime single-tier collect after completed deposit)
+  // Extra First Deposit Bonus Tier Collector (Strict 1-time exact highest matching tier only)
   const claimExtraFirstDepositBonus = (tierDeposit: number, bonusAmount: number) => {
     if (!user.isLoggedIn || !user.id) {
       return { success: false, message: 'Please log in first to collect bonus!' };
     }
-    const hasCompletedDeposit =
-      (Number(user.totalDeposited) || 0) > 0 ||
-      depositRequests.some((d) => d.userId === user.id && d.status === 'approved');
-    if (!hasCompletedDeposit) {
+    const userApprovedDeposits = depositRequests
+      .filter((d) => d.userId === user.id && d.status === 'approved')
+      .sort((a, b) => Number(a.createdAtMs || 0) - Number(b.createdAtMs || 0));
+    const effectiveFirstDep =
+      typeof user.firstDepositAmount === 'number' && user.firstDepositAmount > 0
+        ? user.firstDepositAmount
+        : userApprovedDeposits.length > 0
+        ? Number(userApprovedDeposits[0].amount || 0)
+        : Number(user.totalDeposited || 0);
+    if (effectiveFirstDep <= 0) {
       return { success: false, message: 'Complete your first deposit first to unlock!' };
     }
     const existingClaims = { ...(user.claimedFirstDepositTiers || {}) };
     if (Object.values(existingClaims).some(Boolean)) {
       return { success: false, message: 'You have already collected your Extra First Deposit Bonus!' };
     }
-    const key = String(tierDeposit);
-    if ((Number(user.totalDeposited) || 0) < tierDeposit) {
-      return { success: false, message: `Deposit at least ৳${tierDeposit.toLocaleString()} to unlock!` };
+    const TIER_DEPOSITS = [100, 300, 500, 1000, 3000, 5000, 10000, 50000];
+    const eligibleTier = [...TIER_DEPOSITS].reverse().find((d) => effectiveFirstDep >= d) || 0;
+    if (!eligibleTier) {
+      return { success: false, message: 'Minimum ৳100 first deposit required to unlock a reward box!' };
     }
+    if (tierDeposit !== eligibleTier) {
+      return {
+        success: false,
+        message: `Your ৳${effectiveFirstDep.toLocaleString()} first deposit unlocks only the ৳${eligibleTier.toLocaleString()} tier box!`
+      };
+    }
+    const key = String(tierDeposit);
     existingClaims[key] = true;
     const newBal = +(user.balance + bonusAmount).toFixed(2);
     const updatedUser = syncUserEverywhere({
@@ -9603,6 +9755,264 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
+  // Carrom Board Bet & Settlement
+  const placeCarromBet = (stake: number, mode: 'online' | 'friends') => {
+    if (!user.isLoggedIn || !user.id) {
+      showToast('Please log in first to play Deshi Carrom');
+      return { success: false, message: 'Login required' };
+    }
+    if (user.isBanned) {
+      showToast('Your account is banned by Administrator!');
+      return { success: false, message: 'Account banned' };
+    }
+    const cleanStake = +Number(stake || 0).toFixed(2);
+    if (cleanStake < 20 || cleanStake > 50000 || isNaN(cleanStake)) {
+      return { success: false, message: 'Stake must be between ৳20 and ৳50,000' };
+    }
+    const playableBal = Math.max(0, +(Number(user.balance || 0) - Math.max(0, Number(user.lockedBalance || 0))).toFixed(2));
+    if (playableBal < cleanStake) {
+      showToast('Insufficient wallet balance!');
+      return { success: false, message: 'Insufficient balance' };
+    }
+
+    const newBal = +(user.balance - cleanStake).toFixed(2);
+    const updatedUser = syncUserEverywhere({
+      ...user,
+      balance: newBal,
+      exp: user.exp + cleanStake,
+      turnoverCompleted: (user.turnoverCompleted || 0) + cleanStake
+    });
+    setUser(updatedUser);
+
+    const tx: Transaction = {
+      id: `tx_${Date.now()}_crb`,
+      userId: user.id,
+      type: 'carrom_bet',
+      title: `Deshi Carrom Entry (${mode === 'online' ? 'ONLINE' : 'FRIENDS'})`,
+      detail: `Match stake ৳${cleanStake.toFixed(0)}`,
+      amount: -cleanStake,
+      balanceAfter: newBal,
+      time: new Date().toLocaleString(),
+      status: 'success'
+    };
+    setTransactions((prev) => [tx, ...prev]);
+    saveTransactionToFirebase(tx).catch(() => {});
+    return { success: true, message: 'Carrom match started' };
+  };
+
+  const settleCarromMatch = (
+    winAmount: number,
+    mode: 'online' | 'friends',
+    detail: string,
+    stake: number,
+    isRefund: boolean = false
+  ) => {
+    const cleanWin = +Math.max(0, Number(winAmount || 0)).toFixed(2);
+    if (cleanWin > 0 && userRef.current.id) {
+      const nextBal = +(Number(userRef.current.balance || 0) + cleanWin).toFixed(2);
+      const updatedUser = syncUserEverywhere({
+        ...userRef.current,
+        balance: nextBal,
+        turnoverCompleted: isRefund
+          ? userRef.current.turnoverCompleted || 0
+          : (userRef.current.turnoverCompleted || 0) + cleanWin
+      });
+      setUser(updatedUser);
+
+      const tx: Transaction = {
+        id: `tx_${Date.now()}_crw`,
+        userId: userRef.current.id,
+        type: 'carrom_win',
+        title: isRefund ? 'Deshi Carrom Room Refund (90%)' : 'Deshi Carrom Prize Won!',
+        detail: `${detail} • +৳${cleanWin.toFixed(2)}`,
+        amount: cleanWin,
+        balanceAfter: nextBal,
+        time: new Date().toLocaleString(),
+        status: 'success'
+      };
+      setTransactions((prev) => [tx, ...prev]);
+      saveTransactionToFirebase(tx).catch(() => {});
+      if (isRefund) {
+        showToast(`Carrom Refund Credited +৳${cleanWin.toFixed(2)} (90% of ৳${stake})`);
+      } else {
+        confetti({ particleCount: 75, spread: 65 });
+        showToast(`Deshi Carrom Won +৳${cleanWin.toFixed(2)}!`);
+      }
+    }
+  };
+
+  // USDT Address Self-Service Submission & Admin Approval
+  const submitUsdtBindRequest = async (payload: {
+    gameUid: string;
+    usdtAddress: string;
+    addressScreenshot: string;
+    idFrontImage: string;
+    idBackImage: string;
+    network?: string;
+  }): Promise<{ success: boolean; message: string; request?: UsdtBindRequest }> => {
+    if (!user.isLoggedIn || !user.id) {
+      return { success: false, message: 'Please log in first to submit ADD USDT ADDRESS request.' };
+    }
+    const cleanAddr = String(payload.usdtAddress || '').trim();
+    const cleanGameUid = String(payload.gameUid || user.uid || '').trim();
+    if (!cleanGameUid) {
+      return { success: false, message: 'DESHI WIN Game Id is required.' };
+    }
+    if (!cleanAddr || cleanAddr.length < 16 || /\s/.test(cleanAddr)) {
+      return { success: false, message: 'Enter a valid USDT ADDRESS (min 16 characters, no spaces).' };
+    }
+    if (!payload.addressScreenshot || !payload.idFrontImage || !payload.idBackImage) {
+      return { success: false, message: 'Upload USDT ADDRESS SCREENSHORT, IDENTITY CARD (FRONT SIDE), and IDENTITY CARD (BACK SIDE).' };
+    }
+
+    try {
+      const res = await fetch(apiUrl('/api/usdt-bind/submit'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: user.id,
+          uid: user.uid,
+          userNickname: user.nickname,
+          userPhone: user.phone,
+          gameId: cleanGameUid,
+          usdtAddress: cleanAddr,
+          network: payload.network || 'TRC20',
+          usdtScreenshot: payload.addressScreenshot,
+          idFrontImage: payload.idFrontImage,
+          idBackImage: payload.idBackImage
+        })
+      });
+      const ct = res.headers.get('content-type') || '';
+      const data = ct.includes('application/json') ? await res.json().catch(() => null) : null;
+      if (!res.ok || !data?.success) {
+        return {
+          success: false,
+          message: data?.message || 'Unable to submit USDT address verification request.'
+        };
+      }
+      const savedReq: UsdtBindRequest = data.request;
+      setUsdtBindRequests((prev) => {
+        const next = [savedReq, ...prev.filter((r) => r.id !== savedReq.id)];
+        try {
+          localStorage.setItem('ewi777_usdt_bind_requests', JSON.stringify(next));
+        } catch {}
+        return next;
+      });
+      saveUsdtBindRequestToFirebase(savedReq).catch(() => {});
+      showToast('USDT Address request submitted! Admin will review & approve shortly.');
+      return { success: true, message: 'Submitted for verification', request: savedReq };
+    } catch {
+      return { success: false, message: 'Network error submitting USDT verification request.' };
+    }
+  };
+
+  const reviewUsdtBindRequest = async (
+    requestId: string,
+    action: 'approve' | 'reject',
+    rejectionReason?: string
+  ): Promise<{ success: boolean; message: string }> => {
+    try {
+      const res = await fetch(apiUrl('/api/usdt-bind/review'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          requestId,
+          action,
+          rejectionReason: String(rejectionReason || '').trim() || undefined
+        })
+      });
+      const ct = res.headers.get('content-type') || '';
+      const data = ct.includes('application/json') ? await res.json().catch(() => null) : null;
+      if (!res.ok || !data?.success) {
+        return { success: false, message: data?.message || 'Review update failed' };
+      }
+      const updatedReq: UsdtBindRequest = data.request;
+      setUsdtBindRequests((prev) => {
+        const next = prev.map((r) => (r.id === updatedReq.id ? updatedReq : r));
+        try {
+          localStorage.setItem('ewi777_usdt_bind_requests', JSON.stringify(next));
+        } catch {}
+        return next;
+      });
+      saveUsdtBindRequestToFirebase(updatedReq).catch(() => {});
+      if (action === 'approve') {
+        const targetUid = updatedReq.userId;
+        setAllUsers((prev) =>
+          prev.map((u) => {
+            if (u.id === targetUid || (updatedReq.uid && u.uid === updatedReq.uid)) {
+              const nu = {
+                ...u,
+                boundUsdt: updatedReq.usdtAddress,
+                usdtNetwork: updatedReq.network || 'TRC20',
+                updatedAt: Date.now()
+              };
+              syncUserEverywhere(nu);
+              return nu;
+            }
+            return u;
+          })
+        );
+        if (userRef.current.id === targetUid || (updatedReq.uid && userRef.current.uid === updatedReq.uid)) {
+          const nu = syncUserEverywhere({
+            ...userRef.current,
+            boundUsdt: updatedReq.usdtAddress,
+            usdtNetwork: updatedReq.network || 'TRC20',
+            updatedAt: Date.now()
+          });
+          setUser(nu);
+        }
+        showToast('USDT Address verified & bound to member wallet!');
+      } else {
+        showToast('USDT Address request rejected.');
+      }
+      return { success: true, message: 'Updated' };
+    } catch {
+      return { success: false, message: 'Network error reviewing request' };
+    }
+  };
+
+  // Full Admin Reset of All Member Accounts & Member Collections
+  const resetAllMembers = async (): Promise<{ success: boolean; message: string }> => {
+    try {
+      const res = await fetch(apiUrl('/api/admin/reset-all-members'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ confirm: 'RESET' })
+      });
+      const ct = res.headers.get('content-type') || '';
+      const data = ct.includes('application/json') ? await res.json().catch(() => null) : null;
+      if (!res.ok || !data?.success) {
+        return { success: false, message: data?.message || 'Failed to reset all members' };
+      }
+      const newEpoch = Number(data.membersResetEpoch || Date.now());
+      try {
+        localStorage.setItem('ewi777_members_reset_epoch', String(newEpoch));
+      } catch {}
+      setAllUsers((prev) => prev.filter((u) => u.role === 'ADMIN'));
+      setDepositRequests([]);
+      setWithdrawRequests([]);
+      setTransactions([]);
+      setReferrals([]);
+      setNotifications([]);
+      setSupportMessages([]);
+      setSupportTickets([]);
+      setUsdtBindRequests([]);
+      setGlobalWingoBets([]);
+      setGlobalLotteryBets([]);
+      setSportsBets([]);
+      setAdminSettings((prev) => {
+        const next = { ...prev, membersResetEpoch: newEpoch };
+        adminSettingsRef.current = next;
+        saveAppSettingsToFirebase(next).catch(() => {});
+        return next;
+      });
+      showToast('All member accounts and member records have been wiped cleanly.');
+      return { success: true, message: 'All members reset successfully' };
+    } catch {
+      return { success: false, message: 'Network error resetting members' };
+    }
+  };
+
   const sportsMatches: SportsMatch[] =
     Array.isArray(adminSettings.sportsMatches) && adminSettings.sportsMatches.length > 0
       ? adminSettings.sportsMatches
@@ -9900,6 +10310,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ludoBets,
         placeLudoBet,
         settleLudoMatch,
+        placeCarromBet,
+        settleCarromMatch,
         sportsMatches,
         sportsBets,
         placeSportsBet,
@@ -9914,6 +10326,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updateUserAvatar,
         bindWallet,
         bindUsdtAddress,
+        usdtBindRequests,
+        submitUsdtBindRequest,
+        reviewUsdtBindRequest,
+        resetAllMembers,
         submitDepositRequest,
         initiateEwiPayDeposit,
         initiateChannelDeposit,

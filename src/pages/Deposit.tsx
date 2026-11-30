@@ -5,7 +5,6 @@ import {
   RefreshCw,
   ShieldCheck,
   Gift,
-  Lock,
   AlertCircle,
   Check,
   Receipt,
@@ -21,7 +20,7 @@ import { PaymentGatewaySlot } from '../types';
 type GatewayCategory = 'ewallet' | 'usdt' | 'custom';
 type EWalletMethod = 'bKash' | 'Nagad';
 
-const USDT_USD_PRESETS = [2, 5, 10, 20, 50, 100, 200, 400];
+const USDT_USD_PRESETS = [2, 10, 50, 100, 500, 1000, 10000, 100000];
 
 export const Deposit: React.FC = () => {
   const {
@@ -31,7 +30,6 @@ export const Deposit: React.FC = () => {
     initiateChannelDeposit,
     verifyChannelDeposit,
     submitDepositRequest,
-    claimDepositBonus,
     setActiveTab,
     goBack,
     setHistoryFilterTab,
@@ -40,7 +38,6 @@ export const Deposit: React.FC = () => {
   } = useApp();
 
   const isDepositEnabled = adminSettings.depositEnabled !== false;
-  const firstBonusAmt = Math.max(1, Number(adminSettings.firstDepositBonusAmount) || 50);
   const usdtRateBdt = Math.max(80, Number(adminSettings.usdtRateBdt) || 120);
 
   const [category, setCategory] = useState<GatewayCategory>('ewallet');
@@ -82,7 +79,7 @@ export const Deposit: React.FC = () => {
           accountNumber: String(adminSettings.binancePayId || adminSettings.usdtAddress || '').trim(),
           accountLabel: 'Binance Pay ID',
           minAmount: 2,
-          maxAmount: 400,
+          maxAmount: 100000,
           instructions: 'Pay exact USD via Binance Pay (+5% Instant Bonus)',
           active: true
         }
@@ -162,7 +159,7 @@ export const Deposit: React.FC = () => {
 
   const presets = [200, 500, 1000, 2000, 3000, 5000, 10000, 20000, 50000];
   const minLimit = Math.max(isUsdt ? 2 : 100, Number(activeChannelObj?.minAmount) || (isUsdt ? 2 : 200));
-  const maxLimit = Math.max(minLimit, Number(activeChannelObj?.maxAmount) || (isUsdt ? 400 : 50000));
+  const maxLimit = Math.max(minLimit, Number(activeChannelObj?.maxAmount) || (isUsdt ? 100000 : 50000));
 
   const selectedMethod: 'bKash' | 'Nagad' | 'USDT' = isUsdt
     ? 'USDT'
@@ -171,13 +168,6 @@ export const Deposit: React.FC = () => {
     : activeChannelObj?.type === 'usdt'
     ? 'USDT'
     : selectedEWallet;
-
-  const hasCompletedDeposit = useMemo(
-    () =>
-      (Number(user.totalDeposited) || 0) > 0 ||
-      depositRequests.some((d) => d.userId === user.id && d.status === 'approved'),
-    [user.totalDeposited, user.id, depositRequests]
-  );
 
   const myRecentDeposits = useMemo(() => {
     if (!user.isLoggedIn || !user.id) return [];
@@ -221,7 +211,7 @@ export const Deposit: React.FC = () => {
     setSenderNum('');
     setTrxId('');
     if (nextCat === 'usdt') {
-      if (usdAmount < 2 || usdAmount * usdtRateBdt > 50000) setUsdAmount(10);
+      if (usdAmount < 2 || usdAmount > 100000) setUsdAmount(10);
     } else if (amount < 200) {
       setAmount(500);
     }
@@ -385,15 +375,6 @@ export const Deposit: React.FC = () => {
           <div className="text-3xl font-black tracking-tight tabular-nums">
             ৳{user.balance.toFixed(2)}
           </div>
-          {(user.lockedBalance || 0) > 0 && (
-            <div className="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 text-[10px] font-black tabular-nums">
-              <Lock className="w-2.5 h-2.5" />
-              <span>
-                Playable: ৳{Math.max(0, user.balance - (user.lockedBalance || 0)).toFixed(2)} • Hold: ৳
-                {(user.lockedBalance || 0).toFixed(2)}
-              </span>
-            </div>
-          )}
           <div className="text-[11px] text-cyan-100 mt-2 flex items-center justify-between gap-2 font-medium">
             <span className="flex items-center gap-1">
               <ShieldCheck className="w-3.5 h-3.5" />
@@ -453,52 +434,6 @@ export const Deposit: React.FC = () => {
               Depositing ৳{effectiveBdtBase.toLocaleString()} unlocks{' '}
               <strong className="text-cyan-200">+৳{activePendingGift.bonusAmt.toLocaleString()}</strong> extra gift bonus automatically upon approval!
             </p>
-          </div>
-        )}
-
-        {/* One-Time Deposit Bonus Card */}
-        {!user.hasClaimedDepositBonus && (
-          <div
-            className={`rounded-3xl p-4 shadow-xs flex items-center justify-between border ${
-              hasCompletedDeposit
-                ? 'bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white border-transparent'
-                : 'bg-white text-slate-700 border-slate-200'
-            }`}
-          >
-            <div>
-              <div
-                className={`flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider ${
-                  hasCompletedDeposit ? 'text-cyan-100' : 'text-cyan-700'
-                }`}
-              >
-                <Gift className="w-3.5 h-3.5" />
-                <span>{getTranslation(language, 'depositBonusCenter')}</span>
-              </div>
-              <div className={`font-extrabold text-sm mt-0.5 ${hasCompletedDeposit ? 'text-white' : 'text-slate-900'}`}>
-                {hasCompletedDeposit
-                  ? `${getTranslation(language, 'claimDepositBonus')} (৳${firstBonusAmt})`
-                  : `${getTranslation(language, 'unlockDepositBonus')} (৳${firstBonusAmt})`}
-              </div>
-              <div className={`text-[10px] ${hasCompletedDeposit ? 'text-cyan-50' : 'text-slate-500'}`}>
-                {hasCompletedDeposit
-                  ? `${getTranslation(language, 'claim')} ৳${firstBonusAmt}`
-                  : getTranslation(language, 'unlockDepositBonus')}
-              </div>
-            </div>
-            {hasCompletedDeposit ? (
-              <button
-                type="button"
-                onClick={() => claimDepositBonus()}
-                className="px-4 py-2 rounded-full bg-white text-slate-900 font-black text-xs shadow-sm active:scale-95 transition-all hover:bg-cyan-50 flex-shrink-0"
-              >
-                {getTranslation(language, 'claim')} ৳{firstBonusAmt}
-              </button>
-            ) : (
-              <div className="px-3 py-1.5 rounded-full bg-slate-100 text-slate-500 font-bold text-[11px] flex items-center gap-1 flex-shrink-0">
-                <Lock className="w-3 h-3" />
-                <span>{getTranslation(language, 'locked')}</span>
-              </div>
-            )}
           </div>
         )}
 
@@ -666,7 +601,7 @@ export const Deposit: React.FC = () => {
                     </div>
                     <span className="text-[10px] font-black text-slate-700 tabular-nums">
                       {unitPrefix}{(ch.minAmount || (isUsdt ? 2 : 200)).toLocaleString()} - {unitPrefix}
-                      {(ch.maxAmount || (isUsdt ? 400 : 50000)).toLocaleString()}
+                      {(ch.maxAmount || (isUsdt ? 100000 : 50000)).toLocaleString()}
                     </span>
                   </div>
                   <div className="text-[10px] text-slate-500 truncate mt-0.5">
@@ -700,11 +635,7 @@ export const Deposit: React.FC = () => {
                   <span>{copiedAcc ? 'Copied' : 'Copy'}</span>
                 </button>
               </div>
-            ) : (
-              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-800">
-                No receiver account number configured for this channel yet. Ask Support or Admin to configure it.
-              </div>
-            )}
+            ) : null}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <input
                 type="text"

@@ -2,7 +2,7 @@ import React from 'react';
 import { useApp } from '../context/AppContext';
 import { ArrowLeft, ArrowRight, Plus, ShieldCheck } from 'lucide-react';
 import { CustomerServiceLogo } from '../components/BrandLogos';
-import { PlaneGameLogo, TileLudoIcon } from '../components/DashboardArtwork';
+import { PlaneGameLogo, TileCarromIcon, TileLudoIcon } from '../components/DashboardArtwork';
 import casinoTileImg from '../assets/images/tile_casino_roulette_edited_1795168518026.jpg';
 
 export const CasinoLobby: React.FC = () => {
@@ -130,6 +130,53 @@ export const CasinoLobby: React.FC = () => {
             <span className="text-slate-600 font-semibold">৳20 → ৳38 (2P) • 4P Split Mode</span>
             <span className="px-4 py-1.5 rounded-xl bg-gradient-to-r from-[#0E7490] to-[#06B6D4] text-white font-black flex items-center gap-1 shadow-xs whitespace-nowrap">
               <span>Play Ludo</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </span>
+          </div>
+        </div>
+
+        {/* Game 2: DESHI CARROM */}
+        <div
+          onClick={() => {
+            if (!isGameActive('game_carrom')) {
+              showToast('Deshi Carrom is currently offline for maintenance');
+              return;
+            }
+            goTab('carrom', '#/carrom');
+          }}
+          className="bg-white rounded-3xl p-4 border border-amber-200 shadow-sm hover:border-amber-400 cursor-pointer active:scale-99 transition-all space-y-3"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-14 h-14 rounded-2xl overflow-hidden border border-amber-200 flex-shrink-0 shadow-xs">
+                <TileCarromIcon />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="font-black text-base text-slate-900">DESHI CARROM</span>
+                  <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-black uppercase">
+                    NEW
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-cyan-100 text-cyan-800 text-[9px] font-black uppercase">
+                    LIVE BOARD
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-500 font-semibold truncate mt-0.5">
+                  Online Tables &amp; Friend Rooms • Stakes ৳20–৳50,000
+                </p>
+              </div>
+            </div>
+
+            <div className="text-right flex-shrink-0">
+              <div className="text-sm font-mono font-black text-amber-700 tabular-nums">1.9x</div>
+              <div className="text-[10px] text-emerald-600 font-black">Voice &amp; Chat</div>
+            </div>
+          </div>
+
+          <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
+            <span className="text-slate-600 font-semibold">৳20 → ৳38 • 90% Cancel Refund</span>
+            <span className="px-4 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-black flex items-center gap-1 shadow-xs whitespace-nowrap">
+              <span>Play Carrom</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </span>
           </div>

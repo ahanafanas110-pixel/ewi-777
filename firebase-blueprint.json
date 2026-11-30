@@ -344,6 +344,40 @@
         "createdAtMs": { "type": "number" }
       },
       "required": ["id", "userId", "uid", "topic", "message", "status", "createdAtMs"]
+    },
+    "UsdtBindRequest": {
+      "title": "UsdtBindRequest",
+      "description": "User-submitted USDT address verification request with screenshot and identity card photos.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "gameId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "usdtAddress": { "type": "string", "minLength": 10, "maxLength": 160 },
+        "usdtScreenshot": { "type": "string", "maxLength": 350000 },
+        "idFrontImage": { "type": "string", "maxLength": 350000 },
+        "idBackImage": { "type": "string", "maxLength": 350000 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "rejectionReason": { "type": "string", "maxLength": 500 },
+        "createdAtMs": { "type": "number" }
+      },
+      "required": ["id", "userId", "gameId", "usdtAddress", "status", "createdAtMs"]
+    },
+    "CarromRoom": {
+      "title": "CarromRoom",
+      "description": "Multiplayer Carrom match state for Online and Friend rooms.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "code": { "type": "string", "maxLength": 32 },
+        "hostUserId": { "type": "string", "maxLength": 128 },
+        "mode": { "type": "string", "enum": ["online", "friends"] },
+        "stake": { "type": "number" },
+        "status": { "type": "string", "enum": ["waiting", "playing", "finished", "cancelled"] },
+        "forcedWinnerUserId": { "type": "string", "maxLength": 128 },
+        "winnerUserId": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "code", "hostUserId", "stake", "status"]
     }
   },
   "firestore": {
@@ -426,6 +460,26 @@
     "/sportsBets/{betId}": {
       "schema": { "$ref": "#/entities/SportsBet" },
       "description": "Live Cricket and Football team-only bet slips."
+    },
+    "/usdtBindRequests/{reqId}": {
+      "schema": { "$ref": "#/entities/UsdtBindRequest" },
+      "description": "User USDT address verification requests reviewed by Admin."
+    },
+    "/carromRooms/{roomId}": {
+      "schema": { "$ref": "#/entities/CarromRoom" },
+      "description": "Real-time Carrom online & friend multiplayer rooms."
+    },
+    "/carromRooms/{roomId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/LudoRoomMessage" },
+      "description": "Real-time text, emoji & push-to-talk voice messages inside a Carrom room."
+    },
+    "/carromRooms/{roomId}/voicePeers/{peerId}": {
+      "schema": { "$ref": "#/entities/LudoVoicePeer" },
+      "description": "Live microphone presence records for WebRTC audio inside a Carrom room."
+    },
+    "/carromRooms/{roomId}/voiceSignals/{signalId}": {
+      "schema": { "$ref": "#/entities/LudoVoiceSignal" },
+      "description": "Ephemeral WebRTC signaling packets for live Carrom voice calls."
     }
   }
 }

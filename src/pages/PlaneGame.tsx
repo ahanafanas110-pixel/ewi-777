@@ -1171,11 +1171,6 @@ export const PlaneGame: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-1.5 flex-shrink-0">
-          {(user.lockedBalance || 0) > 0 && (
-            <span className="px-2 py-1 rounded-lg bg-amber-50 border border-amber-200 text-[10px] font-black text-amber-800 tabular-nums">
-              Hold ৳{(user.lockedBalance || 0).toFixed(0)}
-            </span>
-          )}
           <button
             type="button"
             onClick={() => {

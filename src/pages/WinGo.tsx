@@ -181,11 +181,6 @@ export const WinGo: React.FC = () => {
           <div className="text-center text-xs font-semibold text-slate-500 mb-3">
             {getTranslation(language, 'balance')}
           </div>
-          {(user.lockedBalance || 0) > 0 && (
-            <div className="mx-auto mb-3 w-fit px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-800 tabular-nums">
-              Hold Balance: ৳{(user.lockedBalance || 0).toFixed(2)} (Blocked until Admin releases)
-            </div>
-          )}
 
           <div className="grid grid-cols-2 gap-3">
             <button

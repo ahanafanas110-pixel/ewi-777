@@ -333,9 +333,22 @@ export const ExtraFirstDepositModal: React.FC = () => {
   }, [firstDepositModalOpen]);
 
   const totalDep = Number(user.totalDeposited) || 0;
+  const userApprovedDeposits = depositRequests
+    .filter((d) => d.userId === user.id && d.status === 'approved')
+    .sort((a, b) => Number(a.createdAtMs || 0) - Number(b.createdAtMs || 0));
+  const effectiveFirstDep =
+    typeof user.firstDepositAmount === 'number' && user.firstDepositAmount > 0
+      ? user.firstDepositAmount
+      : userApprovedDeposits.length > 0
+      ? Number(userApprovedDeposits[0].amount || 0)
+      : totalDep;
+
   const hasCompletedAnyDeposit =
-    totalDep > 0 ||
+    effectiveFirstDep > 0 ||
     depositRequests.some((d) => d.userId === user.id && d.status === 'approved');
+
+  const eligibleTier =
+    [...FIRST_DEPOSIT_TIERS].reverse().find((t) => effectiveFirstDep >= t.deposit)?.deposit || 0;
 
   const claimedMap = user.claimedFirstDepositTiers || {};
   const hasClaimedAnyTier = Object.values(claimedMap).some(Boolean);
@@ -365,15 +378,20 @@ export const ExtraFirstDepositModal: React.FC = () => {
         {/* Tiers List */}
         <div className="p-3 space-y-2.5 overflow-y-auto flex-1">
           {FIRST_DEPOSIT_TIERS.map((tier) => {
-            const current = Math.min(totalDep, tier.deposit);
+            const current = Math.min(effectiveFirstDep, tier.deposit);
             const pct = Math.min(100, Math.round((current / tier.deposit) * 100));
             const isClaimed = Boolean(claimedMap[String(tier.deposit)]);
-            const canCollect = !hasClaimedAnyTier && !isClaimed && totalDep >= tier.deposit;
+            const canCollect = !hasClaimedAnyTier && !isClaimed && tier.deposit === eligibleTier;
+            const isSkippedLowerTier = !canCollect && eligibleTier > 0 && tier.deposit < eligibleTier;
 
             return (
               <div
                 key={tier.deposit}
-                className="bg-white rounded-2xl p-3 border border-slate-200 shadow-2xs space-y-2"
+                className={`rounded-2xl p-3 border shadow-2xs space-y-2 transition-all ${
+                  canCollect
+                    ? 'bg-emerald-50/70 border-emerald-400 ring-1 ring-emerald-300'
+                    : 'bg-white border-slate-200'
+                }`}
               >
                 <div className="flex items-center justify-between text-xs font-extrabold">
                   <span className="text-slate-800">
@@ -406,7 +424,7 @@ export const ExtraFirstDepositModal: React.FC = () => {
                     <span className="px-3.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-black">
                       Collected
                     </span>
-                  ) : hasClaimedAnyTier ? (
+                  ) : hasClaimedAnyTier || isSkippedLowerTier ? (
                     <span className="px-3.5 py-1 rounded-full bg-slate-100 text-slate-500 border border-slate-200 text-[11px] font-black">
                       Locked
                     </span>

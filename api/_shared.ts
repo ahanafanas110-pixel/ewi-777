@@ -70,6 +70,17 @@ export async function patchFirestoreDoc(col: string, docId: string, fullObj: Rec
   }
 }
 
+export async function deleteFirestoreDoc(col: string, docId: string): Promise<boolean> {
+  try {
+    const res = await fetch(`${getBaseFirestoreDocUrl()}/${col}/${encodeURIComponent(docId)}`, {
+      method: 'DELETE'
+    });
+    return res.ok || res.status === 404;
+  } catch {
+    return false;
+  }
+}
+
 export function setCorsHeaders(res: ServerResponse) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');

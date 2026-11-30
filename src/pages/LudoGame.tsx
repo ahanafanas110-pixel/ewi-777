@@ -1563,11 +1563,7 @@ export const LudoGame: React.FC = () => {
     }
     const playableBal = Math.max(0, +(Number(user.balance || 0) - Math.max(0, Number(user.lockedBalance || 0))).toFixed(2));
     if (playableBal < stake) {
-      showToast(
-        Number(user.lockedBalance || 0) > 0
-          ? 'Holding balance cannot be used to play games until Admin releases it!'
-          : 'Insufficient wallet balance to create this room!'
-      );
+      showToast('Insufficient wallet balance to create this room!');
       return;
     }
 
@@ -1792,11 +1788,7 @@ export const LudoGame: React.FC = () => {
             return;
           }
           if (playableBal < Number(fbRoom.stake || 0)) {
-            showToast(
-              Number(user.lockedBalance || 0) > 0
-                ? 'Holding balance cannot be used to play games until Admin releases it!'
-                : `Need ৳${fbRoom.stake} balance to join Room ${fbRoom.code}!`
-            );
+            showToast(`Need ৳${fbRoom.stake} balance to join Room ${fbRoom.code}!`);
             return;
           }
           const colors: LudoPlayer['color'][] =
@@ -1834,11 +1826,7 @@ export const LudoGame: React.FC = () => {
           joinedRoom.hostUserId === user.id ||
           (prePlayers.length === joinedRoom.players.length && prePlayers.some((p) => p.userId === user.id));
         if (!alreadySeated && playableBal < Number(joinedRoom.stake || 0)) {
-          showToast(
-            Number(user.lockedBalance || 0) > 0
-              ? 'Holding balance cannot be used to play games until Admin releases it!'
-              : `Need ৳${joinedRoom.stake} balance to join Room ${joinedRoom.code}!`
-          );
+          showToast(`Need ৳${joinedRoom.stake} balance to join Room ${joinedRoom.code}!`);
           return;
         }
         await saveLudoRoomToFirebase(joinedRoom).catch(() => {});
@@ -2420,11 +2408,6 @@ export const LudoGame: React.FC = () => {
           >
             {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4 text-cyan-200" />}
           </button>
-          {(user.lockedBalance || 0) > 0 && (
-            <div className="px-2 py-1 rounded-full bg-amber-500/25 border border-amber-300/50 text-[10px] font-black text-amber-100 tabular-nums">
-              Hold ৳{(user.lockedBalance || 0).toFixed(0)}
-            </div>
-          )}
           <div className="px-2.5 py-1 rounded-full bg-white/15 border border-white/25 text-xs font-mono font-black tabular-nums">
             ৳{Math.max(0, Number(user.balance || 0) - Math.max(0, Number(user.lockedBalance || 0))).toFixed(0)}
           </div>

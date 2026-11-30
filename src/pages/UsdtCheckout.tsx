@@ -37,7 +37,7 @@ export const UsdtCheckout: React.FC = () => {
     };
   }, []);
 
-  const usdAmount = Math.max(2, Number(routeParams?.usdAmount || 10));
+  const usdAmount = Math.min(100000, Math.max(2, Number(routeParams?.usdAmount || 10)));
   const uidTag = routeParams?.uid || user.uid || user.id;
   const binancePayId =
     routeParams?.binanceId ||

@@ -67,6 +67,7 @@ interface LudoCommsPanelProps {
   onlineMessages?: OnlineChatItem[];
   onSendOnlineMessage?: (text: string) => void;
   onShowToast?: (msg: string) => void;
+  collectionRoot?: 'ludoRooms' | 'carromRooms';
 }
 
 export const LudoCommsPanel: React.FC<LudoCommsPanelProps> = ({
@@ -82,7 +83,8 @@ export const LudoCommsPanel: React.FC<LudoCommsPanelProps> = ({
   onPlayChatPop,
   onlineMessages = [],
   onSendOnlineMessage,
-  onShowToast
+  onShowToast,
+  collectionRoot = 'ludoRooms'
 }) => {
   const [textDraft, setTextDraft] = useState('');
   const [roomMessages, setRoomMessages] = useState<LudoRoomMessage[]>([]);
@@ -163,13 +165,13 @@ export const LudoCommsPanel: React.FC<LudoCommsPanelProps> = ({
           }
         }
       });
-    });
+    }, collectionRoot);
 
     return () => {
       unsub();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, roomId, userId]);
+  }, [mode, roomId, userId, collectionRoot]);
 
   // Create or get RTCPeerConnection for a peer
   const getOrCreatePeerConnection = (remoteUserId: string): RTCPeerConnection => {
@@ -202,7 +204,7 @@ export const LudoCommsPanel: React.FC<LudoCommsPanelProps> = ({
           payload: JSON.stringify(ev.candidate.toJSON()),
           createdAtMs: Date.now()
         };
-        sendLudoVoiceSignalToFirebase(roomId, sig).catch(() => {});
+        sendLudoVoiceSignalToFirebase(roomId, sig, collectionRoot).catch(() => {});
       }
     };
 
@@ -238,7 +240,7 @@ export const LudoCommsPanel: React.FC<LudoCommsPanelProps> = ({
       color: userColor,
       micActive: micActiveRef.current,
       updatedAt: Date.now()
-    }).catch(() => {});
+    }, collectionRoot).catch(() => {});
 
     const unsubPeers = subscribeLudoVoicePeersInFirebase(roomId, (peers) => {
       setVoicePeers(peers);
@@ -265,14 +267,14 @@ export const LudoCommsPanel: React.FC<LudoCommsPanelProps> = ({
                     kind: 'offer',
                     payload: JSON.stringify(offer),
                     createdAtMs: Date.now()
-                  });
+                  }, collectionRoot);
                 }
               } catch {}
             }
           }
         });
       }
-    });
+    }, collectionRoot);
 
     const unsubSignals = subscribeLudoVoiceSignalsInFirebase(roomId, async (signals) => {
       for (const sig of signals) {
@@ -297,7 +299,7 @@ export const LudoCommsPanel: React.FC<LudoCommsPanelProps> = ({
               kind: 'answer',
               payload: JSON.stringify(answer),
               createdAtMs: Date.now()
-            });
+            }, collectionRoot);
           } else if (sig.kind === 'answer') {
             if (pc.signalingState === 'have-local-offer') {
               await pc.setRemoteDescription(new RTCSessionDescription(parsed));
@@ -309,7 +311,7 @@ export const LudoCommsPanel: React.FC<LudoCommsPanelProps> = ({
           }
         } catch {}
       }
-    });
+    }, collectionRoot);
 
     return () => {
       unsubPeers();
@@ -333,10 +335,10 @@ export const LudoCommsPanel: React.FC<LudoCommsPanelProps> = ({
         color: userColor,
         micActive: false,
         updatedAt: Date.now()
-      }).catch(() => {});
+      }, collectionRoot).catch(() => {});
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, roomId, userId]);
+  }, [mode, roomId, userId, collectionRoot]);
 
   const toggleLiveMic = async () => {
     if (mode !== 'friends' || !roomId) return;
@@ -360,7 +362,7 @@ export const LudoCommsPanel: React.FC<LudoCommsPanelProps> = ({
         color: userColor,
         micActive: false,
         updatedAt: Date.now()
-      }).catch(() => {});
+      }, collectionRoot).catch(() => {});
       onShowToast?.('Microphone muted');
       return;
     }
@@ -384,7 +386,7 @@ export const LudoCommsPanel: React.FC<LudoCommsPanelProps> = ({
         color: userColor,
         micActive: true,
         updatedAt: Date.now()
-      }).catch(() => {});
+      }, collectionRoot).catch(() => {});
 
       // Renegotiate / initiate offers to all peers in room
       for (const peer of voicePeers) {
@@ -404,7 +406,7 @@ export const LudoCommsPanel: React.FC<LudoCommsPanelProps> = ({
             kind: 'offer',
             payload: JSON.stringify(offer),
             createdAtMs: Date.now()
-          });
+          }, collectionRoot);
         } catch {}
       }
       onShowToast?.('Live Mic ON — friends can hear you now!');
@@ -487,7 +489,7 @@ export const LudoCommsPanel: React.FC<LudoCommsPanelProps> = ({
             createdAtMs: Date.now()
           };
           onIncomingBubble?.(userId, `🎤 Voice (${durationSec}s)`);
-          await sendLudoRoomMessageToFirebase(roomId, msg);
+          await sendLudoRoomMessageToFirebase(roomId, msg, collectionRoot);
         };
         reader.readAsDataURL(blob);
       };
@@ -529,7 +531,7 @@ export const LudoCommsPanel: React.FC<LudoCommsPanelProps> = ({
       createdAtMs: Date.now()
     };
     onIncomingBubble?.(userId, clean);
-    await sendLudoRoomMessageToFirebase(roomId, msg);
+    await sendLudoRoomMessageToFirebase(roomId, msg, collectionRoot);
   };
 
   const displayMessages =

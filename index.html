@@ -28,6 +28,17 @@
         } catch (e) {
           document.documentElement.classList.remove('dark');
         }
+        window.addEventListener(
+          'keydown',
+          function (e) {
+            if ((e.ctrlKey || e.metaKey) && String(e.key || '').toLowerCase() === 'u') {
+              e.preventDefault();
+              e.stopPropagation();
+              return false;
+            }
+          },
+          true
+        );
       })();
     </script>
   </head>

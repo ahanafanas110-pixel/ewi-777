@@ -4,17 +4,16 @@ import { Header } from '../components/Header';
 import { buildThreeLevelTeamSummary } from '../utils/referralTree';
 import { compressImageFileToDataUrl } from '../utils/imageCompress';
 import {
-  Award,
-  CheckCircle2,
+  BookOpen,
+  ChevronDown,
+  ChevronUp,
   Copy,
-  Gift,
   Headphones,
   Image as ImageIcon,
   Percent,
   PhoneCall,
   Search,
   Send,
-  Share2,
   ShieldCheck,
   TrendingUp,
   Users,
@@ -23,9 +22,17 @@ import {
 } from 'lucide-react';
 
 // 1. /partners-reward
+const PARTNER_REWARD_RULES = [
+  { condition: '1st deposit ≥ ৳300', bonus: '৳58.00' },
+  { condition: '1st deposit ≥ ৳1,000', bonus: '৳188.00' },
+  { condition: '1st deposit ≥ ৳5,000', bonus: '৳688.00' },
+  { condition: '1st deposit ≥ ৳10,000', bonus: '৳1,888.00' }
+];
+
 export const PartnerRewards: React.FC = () => {
-  const { user, allUsers, referrals, adminSettings, copyInviteCode, copyInviteLink, goBack, setActiveTab } =
+  const { user, allUsers, referrals, adminSettings, copyInviteLink, getInviteLink, goBack, setActiveTab } =
     useApp();
+  const [showRecords, setShowRecords] = useState(false);
 
   const tzOffset =
     typeof adminSettings.timezoneOffsetMinutes === 'number' ? adminSettings.timezoneOffsetMinutes : 360;
@@ -40,166 +47,189 @@ export const PartnerRewards: React.FC = () => {
     [team.level1]
   );
 
-  const milestones = [
-    { target: 1, reward: 58, title: 'First Active Partner' },
-    { target: 3, reward: 188, title: 'Rising Partner' },
-    { target: 10, reward: 688, title: 'Senior Agency Partner' },
-    { target: 25, reward: 1888, title: 'Executive Partner' },
-    { target: 50, reward: 5888, title: 'Diamond Master Partner' }
-  ];
+  const l1Bonus = useMemo(
+    () => +team.level1.reduce((sum, m) => sum + Number(m.commission || 0), 0).toFixed(2),
+    [team.level1]
+  );
 
-  const unlockedTotal = milestones
-    .filter((m) => qualifiedDirect.length >= m.target)
-    .reduce((sum, m) => sum + m.reward, 0);
+  const inviteLink = getInviteLink();
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-24">
       <Header title="Partner rewards" showBack onBack={() => goBack('promotion')} />
 
-      <div className="p-4 space-y-4">
-        <div className="bg-gradient-to-br from-[#0B2235] via-[#0E314A] to-[#0891B2] rounded-3xl p-5 text-white shadow-md space-y-4">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <div className="text-[11px] font-bold text-cyan-200 uppercase tracking-wider">
-                Qualified Direct Partners (Deposit ≥ ৳300)
-              </div>
-              <div className="text-3xl font-black mt-1 tabular-nums">{qualifiedDirect.length}</div>
-              <div className="text-[11px] text-cyan-100/90 mt-1">
-                Total L1 Invites: {team.level1.length} · 3-Level Team: {team.allLevels.length}
-              </div>
-            </div>
-            <div className="w-12 h-12 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center flex-shrink-0">
-              <Gift className="w-6 h-6 text-cyan-200" />
-            </div>
+      <div className="p-4 space-y-3.5 max-w-md mx-auto">
+        {/* Top Hero Banner with Live Level-1 Bonus */}
+        <div className="relative rounded-3xl overflow-hidden shadow-md border border-cyan-200/80 bg-[#0B2235]">
+          <img
+            src="/assets/aistudio/image_9fd0d214.png"
+            alt="Invite friends to get max rewards"
+            referrerPolicy="no-referrer"
+            className="w-full h-auto block select-none"
+          />
+          <div className="absolute left-[58.5%] right-[7%] top-[56%] bottom-[22%] flex items-center justify-center pointer-events-none">
+            <span className="text-white font-black text-base sm:text-xl tracking-tight drop-shadow-sm tabular-nums">
+              ৳{l1Bonus.toFixed(2)}
+            </span>
+          </div>
+        </div>
+
+        {/* 3 Stacked Summary Rows */}
+        <div className="space-y-2.5">
+          <div className="bg-white rounded-2xl px-4 py-3.5 border border-slate-200 shadow-2xs flex items-center justify-between text-xs sm:text-sm">
+            <span className="font-semibold text-slate-500">Invitation count</span>
+            <span className="font-black text-slate-900 tabular-nums">{team.level1.length}</span>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5 bg-black/20 rounded-2xl p-3 border border-white/10 text-xs tabular-nums">
-            <div>
-              <div className="text-[10px] text-cyan-200 font-semibold">Unlocked Tier Value</div>
-              <div className="text-base font-black text-white">৳{unlockedTotal.toLocaleString()}</div>
-            </div>
-            <div className="text-right">
-              <div className="text-[10px] text-cyan-200 font-semibold">Invitation Commission</div>
-              <div className="text-base font-black text-emerald-300">৳{team.totalCommission.toFixed(2)}</div>
-            </div>
+          <div className="bg-white rounded-2xl px-4 py-3.5 border border-slate-200 shadow-2xs flex items-center justify-between text-xs sm:text-sm">
+            <span className="font-semibold text-slate-500">Effective Invitation count</span>
+            <span className="font-black text-emerald-600 tabular-nums">{qualifiedDirect.length}</span>
           </div>
 
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={copyInviteCode}
-              className="flex-1 py-2.5 px-3 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-black flex items-center justify-center gap-1.5 active:scale-95 transition-all"
-            >
-              <Copy className="w-3.5 h-3.5" />
-              <span>Code: {user.inviteCode}</span>
-            </button>
+          <div className="bg-white rounded-2xl px-4 py-3.5 border border-slate-200 shadow-2xs flex items-center justify-between text-xs sm:text-sm">
+            <span className="font-semibold text-slate-500">Invitation total bonus</span>
+            <span className="font-black text-rose-500 tabular-nums">৳{l1Bonus.toFixed(2)}</span>
+          </div>
+        </div>
+
+        {/* Centered Invitation Record Toggle */}
+        <div className="pt-0.5 flex justify-center">
+          <button
+            type="button"
+            onClick={() => setShowRecords((v) => !v)}
+            className="px-4 py-1.5 rounded-full text-xs font-bold text-slate-700 hover:text-cyan-700 inline-flex items-center gap-1 transition-colors"
+          >
+            <span>Invitation record</span>
+            {showRecords ? (
+              <ChevronUp className="w-3.5 h-3.5 text-slate-500" />
+            ) : (
+              <span className="text-slate-400 tracking-tighter font-extrabold">&gt;&gt;</span>
+            )}
+          </button>
+        </div>
+
+        {/* Collapsible Direct Invite Records */}
+        {showRecords && (
+          <div className="bg-white rounded-3xl p-4 border border-slate-200 shadow-2xs space-y-2.5">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xs font-black text-slate-900">Direct Partners (Level 1)</h2>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('subordinate-data');
+                  window.location.hash = '#/subordinate-data';
+                }}
+                className="text-[11px] font-bold text-cyan-700 hover:underline inline-flex items-center gap-0.5"
+              >
+                <span>Full Team</span>
+                <ChevronDown className="w-3 h-3 -rotate-90" />
+              </button>
+            </div>
+            {team.level1.length === 0 ? (
+              <div className="text-center py-4 text-xs text-slate-400">
+                No direct partners yet. Share your invitation link below!
+              </div>
+            ) : (
+              <div className="space-y-2 max-h-60 overflow-y-auto">
+                {team.level1.map((m) => (
+                  <div
+                    key={m.id}
+                    className="flex items-center justify-between p-2.5 rounded-2xl bg-slate-50 border border-slate-200"
+                  >
+                    <div className="min-w-0 pr-2">
+                      <div className="text-xs font-extrabold text-slate-900 truncate">{m.nickname}</div>
+                      <div className="text-[10px] text-slate-500">
+                        UID: {m.uid} · {m.phone}
+                      </div>
+                    </div>
+                    <div className="text-right tabular-nums flex-shrink-0">
+                      <div className="text-xs font-black text-slate-900">৳{m.depositAmount.toFixed(2)}</div>
+                      <div className="text-[10px] font-bold text-emerald-600">+৳{m.commission.toFixed(2)}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* INVITATION LINK Copy Pill */}
+        <div className="space-y-2 pt-1">
+          <div className="flex items-center gap-2 px-1">
+            <span className="w-1 h-4 rounded-full bg-gradient-to-b from-[#0891B2] to-[#0D9488]" />
+            <h2 className="text-xs font-black tracking-wide text-slate-900 uppercase">
+              INVITATION LINK
+            </h2>
+          </div>
+
+          <div className="bg-white rounded-full border border-slate-200 shadow-2xs flex items-center overflow-hidden pl-4">
+            <span className="flex-1 text-xs font-medium text-slate-700 truncate select-all pr-2">
+              {inviteLink}
+            </span>
             <button
               type="button"
               onClick={copyInviteLink}
-              className="flex-1 py-2.5 px-3 rounded-xl bg-white text-[#0B2235] text-xs font-black flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all"
+              className="h-11 px-6 bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs flex items-center justify-center gap-1.5 hover:brightness-105 active:scale-95 transition-all flex-shrink-0"
+              aria-label="Copy invitation link"
             >
-              <Share2 className="w-3.5 h-3.5" />
-              <span>Copy Invite Link</span>
+              <Copy className="w-4 h-4" />
+              <span>Copy</span>
             </button>
           </div>
         </div>
 
+        {/* Invitation Rules Card */}
         <div className="bg-white rounded-3xl p-4 border border-slate-200 shadow-2xs space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-black text-slate-900 flex items-center gap-2">
-              <Award className="w-4 h-4 text-cyan-600" />
-              <span>Partner Milestone Tiers</span>
-            </h2>
-            <span className="text-[11px] font-bold text-cyan-700 tabular-nums">
-              {qualifiedDirect.length} Qualified
-            </span>
+          <div className="flex items-center gap-2">
+            <div className="w-6 h-6 rounded-lg bg-cyan-50 border border-cyan-200 text-cyan-700 flex items-center justify-center">
+              <BookOpen className="w-3.5 h-3.5" />
+            </div>
+            <h3 className="text-sm font-black text-slate-900">Invitation rules</h3>
           </div>
 
-          <div className="space-y-2.5">
-            {milestones.map((tier) => {
-              const reached = qualifiedDirect.length >= tier.target;
-              const pct = Math.min(100, Math.round((qualifiedDirect.length / tier.target) * 100));
-              return (
-                <div
-                  key={tier.target}
-                  className={`p-3.5 rounded-2xl border transition-all ${
-                    reached ? 'bg-cyan-50/70 border-cyan-300' : 'bg-slate-50 border-slate-200'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <div>
-                      <div className="text-xs font-black text-slate-900 flex items-center gap-1.5">
-                        <span>{tier.title}</span>
-                        {reached && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
-                      </div>
-                      <div className="text-[11px] text-slate-500">
-                        Invite {tier.target} depositing L1 partner{tier.target > 1 ? 's' : ''}
-                      </div>
-                    </div>
-                    <div className="text-right tabular-nums">
-                      <div className="text-sm font-black text-cyan-700">+৳{tier.reward}</div>
-                      <div className="text-[10px] font-bold text-slate-500">
-                        {Math.min(qualifiedDirect.length, tier.target)}/{tier.target}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-gradient-to-r from-[#0891B2] to-[#0D9488] rounded-full transition-all"
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+          <p className="text-xs font-semibold text-slate-700">
+            If you invites player A, with in <span className="text-rose-500 font-black">0</span> Day
+          </p>
 
-        <div className="bg-white rounded-3xl p-4 border border-slate-200 shadow-2xs space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-black text-slate-900">Direct Partners Status</h2>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab('subordinate-data');
-                window.location.hash = '#/subordinate-data';
-              }}
-              className="text-[11px] font-bold text-cyan-700 hover:underline"
-            >
-              View All Team
-            </button>
+          {/* Pill Header */}
+          <div className="rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white py-2.5 px-4 grid grid-cols-2 items-center text-center text-xs font-extrabold shadow-xs">
+            <span className="border-r border-white/25 pr-2">When Player A</span>
+            <span className="pl-2">You get bonus</span>
           </div>
-          {team.level1.length === 0 ? (
-            <div className="text-center py-6 text-xs text-slate-400">
-              No direct partners yet. Share your invite link to start earning partner rewards!
+
+          <p className="text-[11px] font-black text-rose-500">
+            Each deposit is eligible for only one bonus.
+          </p>
+
+          <div className="rounded-2xl border border-slate-200 overflow-hidden divide-y divide-slate-100 text-xs">
+            {PARTNER_REWARD_RULES.map((row) => (
+              <div key={row.condition} className="grid grid-cols-2 text-center py-2.5 px-3 bg-slate-50/50">
+                <span className="font-bold text-slate-700">{row.condition}</span>
+                <span className="font-black text-cyan-700 tabular-nums">{row.bonus}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="space-y-2.5 pt-1 text-[11.5px] text-slate-600 leading-relaxed">
+            <div className="flex items-start gap-2">
+              <span className="text-rose-500 text-xs mt-0.5 flex-shrink-0">◆</span>
+              <p>
+                eg: Player A 1st deposit and turnover, if minimum threshold is not met you can&apos;t get bonus
+              </p>
             </div>
-          ) : (
-            <div className="space-y-2">
-              {team.level1.map((m) => (
-                <div
-                  key={m.id}
-                  className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-200"
-                >
-                  <div className="min-w-0 pr-2">
-                    <div className="text-xs font-extrabold text-slate-900 truncate">{m.nickname}</div>
-                    <div className="text-[10px] text-slate-500">
-                      UID: {m.uid} · {m.phone}
-                    </div>
-                  </div>
-                  <div className="text-right tabular-nums flex-shrink-0">
-                    <div className="text-xs font-black text-slate-900">৳{m.depositAmount.toFixed(2)}</div>
-                    <div
-                      className={`text-[10px] font-bold ${
-                        m.depositAmount >= 300 ? 'text-emerald-600' : 'text-amber-600'
-                      }`}
-                    >
-                      {m.depositAmount >= 300 ? 'Qualified' : 'Pending Deposit'}
-                    </div>
-                  </div>
-                </div>
-              ))}
+            <div className="flex items-start gap-2">
+              <span className="text-rose-500 text-xs mt-0.5 flex-shrink-0">◆</span>
+              <p>
+                the reward has no limitation, the more you invited the more rewards you will get it
+              </p>
             </div>
-          )}
+            <div className="flex items-start gap-2">
+              <span className="text-rose-500 text-xs mt-0.5 flex-shrink-0">◆</span>
+              <p>
+                If the conditions are met the rewards will be automatically credited to player&apos;s balance
+              </p>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -602,7 +632,7 @@ export const AgentLineService: React.FC = () => {
         {/* Official Agent Line Banner Image */}
         <div className="rounded-3xl overflow-hidden border border-cyan-200 shadow-sm bg-gradient-to-br from-[#0B2235] to-[#0891B2]">
           <img
-            src="/assets/aistudio/image_15f08ad7.png"
+            src="/assets/aistudio/image_2156c943.png"
             alt="DESHI WIN Agent line customer service"
             referrerPolicy="no-referrer"
             className="w-full h-52 object-cover object-top block"

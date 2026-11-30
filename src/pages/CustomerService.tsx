@@ -1,10 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { normalizePhone, useApp } from '../context/AppContext';
 import {
   ArrowLeft,
   Send,
   ChevronRight,
-  CheckCircle2,
   Copy,
   Wallet,
   Lock,
@@ -18,11 +17,13 @@ import {
   BookOpen,
   ShieldAlert,
   TicketCheck,
-  LogIn
+  LogIn,
+  Upload
 } from 'lucide-react';
 import { CustomerServiceLogo } from '../components/BrandLogos';
 import { DepositPastelIcon, WithdrawPastelIcon } from '../components/AccountIcons';
 import { BeginnerGuideModal } from '../components/GuideAndPolicyModals';
+import { compressImageFileToDataUrl } from '../utils/imageCompress';
 import { SupportTicket } from '../types';
 
 type SupportTopicId =
@@ -41,12 +42,14 @@ export const CustomerService: React.FC = () => {
     user,
     depositRequests,
     withdrawRequests,
+    usdtBindRequests,
     adminSettings,
     setActiveTab,
     goBack,
     showToast,
     supportTickets,
     submitSupportTicket,
+    submitUsdtBindRequest,
     sendSupportMessage
   } = useApp();
 
@@ -56,8 +59,37 @@ export const CustomerService: React.FC = () => {
   const [issueTrxId, setIssueTrxId] = useState('');
   const [issueAmount, setIssueAmount] = useState('');
   const [issueNote, setIssueNote] = useState('');
-  const [usdtDraft, setUsdtDraft] = useState('');
+
+  // Strict 5-field ADD USDT ADDRESS state (NO video field)
+  const [usdtGameId, setUsdtGameId] = useState(user.uid || '');
+  const [usdtAddressDraft, setUsdtAddressDraft] = useState('');
+  const [usdtScreenshot, setUsdtScreenshot] = useState('');
+  const [idCardFront, setIdCardFront] = useState('');
+  const [idCardBack, setIdCardBack] = useState('');
+  const [isSubmittingUsdt, setIsSubmittingUsdt] = useState(false);
+
   const [isSubmittingTicket, setIsSubmittingTicket] = useState(false);
+
+  useEffect(() => {
+    const syncTopicFromUrl = () => {
+      const hash = window.location.hash || '';
+      const qIdx = hash.indexOf('?');
+      const params = new URLSearchParams(qIdx >= 0 ? hash.slice(qIdx) : window.location.search);
+      const t = params.get('topic');
+      if (t === 'add_usdt') {
+        setSelectedTopic('add_usdt');
+      }
+    };
+    syncTopicFromUrl();
+    window.addEventListener('hashchange', syncTopicFromUrl);
+    return () => window.removeEventListener('hashchange', syncTopicFromUrl);
+  }, []);
+
+  useEffect(() => {
+    if (user.uid && !usdtGameId) {
+      setUsdtGameId(user.uid);
+    }
+  }, [user.uid, usdtGameId]);
 
   const openLiveChatPage = () => {
     setActiveTab('live-chat', '#/live-chat');
@@ -137,6 +169,27 @@ export const CustomerService: React.FC = () => {
     [supportTickets, user.id, user.uid]
   );
 
+  const myUsdtBinds = useMemo(
+    () =>
+      (usdtBindRequests || [])
+        .filter((r) => r.userId === user.id || (user.uid && r.uid === user.uid))
+        .sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0)),
+    [usdtBindRequests, user.id, user.uid]
+  );
+
+  const compressUsdtDoc = async (file: File): Promise<string> => {
+    const steps: Array<[number, number]> = [
+      [780, 0.72],
+      [560, 0.62],
+      [420, 0.5]
+    ];
+    for (const [dim, quality] of steps) {
+      const dataUrl = await compressImageFileToDataUrl(file, dim, quality);
+      if (dataUrl && dataUrl.length <= 260000) return dataUrl;
+    }
+    return '';
+  };
+
   const remainingTurnover = Math.max(0, (user.turnoverRequired || 0) - (user.turnoverCompleted || 0));
 
   const telegramChannelLink =
@@ -176,8 +229,8 @@ export const CustomerService: React.FC = () => {
     },
     {
       id: 'add_usdt',
-      title: 'Add USDT Address',
-      subtitle: 'Bind TRC20 USDT address for crypto settlement',
+      title: 'ADD USDT ADDRESS',
+      subtitle: 'Verify Game ID, USDT Address & KYC ID card documents',
       icon: <Wallet className="w-4 h-4 stroke-[2.5]" />
     },
     {
@@ -195,7 +248,7 @@ export const CustomerService: React.FC = () => {
     {
       id: 'apply_50_bonus',
       title: 'Apply 50% Bonus',
-      subtitle: 'Deposit 50% bonus application & gift codes',
+      subtitle: 'Gift code promotions (৳50 welcome bonus paused)',
       icon: <Gift className="w-4 h-4 stroke-[2.3]" />
     },
     {
@@ -701,36 +754,166 @@ export const CustomerService: React.FC = () => {
               )}
 
               {selectedTopic === 'add_usdt' && (
-                <>
-                  <div className="p-3.5 rounded-2xl bg-teal-50 border border-teal-200 space-y-1.5 text-slate-700 leading-relaxed">
-                    <div className="font-black text-teal-900">USDT (TRC20) Address Setup:</div>
-                    <p>1. Use only <strong>TRON (TRC20)</strong> network addresses starting with <code>T...</code>.</p>
-                    <p>2. Enter your personal TRC20 receiving address below to submit a binding request.</p>
+                <div className="space-y-3.5">
+                  <div className="p-3 rounded-2xl bg-cyan-50 border border-cyan-200 text-slate-700 leading-relaxed space-y-1">
+                    <div className="font-black text-cyan-900">ADD USDT ADDRESS Verification</div>
+                    <p>
+                      Complete all 5 fields below. Admin will review your documents before binding your USDT withdrawal address.
+                    </p>
                   </div>
-                  <input
-                    type="text"
-                    value={usdtDraft}
-                    onChange={(e) => setUsdtDraft(e.target.value)}
-                    placeholder="Paste your TRC20 USDT address (starts with T...)"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-mono font-bold text-slate-800"
-                  />
-                  <button
-                    type="button"
-                    disabled={isSubmittingTicket}
-                    onClick={() => {
-                      if (!usdtDraft.trim().startsWith('T') || usdtDraft.trim().length < 20) {
-                        showToast('Please enter a valid TRC20 USDT address starting with T');
+
+                  {myUsdtBinds.length > 0 && (
+                    <div className="space-y-1.5">
+                      <div className="font-extrabold text-slate-700">Your USDT Verification Status:</div>
+                      {myUsdtBinds.slice(0, 3).map((req) => (
+                        <div
+                          key={req.id}
+                          className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-mono font-bold text-slate-900 truncate">
+                              {req.usdtAddress}
+                            </span>
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase ${
+                                req.status === 'approved'
+                                  ? 'bg-emerald-100 text-emerald-700'
+                                  : req.status === 'rejected'
+                                  ? 'bg-rose-100 text-rose-700'
+                                  : 'bg-amber-100 text-amber-800'
+                              }`}
+                            >
+                              {req.status}
+                            </span>
+                          </div>
+                          {req.status === 'rejected' && req.rejectionReason && (
+                            <div className="text-[11px] font-semibold text-rose-600">
+                              Reason: {req.rejectionReason}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (isSubmittingUsdt) return;
+                      if (!usdtGameId.trim() || !usdtAddressDraft.trim()) {
+                        showToast('Please enter DESHI WIN Game Id and USDT ADDRESS');
                         return;
                       }
-                      const addr = usdtDraft.trim();
-                      setUsdtDraft('');
-                      handleSubmitUrgentTicket('other', 'Add USDT Address', `Bind USDT TRC20 Address: ${addr}`);
+                      if (!usdtScreenshot || !idCardFront || !idCardBack) {
+                        showToast('Please upload all 3 required verification screenshots');
+                        return;
+                      }
+                      setIsSubmittingUsdt(true);
+                      try {
+                        const res = await submitUsdtBindRequest({
+                          gameUid: usdtGameId.trim(),
+                          usdtAddress: usdtAddressDraft.trim(),
+                          network: 'TRC20',
+                          addressScreenshot: usdtScreenshot,
+                          idFrontImage: idCardFront,
+                          idBackImage: idCardBack
+                        });
+                        if (res.success) {
+                          setUsdtAddressDraft('');
+                          setUsdtScreenshot('');
+                          setIdCardFront('');
+                          setIdCardBack('');
+                        }
+                      } finally {
+                        setIsSubmittingUsdt(false);
+                      }
                     }}
-                    className="w-full py-3 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs shadow-md"
+                    className="space-y-3"
                   >
-                    Submit USDT Address Verification
-                  </button>
-                </>
+                    <div>
+                      <label className="block font-black text-slate-800 mb-1">DESHI WIN Game Id</label>
+                      <input
+                        type="text"
+                        value={usdtGameId}
+                        onChange={(e) => setUsdtGameId(e.target.value)}
+                        placeholder="Enter your DESHI WIN Game Id / UID"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                        required
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block font-black text-slate-800 mb-1">USDT ADDRESS</label>
+                      <input
+                        type="text"
+                        value={usdtAddressDraft}
+                        onChange={(e) => setUsdtAddressDraft(e.target.value.trim())}
+                        placeholder="Paste your personal USDT (TRC20) address"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                        required
+                      />
+                    </div>
+
+                    {[
+                      {
+                        label: 'USDT ADDRESS SCREENSHORT',
+                        value: usdtScreenshot,
+                        setter: setUsdtScreenshot
+                      },
+                      {
+                        label: 'IDENTITY CARD (FRONT SIDE)',
+                        value: idCardFront,
+                        setter: setIdCardFront
+                      },
+                      {
+                        label: 'IDENTITY CARD (BACK SIDE)',
+                        value: idCardBack,
+                        setter: setIdCardBack
+                      }
+                    ].map((doc) => (
+                      <div key={doc.label}>
+                        <label className="block font-black text-slate-800 mb-1">{doc.label}</label>
+                        <label className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-dashed border-cyan-300 cursor-pointer hover:bg-cyan-50/40">
+                          <span className="inline-flex items-center gap-2 text-xs font-bold text-slate-600">
+                            <Upload className="w-4 h-4 text-cyan-700" />
+                            <span>{doc.value ? 'Image attached ✓ (Tap to change)' : `Upload ${doc.label}`}</span>
+                          </span>
+                          {doc.value && (
+                            <img
+                              src={doc.value}
+                              alt={doc.label}
+                              className="w-10 h-10 rounded-lg object-cover border border-slate-200 flex-shrink-0"
+                            />
+                          )}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              e.target.value = '';
+                              if (!file) return;
+                              const compressed = await compressUsdtDoc(file);
+                              if (!compressed) {
+                                showToast('Image too large, please pick a smaller photo');
+                                return;
+                              }
+                              doc.setter(compressed);
+                            }}
+                          />
+                        </label>
+                      </div>
+                    ))}
+
+                    <button
+                      type="submit"
+                      disabled={isSubmittingUsdt}
+                      className="w-full py-3 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs shadow-md disabled:opacity-60"
+                    >
+                      {isSubmittingUsdt ? 'Submitting Verification...' : 'Submit ADD USDT ADDRESS'}
+                    </button>
+                  </form>
+                </div>
               )}
 
               {selectedTopic === 'agent_consultation' && (
@@ -806,37 +989,22 @@ export const CustomerService: React.FC = () => {
 
               {selectedTopic === 'apply_50_bonus' && (
                 <>
-                  <div className="p-3.5 rounded-2xl bg-cyan-50 border border-cyan-200 space-y-1.5 text-slate-700 leading-relaxed">
-                    <div className="font-black text-cyan-800">How to Claim 50% Deposit Bonus:</div>
-                    <p>1. Complete a minimum deposit of <strong>৳200</strong> or enter an active 50% Deposit Bonus Gift Code in <strong>/gifts</strong>.</p>
-                    <p>2. Submit your application below to notify Admin Support.</p>
+                  <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 space-y-1.5 text-slate-700 leading-relaxed">
+                    <div className="font-black text-amber-900">৳50 Deposit Bonus Temporarily Paused</div>
+                    <p>
+                      The ৳50 Deposit Welcome Bonus event is currently paused. You can still redeem active Gift Codes or claim your Extra First Deposit tier box!
+                    </p>
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      onClick={() => {
-                        setSelectedTopic(null);
-                        setActiveTab('gifts', '#/gifts');
-                      }}
-                      className="py-3 rounded-full bg-slate-100 text-slate-800 font-black text-xs"
-                    >
-                      Open Gift Codes
-                    </button>
-                    <button
-                      type="button"
-                      disabled={isSubmittingTicket}
-                      onClick={() =>
-                        handleSubmitUrgentTicket(
-                          'other',
-                          'Apply 50% Bonus',
-                          `Requesting 50% Deposit Bonus activation (UID: ${user.uid})`
-                        )
-                      }
-                      className="py-3 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs shadow-md flex items-center justify-center gap-1"
-                    >
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>Apply 50% Now</span>
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedTopic(null);
+                      setActiveTab('gifts', '#/gifts');
+                    }}
+                    className="w-full py-3 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs shadow-md"
+                  >
+                    Open Gift Codes →
+                  </button>
                 </>
               )}
 

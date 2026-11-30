@@ -1,7 +1,7 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
 import { Header } from '../components/Header';
-import { Gift, ChevronRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { getTranslation } from '../utils/i18n';
 import { PinkGiftIllustration, PinkAttendanceIllustration } from '../components/PinkActivityIllustrations';
 import {
@@ -14,19 +14,10 @@ import {
 export const Activity: React.FC = () => {
   const {
     user,
-    adminSettings,
     transactions,
-    depositRequests,
-    claimDepositBonus,
     setActiveTab,
     language,
   } = useApp();
-
-  const firstBonusAmt = Math.max(1, Number(adminSettings.firstDepositBonusAmount) || 50);
-
-  const hasCompletedDeposit =
-    (Number(user.totalDeposited) || 0) > 0 ||
-    depositRequests.some((d) => d.userId === user.id && d.status === 'approved');
 
   const BONUS_TYPES = new Set([
     'deposit_bonus',
@@ -96,48 +87,6 @@ export const Activity: React.FC = () => {
       </div>
 
       <div className="px-4 -mt-6 space-y-4">
-        {/* Deposit Bonus Center */}
-        <div className="bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] rounded-3xl p-4 text-white shadow-md flex items-center justify-between gap-2">
-          <div>
-            <div className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-cyan-100">
-              <Gift className="w-3.5 h-3.5" />
-              <span>{getTranslation(language, 'depositBonusCenter')}</span>
-            </div>
-            <div className="font-extrabold text-sm mt-0.5">
-              {user.hasClaimedDepositBonus
-                ? getTranslation(language, 'depositBonusClaimed')
-                : hasCompletedDeposit
-                ? `${getTranslation(language, 'claimDepositBonus')} (৳${firstBonusAmt})`
-                : `${getTranslation(language, 'unlockDepositBonus')} (৳${firstBonusAmt})`}
-            </div>
-            <div className="text-[10px] text-cyan-50">
-              {user.hasClaimedDepositBonus
-                ? getTranslation(language, 'depositBonusClaimed')
-                : hasCompletedDeposit
-                ? `${getTranslation(language, 'claim')} ৳${firstBonusAmt}`
-                : getTranslation(language, 'unlockDepositBonus')}
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => claimDepositBonus()}
-            disabled={user.hasClaimedDepositBonus}
-            className={`px-4 py-2 rounded-full font-black text-xs shadow-md active:scale-95 transition-all flex-shrink-0 ${
-              user.hasClaimedDepositBonus
-                ? 'bg-white/40 text-white cursor-not-allowed'
-                : hasCompletedDeposit
-                ? 'bg-white text-slate-900 hover:bg-cyan-50'
-                : 'bg-white/25 text-white border border-white/40'
-            }`}
-          >
-            {user.hasClaimedDepositBonus
-              ? getTranslation(language, 'claimed')
-              : hasCompletedDeposit
-              ? `${getTranslation(language, 'claim')} ৳${firstBonusAmt}`
-              : getTranslation(language, 'locked')}
-          </button>
-        </div>
-
         {/* Quick 4 Category Buttons */}
         <div className="bg-white rounded-3xl p-4 shadow-2xs border border-slate-200 grid grid-cols-4 gap-2 text-center">
           <button

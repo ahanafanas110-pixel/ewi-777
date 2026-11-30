@@ -130,6 +130,22 @@ service cloud.firestore {
         && data.status in ['pending', 'won', 'lost'];
     }
 
+    function isValidUsdtBindRequest(data, reqId) {
+      return data is map
+        && data.keys().hasAll(['id', 'userId', 'gameId', 'usdtAddress', 'status', 'createdAtMs'])
+        && data.keys().size() <= 18
+        && data.id is string && data.id == reqId
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.gameId is string && data.gameId.size() >= 1 && data.gameId.size() <= 64
+        && data.usdtAddress is string && data.usdtAddress.size() >= 10 && data.usdtAddress.size() <= 160
+        && data.status in ['pending', 'approved', 'rejected']
+        && data.createdAtMs is number
+        && (!('usdtScreenshot' in data) || (data.usdtScreenshot is string && data.usdtScreenshot.size() <= 350000))
+        && (!('idFrontImage' in data) || (data.idFrontImage is string && data.idFrontImage.size() <= 350000))
+        && (!('idBackImage' in data) || (data.idBackImage is string && data.idBackImage.size() <= 350000))
+        && (!('rejectionReason' in data) || (data.rejectionReason is string && data.rejectionReason.size() <= 500));
+    }
+
     function isValidTransaction(data, txId) {
       return data is map
         && data.keys().hasAll(['id', 'userId', 'type', 'amount'])
@@ -220,7 +236,8 @@ service cloud.firestore {
       allow get: if isValidWalletId(walletNumber);
       allow list: if false;
       allow create: if isValidWalletId(walletNumber) && isValidBoundWallet(request.resource.data, walletNumber);
-      allow update, delete: if false;
+      allow update: if false;
+      allow delete: if isValidWalletId(walletNumber);
     }
 
     // Global Admin Settings & App Config (banners, logos, payment numbers, WinGo config, gift codes)
@@ -241,56 +258,58 @@ service cloud.firestore {
     match /deposits/{depositId} {
       allow get, list: if true;
       allow create, update: if isValidId(depositId) && isValidDeposit(request.resource.data, depositId);
-      allow delete: if false;
+      allow delete: if isValidId(depositId);
     }
 
     // Withdrawal Requests
     match /withdraws/{withdrawId} {
       allow get, list: if true;
       allow create, update: if isValidId(withdrawId) && isValidWithdraw(request.resource.data, withdrawId);
-      allow delete: if false;
+      allow delete: if isValidId(withdrawId);
     }
 
     // Customer Service Live Messages
     match /supportMessages/{messageId} {
       allow get, list: if true;
       allow create: if isValidId(messageId) && isValidSupportMessage(request.resource.data, messageId);
-      allow update, delete: if false;
+      allow update: if false;
+      allow delete: if isValidId(messageId);
     }
 
     // Structured Support Tickets (Deposit Not Received / Withdrawal Problem with UID)
     match /supportTickets/{ticketId} {
       allow get, list: if true;
       allow create, update: if isValidId(ticketId) && isValidSupportTicket(request.resource.data, ticketId);
-      allow delete: if false;
+      allow delete: if isValidId(ticketId);
     }
 
     // Password Recovery Tickets
     match /passwordRequests/{reqId} {
       allow get, list: if true;
       allow create, update: if isValidId(reqId) && isValidPasswordRequest(request.resource.data, reqId);
-      allow delete: if false;
+      allow delete: if isValidId(reqId);
     }
 
     // Global WinGo Bet Pool
     match /wingoBets/{betId} {
       allow get, list: if true;
       allow create, update: if isValidId(betId) && isValidWinGoBet(request.resource.data, betId);
-      allow delete: if false;
+      allow delete: if isValidId(betId);
     }
 
     // Wallet Transactions Ledger
     match /transactions/{txId} {
       allow get, list: if true;
       allow create: if isValidId(txId) && isValidTransaction(request.resource.data, txId);
-      allow update, delete: if false;
+      allow update: if false;
+      allow delete: if isValidId(txId);
     }
 
     // System & Personal Notifications
     match /notifications/{notifId} {
       allow get, list: if true;
       allow create, update: if isValidId(notifId) && isValidNotification(request.resource.data, notifId);
-      allow delete: if false;
+      allow delete: if isValidId(notifId);
     }
 
     // Admin Panel Visitor IP & Entry Time Logs
@@ -307,7 +326,7 @@ service cloud.firestore {
         && request.resource.data is map
         && request.resource.data.keys().hasAll(['poolId', 'game', 'totalAmount'])
         && request.resource.data.keys().size() <= 14;
-      allow delete: if false;
+      allow delete: if isValidId(poolId);
     }
 
     // Cross-Device Promotion & Invited Team Records
@@ -318,7 +337,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasAll(['id', 'referrerCode', 'uid'])
         && request.resource.data.keys().size() <= 16
         && request.resource.data.id is string && request.resource.data.id == referralId;
-      allow delete: if false;
+      allow delete: if isValidId(referralId);
     }
 
     // Shared Aviator & Lucky Jet 30% Cap Pool State
@@ -341,7 +360,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasAll(['id', 'code', 'hostUserId', 'stake', 'status'])
         && request.resource.data.keys().size() <= 24
         && request.resource.data.id is string && request.resource.data.id == roomId;
-      allow delete: if false;
+      allow delete: if isValidId(roomId);
 
       match /messages/{messageId} {
         allow get, list: if true;
@@ -368,11 +387,53 @@ service cloud.firestore {
       }
     }
 
+    // Real-time Carrom Online & Friend Rooms
+    match /carromRooms/{roomId} {
+      allow get, list: if true;
+      allow create, update: if isValidId(roomId)
+        && request.resource.data is map
+        && request.resource.data.keys().hasAll(['id', 'code', 'hostUserId', 'stake', 'status'])
+        && request.resource.data.keys().size() <= 28
+        && request.resource.data.id is string && request.resource.data.id == roomId;
+      allow delete: if isValidId(roomId);
+
+      match /messages/{messageId} {
+        allow get, list: if true;
+        allow create: if isValidId(roomId) && isValidId(messageId)
+          && isValidLudoMessage(request.resource.data, roomId, messageId)
+          && exists(/databases/$(database)/documents/carromRooms/$(roomId));
+        allow update, delete: if false;
+      }
+
+      match /voicePeers/{peerId} {
+        allow get, list: if true;
+        allow create, update: if isValidId(roomId) && isValidId(peerId)
+          && isValidLudoVoicePeer(request.resource.data, roomId, peerId)
+          && exists(/databases/$(database)/documents/carromRooms/$(roomId));
+        allow delete: if false;
+      }
+
+      match /voiceSignals/{signalId} {
+        allow get, list: if true;
+        allow create: if isValidId(roomId) && isValidId(signalId)
+          && isValidLudoVoiceSignal(request.resource.data, roomId, signalId)
+          && exists(/databases/$(database)/documents/carromRooms/$(roomId));
+        allow update, delete: if false;
+      }
+    }
+
+    // User USDT Address Binding Requests (Admin Verification)
+    match /usdtBindRequests/{reqId} {
+      allow get, list: if true;
+      allow create, update: if isValidId(reqId) && isValidUsdtBindRequest(request.resource.data, reqId);
+      allow delete: if isValidId(reqId);
+    }
+
     // Live Cricket & Football Team-Only Bets
     match /sportsBets/{betId} {
       allow get, list: if true;
       allow create, update: if isValidId(betId) && isValidSportsBet(request.resource.data, betId);
-      allow delete: if false;
+      allow delete: if isValidId(betId);
     }
   }
 }

@@ -3,29 +3,23 @@ import { useApp } from '../context/AppContext';
 import { ArrowLeft } from 'lucide-react';
 
 export const FirstGift: React.FC = () => {
-  const { user, adminSettings, depositRequests, claimDepositBonus, setActiveTab } = useApp();
-
-  const firstBonusAmt = Math.max(1, Number(adminSettings.firstDepositBonusAmount) || 50);
-
-  const hasCompletedDeposit =
-    (Number(user.totalDeposited) || 0) > 0 ||
-    depositRequests.some((d) => d.userId === user.id && d.status === 'approved');
+  const { setActiveTab } = useApp();
 
   const compensationRows = [
     {
-      condition: 'First deposit ৳200+',
-      rate: 'Fixed First Deposit Welcome Reward',
-      limit: `৳${firstBonusAmt.toFixed(2)}`
+      condition: 'First deposit ৳500+',
+      rate: 'Extra First Deposit Box',
+      limit: '৳88.00'
     },
     {
       condition: 'First deposit ৳1,000+',
-      rate: 'Total 20% compensation tier eligibility',
-      limit: '৳200.00'
+      rate: 'Extra First Deposit Box',
+      limit: '৳158.00'
     },
     {
       condition: 'First deposit ৳5,000+',
-      rate: 'Total 25% compensation tier eligibility',
-      limit: '৳1,250.00'
+      rate: 'Extra First Deposit Box',
+      limit: '৳588.00'
     }
   ];
 
@@ -54,20 +48,20 @@ export const FirstGift: React.FC = () => {
           <div className="space-y-2 flex-1">
             <h2 className="text-xl font-black tracking-tight">First gift</h2>
             <p className="text-[11px] font-medium text-cyan-100">
-              There are two types of new member gift package rewards:
+              Extra First Deposit tier rewards are available upon deposit approval:
             </p>
             <div className="space-y-1 text-[10.5px] text-white/95 font-medium">
               <div className="flex items-center gap-1.5">
                 <span className="w-4 h-4 rounded-full bg-white text-[#0891B2] font-black text-[10px] flex items-center justify-center flex-shrink-0">
                   1
                 </span>
-                <span>৳{firstBonusAmt} Instant First Deposit Gift Bonus</span>
+                <span>৳50 welcome gift event is temporarily paused</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="w-4 h-4 rounded-full bg-white text-[#0891B2] font-black text-[10px] flex items-center justify-center flex-shrink-0">
                   2
                 </span>
-                <span>Play games and get bonuses only for new members</span>
+                <span>Extra First Deposit reward boxes unlock strictly by first deposit tier</span>
               </div>
             </div>
             <div className="inline-block mt-1 px-3 py-1 rounded-full border border-cyan-200/70 text-[10px] font-bold text-cyan-50">
@@ -93,25 +87,17 @@ export const FirstGift: React.FC = () => {
       </div>
 
       <div className="p-4 space-y-4">
-        {/* Event Start / Claim Card */}
-        <div className="bg-white rounded-2xl border border-cyan-200 shadow-2xs overflow-hidden text-center pb-5">
-          <div className="inline-block bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs px-8 py-2 rounded-b-2xl shadow-2xs">
-            First Deposit Event Status
+        {/* Paused Notice Card */}
+        <div className="bg-white rounded-2xl border border-amber-200 shadow-2xs overflow-hidden text-center pb-5">
+          <div className="inline-block bg-amber-500 text-white font-black text-xs px-8 py-2 rounded-b-2xl shadow-2xs">
+            ৳50 First Gift Temporarily Paused
           </div>
           <div className="mt-4 px-4 space-y-2">
-            <div className="text-base font-black text-cyan-700">
-              {user.hasClaimedDepositBonus
-                ? 'First Gift Bonus Claimed ✓'
-                : hasCompletedDeposit
-                ? `Eligible for ৳${firstBonusAmt} First Deposit Gift!`
-                : 'Complete Your First Deposit to Unlock'}
+            <div className="text-base font-black text-slate-900">
+              Temporarily Paused
             </div>
             <p className="text-xs text-slate-500">
-              {user.hasClaimedDepositBonus
-                ? 'Your 1-time new member First Deposit reward has been added.'
-                : hasCompletedDeposit
-                ? 'Your approved deposit qualifies for the 1-time First Deposit gift.'
-                : 'Make your first deposit of ৳200+ to unlock your new member package.'}
+              The fixed ৳50 First Deposit Gift event is currently paused. Extra First Deposit reward boxes remain active for eligible deposits!
             </p>
           </div>
         </div>
@@ -120,8 +106,8 @@ export const FirstGift: React.FC = () => {
         <div className="bg-white rounded-2xl overflow-hidden border border-cyan-200 shadow-2xs">
           <div className="bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] text-white grid grid-cols-3 text-center py-3 px-2 text-[11px] font-black leading-tight items-center">
             <div>Conditions of participation</div>
-            <div>Get Compensation Bonus</div>
-            <div>Bonus limit</div>
+            <div>Reward Type</div>
+            <div>Bonus amount</div>
           </div>
           <div className="divide-y divide-slate-100 text-xs text-center">
             {compensationRows.map((row) => (
@@ -134,30 +120,12 @@ export const FirstGift: React.FC = () => {
           </div>
         </div>
 
-        {/* Action Button */}
         <button
           type="button"
-          onClick={() => {
-            if (user.hasClaimedDepositBonus) return;
-            if (hasCompletedDeposit) {
-              claimDepositBonus();
-            } else {
-              setActiveTab('deposit');
-              window.location.hash = '#/deposit';
-            }
-          }}
-          disabled={Boolean(user.hasClaimedDepositBonus)}
-          className={`w-full py-3.5 rounded-full font-black text-xs shadow-sm transition-all active:scale-98 ${
-            user.hasClaimedDepositBonus
-              ? 'bg-emerald-100 text-emerald-700 cursor-not-allowed'
-              : 'bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white shadow-md'
-          }`}
+          disabled
+          className="w-full py-3.5 rounded-full font-black text-xs bg-slate-200 text-slate-500 cursor-not-allowed"
         >
-          {user.hasClaimedDepositBonus
-            ? 'First Gift Already Claimed ✓'
-            : hasCompletedDeposit
-            ? `Claim ৳${firstBonusAmt} First Deposit Gift`
-            : 'Deposit Now to Unlock'}
+          ৳50 First Gift Temporarily Paused
         </button>
       </div>
     </div>

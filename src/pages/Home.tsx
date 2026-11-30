@@ -20,7 +20,8 @@ import {
   TileGoldIcon,
   TileCasinoIcon,
   TileSlotsIcon,
-  TileLudoIcon
+  TileLudoIcon,
+  TileCarromIcon
 } from '../components/DashboardArtwork';
 import { HomeLiveBoard } from '../components/HomeLiveBoard';
 import { GameItem } from '../types';
@@ -42,6 +43,7 @@ const ALLOWED_TABS = [
   'luckyjet',
   'plane',
   'ludo',
+  'carrom',
   'sports',
   'binary',
   'gold-market',
@@ -571,6 +573,41 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
           </div>
           <span className="relative z-10 px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs whitespace-nowrap shadow-sm group-hover:brightness-105 transition-all flex-shrink-0 flex items-center gap-1">
             <span>{getTranslation(language, 'playLudo')}</span>
+            <span className="arrow-nudge">→</span>
+          </span>
+        </div>
+
+        {/* Featured Deshi Carrom Card */}
+        <div
+          onClick={() => {
+            if (!isGameActive('game_carrom')) {
+              showToast('Deshi Carrom is currently offline for maintenance');
+              return;
+            }
+            goTab('carrom');
+          }}
+          className="sheen-effect group relative overflow-hidden bg-white rounded-3xl p-4 border border-amber-200/80 shadow-[0_10px_26px_rgba(180,83,9,0.09)] hover:shadow-[0_14px_30px_rgba(180,83,9,0.16)] hover:border-amber-300 cursor-pointer active:scale-[0.99] transition-all duration-200 flex items-center justify-between gap-3 text-slate-900"
+        >
+          <div className="flex items-center gap-3 min-w-0 relative z-10">
+            <div className="relative w-12 h-12 rounded-2xl overflow-hidden border border-amber-200 shadow-sm flex-shrink-0">
+              <TileCarromIcon />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-black text-sm text-slate-900 tracking-wide">
+                  DESHI CARROM
+                </span>
+                <span className="text-[10px] font-black uppercase tracking-wider text-amber-700">
+                  · ONLINE &amp; FRIENDS
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-500 font-medium truncate mt-0.5">
+                Live Board · Voice &amp; Chat · 1.9x Instant Win
+              </p>
+            </div>
+          </div>
+          <span className="relative z-10 px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-black text-xs whitespace-nowrap shadow-sm group-hover:brightness-105 transition-all flex-shrink-0 flex items-center gap-1">
+            <span>Play Carrom</span>
             <span className="arrow-nudge">→</span>
           </span>
         </div>

@@ -56,6 +56,7 @@ import { PlaneGame } from './pages/PlaneGame';
 import { CasinoLobby } from './pages/CasinoLobby';
 import { SlotsLobby } from './pages/SlotsLobby';
 import { LudoGame } from './pages/LudoGame';
+import { CarromGame } from './pages/CarromGame';
 import { MentorPanel } from './pages/MentorPanel';
 import { SportsBetting } from './pages/SportsBetting';
 import { PrivacyAndRisk } from './pages/PrivacyAndRisk';
@@ -164,6 +165,18 @@ const MainApp: React.FC = () => {
       window.location.hash = '#/customer-service';
     }
   };
+
+  // Block Ctrl+U / Cmd+Option+U view-source shortcut globally
+  useEffect(() => {
+    const blockViewSource = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && String(e.key || '').toLowerCase() === 'u') {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    window.addEventListener('keydown', blockViewSource, true);
+    return () => window.removeEventListener('keydown', blockViewSource, true);
+  }, []);
 
   // Explicitly block legacy /admin path and enforce /admin-ewi777-panel-009
   useEffect(() => {
@@ -305,6 +318,8 @@ const MainApp: React.FC = () => {
         );
       case 'ludo':
         return <LudoGame />;
+      case 'carrom':
+        return <CarromGame />;
       case 'sports':
         return <SportsBetting />;
       case 'gold-market':

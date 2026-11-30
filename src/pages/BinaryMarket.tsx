@@ -1346,11 +1346,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
     }
     const playableBal = Math.max(0, +(Number(user.balance || 0) - Math.max(0, Number(user.lockedBalance || 0))).toFixed(2));
     if (playableBal < amt) {
-      showToast(
-        Number(user.lockedBalance || 0) > 0
-          ? 'Holding balance cannot be wagered until released by Admin!'
-          : 'Insufficient wallet balance!'
-      );
+      showToast('Insufficient wallet balance!');
       return;
     }
 
@@ -1372,11 +1368,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
     }
     const playableBal = Math.max(0, +(Number(user.balance || 0) - Math.max(0, Number(user.lockedBalance || 0))).toFixed(2));
     if (playableBal < amt) {
-      showToast(
-        Number(user.lockedBalance || 0) > 0
-          ? 'Holding balance cannot be wagered until released by Admin!'
-          : 'Insufficient wallet balance!'
-      );
+      showToast('Insufficient wallet balance!');
       return;
     }
     const triggerAtMs = parseClockToTriggerMs(pendingClockStr);
@@ -1453,11 +1445,6 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
               <span className="text-xs font-black font-mono tabular-nums truncate text-slate-900">
                 ৳{Math.max(0, (user.balance || 0) - (user.lockedBalance || 0)).toFixed(2)}
               </span>
-              {(user.lockedBalance || 0) > 0 && (
-                <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-black tabular-nums flex-shrink-0">
-                  Hold ৳{(user.lockedBalance || 0).toFixed(0)}
-                </span>
-              )}
             </div>
 
             <button

@@ -16,6 +16,7 @@ export interface User {
   vipLevel: number;
   exp: number;
   totalDeposited: number;
+  firstDepositAmount?: number;
   inviteCode: string;
   referredBy?: string;
   lastLogin: string;
@@ -248,6 +249,8 @@ export interface Transaction {
     | 'roulette_win'
     | 'ludo_bet'
     | 'ludo_win'
+    | 'carrom_bet'
+    | 'carrom_win'
     | 'sports_bet'
     | 'sports_win'
     | 'admin_adjust'
@@ -505,6 +508,7 @@ export interface WithdrawRequest {
   amount: number;
   usdAmount?: number;
   method: 'bKash' | 'Nagad' | 'USDT';
+  channel?: string;
   number: string;
   accountName?: string;
   network?: string;
@@ -617,6 +621,8 @@ export interface AdminSettings {
   paymentGateways?: PaymentGatewaySlot[];
   sportsMatches?: SportsMatch[];
   activeAdminSession?: ActiveAdminSession | null;
+  membersResetEpoch?: number;
+  carromForcedUids?: string[];
   adminPhone?: string;
   adminPassword?: string;
   adminPhoneHash?: string;
@@ -940,4 +946,68 @@ export interface SportsBet {
   status: 'pending' | 'won' | 'lost';
   time: string;
   createdAtMs: number;
+}
+
+export interface UsdtBindRequest {
+  id: string;
+  userId: string;
+  uid?: string;
+  userPhone?: string;
+  userNickname?: string;
+  gameId: string;
+  usdtAddress: string;
+  network?: string;
+  usdtScreenshot: string;
+  idFrontImage: string;
+  idBackImage: string;
+  status: 'pending' | 'approved' | 'rejected';
+  rejectionReason?: string;
+  adminNote?: string;
+  time: string;
+  createdAtMs: number;
+  reviewedAtMs?: number;
+}
+
+export interface CarromPiece {
+  id: string;
+  kind: 'white' | 'black' | 'queen' | 'striker';
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  pocketed: boolean;
+}
+
+export interface CarromPlayer {
+  slotIndex: 0 | 1;
+  coinColor: 'white' | 'black';
+  userId: string;
+  uid?: string;
+  name: string;
+  score: number;
+  isBot?: boolean;
+  forfeited?: boolean;
+}
+
+export interface CarromRoom {
+  id: string;
+  code: string;
+  password?: string;
+  hostUserId: string;
+  hostName: string;
+  mode: 'online' | 'friends';
+  stake: number;
+  status: 'waiting' | 'playing' | 'finished' | 'cancelled';
+  players: CarromPlayer[];
+  currentTurnIdx: number;
+  pieces: CarromPiece[];
+  queenState: 'on_board' | 'pending_cover_white' | 'pending_cover_black' | 'covered_white' | 'covered_black';
+  forcedWinnerUserId?: string;
+  winnerUserId?: string;
+  winnerSummary?: string;
+  statusText?: string;
+  turnCount: number;
+  createdAt: string;
+  createdAtMs: number;
+  updatedAt: number;
 }

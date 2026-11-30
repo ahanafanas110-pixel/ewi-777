@@ -80,6 +80,7 @@ function getDateKeyWithOffset(ms: number, offsetMinutes = 360): string {
 }
 import {
   ActiveAdminSession,
+  CarromRoom,
   D5Mode,
   EwiWingoMode,
   GameItem,
@@ -90,6 +91,7 @@ import {
   MinesPatternMode,
   PaymentGatewaySlot,
   SupportMessage,
+  UsdtBindRequest,
   User,
   WinGoBet,
   WinGoMode
@@ -196,7 +198,10 @@ export const Admin: React.FC = () => {
     sportsMatches,
     sportsBets,
     upsertSportsMatch,
-    settleSportsMatch
+    settleSportsMatch,
+    usdtBindRequests,
+    reviewUsdtBindRequest,
+    resetAllMembers
   } = useApp();
 
   // Live Sports Match Management State
@@ -388,13 +393,21 @@ export const Admin: React.FC = () => {
     'Payment verification failed — invalid TrxID or amount mismatch'
   );
 
-  // =================== SUPPORT & LIVE CHAT ADMIN STATE ===================
-  const [supportSubTab, setSupportSubTab] = useState<'tickets' | 'chat' | 'password'>('tickets');
+  // =================== SUPPORT & LIVE CHAT + USDT BIND ADMIN STATE ===================
+  const [supportSubTab, setSupportSubTab] = useState<'tickets' | 'chat' | 'password' | 'usdt_bind'>('tickets');
   const [supportChannelFilter, setSupportChannelFilter] = useState<'all' | 'support' | 'agent_line'>('all');
   const [ticketReplyDrafts, setTicketReplyDrafts] = useState<Record<string, string>>({});
   const [activeChatUserId, setActiveChatUserId] = useState<string>('');
   const [adminChatDraft, setAdminChatDraft] = useState('');
   const [isSendingAdminChatImg, setIsSendingAdminChatImg] = useState(false);
+  const [zoomImageUrl, setZoomImageUrl] = useState<string | null>(null);
+  const [usdtRejectModal, setUsdtRejectModal] = useState<UsdtBindRequest | null>(null);
+  const [usdtRejectReason, setUsdtRejectReason] = useState('Document image unclear or USDT address mismatch — please resubmit');
+  const [carromRooms, setCarromRooms] = useState<CarromRoom[]>([]);
+  const [carromForceUidDraft, setCarromForceUidDraft] = useState('');
+  const [loadingCarromRooms, setLoadingCarromRooms] = useState(false);
+  const [resetConfirmText, setResetConfirmText] = useState('');
+  const [isResettingMembers, setIsResettingMembers] = useState(false);
 
   // =================== GIFT CODES STATE ===================
   const [giftSearch, setGiftSearch] = useState('');
@@ -500,7 +513,7 @@ export const Admin: React.FC = () => {
         type: (g.type === 'rocket' || g.type === 'bank' ? 'custom' : g.type) || 'bkash',
         accountNumber: g.accountNumber || '',
         minAmount: Number(g.minAmount) || (g.type === 'usdt' ? 2 : 200),
-        maxAmount: Number(g.maxAmount) || (g.type === 'usdt' ? 400 : 50000),
+        maxAmount: Number(g.maxAmount) || (g.type === 'usdt' ? 100000 : 50000),
         active: g.active !== false
       }));
     }
@@ -536,7 +549,7 @@ export const Admin: React.FC = () => {
         accountNumber: adminSettings.binancePayId || adminSettings.usdtAddress || '',
         accountLabel: 'Binance Pay ID',
         minAmount: 2,
-        maxAmount: 400,
+        maxAmount: 100000,
         instructions: 'Pay exact USD via Binance Pay (+5% Auto Bonus)',
         autoComplete: false,
         active: true
@@ -735,7 +748,11 @@ export const Admin: React.FC = () => {
     });
     return Array.from(map.values()).sort((a, b) => b.lastTs - a.lastTs);
   }, [supportMessages]);
-  const openSupportCount = openTicketsCount;
+  const pendingUsdtBindCount = useMemo(
+    () => (usdtBindRequests || []).filter((r) => r.status === 'pending').length,
+    [usdtBindRequests]
+  );
+  const openSupportCount = openTicketsCount + pendingUsdtBindCount;
 
   const tzOffsetMin =
     typeof adminSettings.timezoneOffsetMinutes === 'number' ? adminSettings.timezoneOffsetMinutes : 360;
@@ -814,6 +831,48 @@ export const Admin: React.FC = () => {
       }))
       .sort((a, b) => (b.dateKey > a.dateKey ? 1 : b.dateKey < a.dateKey ? -1 : 0));
 
+    // Per-Channel Deposit & Withdraw Breakdown (bKash, Nagad, USDT, plus dynamic gateways)
+    const chMap = new Map<
+      string,
+      { channel: string; depAmount: number; depCount: number; wdAmount: number; wdCount: number }
+    >();
+    const ensureCh = (label: string) => {
+      const key = label.trim() || 'Other';
+      let item = chMap.get(key);
+      if (!item) {
+        item = { channel: key, depAmount: 0, depCount: 0, wdAmount: 0, wdCount: 0 };
+        chMap.set(key, item);
+      }
+      return item;
+    };
+    ['bKash', 'Nagad', 'USDT'].forEach((baseCh) => ensureCh(baseCh));
+    (adminSettings.paymentGateways || []).forEach((gw) => {
+      if (gw?.name) ensureCh(gw.name);
+    });
+
+    depositRequests.forEach((d) => {
+      if (d.status !== 'approved') return;
+      const label = d.gatewayName || d.channel || d.method || 'bKash';
+      const item = ensureCh(label);
+      item.depAmount += Math.max(0, Number(d.amount) || 0);
+      item.depCount += 1;
+    });
+
+    withdrawRequests.forEach((w) => {
+      if (w.status !== 'completed') return;
+      const label = w.channel || w.method || 'bKash';
+      const item = ensureCh(label);
+      item.wdAmount += Math.max(0, Number(w.amount) || 0);
+      item.wdCount += 1;
+    });
+
+    const channelRows = Array.from(chMap.values()).map((c) => ({
+      ...c,
+      depAmount: +c.depAmount.toFixed(2),
+      wdAmount: +c.wdAmount.toFixed(2),
+      profit: +(c.depAmount - c.wdAmount).toFixed(2)
+    }));
+
     return {
       todayKey,
       targetDateKey,
@@ -832,9 +891,10 @@ export const Admin: React.FC = () => {
       totalWd: +totalWd.toFixed(2),
       totalWdCount,
       totalProfit: +(totalDep - totalWd).toFixed(2),
-      dailyRows
+      dailyRows,
+      channelRows
     };
-  }, [depositRequests, withdrawRequests, tzOffsetMin, financeDateDraft]);
+  }, [depositRequests, withdrawRequests, adminSettings.paymentGateways, tzOffsetMin, financeDateDraft]);
   const giftClaimedTotal = useMemo(
     () =>
       adminSettings.activeGiftCodes.reduce(
@@ -885,9 +945,25 @@ export const Admin: React.FC = () => {
     }
   }, []);
 
+  const fetchCarromRooms = React.useCallback(async () => {
+    setLoadingCarromRooms(true);
+    try {
+      const res = await fetch(apiUrl('/api/carrom/rooms'), { cache: 'no-store' });
+      const data = await res.json().catch(() => null);
+      if (data?.success && Array.isArray(data.rooms)) {
+        setCarromRooms(data.rooms);
+      }
+    } catch {} finally {
+      setLoadingCarromRooms(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (!isAdminLoggedIn) return;
     fetchIpSecurityReport();
+    if (navTab === 'games') {
+      fetchCarromRooms();
+    }
   }, [isAdminLoggedIn, fetchIpSecurityReport]);
 
   useEffect(() => {
@@ -1412,7 +1488,7 @@ export const Admin: React.FC = () => {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     let suffix = '';
     for (let i = 0; i < 6; i++) suffix += chars[Math.floor(Math.random() * chars.length)];
-    return `EWI777${suffix}`;
+    return `DESHI${suffix}`;
   };
 
   const handleSaveGiftCode = (e: React.FormEvent) => {
@@ -2090,6 +2166,47 @@ export const Admin: React.FC = () => {
                     </div>
                   </div>
                 )}
+                {/* Per-Channel Deposit / Withdraw / Net Profit Breakdown */}
+                <div className="border border-cyan-200/80 rounded-xl overflow-hidden">
+                  <div className="bg-cyan-50/70 px-3 py-2 flex items-center justify-between border-b border-cyan-100">
+                    <span className="text-[11px] font-black text-cyan-900 uppercase tracking-wider">
+                      Per-Channel Deposit, Withdraw &amp; Net Profit Breakdown
+                    </span>
+                    <span className="text-[10px] font-bold text-slate-500">bKash · Nagad · USDT · Custom Gateways</span>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs tabular-nums">
+                      <thead className="bg-slate-50 text-[10px] font-black text-slate-500 uppercase border-b border-slate-200">
+                        <tr>
+                          <th className="px-3 py-2">Channel</th>
+                          <th className="px-3 py-2">Approved Deposits</th>
+                          <th className="px-3 py-2">Completed Withdraws</th>
+                          <th className="px-3 py-2 text-right">Net Profit</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 font-mono">
+                        {financialStats.channelRows.map((row) => (
+                          <tr key={row.channel} className="hover:bg-slate-50">
+                            <td className="px-3 py-2 font-sans font-black text-slate-800">{row.channel}</td>
+                            <td className="px-3 py-2 text-emerald-700 font-bold">
+                              ৳{row.depAmount.toLocaleString()} ({row.depCount})
+                            </td>
+                            <td className="px-3 py-2 text-rose-600 font-bold">
+                              ৳{row.wdAmount.toLocaleString()} ({row.wdCount})
+                            </td>
+                            <td
+                              className={`px-3 py-2 text-right font-black ${
+                                row.profit >= 0 ? 'text-emerald-700' : 'text-rose-600'
+                              }`}
+                            >
+                              {row.profit >= 0 ? '+' : '-'}৳{Math.abs(row.profit).toLocaleString()}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
               </div>
 
               {/* Row 3 Recent Activity Columns */}
@@ -2723,6 +2840,160 @@ export const Admin: React.FC = () => {
                       ))}
                     </tbody>
                   </table>
+                </div>
+              </div>
+              {/* Deshi Carrom Live Rooms & Stealth Force-Win Controller */}
+              <div className="bg-white border border-amber-200 rounded-2xl p-4 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-xs font-black text-amber-800 tracking-wider uppercase flex items-center gap-1.5">
+                      <Trophy className="w-4 h-4 text-amber-600" />
+                      <span>DESHI CARROM FORCE-WIN &amp; ROOM MONITOR</span>
+                    </h3>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      Online matches lose by default unless a member UID is added below. Friend rooms can override winner stealthily.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={fetchCarromRooms}
+                    className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-black flex items-center gap-1"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${loadingCarromRooms ? 'animate-spin' : ''}`} />
+                    <span>Refresh Carrom</span>
+                  </button>
+                </div>
+
+                {/* Online Match Force-Win UID List */}
+                <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2.5">
+                  <div className="text-[11px] font-black text-amber-900 uppercase">
+                    Online Match Force-Win UIDs (Allowed to Beat Bot)
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <input
+                      type="text"
+                      value={carromForceUidDraft}
+                      onChange={(e) => setCarromForceUidDraft(e.target.value)}
+                      placeholder="Enter User UID or ID to Force-Win Online..."
+                      className="flex-1 min-w-[200px] px-3 py-2 rounded-xl bg-white border border-amber-200 text-xs font-mono font-bold text-slate-900"
+                    />
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const clean = carromForceUidDraft.trim().toUpperCase();
+                        if (!clean) {
+                          showToast('Enter a UID first');
+                          return;
+                        }
+                        const res = await fetch(apiUrl('/api/carrom/admin/force-winner'), {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ targetUid: clean, enabled: true })
+                        });
+                        const data = await res.json().catch(() => null);
+                        if (data?.success) {
+                          updateAdminSettings({ carromForcedUids: data.carromForcedUids });
+                          setCarromForceUidDraft('');
+                          showToast(`Added UID ${clean} to Carrom Online Force-Win!`);
+                        }
+                      }}
+                      className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black"
+                    >
+                      Enable Force-Win
+                    </button>
+                  </div>
+                  {(adminSettings.carromForcedUids || []).length > 0 ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {(adminSettings.carromForcedUids || []).map((fUid) => (
+                        <span
+                          key={fUid}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-emerald-300 text-[11px] font-mono font-black text-emerald-800"
+                        >
+                          <span>{fUid}</span>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const res = await fetch(apiUrl('/api/carrom/admin/force-winner'), {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ targetUid: fUid, enabled: false })
+                              });
+                              const data = await res.json().catch(() => null);
+                              if (data?.success) {
+                                updateAdminSettings({ carromForcedUids: data.carromForcedUids });
+                                showToast(`Removed UID ${fUid} from Force-Win`);
+                              }
+                            }}
+                            className="text-rose-600 hover:text-rose-800"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-[11px] text-slate-500">
+                      No Force-Win UIDs set (all online matches currently lose to Bot cleanly).
+                    </div>
+                  )}
+                </div>
+
+                {/* Live / Recent Carrom Rooms */}
+                <div className="space-y-2 max-h-72 overflow-y-auto">
+                  {carromRooms.length === 0 ? (
+                    <div className="text-xs text-slate-400 text-center py-4">No active or recent Carrom rooms</div>
+                  ) : (
+                    carromRooms.slice(0, 15).map((rm) => (
+                      <div
+                        key={rm.id}
+                        className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs"
+                      >
+                        <div>
+                          <div className="font-mono font-black text-slate-900">
+                            {rm.code} • {rm.mode.toUpperCase()} • ৳{rm.stake}
+                          </div>
+                          <div className="text-[10px] text-slate-500">
+                            {rm.players.map((p) => `${p.name} (${p.coinColor})`).join(' vs ')} • Status: <strong>{rm.status}</strong>
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {rm.players.map((pl) => {
+                            const isForced = rm.forcedWinnerUserId === pl.userId;
+                            return (
+                              <button
+                                key={pl.userId}
+                                type="button"
+                                onClick={async () => {
+                                  const res = await fetch(apiUrl('/api/carrom/admin/force-winner'), {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({
+                                      roomId: rm.id,
+                                      forcedWinnerUserId: isForced ? '' : pl.userId
+                                    })
+                                  });
+                                  const data = await res.json().catch(() => null);
+                                  if (data?.success && data.room) {
+                                    setCarromRooms((prev) => prev.map((x) => (x.id === rm.id ? data.room : x)));
+                                    showToast(
+                                      isForced ? `Cleared forced winner for ${rm.code}` : `Set ${pl.name} to Win ${rm.code}!`
+                                    );
+                                  }
+                                }}
+                                className={`px-2.5 py-1 rounded-lg text-[10px] font-black border ${
+                                  isForced
+                                    ? 'bg-emerald-600 border-emerald-600 text-white'
+                                    : 'bg-white border-slate-200 text-slate-700 hover:border-cyan-400'
+                                }`}
+                              >
+                                {isForced ? `★ Forced: ${pl.name}` : `Force Win: ${pl.name}`}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))
+                  )}
                 </div>
               </div>
             </div>
@@ -4805,6 +5076,16 @@ export const Admin: React.FC = () => {
                   </div>
                 </div>
               </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 tabular-nums">
+                {financialStats.channelRows.map((ch) => (
+                  <div key={ch.channel} className="bg-white border border-slate-200 rounded-xl px-3 py-2">
+                    <div className="text-[10px] font-black text-slate-600 truncate">{ch.channel}</div>
+                    <div className="text-xs font-mono font-black text-emerald-700 mt-0.5">
+                      +৳{ch.depAmount.toLocaleString()} ({ch.depCount})
+                    </div>
+                  </div>
+                ))}
+              </div>
               <div className="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="relative flex-1 max-w-sm">
@@ -5045,6 +5326,16 @@ export const Admin: React.FC = () => {
                     {financialStats.totalProfit >= 0 ? '+' : '-'}৳{Math.abs(financialStats.totalProfit).toLocaleString()}
                   </div>
                 </div>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 tabular-nums">
+                {financialStats.channelRows.map((ch) => (
+                  <div key={ch.channel} className="bg-white border border-slate-200 rounded-xl px-3 py-2">
+                    <div className="text-[10px] font-black text-slate-600 truncate">{ch.channel}</div>
+                    <div className="text-xs font-mono font-black text-rose-600 mt-0.5">
+                      -৳{ch.wdAmount.toLocaleString()} ({ch.wdCount})
+                    </div>
+                  </div>
+                ))}
               </div>
               <div className="bg-white border border-slate-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap gap-1.5">
@@ -6208,6 +6499,50 @@ export const Admin: React.FC = () => {
                     ))}
                   </div>
                 )}
+              </div>
+              {/* Danger Zone: Full Member Reset (Keep Admin & Gateways Intact) */}
+              <div className="bg-rose-50/70 border border-rose-200 rounded-2xl p-5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-xs font-black text-rose-700 tracking-wider flex items-center gap-1.5 uppercase">
+                    <ShieldAlert className="w-4 h-4" />
+                    <span>FULL MEMBER RESET (DANGER ZONE)</span>
+                  </h3>
+                  <span className="text-[10px] font-mono px-2.5 py-1 rounded-lg bg-white border border-rose-200 text-rose-700 font-bold">
+                    Wipes All Non-Admin Members &amp; Records
+                  </span>
+                </div>
+                <p className="text-[11px] text-rose-800">
+                  Deletes every member account, deposit, withdraw, bet, ticket, USDT bind request, and signed-in session across server &amp; Firestore, while preserving Admin credentials and payment channels. Type <strong>RESET</strong> to confirm.
+                </p>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <input
+                    type="text"
+                    value={resetConfirmText}
+                    onChange={(e) => setResetConfirmText(e.target.value)}
+                    placeholder="Type RESET to confirm"
+                    className="px-3.5 py-2.5 rounded-xl bg-white border border-rose-300 text-xs font-mono font-black text-slate-900 w-48"
+                  />
+                  <button
+                    type="button"
+                    disabled={isResettingMembers || resetConfirmText.trim() !== 'RESET'}
+                    onClick={async () => {
+                      setIsResettingMembers(true);
+                      try {
+                        const res = await resetAllMembers();
+                        if (res.success) {
+                          setResetConfirmText('');
+                        } else {
+                          showToast(res.message || 'Reset failed');
+                        }
+                      } finally {
+                        setIsResettingMembers(false);
+                      }
+                    }}
+                    className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-40 text-white font-black text-xs"
+                  >
+                    {isResettingMembers ? 'Resetting Members...' : 'CONFIRM FULL MEMBER RESET'}
+                  </button>
+                </div>
               </div>
             </div>
           )}
@@ -7472,6 +7807,23 @@ export const Admin: React.FC = () => {
                     <KeyRound className="w-3.5 h-3.5" />
                     <span>Password Requests ({pwRequests.length})</span>
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setSupportSubTab('usdt_bind')}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 border transition-all ${
+                      supportSubTab === 'usdt_bind'
+                        ? 'bg-cyan-50 border-cyan-500 text-cyan-800'
+                        : 'bg-slate-50 border-slate-200 text-slate-600'
+                    }`}
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    <span>USDT Verification ({usdtBindRequests.length})</span>
+                    {pendingUsdtBindCount > 0 && (
+                      <span className="px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[9px] font-black">
+                        {pendingUsdtBindCount}
+                      </span>
+                    )}
+                  </button>
                 </div>
                 <button
                   type="button"
@@ -7482,6 +7834,105 @@ export const Admin: React.FC = () => {
                   <span>Sync Support</span>
                 </button>
               </div>
+
+              {supportSubTab === 'usdt_bind' && (
+                <div className="space-y-3">
+                  {usdtBindRequests.length === 0 ? (
+                    <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center text-xs text-slate-500">
+                      No ADD USDT ADDRESS verification requests submitted yet.
+                    </div>
+                  ) : (
+                    usdtBindRequests.map((req) => (
+                      <div key={req.id} className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 text-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="px-2.5 py-0.5 rounded-md bg-cyan-50 border border-cyan-200 text-cyan-800 font-black font-mono">
+                              Game ID: {req.gameId || req.uid}
+                            </span>
+                            <span className="font-bold text-slate-800">
+                              {req.userNickname || req.userPhone || req.userId}
+                            </span>
+                            <span className="text-[11px] text-slate-500">{req.time}</span>
+                          </div>
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                              req.status === 'approved'
+                                ? 'bg-emerald-100 text-emerald-700'
+                                : req.status === 'rejected'
+                                ? 'bg-rose-100 text-rose-700'
+                                : 'bg-amber-100 text-amber-800'
+                            }`}
+                          >
+                            {req.status}
+                          </span>
+                        </div>
+
+                        <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono font-bold text-slate-900 break-all">
+                          USDT ({req.network || 'TRC20'}): {req.usdtAddress}
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-2.5">
+                          {[
+                            { label: 'USDT SCREENSHOT', src: req.usdtScreenshot },
+                            { label: 'ID CARD FRONT', src: req.idFrontImage },
+                            { label: 'ID CARD BACK', src: req.idBackImage }
+                          ].map((imgItem) => (
+                            <button
+                              key={imgItem.label}
+                              type="button"
+                              onClick={() => imgItem.src && setZoomImageUrl(imgItem.src)}
+                              className="group text-left bg-slate-50 border border-slate-200 rounded-xl p-1.5 hover:border-cyan-400 transition-all"
+                            >
+                              <div className="text-[9px] font-black text-slate-500 mb-1 truncate">
+                                {imgItem.label}
+                              </div>
+                              <div className="h-24 rounded-lg overflow-hidden bg-slate-100 flex items-center justify-center">
+                                {imgItem.src ? (
+                                  <img
+                                    src={imgItem.src}
+                                    alt={imgItem.label}
+                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                                  />
+                                ) : (
+                                  <span className="text-[10px] text-slate-400">No Image</span>
+                                )}
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+
+                        {req.status === 'rejected' && req.rejectionReason && (
+                          <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold">
+                            Rejection Reason: {req.rejectionReason}
+                          </div>
+                        )}
+
+                        {req.status === 'pending' && (
+                          <div className="flex flex-wrap gap-2 justify-end pt-1">
+                            <button
+                              type="button"
+                              onClick={() => reviewUsdtBindRequest(req.id, 'approve')}
+                              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs"
+                            >
+                              APPROVE &amp; BIND USDT
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setUsdtRejectReason('Document image unclear or USDT address mismatch — please resubmit');
+                                setUsdtRejectModal(req);
+                              }}
+                              className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs"
+                            >
+                              REJECT WITH REASON
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
 
               {supportSubTab === 'tickets' && (
                 <div className="space-y-3">
@@ -10179,6 +10630,80 @@ export const Admin: React.FC = () => {
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* 16. REJECT USDT BIND REQUEST MODAL */}
+      {usdtRejectModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
+          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-black text-rose-600">REJECT USDT BIND REQUEST</h3>
+              <button
+                type="button"
+                onClick={() => setUsdtRejectModal(null)}
+                className="p-1.5 rounded-full bg-slate-100 text-slate-500"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="text-xs text-slate-700 space-y-1">
+              <div>Game ID: <strong className="font-mono">{usdtRejectModal.gameId}</strong></div>
+              <div className="font-mono text-[11px] break-all text-slate-600">{usdtRejectModal.usdtAddress}</div>
+            </div>
+            <textarea
+              rows={3}
+              value={usdtRejectReason}
+              onChange={(e) => setUsdtRejectReason(e.target.value)}
+              placeholder="Write rejection reason shown to user..."
+              className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setUsdtRejectModal(null)}
+                className="py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  await reviewUsdtBindRequest(
+                    usdtRejectModal.id,
+                    'reject',
+                    usdtRejectReason.trim() || 'Rejected by Administrator'
+                  );
+                  setUsdtRejectModal(null);
+                }}
+                className="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs"
+              >
+                Confirm Reject
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 17. ZOOMABLE LIGHTBOX FOR SUBMITTED USDT / ID IMAGES */}
+      {zoomImageUrl && (
+        <div
+          onClick={() => setZoomImageUrl(null)}
+          className="fixed inset-0 z-[60] bg-black/90 flex items-center justify-center p-4"
+        >
+          <button
+            type="button"
+            onClick={() => setZoomImageUrl(null)}
+            className="absolute top-4 right-4 p-2 rounded-full bg-white/15 text-white hover:bg-white/25"
+          >
+            <X className="w-5 h-5" />
+          </button>
+          <img
+            src={zoomImageUrl}
+            alt="Zoomed Verification Document"
+            onClick={(e) => e.stopPropagation()}
+            className="max-w-full max-h-[88vh] rounded-2xl border border-white/20 object-contain shadow-2xl"
+          />
         </div>
       )}
     </div>

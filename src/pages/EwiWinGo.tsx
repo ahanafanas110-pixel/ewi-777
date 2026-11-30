@@ -293,11 +293,6 @@ export const EwiWinGo: React.FC = () => {
               <div className="text-xl font-black text-slate-900 tabular-nums">
                 ৳{Math.max(0, (user.balance || 0) - (user.lockedBalance || 0)).toFixed(2)}
               </div>
-              {(user.lockedBalance || 0) > 0 && (
-                <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-[10px] font-extrabold text-amber-800 tabular-nums">
-                  Hold: ৳{(user.lockedBalance || 0).toFixed(2)}
-                </span>
-              )}
             </div>
           </div>
           <button

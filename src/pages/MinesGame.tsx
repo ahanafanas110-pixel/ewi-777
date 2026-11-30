@@ -237,11 +237,6 @@ export const MinesGame: React.FC = () => {
         </div>
 
         <div className="relative z-10 flex items-center gap-1.5">
-          {(user.lockedBalance || 0) > 0 && (
-            <span className="px-2 py-0.5 rounded-full bg-amber-500/25 border border-amber-300/50 text-[10px] font-black text-amber-200 tabular-nums">
-              Hold ৳{(user.lockedBalance || 0).toFixed(0)}
-            </span>
-          )}
           <button
             onClick={() => {
               syncServerDataNow();

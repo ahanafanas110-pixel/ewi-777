@@ -1,11 +1,8 @@
 import React, { useState, useMemo, useRef } from 'react';
 import { useApp } from '../context/AppContext';
-import { Header } from '../components/Header';
 import { buildThreeLevelTeamSummary } from '../utils/referralTree';
 import {
   Copy,
-  Users,
-  TrendingUp,
   Share2,
   QrCode,
   Award,
@@ -17,7 +14,8 @@ import {
   BookOpen,
   Headphones,
   Coins,
-  Banknote
+  Banknote,
+  SlidersHorizontal
 } from 'lucide-react';
 import { getTranslation } from '../utils/i18n';
 
@@ -64,6 +62,9 @@ export const Promotion: React.FC = () => {
   const l1Deposit = level1.reduce((sum, m) => sum + m.depositAmount, 0);
   const l2Deposit = level2.reduce((sum, m) => sum + m.depositAmount, 0);
   const l3Deposit = level3.reduce((sum, m) => sum + m.depositAmount, 0);
+  const teamDeposit = +(l1Deposit + l2Deposit + l3Deposit).toFixed(2);
+  const directDepositorsCount = level1.filter((m) => m.depositAmount > 0).length;
+  const teamDepositorsCount = allLevels.filter((m) => m.depositAmount > 0).length;
 
   const inviteLink = getInviteLink();
   const shareText = encodeURIComponent(
@@ -80,86 +81,102 @@ export const Promotion: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-28">
-      <Header title={getTranslation(language, 'promotion')} showBack={false} />
+      {/* Agency Header Bar */}
+      <header className="sticky top-0 z-30 h-14 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 flex items-center justify-between">
+        <div className="w-9" />
+        <h1 className="text-base font-black text-slate-900 tracking-tight">Agency</h1>
+        <button
+          type="button"
+          onClick={() => navigateRoute('subordinate-data', 'subordinate-data')}
+          aria-label="Subordinate data"
+          className="w-9 h-9 rounded-xl bg-cyan-50 border border-cyan-200 text-cyan-700 flex items-center justify-center hover:bg-cyan-100 active:scale-95 transition-all"
+        >
+          <SlidersHorizontal className="w-4 h-4" />
+        </button>
+      </header>
 
-      {/* Top Banner */}
-      <div className="bg-gradient-to-br from-[#0B2235] via-[#0E314A] to-[#0891B2] text-white px-4 pt-4 pb-12 rounded-b-[2rem] shadow-md">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <div className="text-xs text-cyan-100 font-medium">
-              {getTranslation(language, 'yesterdayCommission')}
-            </div>
-            <div className="text-3xl font-black tracking-tight mt-1 tabular-nums">
-              ৳{yesterdayCommission.toFixed(2)}
-            </div>
+      {/* Top Agency Hero */}
+      <div className="bg-gradient-to-br from-[#0B2235] via-[#0E314A] to-[#0891B2] text-white px-4 pt-6 pb-20 text-center relative overflow-hidden">
+        <div className="relative z-10 flex flex-col items-center space-y-2">
+          <div className="text-3xl font-black tracking-tight tabular-nums">
+            {yesterdayCommission === 0 ? '0' : `৳${yesterdayCommission.toFixed(2)}`}
           </div>
-          <div className="text-right">
-            <div className="text-xs text-cyan-100 font-medium">
-              {getTranslation(language, 'totalCommission')}
-            </div>
-            <div className="text-2xl font-black tracking-tight mt-1 text-cyan-200 tabular-nums">
-              ৳{totalCommission.toFixed(2)}
-            </div>
+          <div className="inline-flex items-center px-5 py-1 rounded-full bg-white text-[#0891B2] text-xs font-extrabold shadow-xs">
+            {getTranslation(language, 'yesterdayCommission')}
           </div>
-        </div>
-
-        {/* Level Rebate Progress bar */}
-        <div className="bg-black/20 backdrop-blur-xs rounded-2xl p-3 border border-white/15">
-          <div className="flex items-center justify-between text-xs font-semibold mb-1.5">
-            <span className="flex items-center gap-1.5">
-              <Award className="w-4 h-4 text-cyan-200" />
-              <span>{getTranslation(language, 'agencyLevel')}: VIP{user.vipLevel}</span>
-            </span>
-            <span className="text-cyan-200">{getTranslation(language, 'rebateLabel')} 0.60%</span>
-          </div>
-          <div className="w-full bg-white/20 h-2 rounded-full overflow-hidden">
-            <div
-              className="bg-gradient-to-r from-cyan-300 to-teal-300 h-full rounded-full shadow-xs transition-all"
-              style={{ width: `${Math.min(100, Math.max(12, allLevels.length * 8))}%` }}
-            />
-          </div>
-          <div className="flex justify-between text-[10px] text-cyan-100 mt-1">
-            <span>
-              {getTranslation(language, 'directTeam')}: {level1.length} {getTranslation(language, 'membersUnit')}
-            </span>
-            <span>
-              L1: {level1.length} · L2: {level2.length} · L3: {level3.length} ({adminInfoRate(user.vipLevel)})
-            </span>
-          </div>
+          <p className="text-[11px] font-medium text-cyan-100">
+            Upgrade the level to increase commission income
+          </p>
         </div>
       </div>
 
-      {/* Summary Cards */}
-      <div className="px-4 -mt-7 mb-4 space-y-3">
-        <div className="bg-white rounded-3xl p-4 shadow-xs border border-slate-200 grid grid-cols-2 gap-3">
-          <div className="bg-cyan-50/70 rounded-2xl p-3 border border-cyan-200 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-cyan-600 text-white flex items-center justify-center shadow-xs flex-shrink-0">
-              <Users className="w-5 h-5 stroke-[2.2]" />
-            </div>
-            <div>
-              <div className="text-xl font-extrabold text-slate-900 tabular-nums">
-                {level1.length}
-              </div>
-              <div className="text-[11px] font-semibold text-slate-500 leading-tight">
-                {getTranslation(language, 'directSubordinates')}
-              </div>
-            </div>
+      {/* Overlapping Direct / Team Subordinates Card + INVITATION LINK CTA */}
+      <div className="px-4 -mt-12 mb-4 space-y-3.5 relative z-20">
+        <div className="bg-white rounded-3xl overflow-hidden shadow-sm border border-slate-200">
+          <div className="bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white grid grid-cols-2 text-center py-3 text-xs font-extrabold">
+            <div className="border-r border-white/20 px-2">Direct subordinates</div>
+            <div className="px-2">Team subordinates</div>
           </div>
 
-          <div className="bg-emerald-50/70 rounded-2xl p-3 border border-emerald-200 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-xs flex-shrink-0">
-              <TrendingUp className="w-5 h-5 stroke-[2.2]" />
-            </div>
-            <div>
-              <div className="text-xl font-extrabold text-slate-900 tabular-nums">
-                {allLevels.length}
+          <div className="grid grid-cols-2 divide-x divide-slate-100 py-4 text-center tabular-nums">
+            {/* Left Column: Direct Subordinates */}
+            <div className="px-2 space-y-3">
+              <div>
+                <div className="text-base font-black text-slate-900">{level1.length}</div>
+                <div className="text-[11px] font-medium text-slate-500">Number of register</div>
               </div>
-              <div className="text-[11px] font-semibold text-slate-500 leading-tight">
-                {getTranslation(language, 'teamSubordinates')}
+              <div>
+                <div className="text-base font-black text-emerald-600">{directDepositorsCount}</div>
+                <div className="text-[11px] font-medium text-slate-500">Deposit number</div>
+              </div>
+              <div>
+                <div className="text-base font-black text-amber-500">
+                  {l1Deposit === 0 ? '0' : `৳${l1Deposit.toLocaleString()}`}
+                </div>
+                <div className="text-[11px] font-medium text-slate-500">Deposit amount</div>
+              </div>
+              <div>
+                <div className="text-base font-black text-slate-900">{directDepositorsCount}</div>
+                <div className="text-[11px] font-medium text-slate-500 leading-snug px-1">
+                  Number of people making first deposit
+                </div>
+              </div>
+            </div>
+
+            {/* Right Column: Team Subordinates */}
+            <div className="px-2 space-y-3">
+              <div>
+                <div className="text-base font-black text-slate-900">{allLevels.length}</div>
+                <div className="text-[11px] font-medium text-slate-500">Number of register</div>
+              </div>
+              <div>
+                <div className="text-base font-black text-emerald-600">{teamDepositorsCount}</div>
+                <div className="text-[11px] font-medium text-slate-500">Deposit number</div>
+              </div>
+              <div>
+                <div className="text-base font-black text-amber-500">
+                  {teamDeposit === 0 ? '0' : `৳${teamDeposit.toLocaleString()}`}
+                </div>
+                <div className="text-[11px] font-medium text-slate-500">Deposit amount</div>
+              </div>
+              <div>
+                <div className="text-base font-black text-slate-900">{teamDepositorsCount}</div>
+                <div className="text-[11px] font-medium text-slate-500 leading-snug px-1">
+                  Number of people making first deposit
+                </div>
               </div>
             </div>
           </div>
         </div>
+
+        {/* Full-Width INVITATION LINK Gradient Button */}
+        <button
+          type="button"
+          onClick={copyInviteLink}
+          className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-sm tracking-wide shadow-md hover:brightness-105 active:scale-98 transition-all uppercase"
+        >
+          INVITATION LINK
+        </button>
 
         {/* Dedicated 3-Level Tree Breakdown */}
         <div className="bg-white rounded-3xl p-4 shadow-xs border border-cyan-200/80 space-y-2.5">

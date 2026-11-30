@@ -13,6 +13,7 @@ import { BINARY_MARKETS } from './src/constants/markets';
 import { getRequestOrigin } from './api/ewi-pay/_config';
 import { processEwiPayWebhookPayload } from './api/ewi-pay/_firestoreSync';
 import {
+  deleteFirestoreDoc,
   getFirestoreDoc,
   listFirestoreCollection,
   normalizeIpValue,
@@ -294,11 +295,13 @@ interface ServerStore {
   lotteryResults: Record<string, any[]>;
   supportMessages: any[];
   supportTickets: any[];
+  usdtBindRequests: any[];
   adminAccessLogs: any[];
   referrals: any[];
   marketPools: Record<string, any>;
   crashPools: Record<string, any>;
   ludoRooms: Record<string, any>;
+  carromRooms: Record<string, any>;
   sportsBets: any[];
   recentWins: any[];
   notifications: any[];
@@ -325,7 +328,7 @@ const DEFAULT_BANNERS = [
   },
   {
     id: 'ban_ewi777_usdt_2pct',
-    title: 'Deshi Win USDT 5% Instant Bonus ($2 - $20,000)',
+    title: 'Deshi Win USDT 5% Instant Bonus ($2 - $100,000)',
     url: '/assets/brand/deshi-banner-3.jpg',
     link: '#/deposit',
     sortOrder: 3,
@@ -344,11 +347,13 @@ const DEFAULT_STORE: ServerStore = {
   lotteryResults: {},
   supportMessages: [],
   supportTickets: [],
+  usdtBindRequests: [],
   adminAccessLogs: [],
   referrals: [],
   marketPools: {},
   crashPools: {},
   ludoRooms: {},
+  carromRooms: {},
   sportsBets: [],
   recentWins: [],
   notifications: [],
@@ -434,6 +439,8 @@ const DEFAULT_STORE: ServerStore = {
     mentorBlockedIps: [],
     paymentGateways: [],
     activeAdminSession: null,
+    membersResetEpoch: 0,
+    carromForcedUids: [],
     adminPhoneHash: DEFAULT_ADMIN_PHONE_HASH,
     adminPasswordHash: DEFAULT_ADMIN_PASS_HASH
   }
@@ -532,11 +539,13 @@ function loadStore(): ServerStore {
         lotteryResults: parsed.lotteryResults && typeof parsed.lotteryResults === 'object' ? parsed.lotteryResults : {},
         supportMessages: Array.isArray(parsed.supportMessages) ? parsed.supportMessages : [],
         supportTickets: Array.isArray(parsed.supportTickets) ? parsed.supportTickets : [],
+        usdtBindRequests: Array.isArray(parsed.usdtBindRequests) ? parsed.usdtBindRequests : [],
         adminAccessLogs: Array.isArray(parsed.adminAccessLogs) ? parsed.adminAccessLogs : [],
         referrals: Array.isArray(parsed.referrals) ? parsed.referrals : [],
         marketPools: parsed.marketPools && typeof parsed.marketPools === 'object' ? parsed.marketPools : {},
         crashPools: parsed.crashPools && typeof parsed.crashPools === 'object' ? parsed.crashPools : {},
         ludoRooms: parsed.ludoRooms && typeof parsed.ludoRooms === 'object' ? parsed.ludoRooms : {},
+        carromRooms: parsed.carromRooms && typeof parsed.carromRooms === 'object' ? parsed.carromRooms : {},
         sportsBets: Array.isArray(parsed.sportsBets) ? parsed.sportsBets : [],
         recentWins: Array.isArray(parsed.recentWins) ? parsed.recentWins : [],
         notifications: Array.isArray(parsed.notifications) ? parsed.notifications : [],
@@ -667,6 +676,17 @@ function trimStoreForScale(target: ServerStore) {
       .sort((a, b) => Number((b[1] as any)?.updatedAt || 0) - Number((a[1] as any)?.updatedAt || 0))
       .slice(0, 200);
     target.ludoRooms = Object.fromEntries(entries);
+  }
+  if (target.carromRooms && typeof target.carromRooms === 'object') {
+    const cutoff = now - 2 * 3600 * 1000;
+    const entries = Object.entries(target.carromRooms)
+      .filter(([, v]) => v && (Number((v as any).updatedAt || 0) >= cutoff || (v as any).status === 'playing' || (v as any).status === 'waiting'))
+      .sort((a, b) => Number((b[1] as any)?.updatedAt || 0) - Number((a[1] as any)?.updatedAt || 0))
+      .slice(0, 200);
+    target.carromRooms = Object.fromEntries(entries);
+  }
+  if (Array.isArray(target.usdtBindRequests) && target.usdtBindRequests.length > 400) {
+    target.usdtBindRequests = target.usdtBindRequests.slice(0, 400);
   }
 }
 
@@ -937,9 +957,14 @@ async function startServer() {
     if (uIdx >= 0 && depAmt > 0) {
       store.users[uIdx].balance = +(Number(store.users[uIdx].balance || 0) + depAmt + usdtAutoBonus).toFixed(2);
       store.users[uIdx].totalDeposited = +(Number(store.users[uIdx].totalDeposited || 0) + depAmt).toFixed(2);
+      if (!store.users[uIdx].firstDepositAmount || Number(store.users[uIdx].firstDepositAmount) <= 0) {
+        store.users[uIdx].firstDepositAmount = depAmt;
+      }
       store.users[uIdx].turnoverRequired = +(Number(store.users[uIdx].turnoverRequired || 0) + depAmt).toFixed(2);
       store.users[uIdx].updatedAt = Date.now();
+      patchFirestoreDoc('users', String(store.users[uIdx].id), store.users[uIdx]).catch(() => false);
     }
+    patchFirestoreDoc('deposits', String(dep.id), dep).catch(() => false);
     saveStore(store);
     return { dep, usdtAutoBonus, alreadyApproved: false };
   };
@@ -1661,6 +1686,7 @@ async function startServer() {
       userPhone,
       amount,
       method,
+      channel,
       number,
       usdAmount,
       accountName,
@@ -1688,7 +1714,7 @@ async function startServer() {
           success: false,
           message:
             Number(targetUser.lockedBalance || 0) > 0
-              ? `Insufficient playable balance! ৳${Number(targetUser.lockedBalance || 0).toFixed(2)} is on Hold and cannot be withdrawn or played.`
+              ? `Insufficient playable balance! ৳${Number(targetUser.lockedBalance || 0).toFixed(2)} is restricted and cannot be withdrawn or played.`
               : 'Insufficient balance'
         });
       }
@@ -1707,6 +1733,7 @@ async function startServer() {
       amount: numAmt,
       ...(usdAmount !== undefined ? { usdAmount: Number(usdAmount) } : {}),
       method: methodStr || 'bKash',
+      channel: String(channel || methodStr || 'bKash').trim(),
       number: String(number).trim(),
       ...(accountName ? { accountName: String(accountName).trim() } : {}),
       ...(network ? { network: String(network).trim() } : {}),
@@ -3451,6 +3478,617 @@ async function startServer() {
     res.json({ success: true, ticket });
   });
 
+  // 5G. ADD USDT ADDRESS Verification API (5-Field Submission + Anti-Duplicate + Admin Review)
+  const isUsdtAddressUsedElsewhere = async (addr: string, userId?: string): Promise<boolean> => {
+    const norm = String(addr || '').trim().toUpperCase();
+    if (!norm) return false;
+    const checkList = (usersList: any[], reqList: any[]): boolean => {
+      const inUsers = usersList.some(
+        (u: any) =>
+          u &&
+          String(u.id || '') !== String(userId || '') &&
+          String(u.uid || '') !== String(userId || '') &&
+          String(u.boundUsdt || '').trim().toUpperCase() === norm
+      );
+      if (inUsers) return true;
+      return reqList.some(
+        (r: any) =>
+          r &&
+          (r.status === 'pending' || r.status === 'approved') &&
+          String(r.userId || '') !== String(userId || '') &&
+          String(r.usdtAddress || '').trim().toUpperCase() === norm
+      );
+    };
+    if (checkList(store.users || [], store.usdtBindRequests || [])) return true;
+    try {
+      const [fbUsers, fbReqs] = await Promise.all([
+        listFirestoreCollection('users', 400).catch(() => []),
+        listFirestoreCollection('usdtBindRequests', 300).catch(() => [])
+      ]);
+      if (checkList(fbUsers.map((x) => x.data), fbReqs.map((x) => x.data))) return true;
+    } catch {}
+    return false;
+  };
+
+  app.get('/api/usdt-bind/list', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    try {
+      const fbReqs = await listFirestoreCollection('usdtBindRequests', 250).catch(() => []);
+      if (fbReqs.length > 0) {
+        const byId = new Map<string, any>();
+        (store.usdtBindRequests || []).forEach((r: any) => {
+          if (r?.id) byId.set(String(r.id), r);
+        });
+        fbReqs.forEach(({ id, data }) => {
+          if (data && id) {
+            const cur = byId.get(id);
+            if (!cur || Number(data.reviewedAtMs || data.createdAtMs || 0) >= Number(cur.reviewedAtMs || cur.createdAtMs || 0)) {
+              byId.set(id, { ...data, id });
+            }
+          }
+        });
+        store.usdtBindRequests = Array.from(byId.values()).sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0));
+      }
+    } catch {}
+    const userIdFilter = String(req.query.userId || '').trim();
+    const list = userIdFilter
+      ? (store.usdtBindRequests || []).filter((r: any) => r.userId === userIdFilter)
+      : (store.usdtBindRequests || []);
+    res.json({ success: true, requests: list.slice(0, 300) });
+  });
+
+  app.post('/api/usdt-bind/submit', async (req, res) => {
+    const {
+      id,
+      userId,
+      uid,
+      userPhone,
+      userNickname,
+      gameId,
+      usdtAddress,
+      network,
+      usdtScreenshot,
+      idFrontImage,
+      idBackImage
+    } = req.body || {};
+
+    if (!userId || userId === 'guest') {
+      return res.status(401).json({ success: false, message: 'Please log in first to bind your USDT address.' });
+    }
+    const cleanGameId = String(gameId || uid || '').trim();
+    const cleanAddr = String(usdtAddress || '').trim();
+    if (!cleanGameId) {
+      return res.status(400).json({ success: false, message: 'DESHI WIN Game Id is required.' });
+    }
+    if (cleanAddr.length < 16 || cleanAddr.length > 160) {
+      return res.status(400).json({ success: false, message: 'Please enter a valid USDT Address (TRC20 / BEP20).' });
+    }
+    if (!usdtScreenshot || !idFrontImage || !idBackImage) {
+      return res.status(400).json({
+        success: false,
+        message: 'USDT Address screenshot, Identity Card Front, and Identity Card Back are all required.'
+      });
+    }
+
+    const duplicate = await isUsdtAddressUsedElsewhere(cleanAddr, String(userId));
+    if (duplicate) {
+      return res.status(409).json({
+        success: false,
+        message: 'This USDT address is already bound or under verification on another account!'
+      });
+    }
+
+    const nowMs = Date.now();
+    const reqId = String(id || `ubind_${nowMs}_${Math.random().toString(36).slice(2, 7)}`).replace(/[^a-zA-Z0-9_-]/g, '_');
+    const record = {
+      id: reqId,
+      userId: String(userId),
+      uid: String(uid || cleanGameId),
+      userPhone: String(userPhone || ''),
+      userNickname: String(userNickname || 'Member'),
+      gameId: cleanGameId.slice(0, 64),
+      usdtAddress: cleanAddr.slice(0, 160),
+      network: String(network || (cleanAddr.startsWith('T') ? 'TRC20' : 'BEP20')).slice(0, 24),
+      usdtScreenshot: String(usdtScreenshot).slice(0, 340000),
+      idFrontImage: String(idFrontImage).slice(0, 340000),
+      idBackImage: String(idBackImage).slice(0, 340000),
+      status: 'pending' as const,
+      time: new Date(nowMs).toLocaleString(),
+      createdAtMs: nowMs
+    };
+    store.usdtBindRequests = [record, ...(store.usdtBindRequests || []).filter((x: any) => x.id !== reqId)].slice(0, 400);
+    saveStore(store);
+    await patchFirestoreDoc('usdtBindRequests', reqId, record).catch(() => false);
+    res.json({ success: true, request: record });
+  });
+
+  app.post('/api/usdt-bind/review', async (req, res) => {
+    const { id, action, rejectionReason } = req.body || {};
+    if (!id || (action !== 'approve' && action !== 'reject')) {
+      return res.status(400).json({ success: false, message: 'id and action (approve/reject) required.' });
+    }
+    let record = (store.usdtBindRequests || []).find((r: any) => r.id === id);
+    if (!record) {
+      const fbDoc = await getFirestoreDoc('usdtBindRequests', String(id)).catch(() => null);
+      if (fbDoc) record = { ...fbDoc, id: String(id) };
+    }
+    if (!record) {
+      return res.status(404).json({ success: false, message: 'USDT bind request not found.' });
+    }
+
+    const nowMs = Date.now();
+    if (action === 'approve') {
+      const duplicate = await isUsdtAddressUsedElsewhere(record.usdtAddress, record.userId);
+      if (duplicate) {
+        return res.status(409).json({
+          success: false,
+          message: 'This USDT address is already bound to another user account!'
+        });
+      }
+      record.status = 'approved';
+      record.reviewedAtMs = nowMs;
+      record.adminNote = 'Verified & approved by Admin';
+      const uIdx = store.users.findIndex((u: any) => u.id === record.userId || u.uid === record.userId || u.uid === record.gameId);
+      if (uIdx >= 0) {
+        store.users[uIdx].boundUsdt = record.usdtAddress;
+        store.users[uIdx].usdtNetwork = record.network || (record.usdtAddress.startsWith('T') ? 'TRC20' : 'BEP20');
+        store.users[uIdx].updatedAt = nowMs;
+        await patchFirestoreDoc('users', String(store.users[uIdx].id), store.users[uIdx]).catch(() => false);
+      } else {
+        const fbUser = await getFirestoreDoc('users', String(record.userId)).catch(() => null);
+        if (fbUser) {
+          await patchFirestoreDoc('users', String(record.userId), {
+            ...fbUser,
+            boundUsdt: record.usdtAddress,
+            usdtNetwork: record.network || (record.usdtAddress.startsWith('T') ? 'TRC20' : 'BEP20'),
+            updatedAt: nowMs
+          }).catch(() => false);
+        }
+      }
+    } else {
+      const reason = String(rejectionReason || '').trim() || 'Rejected by Admin — please check your USDT address and ID documents.';
+      record.status = 'rejected';
+      record.rejectionReason = reason.slice(0, 500);
+      record.adminNote = reason.slice(0, 500);
+      record.reviewedAtMs = nowMs;
+    }
+
+    store.usdtBindRequests = [record, ...(store.usdtBindRequests || []).filter((x: any) => x.id !== record.id)].slice(0, 400);
+    saveStore(store);
+    await patchFirestoreDoc('usdtBindRequests', String(record.id), record).catch(() => false);
+    res.json({ success: true, request: record });
+  });
+
+  // 5H. Admin Reset All Members API (Wipes all members & member records cleanly, preserves admin & site config)
+  app.post('/api/admin/reset-all-members', async (_req, res) => {
+    try {
+      const preservedUsers = (store.users || []).filter((u: any) => u && u.role === 'ADMIN');
+      const nowMs = Date.now();
+      const nextEpoch = Number(store.settings?.membersResetEpoch || 0) + 1;
+
+      const colsToPurge = [
+        'users',
+        'deposits',
+        'withdraws',
+        'transactions',
+        'referrals',
+        'supportTickets',
+        'supportMessages',
+        'passwordRequests',
+        'wingoBets',
+        'notifications',
+        'marketPools',
+        'ludoRooms',
+        'carromRooms',
+        'sportsBets',
+        'usdtBindRequests',
+        'boundWallets'
+      ];
+
+      await Promise.all(
+        colsToPurge.map(async (col) => {
+          const docs = await listFirestoreCollection(col, 400).catch(() => []);
+          await Promise.all(
+            docs
+              .filter((d) => !(col === 'users' && d.data?.role === 'ADMIN'))
+              .map((d) => deleteFirestoreDoc(col, d.id).catch(() => false))
+          );
+        })
+      );
+
+      store.users = preservedUsers;
+      store.deposits = [];
+      store.withdraws = [];
+      store.boundNumbers = [];
+      store.passwordRequests = [];
+      store.wingoBets = [];
+      store.lotteryBets = [];
+      store.supportMessages = [];
+      store.supportTickets = [];
+      store.usdtBindRequests = [];
+      store.referrals = [];
+      store.marketPools = {};
+      store.ludoRooms = {};
+      store.carromRooms = {};
+      store.sportsBets = [];
+      store.recentWins = [];
+      store.notifications = [];
+      store.settings.membersResetEpoch = nextEpoch;
+      store.settings.updatedAt = nowMs;
+
+      saveStore(store);
+      flushStoreSync(store);
+      await patchFirestoreDoc('appConfig', 'settings', store.settings).catch(() => false);
+
+      res.json({
+        success: true,
+        membersResetEpoch: nextEpoch,
+        message: 'All member accounts, wallets, bets, and histories have been permanently cleared.'
+      });
+    } catch (err: any) {
+      res.status(500).json({ success: false, message: err?.message || 'Member reset failed' });
+    }
+  });
+
+  // 5I. Deshi Carrom Multiplayer & Online Match API
+  function buildInitialCarromPieces(): any[] {
+    const pieces: any[] = [{ id: 'queen', kind: 'queen', x: 500, y: 500, vx: 0, vy: 0, pocketed: false }];
+    let wCount = 0;
+    let bCount = 0;
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3;
+      const isW = i % 2 === 0;
+      const id = isW ? `w_${wCount++}` : `b_${bCount++}`;
+      pieces.push({
+        id,
+        kind: isW ? 'white' : 'black',
+        x: +(500 + Math.cos(a) * 38).toFixed(1),
+        y: +(500 + Math.sin(a) * 38).toFixed(1),
+        vx: 0,
+        vy: 0,
+        pocketed: false
+      });
+    }
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI) / 6;
+      const isW = i % 2 === 0 && wCount < 9 ? true : bCount >= 9;
+      const id = isW ? `w_${wCount++}` : `b_${bCount++}`;
+      pieces.push({
+        id,
+        kind: isW ? 'white' : 'black',
+        x: +(500 + Math.cos(a) * 74).toFixed(1),
+        y: +(500 + Math.sin(a) * 74).toFixed(1),
+        vx: 0,
+        vy: 0,
+        pocketed: false
+      });
+    }
+    pieces.push({ id: 'striker', kind: 'striker', x: 500, y: 825, vx: 0, vy: 0, pocketed: false });
+    return pieces;
+  }
+
+  app.get('/api/carrom/rooms', async (_req, res) => {
+    try {
+      const fbDocs = await listFirestoreCollection('carromRooms', 60).catch(() => []);
+      for (const { id, data } of fbDocs) {
+        if (data && id) {
+          const existing = store.carromRooms?.[id];
+          if (!existing || Number(data.updatedAt || 0) >= Number(existing.updatedAt || 0)) {
+            store.carromRooms[id] = { ...data, id };
+          }
+        }
+      }
+    } catch {}
+    const rooms = Object.values(store.carromRooms || {})
+      .map((r: any) => ({ ...r, password: r.password ? '***' : '' }))
+      .sort((a: any, b: any) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
+    res.json({ success: true, rooms });
+  });
+
+  app.post('/api/carrom/online-match', async (req, res) => {
+    const { userId, uid, phone, name, stake } = req.body || {};
+    const numStake = Number(stake) || 0;
+    if (!userId || numStake < 20 || numStake > 50000) {
+      return res.status(400).json({ success: false, message: 'Stake must be ৳20–৳50,000.' });
+    }
+    const u = findUserServer(userId, uid, phone);
+    if (u && getPlayableBalanceServer(u) < numStake) {
+      return res.status(403).json({
+        success: false,
+        message: 'Insufficient playable balance for Carrom.'
+      });
+    }
+    const forcedUids: string[] = Array.isArray(store.settings?.carromForcedUids)
+      ? store.settings.carromForcedUids.map((x: any) => String(x).trim().toUpperCase())
+      : [];
+    const userForcedWin =
+      forcedUids.includes(String(uid || u?.uid || '').trim().toUpperCase()) ||
+      forcedUids.includes(String(userId).trim().toUpperCase());
+
+    const botPool = ['Rashed_BD', 'Sajjad_99', 'TarekPro', 'Nayeem_X', 'Shuvo_Carrom'];
+    const botName = botPool[Math.floor(Math.random() * botPool.length)];
+    const nowMs = Date.now();
+    const code = `CAR${Math.floor(100000 + Math.random() * 900000)}`;
+    const roomId = `car_${code}_${nowMs}`;
+    const room = {
+      id: roomId,
+      code,
+      hostUserId: String(userId),
+      hostName: String(name || 'Player 1'),
+      mode: 'online' as const,
+      stake: numStake,
+      status: 'playing' as const,
+      players: [
+        { slotIndex: 0, coinColor: 'white', userId: String(userId), uid: String(uid || ''), name: String(name || 'Player 1'), score: 0, isBot: false },
+        { slotIndex: 1, coinColor: 'black', userId: 'BOT_CARROM_PRO', name: botName, score: 0, isBot: true }
+      ],
+      currentTurnIdx: 0,
+      pieces: buildInitialCarromPieces(),
+      queenState: 'on_board',
+      forcedWinnerUserId: userForcedWin ? String(userId) : 'BOT_CARROM_PRO',
+      statusText: `Match started vs ${botName}! Strike White coins.`,
+      turnCount: 0,
+      createdAt: new Date(nowMs).toLocaleString('en-GB'),
+      createdAtMs: nowMs,
+      updatedAt: nowMs
+    };
+    store.carromRooms[roomId] = room;
+    saveStore(store);
+    await patchFirestoreDoc('carromRooms', roomId, room).catch(() => false);
+    res.json({ success: true, room });
+  });
+
+  app.post('/api/carrom/create', async (req, res) => {
+    const { userId, uid, phone, name, stake, password } = req.body || {};
+    const numStake = Number(stake) || 0;
+    if (!userId || numStake < 20 || numStake > 50000 || !String(password || '').trim()) {
+      return res.status(400).json({ success: false, message: 'Stake must be ৳20–৳50,000 and password is required.' });
+    }
+    const hostUser = findUserServer(userId, uid, phone);
+    if (hostUser && getPlayableBalanceServer(hostUser) < numStake) {
+      return res.status(403).json({
+        success: false,
+        message: 'Insufficient playable balance for Carrom room.'
+      });
+    }
+    const forcedUids: string[] = Array.isArray(store.settings?.carromForcedUids)
+      ? store.settings.carromForcedUids.map((x: any) => String(x).trim().toUpperCase())
+      : [];
+    const hostForced =
+      forcedUids.includes(String(uid || hostUser?.uid || '').trim().toUpperCase()) ||
+      forcedUids.includes(String(userId).trim().toUpperCase());
+
+    const nowMs = Date.now();
+    const code = `CAR${Math.floor(100000 + Math.random() * 900000)}`;
+    const roomId = `car_${code}_${nowMs}`;
+    const room = {
+      id: roomId,
+      code,
+      password: String(password).trim(),
+      hostUserId: String(userId),
+      hostName: String(name || 'Host'),
+      mode: 'friends' as const,
+      stake: numStake,
+      status: 'waiting' as const,
+      players: [
+        { slotIndex: 0, coinColor: 'white', userId: String(userId), uid: String(uid || ''), name: String(name || 'Player 1'), score: 0, isBot: false }
+      ],
+      currentTurnIdx: 0,
+      pieces: buildInitialCarromPieces(),
+      queenState: 'on_board',
+      ...(hostForced ? { forcedWinnerUserId: String(userId) } : {}),
+      statusText: `Room ${code} created — waiting for friend...`,
+      turnCount: 0,
+      createdAt: new Date(nowMs).toLocaleString('en-GB'),
+      createdAtMs: nowMs,
+      updatedAt: nowMs
+    };
+    store.carromRooms[roomId] = room;
+    saveStore(store);
+    await patchFirestoreDoc('carromRooms', roomId, room).catch(() => false);
+    res.json({ success: true, room });
+  });
+
+  app.post('/api/carrom/join', async (req, res) => {
+    const { code, password, userId, uid, phone, name } = req.body || {};
+    const cleanCode = String(code || '').trim().toUpperCase();
+    let roomEntry: any = Object.values(store.carromRooms || {}).find((r: any) => String(r.code || '').toUpperCase() === cleanCode);
+    if (!roomEntry) {
+      const fbDocs = await listFirestoreCollection('carromRooms', 80).catch(() => []);
+      const foundFb = fbDocs.find(({ data }) => String(data?.code || '').toUpperCase() === cleanCode);
+      if (foundFb?.data) {
+        roomEntry = { ...foundFb.data, id: foundFb.id };
+        store.carromRooms[roomEntry.id] = roomEntry;
+      }
+    }
+    if (!roomEntry) return res.status(404).json({ success: false, message: 'Carrom room not found.' });
+    if (String(roomEntry.password || '') !== String(password || '').trim()) {
+      return res.status(401).json({ success: false, message: 'Incorrect room password!' });
+    }
+    const joinerUser = findUserServer(userId, uid, phone);
+    if (joinerUser && getPlayableBalanceServer(joinerUser) < Number(roomEntry.stake || 0)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Insufficient playable balance for Carrom room.'
+      });
+    }
+    const players: any[] = Array.isArray(roomEntry.players) ? [...roomEntry.players] : [];
+    if (!players.some((p) => p.userId === userId)) {
+      if (roomEntry.status !== 'waiting' || players.length >= 2) {
+        return res.status(409).json({ success: false, message: 'Room is already full, started, or cancelled.' });
+      }
+      players.push({
+        slotIndex: 1,
+        coinColor: 'black',
+        userId: String(userId),
+        uid: String(uid || ''),
+        name: String(name || 'Player 2'),
+        score: 0,
+        isBot: false
+      });
+      const forcedUids: string[] = Array.isArray(store.settings?.carromForcedUids)
+        ? store.settings.carromForcedUids.map((x: any) => String(x).trim().toUpperCase())
+        : [];
+      const joinerForced =
+        forcedUids.includes(String(uid || joinerUser?.uid || '').trim().toUpperCase()) ||
+        forcedUids.includes(String(userId).trim().toUpperCase());
+      if (!roomEntry.forcedWinnerUserId && joinerForced) {
+        roomEntry.forcedWinnerUserId = String(userId);
+      }
+      roomEntry.players = players;
+      roomEntry.status = 'playing';
+      roomEntry.statusText = `${String(name || 'Player 2')} joined! Match live.`;
+      roomEntry.updatedAt = Date.now();
+      store.carromRooms[roomEntry.id] = roomEntry;
+      saveStore(store);
+      await patchFirestoreDoc('carromRooms', roomEntry.id, roomEntry).catch(() => false);
+    }
+    res.json({ success: true, room: roomEntry });
+  });
+
+  app.post('/api/carrom/move', async (req, res) => {
+    const { roomId, pieces, players, currentTurnIdx, queenState, turnCount, status, statusText } = req.body || {};
+    let room = store.carromRooms?.[String(roomId || '')];
+    if (!room) {
+      room = await getFirestoreDoc('carromRooms', String(roomId || '')).catch(() => null);
+    }
+    if (!room) return res.status(404).json({ success: false, message: 'Carrom room not found' });
+    if (room.status === 'finished' || room.status === 'cancelled') {
+      return res.json({ success: true, room });
+    }
+    if (Array.isArray(pieces)) room.pieces = pieces;
+    if (Array.isArray(players)) room.players = players;
+    if (typeof currentTurnIdx === 'number') room.currentTurnIdx = currentTurnIdx;
+    if (queenState) room.queenState = queenState;
+    if (typeof turnCount === 'number') room.turnCount = turnCount;
+    if (status) room.status = status;
+    if (typeof statusText === 'string' && statusText) room.statusText = statusText;
+    room.updatedAt = Date.now();
+    store.carromRooms[room.id || String(roomId)] = room;
+    saveStore(store);
+    await patchFirestoreDoc('carromRooms', String(room.id || roomId), room).catch(() => false);
+    res.json({ success: true, room });
+  });
+
+  app.post('/api/carrom/settle', async (req, res) => {
+    const { roomId, winnerUserId, winnerSummary, players, pieces } = req.body || {};
+    let room = store.carromRooms?.[String(roomId || '')];
+    if (!room) {
+      room = await getFirestoreDoc('carromRooms', String(roomId || '')).catch(() => null);
+    }
+    if (!room) return res.status(404).json({ success: false, message: 'Carrom room not found' });
+    if (room.status === 'finished') {
+      return res.json({ success: true, room, alreadySettled: true });
+    }
+    room.status = 'finished';
+    if (winnerUserId) room.winnerUserId = winnerUserId;
+    if (winnerSummary) {
+      room.winnerSummary = winnerSummary;
+      room.statusText = winnerSummary;
+    }
+    if (Array.isArray(players)) room.players = players;
+    if (Array.isArray(pieces)) room.pieces = pieces;
+    room.updatedAt = Date.now();
+    store.carromRooms[room.id || String(roomId)] = room;
+    saveStore(store);
+    await patchFirestoreDoc('carromRooms', String(room.id || roomId), room).catch(() => false);
+    res.json({ success: true, room });
+  });
+
+  app.post('/api/carrom/cancel', async (req, res) => {
+    const { roomId, userId } = req.body || {};
+    let room = store.carromRooms?.[String(roomId || '')];
+    if (!room) room = await getFirestoreDoc('carromRooms', String(roomId || '')).catch(() => null);
+    if (!room) return res.status(404).json({ success: false, message: 'Carrom room not found' });
+    if (String(room.hostUserId || '') !== String(userId || '')) {
+      return res.status(403).json({ success: false, message: 'Only the room host can cancel this room.' });
+    }
+    if (room.status !== 'waiting') {
+      return res.status(409).json({ success: false, message: 'Cannot cancel a match already in progress.' });
+    }
+    room.status = 'cancelled';
+    room.statusText = `Room ${room.code} cancelled — 90% stake refunded.`;
+    room.updatedAt = Date.now();
+    store.carromRooms[room.id || String(roomId)] = room;
+    saveStore(store);
+    await patchFirestoreDoc('carromRooms', String(room.id || roomId), room).catch(() => false);
+    res.json({ success: true, room });
+  });
+
+  app.post('/api/carrom/leave', async (req, res) => {
+    const { roomId, userId, name } = req.body || {};
+    let room = store.carromRooms?.[String(roomId || '')];
+    if (!room) room = await getFirestoreDoc('carromRooms', String(roomId || '')).catch(() => null);
+    if (!room) return res.status(404).json({ success: false, message: 'Carrom room not found' });
+    if (room.status !== 'waiting') {
+      return res.status(409).json({ success: false, message: 'Cannot leave & refund after match started.' });
+    }
+    room.players = (room.players || []).filter((p: any) => String(p.userId) !== String(userId || ''));
+    room.statusText = `${String(name || 'Player')} left room (90% refund).`;
+    room.updatedAt = Date.now();
+    store.carromRooms[room.id || String(roomId)] = room;
+    saveStore(store);
+    await patchFirestoreDoc('carromRooms', String(room.id || roomId), room).catch(() => false);
+    res.json({ success: true, room });
+  });
+
+  app.post('/api/carrom/forfeit', async (req, res) => {
+    const { roomId, userId, name } = req.body || {};
+    let room = store.carromRooms?.[String(roomId || '')];
+    if (!room) room = await getFirestoreDoc('carromRooms', String(roomId || '')).catch(() => null);
+    if (!room) return res.status(404).json({ success: false, message: 'Carrom room not found' });
+    if (room.status === 'finished' || room.status === 'cancelled') {
+      return res.json({ success: true, room, alreadySettled: true });
+    }
+    const prevPlayers: any[] = Array.isArray(room.players) ? room.players : [];
+    const nextPlayers = prevPlayers.map((p) =>
+      String(p.userId) === String(userId || '') ? { ...p, forfeited: true } : p
+    );
+    const opponent = nextPlayers.find((p) => !p.forfeited);
+    const leaverName = String(name || prevPlayers.find((p) => String(p.userId) === String(userId || ''))?.name || 'Player');
+    const winPayout = +(Number(room.stake || 0) * 1.9).toFixed(2);
+    const summary = `${opponent?.name || 'Opponent'} won ৳${winPayout} (${leaverName} exited)`;
+    room.players = nextPlayers;
+    room.status = 'finished';
+    room.winnerUserId = opponent?.userId;
+    room.winnerSummary = summary;
+    room.statusText = summary;
+    room.updatedAt = Date.now();
+    store.carromRooms[room.id || String(roomId)] = room;
+    saveStore(store);
+    await patchFirestoreDoc('carromRooms', String(room.id || roomId), room).catch(() => false);
+    res.json({ success: true, room });
+  });
+
+  app.post('/api/carrom/admin/force-winner', async (req, res) => {
+    const { roomId, forcedWinnerUserId, targetUid, enabled } = req.body || {};
+    const nowMs = Date.now();
+    if (roomId) {
+      let room = store.carromRooms?.[String(roomId)];
+      if (!room) room = await getFirestoreDoc('carromRooms', String(roomId)).catch(() => null);
+      if (!room) return res.status(404).json({ success: false, message: 'Carrom room not found' });
+      room.forcedWinnerUserId = forcedWinnerUserId ? String(forcedWinnerUserId) : '';
+      room.updatedAt = nowMs;
+      store.carromRooms[room.id || String(roomId)] = room;
+      saveStore(store);
+      await patchFirestoreDoc('carromRooms', String(room.id || roomId), room).catch(() => false);
+      return res.json({ success: true, room });
+    }
+    if (targetUid) {
+      const cleanUid = String(targetUid).trim().toUpperCase();
+      const prev: string[] = Array.isArray(store.settings?.carromForcedUids)
+        ? store.settings.carromForcedUids.map((x: any) => String(x).trim().toUpperCase())
+        : [];
+      const next = enabled === false ? prev.filter((x) => x !== cleanUid) : Array.from(new Set([...prev, cleanUid]));
+      store.settings.carromForcedUids = next;
+      store.settings.updatedAt = nowMs;
+      saveStore(store);
+      await patchFirestoreDoc('appConfig', 'settings', store.settings).catch(() => false);
+      return res.json({ success: true, carromForcedUids: next });
+    }
+    res.status(400).json({ success: false, message: 'roomId or targetUid required' });
+  });
+
   // 6. External WinGo, K3 & 5D History Proxies with Live Cache Relay & Daily-Aligned 50-Issue Sync
   const seededVal = (seedStr: string, mod: number) => {
     const hash = crypto.createHash('sha256').update(seedStr).digest();
@@ -4102,8 +4740,8 @@ async function startServer() {
       const cleanUserId = String(siteUserId || user_id || userId || 'USER_1').trim();
       if (isUsdt) {
         const checkUsd = numUsd > 0 ? numUsd : +(numAmt / usdtRate).toFixed(2);
-        if (checkUsd < 2 || checkUsd > 20000) {
-          return res.status(400).json({ success: false, message: 'Binance / USDT deposit must be between $2 and $20,000' });
+        if (checkUsd < 2 || checkUsd > 100000) {
+          return res.status(400).json({ success: false, message: 'Binance / USDT deposit must be between $2 and $100,000' });
         }
       } else if (numAmt < 200 || numAmt > 50000) {
         return res.status(400).json({ success: false, message: 'Deposit amount must be between ৳200 and ৳50,000' });
@@ -4154,7 +4792,7 @@ async function startServer() {
             site: cfg.siteSlug,
             user_id: cleanUserId,
             method: providerSlug || methodStr,
-            channel: channel || 'EWI PAY',
+            channel: channel || 'Deshi Win',
             return_url: resolvedReturnUrl
           })
         });
@@ -4200,7 +4838,7 @@ async function startServer() {
         userPhone: String(senderNumber || cleanUserId),
         method: (method || 'bKash') as 'bKash' | 'Nagad' | 'USDT',
         provider: providerSlug || methodLower,
-        channel: channel || (isUsdt ? 'Binance Pay' : 'EWI PAY'),
+        channel: channel || (isUsdt ? 'Binance Pay' : 'Deshi Win'),
         amount: numAmt,
         ...(isUsdt && numUsd > 0 ? { usdAmount: numUsd } : {}),
         senderNumber: String(senderNumber || cleanUserId),
@@ -4232,7 +4870,7 @@ async function startServer() {
         gateway: upstreamJson
       });
     } catch (err: any) {
-      res.status(500).json({ success: false, message: err?.message || 'EWI PAY checkout error' });
+      res.status(500).json({ success: false, message: err?.message || 'Payment checkout error' });
     }
   });
 
@@ -4561,8 +5199,8 @@ async function startServer() {
 
       if (isUsdt) {
         const checkUsd = numUsd > 0 ? numUsd : +(numAmt / usdtRate).toFixed(2);
-        if (checkUsd < 2 || checkUsd > 20000) {
-          return res.status(400).json({ success: false, message: 'USDT deposit must be between $2 and $20,000' });
+        if (checkUsd < 2 || checkUsd > 100000) {
+          return res.status(400).json({ success: false, message: 'USDT deposit must be between $2 and $100,000' });
         }
       } else if (numAmt < 100 || numAmt > 100000) {
         return res.status(400).json({ success: false, message: 'Deposit amount must be between ৳100 and ৳100,000' });
@@ -5013,13 +5651,13 @@ async function startServer() {
   });
 
   app.post('/api/binary/bet', (req, res) => {
-    const { userId, amount } = req.body || {};
+    const { userId, uid, phone, amount } = req.body || {};
     const numAmt = Number(amount) || 0;
-    const binUser = findUserServer(userId);
+    const binUser = findUserServer(userId, uid, phone);
     if (binUser && numAmt > 0 && getPlayableBalanceServer(binUser) < numAmt) {
       return res.status(403).json({
         success: false,
-        message: 'Hold balance cannot be used for trading! Please wait for Admin release.'
+        message: 'Insufficient playable balance for trading.'
       });
     }
     res.json({ success: true });
@@ -5039,18 +5677,18 @@ async function startServer() {
   });
 
   app.post('/api/market-pools/bet', (req, res) => {
-    const { poolId, game, mode, period, selection, amount, userId } = req.body || {};
+    const { poolId, game, mode, period, selection, amount, userId, uid, phone } = req.body || {};
     const cleanId = String(poolId || '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 96);
     const numAmt = Number(amount) || 0;
     if (!cleanId || !game || numAmt <= 0) {
       return res.status(400).json({ success: false, message: 'Invalid market pool bet payload' });
     }
-    if (userId) {
-      const poolUser = findUserServer(userId);
+    if (userId || uid || phone) {
+      const poolUser = findUserServer(userId, uid, phone);
       if (poolUser && getPlayableBalanceServer(poolUser) < numAmt) {
         return res.status(403).json({
           success: false,
-          message: 'Hold balance cannot be used for betting! Please wait for Admin release.'
+          message: 'Insufficient playable balance for betting.'
         });
       }
     }

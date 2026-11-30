@@ -7,11 +7,9 @@ import {
   Copy,
   FileText,
   Headphones,
-  Lock,
   Plus,
   RefreshCw,
-  Wallet as WalletIcon,
-  X
+  Wallet as WalletIcon
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { BkashLogo, NagadLogo } from '../components/PaymentLogos';
@@ -64,10 +62,10 @@ export const Withdraw: React.FC = () => {
   const {
     user,
     withdrawRequests,
+    usdtBindRequests,
     adminSettings,
     withdraw,
     bindWallet,
-    bindUsdtAddress,
     goBack,
     setActiveTab,
     showToast
@@ -146,11 +144,12 @@ export const Withdraw: React.FC = () => {
   const [accountInput, setAccountInput] = useState<string>('');
   const [isSavingWallet, setIsSavingWallet] = useState(false);
 
-  // Add USDT address modal state
-  const [showUsdtModal, setShowUsdtModal] = useState(false);
-  const [usdtAddrDraft, setUsdtAddrDraft] = useState<string>(user.boundUsdt || '');
-  const [usdtNetDraft, setUsdtNetDraft] = useState<string>(user.usdtNetwork || 'TRC20');
-  const [isSavingUsdt, setIsSavingUsdt] = useState(false);
+  const myLatestUsdtBind = useMemo(() => {
+    const list = (usdtBindRequests || [])
+      .filter((r) => r.userId === user.id || (user.uid && r.uid === user.uid))
+      .sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0));
+    return list[0] || null;
+  }, [usdtBindRequests, user.id, user.uid]);
 
   // Derived financial constraints
   const lockedAmt = Math.max(0, Number(user.lockedBalance || 0));
@@ -197,9 +196,6 @@ export const Withdraw: React.FC = () => {
     if (withdrawDisabled) return 'Withdrawals are currently paused by Administrator';
     if (remainingTurnover > 0) return 'Insufficient turnover';
     if (parsedBdt <= 0) return 'Please enter a valid amount';
-    if (lockedAmt > 0 && parsedBdt > withdrawableAmt) {
-      return `Hold balance (৳${lockedAmt.toFixed(2)}) cannot be withdrawn until released`;
-    }
     if (parsedBdt > withdrawableAmt) return 'Insufficient withdrawable balance';
     if (parsedBdt < rangeMin) {
       return methodTab === 'usdt'
@@ -216,7 +212,6 @@ export const Withdraw: React.FC = () => {
     withdrawDisabled,
     remainingTurnover,
     parsedBdt,
-    lockedAmt,
     withdrawableAmt,
     rangeMin,
     rangeMax,
@@ -234,7 +229,7 @@ export const Withdraw: React.FC = () => {
   const handleRefreshBalance = () => {
     setIsRefreshing(true);
     setTimeout(() => setIsRefreshing(false), 550);
-    showToast(`Available balance: ৳${totalBalance.toFixed(2)} (Playable: ৳${withdrawableAmt.toFixed(2)})`);
+    showToast(`Available balance: ৳${withdrawableAmt.toFixed(2)}`);
   };
 
   const handleBdtChange = (val: string) => {
@@ -264,11 +259,7 @@ export const Withdraw: React.FC = () => {
     if (capped <= 0) {
       setBdtInput('0');
       setUsdtInput('0');
-      if (lockedAmt > 0) {
-        showToast(`৳${lockedAmt.toFixed(2)} balance is on Hold and cannot be withdrawn.`);
-      } else {
-        showToast('No withdrawable balance available');
-      }
+      showToast('No withdrawable balance available');
       return;
     }
     const fixedStr = capped.toFixed(2);
@@ -287,17 +278,12 @@ export const Withdraw: React.FC = () => {
       return;
     }
     if (methodTab === 'usdt' && !user.boundUsdt) {
-      showToast('Please add your USDT address first.');
-      setUsdtAddrDraft('');
-      setShowUsdtModal(true);
+      showToast('Submit your USDT address for verification in Customer Service.');
+      setActiveTab('customer-service', '#/customer-service?topic=add_usdt');
       return;
     }
     if (remainingTurnover > 0) {
       showToast(`Need to bet ৳${remainingTurnover.toFixed(2)} more to withdraw!`);
-      return;
-    }
-    if (lockedAmt > 0 && parsedBdt > withdrawableAmt) {
-      showToast(`৳${lockedAmt.toFixed(2)} balance is on Hold and cannot be withdrawn until released.`);
       return;
     }
     if (parsedBdt < rangeMin || parsedBdt > rangeMax) {
@@ -313,12 +299,14 @@ export const Withdraw: React.FC = () => {
       methodTab === 'ewallet' && selectedWallet
         ? withdraw(parsedBdt, selectedWallet.type, undefined, {
             accountNumber: selectedWallet.number,
-            accountName: selectedWallet.accountName
+            accountName: selectedWallet.accountName,
+            channel: selectedWallet.type
           })
         : withdraw(parsedBdt, 'USDT', undefined, {
             accountNumber: user.boundUsdt,
             usdAmount: parsedUsdt > 0 ? parsedUsdt : +(parsedBdt / usdtRate).toFixed(2),
-            network: user.usdtNetwork || 'TRC20'
+            network: user.usdtNetwork || 'TRC20',
+            channel: 'USDT'
           });
 
     if (res.success) {
@@ -357,21 +345,6 @@ export const Withdraw: React.FC = () => {
       }
     } finally {
       setIsSavingWallet(false);
-    }
-  };
-
-  const handleSaveUsdtAddress = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSavingUsdt(true);
-    try {
-      const res = await bindUsdtAddress(usdtAddrDraft, usdtNetDraft);
-      if (res.success) {
-        setShowUsdtModal(false);
-      } else {
-        showToast(res.message);
-      }
-    } finally {
-      setIsSavingUsdt(false);
     }
   };
 
@@ -669,22 +642,6 @@ export const Withdraw: React.FC = () => {
             </button>
           </div>
 
-          {lockedAmt > 0 && (
-            <div className="mt-3 grid grid-cols-2 gap-2 bg-black/25 rounded-xl px-3 py-2 border border-amber-300/30 text-[11px] tabular-nums">
-              <div>
-                <div className="text-cyan-200/80 text-[10px] font-bold">Withdrawable</div>
-                <div className="font-black text-white">৳{withdrawableAmt.toFixed(2)}</div>
-              </div>
-              <div className="text-right">
-                <div className="text-amber-300 text-[10px] font-bold flex items-center justify-end gap-1">
-                  <Lock className="w-3 h-3" />
-                  <span>On Hold (Blocked)</span>
-                </div>
-                <div className="font-black text-amber-200">৳{lockedAmt.toFixed(2)}</div>
-              </div>
-            </div>
-          )}
-
           <div className="mt-3 flex justify-end text-white/40 tracking-[0.25em] text-xs font-bold select-none">
             •••• &nbsp; ••••
           </div>
@@ -830,14 +787,12 @@ export const Withdraw: React.FC = () => {
         ) : (
           /* USDT FLOW */
           <div className="space-y-3">
-            {/* Add / View USDT Address Card */}
+            {/* Add / View USDT Address Card — Routes to Customer Service Self-Service Verification */}
             <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs flex items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={() => {
-                  setUsdtAddrDraft(user.boundUsdt || '');
-                  setUsdtNetDraft(user.usdtNetwork || 'TRC20');
-                  setShowUsdtModal(true);
+                  setActiveTab('customer-service', '#/customer-service?topic=add_usdt');
                 }}
                 className="flex-1 flex items-center gap-3 text-left min-w-0"
               >
@@ -849,7 +804,13 @@ export const Withdraw: React.FC = () => {
                     {user.boundUsdt ? `USDT (${user.usdtNetwork || 'TRC20'})` : 'Add USDT address'}
                   </div>
                   <div className="text-[11px] font-mono text-slate-500 truncate mt-0.5">
-                    {user.boundUsdt ? maskUsdtAddress(user.boundUsdt) : 'Tap here to bind your TRC20 / BEP20 address'}
+                    {user.boundUsdt
+                      ? maskUsdtAddress(user.boundUsdt)
+                      : myLatestUsdtBind?.status === 'pending'
+                      ? 'Verification pending review'
+                      : myLatestUsdtBind?.status === 'rejected'
+                      ? 'Rejected — tap to resubmit in Support'
+                      : 'Submit verification in Self-Service Center'}
                   </div>
                 </div>
               </button>
@@ -857,8 +818,7 @@ export const Withdraw: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
-                  setActiveTab('customer-service');
-                  window.location.hash = '#/customer-service';
+                  setActiveTab('customer-service', '#/customer-service?topic=add_usdt');
                 }}
                 className="text-[11px] font-bold text-cyan-700 hover:underline whitespace-nowrap flex-shrink-0"
               >
@@ -1094,78 +1054,6 @@ export const Withdraw: React.FC = () => {
           )}
         </div>
       </div>
-
-      {/* Add / Edit USDT Address Modal */}
-      {showUsdtModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-          <div className="bg-white border border-slate-200 rounded-3xl p-5 w-full max-w-sm shadow-2xl space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <TetherSvgIcon className="w-6 h-6" />
-                <h3 className="font-black text-base text-slate-900">USDT Address</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowUsdtModal(false)}
-                className="p-1.5 rounded-full bg-slate-100 text-slate-500"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveUsdtAddress} className="space-y-3 text-xs">
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">Network</label>
-                <div className="grid grid-cols-3 gap-2">
-                  {(['TRC20', 'BEP20', 'ERC20'] as const).map((net) => (
-                    <button
-                      key={net}
-                      type="button"
-                      onClick={() => setUsdtNetDraft(net)}
-                      className={`py-2 rounded-xl font-black border transition-all ${
-                        usdtNetDraft === net
-                          ? 'bg-cyan-50 border-cyan-500 text-cyan-800'
-                          : 'bg-white border-slate-200 text-slate-600'
-                      }`}
-                    >
-                      {net}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">Wallet Address</label>
-                <input
-                  type="text"
-                  value={usdtAddrDraft}
-                  onChange={(e) => setUsdtAddrDraft(e.target.value.trim())}
-                  placeholder="Enter your USDT wallet address"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-mono text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500"
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setShowUsdtModal(false)}
-                  className="py-2.5 rounded-full bg-slate-100 text-slate-700 font-bold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSavingUsdt}
-                  className="py-2.5 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black shadow-md disabled:opacity-60"
-                >
-                  {isSavingUsdt ? 'Saving...' : 'Save Address'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

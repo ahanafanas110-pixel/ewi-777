@@ -36,7 +36,9 @@ import type {
   LudoRoomMessage,
   LudoVoicePeer,
   LudoVoiceSignal,
-  SportsBet
+  SportsBet,
+  CarromRoom,
+  UsdtBindRequest
 } from '../types';
 
 const app = initializeApp(firebaseConfig);
@@ -1220,12 +1222,13 @@ export async function findLudoRoomByCodeInFirebase(code: string): Promise<LudoRo
 
 export function subscribeLudoRoomMessagesInFirebase(
   roomId: string,
-  onUpdate: (messages: LudoRoomMessage[]) => void
+  onUpdate: (messages: LudoRoomMessage[]) => void,
+  collectionRoot: 'ludoRooms' | 'carromRooms' = 'ludoRooms'
 ): Unsubscribe {
   const id = sanitizeFirestoreId(roomId);
   if (!id) return () => {};
-  const path = `ludoRooms/${id}/messages`;
-  const q = query(collection(db, 'ludoRooms', id, 'messages'), orderBy('createdAtMs', 'asc'), limit(80));
+  const path = `${collectionRoot}/${id}/messages`;
+  const q = query(collection(db, collectionRoot, id, 'messages'), orderBy('createdAtMs', 'asc'), limit(80));
   return onSnapshot(
     q,
     (snap) => {
@@ -1244,12 +1247,13 @@ export function subscribeLudoRoomMessagesInFirebase(
 
 export async function sendLudoRoomMessageToFirebase(
   roomId: string,
-  message: LudoRoomMessage
+  message: LudoRoomMessage,
+  collectionRoot: 'ludoRooms' | 'carromRooms' = 'ludoRooms'
 ): Promise<void> {
   const rId = sanitizeFirestoreId(roomId);
   const mId = sanitizeFirestoreId(message.id);
   if (!rId || !mId) return;
-  const path = `ludoRooms/${rId}/messages/${mId}`;
+  const path = `${collectionRoot}/${rId}/messages/${mId}`;
   const cleanPayload: Record<string, unknown> = {
     id: mId,
     roomId: rId,
@@ -1269,7 +1273,7 @@ export async function sendLudoRoomMessageToFirebase(
     cleanPayload.audioDurationSec = Math.max(0, Math.min(15, Number(message.audioDurationSec)));
   }
   try {
-    await setDoc(doc(db, 'ludoRooms', rId, 'messages', mId), cleanPayload);
+    await setDoc(doc(db, collectionRoot, rId, 'messages', mId), cleanPayload);
   } catch (error) {
     logFirestoreNonFatal(error, OperationType.CREATE, path);
   }
@@ -1277,12 +1281,13 @@ export async function sendLudoRoomMessageToFirebase(
 
 export function subscribeLudoVoicePeersInFirebase(
   roomId: string,
-  onUpdate: (peers: LudoVoicePeer[]) => void
+  onUpdate: (peers: LudoVoicePeer[]) => void,
+  collectionRoot: 'ludoRooms' | 'carromRooms' = 'ludoRooms'
 ): Unsubscribe {
   const id = sanitizeFirestoreId(roomId);
   if (!id) return () => {};
-  const path = `ludoRooms/${id}/voicePeers`;
-  const q = query(collection(db, 'ludoRooms', id, 'voicePeers'), limit(12));
+  const path = `${collectionRoot}/${id}/voicePeers`;
+  const q = query(collection(db, collectionRoot, id, 'voicePeers'), limit(12));
   return onSnapshot(
     q,
     (snap) => {
@@ -1301,12 +1306,13 @@ export function subscribeLudoVoicePeersInFirebase(
 
 export async function saveLudoVoicePeerToFirebase(
   roomId: string,
-  peer: LudoVoicePeer
+  peer: LudoVoicePeer,
+  collectionRoot: 'ludoRooms' | 'carromRooms' = 'ludoRooms'
 ): Promise<void> {
   const rId = sanitizeFirestoreId(roomId);
   const pId = sanitizeFirestoreId(peer.id || peer.userId);
   if (!rId || !pId) return;
-  const path = `ludoRooms/${rId}/voicePeers/${pId}`;
+  const path = `${collectionRoot}/${rId}/voicePeers/${pId}`;
   const cleanPayload: Record<string, unknown> = {
     id: pId,
     roomId: rId,
@@ -1317,7 +1323,7 @@ export async function saveLudoVoicePeerToFirebase(
   };
   if (peer.color) cleanPayload.color = peer.color;
   try {
-    await setDoc(doc(db, 'ludoRooms', rId, 'voicePeers', pId), cleanPayload, { merge: true });
+    await setDoc(doc(db, collectionRoot, rId, 'voicePeers', pId), cleanPayload, { merge: true });
   } catch (error) {
     logFirestoreNonFatal(error, OperationType.WRITE, path);
   }
@@ -1325,12 +1331,13 @@ export async function saveLudoVoicePeerToFirebase(
 
 export function subscribeLudoVoiceSignalsInFirebase(
   roomId: string,
-  onSignals: (signals: LudoVoiceSignal[]) => void
+  onSignals: (signals: LudoVoiceSignal[]) => void,
+  collectionRoot: 'ludoRooms' | 'carromRooms' = 'ludoRooms'
 ): Unsubscribe {
   const id = sanitizeFirestoreId(roomId);
   if (!id) return () => {};
-  const path = `ludoRooms/${id}/voiceSignals`;
-  const q = query(collection(db, 'ludoRooms', id, 'voiceSignals'), orderBy('createdAtMs', 'asc'), limit(150));
+  const path = `${collectionRoot}/${id}/voiceSignals`;
+  const q = query(collection(db, collectionRoot, id, 'voiceSignals'), orderBy('createdAtMs', 'asc'), limit(150));
   return onSnapshot(
     q,
     (snap) => {
@@ -1349,14 +1356,15 @@ export function subscribeLudoVoiceSignalsInFirebase(
 
 export async function sendLudoVoiceSignalToFirebase(
   roomId: string,
-  signal: LudoVoiceSignal
+  signal: LudoVoiceSignal,
+  collectionRoot: 'ludoRooms' | 'carromRooms' = 'ludoRooms'
 ): Promise<void> {
   const rId = sanitizeFirestoreId(roomId);
   const sId = sanitizeFirestoreId(signal.id);
   if (!rId || !sId) return;
-  const path = `ludoRooms/${rId}/voiceSignals/${sId}`;
+  const path = `${collectionRoot}/${rId}/voiceSignals/${sId}`;
   try {
-    await setDoc(doc(db, 'ludoRooms', rId, 'voiceSignals', sId), {
+    await setDoc(doc(db, collectionRoot, rId, 'voiceSignals', sId), {
       id: sId,
       roomId: rId,
       fromUserId: String(signal.fromUserId).slice(0, 128),
@@ -1422,6 +1430,112 @@ export async function saveSportsBetToFirebase(bet: SportsBet): Promise<void> {
   const path = `sportsBets/${id}`;
   try {
     await setDoc(doc(db, 'sportsBets', id), stripUndefinedDeep({ ...bet, id }), { merge: true });
+  } catch (error) {
+    logFirestoreNonFatal(error, OperationType.WRITE, path);
+  }
+}
+
+// ================= REAL-TIME CARROM ROOMS & USDT BIND REQUESTS =================
+export function subscribeCarromRoomsInFirebase(onUpdate: (rooms: CarromRoom[]) => void): Unsubscribe {
+  const path = 'carromRooms';
+  const q = query(collection(db, 'carromRooms'), orderBy('updatedAt', 'desc'), limit(60));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list: CarromRoom[] = [];
+      snap.forEach((d) => {
+        const data = d.data() as CarromRoom;
+        if (data && data.id) list.push(data);
+      });
+      onUpdate(list);
+    },
+    (error) => {
+      logFirestoreNonFatal(error, OperationType.LIST, path);
+    }
+  );
+}
+
+export function subscribeCarromRoomByIdInFirebase(
+  roomId: string,
+  onUpdate: (room: CarromRoom | null) => void
+): Unsubscribe {
+  const cleanId = sanitizeFirestoreId(roomId);
+  if (!cleanId) return () => {};
+  const path = `carromRooms/${cleanId}`;
+  return onSnapshot(
+    doc(db, 'carromRooms', cleanId),
+    (snap) => {
+      onUpdate(snap.exists() ? (snap.data() as CarromRoom) : null);
+    },
+    (error) => {
+      logFirestoreNonFatal(error, OperationType.GET, path);
+    }
+  );
+}
+
+export async function saveCarromRoomToFirebase(room: CarromRoom): Promise<void> {
+  if (!room?.id) return;
+  const id = sanitizeFirestoreId(room.id);
+  const path = `carromRooms/${id}`;
+  try {
+    await setDoc(doc(db, 'carromRooms', id), stripUndefinedDeep({ ...room, id }), { merge: true });
+  } catch (error) {
+    logFirestoreNonFatal(error, OperationType.WRITE, path);
+  }
+}
+
+export function subscribeUsdtBindRequestsInFirebase(
+  onUpdate: (reqs: UsdtBindRequest[]) => void
+): Unsubscribe {
+  const path = 'usdtBindRequests';
+  const q = query(collection(db, 'usdtBindRequests'), orderBy('createdAtMs', 'desc'), limit(150));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list: UsdtBindRequest[] = [];
+      snap.forEach((d) => {
+        const data = d.data() as UsdtBindRequest;
+        if (data && data.id) list.push(data);
+      });
+      onUpdate(list);
+    },
+    (error) => {
+      logFirestoreNonFatal(error, OperationType.LIST, path);
+    }
+  );
+}
+
+export function subscribeUserUsdtBindRequestsInFirebase(
+  userId: string,
+  onUpdate: (reqs: UsdtBindRequest[]) => void
+): Unsubscribe {
+  const uid = String(userId || '').trim();
+  if (!uid) return () => {};
+  const path = `usdtBindRequests?userId=${uid}`;
+  const q = query(collection(db, 'usdtBindRequests'), where('userId', '==', uid), limit(30));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list: UsdtBindRequest[] = [];
+      snap.forEach((d) => {
+        const data = d.data() as UsdtBindRequest;
+        if (data && data.id) list.push(data);
+      });
+      list.sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0));
+      onUpdate(list);
+    },
+    (error) => {
+      logFirestoreNonFatal(error, OperationType.LIST, path);
+    }
+  );
+}
+
+export async function saveUsdtBindRequestToFirebase(req: UsdtBindRequest): Promise<void> {
+  if (!req?.id) return;
+  const id = sanitizeFirestoreId(req.id);
+  const path = `usdtBindRequests/${id}`;
+  try {
+    await setDoc(doc(db, 'usdtBindRequests', id), stripUndefinedDeep({ ...req, id }), { merge: true });
   } catch (error) {
     logFirestoreNonFatal(error, OperationType.WRITE, path);
   }
