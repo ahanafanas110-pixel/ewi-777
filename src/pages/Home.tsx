@@ -8,7 +8,6 @@ import {
   Plus,
   Headphones,
   Megaphone,
-  ChevronDown,
   ChevronRight
 } from 'lucide-react';
 import { Ewi777Logo } from '../components/BrandLogos';
@@ -200,7 +199,7 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
 
   const handleGoldMarketClick = () => {
     if (!isGameActive('game_gold_market') && !isGameActive('game_binary')) {
-      showToast('Gold Market is currently offline for maintenance');
+      showToast('Gold is currently offline for maintenance');
       return;
     }
     goTab('gold-market');
@@ -235,7 +234,6 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
         isGameActive('game_wingo_3m') ||
         isGameActive('game_wingo_5m'),
       label: getTranslation(language, 'winGo'),
-      subtitle: '30s · 1m · 3m · 5m',
       icon: <TileWingoIcon size={54} />,
       onClick: () => goTab('wingo')
     },
@@ -243,7 +241,6 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
       id: 'ewi-wingo',
       active: isGameActive('game_ewi_wingo'),
       label: getTranslation(language, 'deshiWinGo'),
-      subtitle: '15s · 30s · 1m · 3m',
       icon: <TileEwiWingoIcon size={54} />,
       onClick: () => goTab('ewi-wingo')
     },
@@ -251,7 +248,6 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
       id: 'k3',
       active: isGameActive('game_k3'),
       label: getTranslation(language, 'deshiK3'),
-      subtitle: 'Dice · Sum · Odd/Even',
       icon: <TileEwiK3Icon size={54} />,
       onClick: () => goTab('k3')
     },
@@ -259,7 +255,6 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
       id: '5d',
       active: isGameActive('game_5d'),
       label: getTranslation(language, 'deshi5D'),
-      subtitle: 'A · B · C · D · E',
       icon: <TileEwi5DIcon size={54} />,
       onClick: () => goTab('5d')
     }
@@ -437,43 +432,42 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
               type="button"
               aria-expanded={wingoExpanded}
               onClick={() => setWingoExpanded((prev) => !prev)}
-              className={`group relative overflow-hidden w-full bg-white rounded-3xl p-4 border transition-all flex items-center justify-between gap-3 text-left active:scale-[0.99] ${
+              className={`group relative overflow-visible w-full rounded-[26px] px-4 py-4.5 min-h-[124px] text-left bg-gradient-to-br from-[#B8EAFF] via-[#DDF5FF] to-[#EFFBFF] border transition-all flex flex-col justify-between active:scale-[0.985] ${
                 wingoExpanded
-                  ? 'border-cyan-500 shadow-[0_12px_28px_rgba(8,145,178,0.16)] ring-2 ring-cyan-200/70'
-                  : 'border-cyan-200 shadow-[0_8px_22px_rgba(15,23,42,0.06)] hover:border-cyan-400'
+                  ? 'border-sky-400 shadow-[0_14px_30px_rgba(14,165,233,0.20)] ring-2 ring-sky-300/60'
+                  : 'border-sky-200/90 shadow-[0_10px_24px_rgba(14,165,233,0.14)] hover:border-sky-300'
               }`}
             >
-              <div className="flex items-center gap-3.5 min-w-0">
-                <div className="relative p-1.5 rounded-2xl bg-gradient-to-br from-[#F0FDFF] via-white to-[#ECFEFF] border border-cyan-200 shadow-xs flex-shrink-0">
-                  <div className="grid grid-cols-2 gap-1 w-12 h-12">
-                    <div className="rounded-lg overflow-hidden shadow-2xs"><TileWingoIcon size={22} /></div>
-                    <div className="rounded-lg overflow-hidden shadow-2xs"><TileEwiWingoIcon size={22} /></div>
-                    <div className="rounded-lg overflow-hidden shadow-2xs"><TileEwiK3Icon size={22} /></div>
-                    <div className="rounded-lg overflow-hidden shadow-2xs"><TileEwi5DIcon size={22} /></div>
-                  </div>
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-full bg-white/95 shadow-xs border border-sky-100 flex items-center justify-center text-sky-700 group-hover:translate-x-0.5 transition-transform">
+                  <ChevronRight
+                    className={`w-4 h-4 stroke-[2.8] transition-transform duration-200 ${
+                      wingoExpanded ? 'rotate-90' : ''
+                    }`}
+                  />
                 </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="font-black text-[15px] tracking-tight text-slate-900 leading-tight">
-                      WINGO TRADING
-                    </span>
-                    <span className="text-[9.5px] font-black uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-md">
-                      {LOTTERY_TILES.length} LIVE
-                    </span>
-                  </div>
-                  <div className="text-[11px] font-semibold text-slate-500 mt-1 truncate">
-                    WinGo · Deshi WinGo · Deshi K3 · Deshi 5D
-                  </div>
+                <span className="text-[11px] font-black uppercase tracking-wider text-sky-800/90">
+                  {LOTTERY_TILES.length} Live Markets
+                </span>
+              </div>
+
+              <div className="relative z-10 pr-24 mt-4">
+                <div className="font-black italic text-[20px] tracking-tight text-slate-900 leading-none uppercase">
+                  WINGO TRADING
+                </div>
+                <div className="text-[11.5px] font-bold text-slate-600 mt-1.5 truncate">
+                  WinGo · Deshi WinGo · Deshi K3 · Deshi 5D
                 </div>
               </div>
-              <span className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] text-white font-black text-xs whitespace-nowrap shadow-sm flex-shrink-0 flex items-center gap-1.5 group-hover:brightness-110 transition-all">
-                <span>{wingoExpanded ? 'Hide' : getTranslation(language, 'playNow') || 'Play'}</span>
-                <ChevronDown
-                  className={`w-3.5 h-3.5 stroke-[2.6] transition-transform duration-200 ${
-                    wingoExpanded ? 'rotate-180' : ''
-                  }`}
-                />
-              </span>
+
+              <div className="pointer-events-none absolute -top-2.5 right-2.5 w-[92px] h-[92px] rounded-2xl p-1.5 bg-gradient-to-br from-white via-[#F0FDFF] to-[#E0F7FF] shadow-[0_12px_24px_rgba(2,132,199,0.22)] border-2 border-white/90 rotate-2 group-hover:scale-105 transition-transform flex items-center justify-center">
+                <div className="grid grid-cols-2 gap-1 w-full h-full">
+                  <div className="rounded-xl overflow-hidden shadow-2xs flex items-center justify-center bg-white"><TileWingoIcon size={34} /></div>
+                  <div className="rounded-xl overflow-hidden shadow-2xs flex items-center justify-center bg-white"><TileEwiWingoIcon size={34} /></div>
+                  <div className="rounded-xl overflow-hidden shadow-2xs flex items-center justify-center bg-white"><TileEwiK3Icon size={34} /></div>
+                  <div className="rounded-xl overflow-hidden shadow-2xs flex items-center justify-center bg-white"><TileEwi5DIcon size={34} /></div>
+                </div>
+              </div>
             </button>
 
             {wingoExpanded && (
@@ -490,9 +484,6 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                     </div>
                     <div className="min-w-0">
                       <div className="font-black text-xs text-slate-900 truncate">{tile.label}</div>
-                      <div className="text-[10px] font-semibold text-slate-500 mt-0.5 truncate">
-                        {tile.subtitle}
-                      </div>
                     </div>
                   </button>
                 ))}
@@ -504,7 +495,7 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
         {/* Glossy 3D Pastel Category Grid (Crash/Binary · Slots · Gold Market · Casino) */}
         {(showBinaryCard || showSlotsCard || showGoldCard || showCasinoCard) && (
           <div className="grid grid-cols-2 gap-3 pt-1">
-            {/* Card 1: Binary Pro (Icy Cyan Pastel) */}
+            {/* Card 1: Binary (Icy Cyan Pastel) */}
             {showBinaryCard && (
               <button
                 type="button"

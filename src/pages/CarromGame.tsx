@@ -2301,7 +2301,7 @@ export const CarromGame: React.FC = () => {
               </div>
               <div className="w-24 h-16 rounded-2xl overflow-hidden border-2 border-amber-300/70 flex-shrink-0 shadow-md">
                 <img
-                  src="/assets/aistudio/image_e264b805.png"
+                  src="/assets/media/image_e264b805.png"
                   alt="Deshi Carrom Live Board"
                   className="w-full h-full object-cover object-center"
                 />

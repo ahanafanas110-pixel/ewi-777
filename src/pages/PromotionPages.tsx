@@ -62,7 +62,7 @@ export const PartnerRewards: React.FC = () => {
         {/* Top Hero Banner with Live Level-1 Bonus */}
         <div className="relative rounded-3xl overflow-hidden shadow-md border border-cyan-200/80 bg-[#0B2235]">
           <img
-            src="/assets/aistudio/image_9fd0d214.png"
+            src="/assets/media/image_9fd0d214.png"
             alt="Invite friends to get max rewards"
             referrerPolicy="no-referrer"
             className="w-full h-auto block select-none"
@@ -632,7 +632,7 @@ export const AgentLineService: React.FC = () => {
         {/* Official Agent Line Banner Image */}
         <div className="rounded-3xl overflow-hidden border border-cyan-200 shadow-sm bg-gradient-to-br from-[#0B2235] to-[#0891B2]">
           <img
-            src="/assets/aistudio/image_2156c943.png"
+            src="/assets/media/image_2156c943.png"
             alt="DESHI WIN Agent line customer service"
             referrerPolicy="no-referrer"
             className="w-full h-52 object-cover object-top block"
@@ -879,7 +879,7 @@ const REBATE_CATEGORIES = [
     id: 'trading',
     label: 'Trading & Sports',
     rows: [
-      { level: 'Level 1 (Direct)', rate: '0.55%', note: 'Binary, Gold Market, Ludo & Sports bets' },
+      { level: 'Level 1 (Direct)', rate: '0.55%', note: 'Binary, Gold, Ludo & Sports bets' },
       { level: 'Level 2 (Team)', rate: '0.15%', note: 'L2 trading & sports stakes' },
       { level: 'Level 3 (Extended)', rate: '0.05%', note: 'L3 trading & sports stakes' }
     ]

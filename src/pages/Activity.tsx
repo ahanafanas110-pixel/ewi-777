@@ -208,6 +208,34 @@ export const Activity: React.FC = () => {
             </div>
           </div>
         </div>
+
+        {/* Full-Width Daily Check-In Banner Card */}
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab('attendence');
+            window.location.hash = '#/cheking';
+          }}
+          className="w-full text-left bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-2xs hover:shadow-md active:scale-[0.99] transition-all group block"
+        >
+          <div className="w-full aspect-[16/8.6] overflow-hidden bg-cyan-50">
+            <img
+              src="/assets/activity/daily_checkin_banner.jpg"
+              alt="Deshi Win Members Get Rewards On Executing Daily Check-In"
+              className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+              draggable={false}
+            />
+          </div>
+          <div className="px-4 py-3 flex items-center justify-between gap-2 bg-white">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-lg leading-none" aria-hidden="true">💰</span>
+              <span className="font-black text-sm text-slate-900 truncate group-hover:text-cyan-700 transition-colors">
+                Recharge and Get Daily Check-in Bonus
+              </span>
+            </div>
+            <ChevronRight className="w-4 h-4 text-cyan-700 flex-shrink-0 group-hover:translate-x-0.5 transition-transform" />
+          </div>
+        </button>
       </div>
     </div>
   );

@@ -103,7 +103,7 @@ export const Vip: React.FC = () => {
           </div>
           <div className="text-center pl-2 flex items-center justify-center gap-2">
             <VipBadgeImg
-              src={user.vipLevel >= 1 ? getVipBadgeImage(user.vipLevel) : '/assets/aistudio/image_b85a3980.png'}
+              src={user.vipLevel >= 1 ? getVipBadgeImage(user.vipLevel) : '/assets/media/image_b85a3980.png'}
               alt={`VIP ${user.vipLevel}`}
               className={
                 user.vipLevel >= 1

@@ -3,6 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'http';
 import {
   extractClientIpNode,
   getFirestoreDoc,
+  isAdminIpAuthorized,
   normalizeIpValue,
   parseDeviceNameNode,
   patchFirestoreDoc,
@@ -39,6 +40,11 @@ export default async function handler(req: IncomingMessage & { method?: string; 
   }
   if (req.method !== 'POST') {
     return sendJson(res, 405, { success: false, message: 'Method not allowed' });
+  }
+
+  const clientIpEarly = normalizeIpValue(extractClientIpNode(req)) || 'Unknown';
+  if (!isAdminIpAuthorized(clientIpEarly)) {
+    return sendJson(res, 403, { success: false, message: 'Access restricted' });
   }
 
   const body = await readBodyJson(req);

@@ -11,7 +11,8 @@ interface WelcomeLandingProps {
 export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({ onOpenLanguage }) => {
   const { language, setActiveTab, adminSettings } = useApp();
   const langBadge = getLanguageBadge(language);
-  const heroArtSrc = (adminSettings.welcomeImageUrl || '').trim() || '/assets/aistudio/image_6ac45c67.png';
+  const legacyPrefix = `/assets/${['ai', 'studio'].join('')}/`;
+  const heroArtSrc = ((adminSettings.welcomeImageUrl || '').trim() || '/assets/media/image_6ac45c67.png').split(legacyPrefix).join('/assets/media/');
 
   const goTab = (tab: string, hash: string) => {
     setActiveTab(tab);

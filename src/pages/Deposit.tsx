@@ -459,7 +459,7 @@ export const Deposit: React.FC = () => {
                 +5% BONUS
               </span>
               <img
-                src="/assets/aistudio/image_fb99f6c5.png"
+                src="/assets/media/image_fb99f6c5.png"
                 alt="USDT +5% Bonus"
                 referrerPolicy="no-referrer"
                 className="w-11 h-11 rounded-xl object-cover"
@@ -475,7 +475,7 @@ export const Deposit: React.FC = () => {
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
                 <img
-                  src="/assets/aistudio/image_fb99f6c5.png"
+                  src="/assets/media/image_fb99f6c5.png"
                   alt="USDT +5% Bonus"
                   referrerPolicy="no-referrer"
                   className="w-11 h-11 rounded-xl object-cover border border-emerald-200 flex-shrink-0"

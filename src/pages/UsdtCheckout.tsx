@@ -194,7 +194,7 @@ export const UsdtCheckout: React.FC = () => {
 
         <div className="flex items-center gap-2">
           <img
-            src="/assets/aistudio/image_fb99f6c5.png"
+            src="/assets/media/image_fb99f6c5.png"
             alt="USDT"
             referrerPolicy="no-referrer"
             className="w-7 h-7 rounded-lg object-cover border border-emerald-200"

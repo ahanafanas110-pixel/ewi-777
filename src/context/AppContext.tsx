@@ -129,13 +129,13 @@ export const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
 export const PASSWORD_RULE_MSG = 'The password must be at least 8 digits and must contain letters + numbers';
 
 export const ATTENDANCE_TIERS = [
-  { day: 1, requiredDeposit: 0, amount: 1 },
-  { day: 2, requiredDeposit: 0, amount: 2 },
-  { day: 3, requiredDeposit: 0, amount: 3 },
-  { day: 4, requiredDeposit: 0, amount: 4 },
-  { day: 5, requiredDeposit: 0, amount: 5 },
-  { day: 6, requiredDeposit: 0, amount: 6 },
-  { day: 7, requiredDeposit: 0, amount: 7 },
+  { day: 1, requiredDeposit: 200, amount: 4 },
+  { day: 2, requiredDeposit: 1000, amount: 20 },
+  { day: 3, requiredDeposit: 3000, amount: 65 },
+  { day: 4, requiredDeposit: 8000, amount: 180 },
+  { day: 5, requiredDeposit: 20000, amount: 450 },
+  { day: 6, requiredDeposit: 80000, amount: 2200 },
+  { day: 7, requiredDeposit: 200000, amount: 6000 },
 ];
 
 export const getLocalDateStr = (d: Date = new Date(), offsetMinutes?: number): string => {
@@ -271,7 +271,7 @@ interface AppContextType {
   adminLogin: (phone: string, pass: string) => Promise<{ success: boolean; message: string; requires2FA?: boolean; sessionConflict?: ActiveAdminSession }>;
   verifyAdmin2FA: (phone: string, pass: string, code: string) => Promise<{ success: boolean; message: string }>;
   adminLogout: () => void;
-  visitorIpInfo: { ip: string; deviceName: string; isBannedIp: boolean };
+  visitorIpInfo: { ip: string; deviceName: string; isBannedIp: boolean; isAdminIpAllowed: boolean };
   banIpGlobally: (ip: string) => Promise<void>;
   unbanIpGlobally: (ip: string) => Promise<void>;
   kickAdminSession: () => Promise<void>;
@@ -667,7 +667,7 @@ export const DEFAULT_GAMES: GameItem[] = [
     id: 'game_gold_market',
     slug: 'gold-market',
     title: 'Gold Market',
-    imageUrl: '/assets/aistudio/image_2c2d654f.png',
+    imageUrl: '/assets/media/image_2c2d654f.png',
     category: 'Trading',
     badge: 'XAU/USD',
     price: '90%',
@@ -860,7 +860,7 @@ const INITIAL_ADMIN_SETTINGS: AdminSettings = {
   showTopEarners: false,
   appName: 'Deshi Win',
   appLogoUrl: '',
-  welcomeImageUrl: '/assets/aistudio/image_6ac45c67.png',
+  welcomeImageUrl: '/assets/media/image_6ac45c67.png',
   sectionToggles: {
     wingoHub: true,
     binary: true,
@@ -1607,7 +1607,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           if (g.id === 'game_gold_market') {
             return {
               ...g,
-              imageUrl: g.imageUrl || '/assets/aistudio/image_2c2d654f.png',
+              imageUrl: String(g.imageUrl || '/assets/media/image_2c2d654f.png').split(`/assets/${['ai', 'studio'].join('')}/`).join('/assets/media/'),
               targetTab: 'gold-market'
             };
           }
@@ -1813,10 +1813,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return [];
   });
   const settledSportsBetIdsRef = useRef<Set<string>>(new Set());
-  const [visitorIpInfo, setVisitorIpInfo] = useState<{ ip: string; deviceName: string; isBannedIp: boolean }>(() => ({
+  const [visitorIpInfo, setVisitorIpInfo] = useState<{
+    ip: string;
+    deviceName: string;
+    isBannedIp: boolean;
+    isAdminIpAllowed: boolean;
+  }>(() => ({
     ip: '',
     deviceName: getClientDeviceName(),
-    isBannedIp: false
+    isBannedIp: false,
+    isAdminIpAllowed: false
   }));
   const settledK3PeriodsRef = useRef<Set<string>>(new Set());
   const settledD5PeriodsRef = useRef<Set<string>>(new Set());
@@ -1915,7 +1921,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return [];
   });
 
-  // Compute Daily Sign-In Bonus days (Day 1 ৳1 up to Day 7 ৳7, unlocks at 12:00 AM, resets to Day 1 after Day 7 or missed day)
+  // Compute Daily Attendance Bonus days (Day 1 ৳4 up to Day 7 ৳6,000, requires accumulated deposit, 1 claim/day)
   const attendance: AttendanceDay[] = React.useMemo(() => {
     const tzOffset =
       typeof adminSettings.timezoneOffsetMinutes === 'number' ? adminSettings.timezoneOffsetMinutes : 360;
@@ -1929,6 +1935,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const cycleCompletedEarlier = rawClaimedDays.length >= 7 && !claimedToday;
     const effectiveClaimed = missedDay || cycleCompletedEarlier ? [] : rawClaimedDays;
 
+    const approvedDepositsSum = depositRequests
+      .filter((d) => d.status === 'approved' && (d.userId === user.id || (user.phone && d.userPhone === user.phone)))
+      .reduce((s, d) => s + Number(d.amount || 0), 0);
+    const accumulatedDeposit = Math.max(Number(user.totalDeposited || 0), approvedDepositsSum);
+
     const nextUnclaimed = ATTENDANCE_TIERS.find((t) => !effectiveClaimed.includes(t.day))?.day ?? null;
 
     return ATTENDANCE_TIERS.map((tier) => {
@@ -1936,7 +1947,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (isClaimed) {
         return {
           day: tier.day,
-          requiredDeposit: 0,
+          requiredDeposit: tier.requiredDeposit,
           amount: tier.amount,
           claimed: true,
           status: 'claimed' as const,
@@ -1947,7 +1958,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (!user.isLoggedIn) {
         return {
           day: tier.day,
-          requiredDeposit: 0,
+          requiredDeposit: tier.requiredDeposit,
           amount: tier.amount,
           claimed: false,
           status: 'locked' as const,
@@ -1958,7 +1969,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (claimedToday) {
         return {
           day: tier.day,
-          requiredDeposit: 0,
+          requiredDeposit: tier.requiredDeposit,
           amount: tier.amount,
           claimed: false,
           status: 'locked' as const,
@@ -1969,7 +1980,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (tier.day !== nextUnclaimed) {
         return {
           day: tier.day,
-          requiredDeposit: 0,
+          requiredDeposit: tier.requiredDeposit,
           amount: tier.amount,
           claimed: false,
           status: 'locked' as const,
@@ -1977,15 +1988,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         };
       }
 
+      if (accumulatedDeposit < tier.requiredDeposit) {
+        return {
+          day: tier.day,
+          requiredDeposit: tier.requiredDeposit,
+          amount: tier.amount,
+          claimed: false,
+          status: 'locked' as const,
+          lockReason: `Requires ৳${tier.requiredDeposit.toLocaleString()} accumulated deposit`
+        };
+      }
+
       return {
         day: tier.day,
-        requiredDeposit: 0,
+        requiredDeposit: tier.requiredDeposit,
         amount: tier.amount,
         claimed: false,
         status: 'available' as const
       };
     });
-  }, [user.isLoggedIn, user.attendanceState, adminSettings.timezoneOffsetMinutes]);
+  }, [user.isLoggedIn, user.id, user.phone, user.totalDeposited, user.attendanceState, depositRequests, adminSettings.timezoneOffsetMinutes]);
 
   // Persist states safely without localStorage QuotaExceededError crashes
   useEffect(() => {
@@ -2716,7 +2738,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 if (g.id === 'game_gold_market') {
                   return {
                     ...g,
-                    imageUrl: g.imageUrl || '/assets/aistudio/image_2c2d654f.png',
+                    imageUrl: String(g.imageUrl || '/assets/media/image_2c2d654f.png').split(`/assets/${['ai', 'studio'].join('')}/`).join('/assets/media/'),
                     targetTab: 'gold-market'
                   };
                 }
@@ -3334,7 +3356,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           if (g.id === 'game_gold_market') {
             return {
               ...g,
-              imageUrl: g.imageUrl || '/assets/aistudio/image_2c2d654f.png',
+              imageUrl: String(g.imageUrl || '/assets/media/image_2c2d654f.png').split(`/assets/${['ai', 'studio'].join('')}/`).join('/assets/media/'),
               targetTab: 'gold-market'
             };
           }
@@ -5214,6 +5236,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Admin Auth (Direct 1-step login verified against 0199 / EWI7772026 on /admin-ewi777-panel-009)
   const adminLogin = async (phone: string, pass: string) => {
+    if (!visitorIpInfo.isAdminIpAllowed) {
+      return { success: false, message: 'Access restricted' };
+    }
     const cleanPhone = normalizePhone(phone.trim());
     const cleanPass = String(pass || '');
     if (!cleanPhone) {
@@ -7098,7 +7123,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return { success: true, message: 'Success' };
   };
 
-  // Daily Sign-In Bonus (Day 1 ৳1 -> Day 7 ৳7, unlocks at 12:00 AM, 1x turnover, resets after Day 7 or missed day)
+  // Daily Attendance Bonus (Day 1 ৳4 -> Day 7 ৳6,000, requires accumulated deposit, 1 claim/day, 1x turnover)
   const claimAttendanceReward = (day: number) => {
     const target = attendance.find((a) => a.day === day);
     if (!target) return { success: false, message: 'Day not found' };
@@ -7115,14 +7140,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       typeof adminSettingsRef.current.timezoneOffsetMinutes === 'number'
         ? adminSettingsRef.current.timezoneOffsetMinutes
         : 360;
-    const today = getDateKeyWithOffset(Date.now(), tzOffset);
-    const yesterday = getDateKeyWithOffset(Date.now() - 86400000, tzOffset);
+    const nowMs = Date.now();
+    const today = getDateKeyWithOffset(nowMs, tzOffset);
+    const yesterday = getDateKeyWithOffset(nowMs - 86400000, tzOffset);
     const prevState = user.attendanceState || { claimedDays: [], streak: 0 };
     const prevDays = Array.isArray(prevState.claimedDays) ? prevState.claimedDays : [];
+    const prevHistory = Array.isArray(prevState.history) ? prevState.history : [];
     const missedDay = Boolean(
       prevState.lastClaimDate && prevState.lastClaimDate !== today && prevState.lastClaimDate !== yesterday
     );
     const cycleRestart = missedDay || (prevDays.length >= 7 && prevState.lastClaimDate !== today);
+
+    const shifted = new Date(nowMs + tzOffset * 60000);
+    const pad2 = (n: number) => String(n).padStart(2, '0');
+    const formattedTime = `${shifted.getUTCFullYear()}-${pad2(shifted.getUTCMonth() + 1)}-${pad2(shifted.getUTCDate())} ${pad2(shifted.getUTCHours())}:${pad2(shifted.getUTCMinutes())}:${pad2(shifted.getUTCSeconds())}`;
 
     const newBal = +(user.balance + target.amount).toFixed(2);
     const newTurnoverReq = +((user.turnoverRequired || 0) + target.amount).toFixed(2);
@@ -7134,7 +7165,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ...prevState,
         claimedDays: cycleRestart ? [day] : [...prevDays, day],
         lastClaimDate: today,
-        streak: cycleRestart ? 1 : (prevState.streak || 0) + 1
+        streak: cycleRestart ? 1 : (prevState.streak || 0) + 1,
+        history: [
+          { day, amount: target.amount, time: formattedTime, timestamp: nowMs },
+          ...prevHistory
+        ].slice(0, 100)
       }
     });
 
@@ -7142,20 +7177,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setAllUsers((prev) => prev.map((u) => (u.id === updatedUser.id ? updatedUser : u)));
 
     const attTx: Transaction = {
-      id: `tx_${Date.now()}_att`,
+      id: `tx_${nowMs}_att`,
       userId: user.id,
       type: 'attendance_bonus',
-      title: `Daily Sign-In Day ${day} Bonus`,
-      detail: `৳${target.amount} Bonus Credited (1x turnover)`,
+      title: `Continuous attendance ${day} Day`,
+      detail: `৳${target.amount.toFixed(2)} Attendance Bonus Credited (1x turnover)`,
       amount: target.amount,
       balanceAfter: newBal,
-      time: new Date().toLocaleString(),
+      time: formattedTime,
       status: 'success'
     };
     setTransactions((prev) => [attTx, ...prev]);
     saveTransactionToFirebase(attTx).catch(() => {});
 
-    showToast(`Claimed Day ${day} bonus ৳${target.amount.toFixed(2)}!`);
+    showToast(`Collected Day ${day} attendance bonus ৳${target.amount.toFixed(2)}!`);
     confetti({ particleCount: 60, spread: 65 });
     return { success: true, message: 'Claimed' };
   };
@@ -9896,7 +9931,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setVisitorIpInfo({
             ip,
             deviceName: String(data.deviceName || getClientDeviceName()),
-            isBannedIp: isBanned
+            isBannedIp: isBanned,
+            isAdminIpAllowed: Boolean(data.isAdminIpAllowed)
           });
         }
       } catch {}

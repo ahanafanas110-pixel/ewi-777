@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'http';
 import {
   extractClientIpNode,
   getFirestoreDoc,
+  isAdminIpAuthorized,
   listFirestoreCollection,
   normalizeIpValue,
   parseDeviceNameNode,
@@ -37,12 +38,16 @@ export default async function handler(req: IncomingMessage & { method?: string; 
       success: true,
       ip: clientIp,
       deviceName,
+      isAdminIpAllowed: isAdminIpAuthorized(clientIp),
       isBannedIp,
       isMentorBlocked
     });
   }
 
   if (action === 'ip-report' && req.method === 'GET') {
+    if (!isAdminIpAuthorized(clientIp)) {
+      return sendJson(res, 403, { success: false, message: 'Restricted access' });
+    }
     const userDocs = await listFirestoreCollection('users', 400);
     const ipBuckets = new Map<string, any[]>();
     const vpnUsers: any[] = [];
@@ -99,6 +104,9 @@ export default async function handler(req: IncomingMessage & { method?: string; 
   }
 
   if (action === 'ban-ip' && req.method === 'POST') {
+    if (!isAdminIpAuthorized(clientIp)) {
+      return sendJson(res, 403, { success: false, message: 'Restricted access' });
+    }
     const body = await readBodyJson(req);
     const targetIp = normalizeIpValue(String(body?.ip || ''));
     const unban = Boolean(body?.unban);

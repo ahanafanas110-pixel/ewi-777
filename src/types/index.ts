@@ -65,6 +65,12 @@ export interface User {
     lastClaimDate?: string;
     lastDepositDate?: string;
     streak: number;
+    history?: Array<{
+      day: number;
+      amount: number;
+      time: string;
+      timestamp: number;
+    }>;
   };
   registeredIp?: string;
   lastIp?: string;

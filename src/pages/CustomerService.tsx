@@ -458,7 +458,7 @@ export const CustomerService: React.FC = () => {
           className="w-full rounded-3xl overflow-hidden border border-cyan-200 shadow-xs bg-white block active:scale-99 transition-transform text-left"
         >
           <img
-            src="/assets/aistudio/image_6065a046.png"
+            src="/assets/media/image_6065a046.png"
             alt="24/7 Live Chat Support"
             referrerPolicy="no-referrer"
             className="w-full h-32 object-cover object-top block"
@@ -712,7 +712,7 @@ export const CustomerService: React.FC = () => {
                         userPhone: user.phone || user.email || 'Member',
                         sender: 'user',
                         category: 'salary',
-                        text: `আসসালামু আলাইকুম, আমি আজকের Daily Agent Salary আবেদন করতে চাই। আমার UID: ${user.uid}`
+                        text: `Hello mam, আমি আজকের Daily Agent Salary আবেদন করতে চাই। আমার UID: ${user.uid}`
                       });
                       openLiveChatPage();
                     }}

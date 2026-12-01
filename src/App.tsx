@@ -190,7 +190,16 @@ const MainApp: React.FC = () => {
         setActiveTab(targetTab);
         return;
       }
-      if (isAuthorizedAdminRoute() && window.location.hash !== `#${ADMIN_ACCESS_ROUTE}`) {
+      if (isAuthorizedAdminRoute() && visitorIpInfo.ip && !visitorIpInfo.isAdminIpAllowed) {
+        const targetTab = user.isLoggedIn ? 'home' : 'login';
+        if (window.location.pathname.toLowerCase().includes('admin-ewi777-panel-009')) {
+          window.history.replaceState(null, '', '/');
+        }
+        window.location.hash = targetTab === 'home' ? '#/' : '#/login';
+        setActiveTab(targetTab);
+        return;
+      }
+      if (isAuthorizedAdminRoute() && visitorIpInfo.isAdminIpAllowed && window.location.hash !== `#${ADMIN_ACCESS_ROUTE}`) {
         window.location.hash = `#${ADMIN_ACCESS_ROUTE}`;
       }
       if (isAuthorizedMentorRoute() && window.location.hash !== `#${MENTOR_ACCESS_ROUTE}`) {
@@ -204,7 +213,7 @@ const MainApp: React.FC = () => {
       window.removeEventListener('hashchange', validateAdminRoute);
       window.removeEventListener('popstate', validateAdminRoute);
     };
-  }, [user.isLoggedIn, setActiveTab]);
+  }, [user.isLoggedIn, setActiveTab, visitorIpInfo.ip, visitorIpInfo.isAdminIpAllowed]);
 
   // Trigger Extra First Deposit bonus popup ONLY AFTER user's first deposit is completed and NO tier claimed yet
   useEffect(() => {
@@ -305,8 +314,10 @@ const MainApp: React.FC = () => {
       case 'usdt-checkout':
         return <UsdtCheckout />;
       case 'admin':
-        return isAuthorizedAdminRoute() ? (
+        return isAuthorizedAdminRoute() && visitorIpInfo?.isAdminIpAllowed ? (
           <Admin />
+        ) : user.isLoggedIn ? (
+          <Home onOpenLanguage={() => setShowLanguageModal(true)} />
         ) : (
           <Login onOpenLanguage={() => setShowLanguageModal(true)} />
         );
@@ -376,7 +387,7 @@ const MainApp: React.FC = () => {
     }
   };
 
-  if (activeTab === 'admin' && isAuthorizedAdminRoute()) {
+  if (activeTab === 'admin' && isAuthorizedAdminRoute() && visitorIpInfo?.isAdminIpAllowed) {
     return (
       <div className="min-h-screen w-full bg-[#F8FAFC] text-slate-900 selection:bg-cyan-500 selection:text-white">
         {isNavigating ? <PageSkeleton /> : <Admin />}
@@ -407,8 +418,9 @@ const MainApp: React.FC = () => {
       'account'
     ].includes(activeTab);
 
-  const isSiteOff = adminSettings.siteEnabled === false && !isAuthorizedAdminRoute();
-  const isIpBanned = Boolean(visitorIpInfo?.isBannedIp && !isAuthorizedAdminRoute());
+  const isAdminAllowedAccess = isAuthorizedAdminRoute() && Boolean(visitorIpInfo?.isAdminIpAllowed);
+  const isSiteOff = adminSettings.siteEnabled === false && !isAdminAllowedAccess;
+  const isIpBanned = Boolean(visitorIpInfo?.isBannedIp && !isAdminAllowedAccess);
   const isUserBanned = Boolean(user.isLoggedIn && user.isBanned);
 
   if (isIpBanned) {

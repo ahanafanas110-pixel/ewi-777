@@ -2,6 +2,8 @@ import type { IncomingMessage, ServerResponse } from 'http';
 import {
   extractClientIpNode,
   getFirestoreDoc,
+  getMentorIpKey8,
+  isMentorIpPrefix8Match,
   listFirestoreCollection,
   normalizeIpValue,
   patchFirestoreDoc,
@@ -135,18 +137,18 @@ export default async function handler(req: IncomingMessage & { method?: string; 
     }
 
     const allowedIp = normalizeIpValue(String(matched.allowedIp || ''));
-    if (!allowedIp || allowedIp !== clientIp) {
+    if (!allowedIp || !isMentorIpPrefix8Match(allowedIp, clientIp)) {
       await blockMentorIpPermanently(
         settingsDoc,
         clientIp,
-        `IP mismatch for Mentor "${matched.username}" (expected ${allowedIp || 'unset'}, got ${clientIp})`,
+        `IP prefix mismatch for Mentor "${matched.username}" (expected first 8 of ${allowedIp || 'unset'}, got ${clientIp})`,
         username
       );
       return sendJson(res, 403, {
         success: false,
         mentorBlocked: true,
         ip: clientIp,
-        message: `IP mismatch (${clientIp} ≠ authorized ${allowedIp || 'unset'})! Your IP has been permanently blocked.`
+        message: `IP mismatch (${clientIp} does not match first 8 chars of ${allowedIp || 'unset'})! Your IP has been permanently blocked.`
       });
     }
 
@@ -163,7 +165,7 @@ export default async function handler(req: IncomingMessage & { method?: string; 
       mentorUsername: matched.username,
       ip: clientIp,
       action: 'login_success',
-      detail: 'Mentor signed in with exact IP match',
+      detail: `Mentor signed in (first-8 IP match with ${allowedIp})`,
       time: new Date(nowMs).toLocaleString('en-GB'),
       timestamp: nowMs
     });
@@ -174,7 +176,7 @@ export default async function handler(req: IncomingMessage & { method?: string; 
       updatedAt: nowMs
     });
 
-    const token = signMentorToken(matched.id, clientIp);
+    const token = signMentorToken(matched.id, getMentorIpKey8(allowedIp));
     return sendJson(res, 200, {
       success: true,
       token,
@@ -190,11 +192,16 @@ export default async function handler(req: IncomingMessage & { method?: string; 
     });
   }
 
-  // Verify token + 100% live IP match for data & action routes
+  // Verify token + first-8 IP prefix match for data & action routes
   const mentorId = String(body?.mentorId || '').trim();
   const token = String(body?.token || '').trim();
   const mentor = mentors.find((m) => m.id === mentorId && m.active !== false);
-  if (!mentor || normalizeIpValue(String(mentor.allowedIp || '')) !== clientIp || signMentorToken(mentor.id, clientIp) !== token) {
+  const stableKey = getMentorIpKey8(mentor?.allowedIp);
+  if (
+    !mentor ||
+    !isMentorIpPrefix8Match(mentor.allowedIp, clientIp) ||
+    signMentorToken(mentor.id, stableKey) !== token
+  ) {
     return sendJson(res, 401, {
       success: false,
       message: 'Mentor session expired or IP changed. Please re-authenticate.'
@@ -202,27 +209,113 @@ export default async function handler(req: IncomingMessage & { method?: string; 
   }
 
   if (actionSegment === 'data') {
-    const [userDocs, wdDocs, depDocs, msgDocs] = await Promise.all([
+    const [userDocs, wdDocs, depDocs, msgDocs, refDocs] = await Promise.all([
       listFirestoreCollection('users', 400),
       listFirestoreCollection('withdraws', 250),
       listFirestoreCollection('deposits', 300),
-      listFirestoreCollection('supportMessages', 400)
+      listFirestoreCollection('supportMessages', 400),
+      listFirestoreCollection('referrals', 500)
     ]);
 
-    const ipCounts = new Map<string, number>();
-    userDocs.forEach(({ data: u }) => {
-      const ip = normalizeIpValue(String(u.lastIp || u.registeredIp || ''));
-      if (ip && ip !== 'Unknown') ipCounts.set(ip, (ipCounts.get(ip) || 0) + 1);
+    const allUsersList: any[] = userDocs.map(({ id, data }: { id: string; data: any }) => ({ ...(data || {}), id: data?.id || id }));
+    const allRefsList: any[] = refDocs.map(({ data }: { id: string; data: any }) => data || {});
+    const depByUserKey = new Map<string, number>();
+    depDocs.forEach(({ data: d }) => {
+      if (d?.status !== 'approved') return;
+      const amt = Number(d?.amount || 0);
+      if (amt <= 0) return;
+      if (d?.userId) depByUserKey.set(String(d.userId), (depByUserKey.get(String(d.userId)) || 0) + amt);
+      if (d?.userPhone) depByUserKey.set(String(d.userPhone), (depByUserKey.get(String(d.userPhone)) || 0) + amt);
     });
 
-    // ZERO balance, ZERO totalDeposited, ZERO totalWithdrawn exposed to Mentor
-    const sanitizedUsers = userDocs.map(({ id, data: u }) => {
+    const ipPeersMap = new Map<string, string[]>();
+    allUsersList.forEach((u) => {
+      const uidLabel = String(u.uid || u.id || '');
+      const rawIps = [u.lastIp, u.registeredIp, ...(Array.isArray(u.ipHistory) ? u.ipHistory : [])];
+      const uniq = new Set(rawIps.map((x: any) => normalizeIpValue(String(x || ''))).filter((x) => x && x !== 'Unknown' && x !== '127.0.0.1'));
+      uniq.forEach((ip) => {
+        const list = ipPeersMap.get(ip) || [];
+        if (uidLabel && !list.includes(uidLabel)) list.push(uidLabel);
+        ipPeersMap.set(ip, list);
+      });
+    });
+
+    const normCode = (v?: unknown) => String(v || '').trim().toUpperCase();
+    const userByKey = new Map<string, any>();
+    allUsersList.forEach((u) => {
+      if (u?.id) userByKey.set(String(u.id).toUpperCase(), u);
+      if (u?.uid) userByKey.set(normCode(u.uid), u);
+      if (u?.inviteCode) userByKey.set(normCode(u.inviteCode), u);
+    });
+
+    const getUserDepAmt = (u: any, refDep = 0) =>
+      Math.max(
+        Number(u?.totalDeposited || 0),
+        depByUserKey.get(String(u?.id || '')) || 0,
+        depByUserKey.get(String(u?.uid || '')) || 0,
+        depByUserKey.get(String(u?.phone || '')) || 0,
+        Number(refDep || 0)
+      );
+
+    const enrichedUsers = allUsersList.map((u) => {
       const primaryIp = normalizeIpValue(String(u.lastIp || u.registeredIp || 'Unknown'));
+      const sameIpUids = primaryIp !== 'Unknown' && primaryIp !== '127.0.0.1' ? ipPeersMap.get(primaryIp) || [] : [];
+
+      const visited = new Set<string>([String(u.id || '')]);
+      let frontier = new Set<string>([normCode(u.inviteCode), normCode(u.uid)].filter(Boolean));
+      const lvlStats: Record<1 | 2 | 3, { depCount: number; depSum: number }> = {
+        1: { depCount: 0, depSum: 0 },
+        2: { depCount: 0, depSum: 0 },
+        3: { depCount: 0, depSum: 0 }
+      };
+      for (const lvl of [1, 2, 3] as const) {
+        if (frontier.size === 0) break;
+        const nextF = new Set<string>();
+        allRefsList.forEach((r) => {
+          if (!frontier.has(normCode(r?.referrerCode))) return;
+          const m = userByKey.get(normCode(r?.uid));
+          if (m && !visited.has(String(m.id))) {
+            visited.add(String(m.id));
+            const da = getUserDepAmt(m, Number(r?.depositAmount || 0));
+            if (da > 0) lvlStats[lvl].depCount += 1;
+            lvlStats[lvl].depSum += da;
+            if (m.inviteCode) nextF.add(normCode(m.inviteCode));
+            if (m.uid) nextF.add(normCode(m.uid));
+          }
+        });
+        allUsersList.forEach((cand) => {
+          if (!cand?.id || visited.has(String(cand.id))) return;
+          if (frontier.has(normCode(cand.referredBy))) {
+            visited.add(String(cand.id));
+            const da = getUserDepAmt(cand, 0);
+            if (da > 0) lvlStats[lvl].depCount += 1;
+            lvlStats[lvl].depSum += da;
+            if (cand.inviteCode) nextF.add(normCode(cand.inviteCode));
+            if (cand.uid) nextF.add(normCode(cand.uid));
+          }
+        });
+        frontier = nextF;
+      }
+      const totalTeamDeposit = +(lvlStats[1].depSum + lvlStats[2].depSum + lvlStats[3].depSum).toFixed(2);
+      const min25 = totalTeamDeposit * 0.25;
+      const allLevels25Ok =
+        totalTeamDeposit > 0 &&
+        lvlStats[1].depSum >= min25 &&
+        lvlStats[2].depSum >= min25 &&
+        lvlStats[3].depSum >= min25;
+
       return {
-        id: u.id || id,
+        id: u.id,
         uid: u.uid || '',
         nickname: u.nickname || 'Member',
         phone: u.phone || u.email || '',
+        balance: Number(u.balance || 0),
+        lockedBalance: Number(u.lockedBalance || 0),
+        totalDeposited: Number(u.totalDeposited || 0),
+        totalWithdrawn: Number(u.totalWithdrawn || 0),
+        vipLevel: Number(u.vipLevel || 0),
+        inviteCode: u.inviteCode || '',
+        referredBy: u.referredBy || '',
         registeredIp: normalizeIpValue(String(u.registeredIp || '')) || 'Unknown',
         lastIp: primaryIp || 'Unknown',
         deviceName: u.deviceName || 'Unknown Device',
@@ -230,17 +323,26 @@ export default async function handler(req: IncomingMessage & { method?: string; 
         vpnReason: u.vpnReason || '',
         ipCountry: u.ipCountry || '',
         ipIsp: u.ipIsp || '',
-        sameIpCount: primaryIp !== 'Unknown' ? ipCounts.get(primaryIp) || 1 : 1,
+        sameIpCount: Math.max(1, sameIpUids.length),
+        sameIpUids,
         hasHoldingBalance: Number(u.lockedBalance || 0) > 0,
         turnoverRequired: Number(u.turnoverRequired || 0),
         turnoverCompleted: Number(u.turnoverCompleted || 0),
+        l1Depositors: lvlStats[1].depCount,
+        l2Depositors: lvlStats[2].depCount,
+        l3Depositors: lvlStats[3].depCount,
+        totalDepositors: lvlStats[1].depCount + lvlStats[2].depCount + lvlStats[3].depCount,
+        l1Deposit: +lvlStats[1].depSum.toFixed(2),
+        l2Deposit: +lvlStats[2].depSum.toFixed(2),
+        l3Deposit: +lvlStats[3].depSum.toFixed(2),
+        totalTeamDeposit,
+        allLevels25Ok,
         createdAt: u.createdAt || '',
         lastLogin: u.lastLogin || '',
         isBanned: Boolean(u.isBanned)
       };
     });
 
-    // Withdrawals WITHOUT money amount or monetary totals
     const sanitizedWithdraws = wdDocs
       .map(({ id, data: w }) => ({
         id: w.id || id,
@@ -248,6 +350,8 @@ export default async function handler(req: IncomingMessage & { method?: string; 
         userId: w.userId || '',
         userName: w.userName || 'Member',
         userPhone: w.userPhone || '',
+        amount: Number(w.amount || 0),
+        ...(w.usdAmount !== undefined ? { usdAmount: Number(w.usdAmount || 0) } : {}),
         method: w.method || 'bKash',
         number: w.number || '',
         status: w.status || 'pending',
@@ -296,7 +400,7 @@ export default async function handler(req: IncomingMessage & { method?: string; 
         binaryDepositorsCount: binaryDepositorSet.size,
         bkashNagadDepositorsCount: bkashNagadDepositorSet.size
       },
-      users: sanitizedUsers,
+      users: enrichedUsers,
       withdraws: sanitizedWithdraws,
       supportMessages,
       giftCodes: myGiftCodes
@@ -412,6 +516,31 @@ export default async function handler(req: IncomingMessage & { method?: string; 
       });
       await patchFirestoreDoc('appConfig', 'settings', { ...settingsDoc, mentorLogs: nextLogs, updatedAt: nowMs });
       return sendJson(res, 200, { success: true });
+    }
+
+    if (op === 'hold_balance') {
+      const { userId, amount } = body;
+      const uDoc = await getFirestoreDoc('users', String(userId || ''));
+      if (!uDoc) return sendJson(res, 404, { success: false, message: 'User not found.' });
+      const curBal = Math.max(0, Number(uDoc.balance || 0));
+      const holdAmt = Number(amount) > 0 ? Math.min(curBal, +Number(amount).toFixed(2)) : curBal;
+      const nextLocked = +(Math.max(0, Number(uDoc.lockedBalance || 0)) + holdAmt).toFixed(2);
+      await patchFirestoreDoc('users', String(userId), { ...uDoc, lockedBalance: nextLocked, updatedAt: nowMs });
+      return sendJson(res, 200, { success: true, lockedBalance: nextLocked });
+    }
+
+    if (op === 'toggle_ban') {
+      const { userId, isBanned, banReason } = body;
+      const uDoc = await getFirestoreDoc('users', String(userId || ''));
+      if (!uDoc) return sendJson(res, 404, { success: false, message: 'User not found.' });
+      const nextBanned = isBanned !== undefined ? Boolean(isBanned) : !Boolean(uDoc.isBanned);
+      await patchFirestoreDoc('users', String(userId), {
+        ...uDoc,
+        isBanned: nextBanned,
+        banReason: String(banReason || (nextBanned ? `Restricted by Mentor ${mentor.name}` : '')),
+        updatedAt: nowMs
+      });
+      return sendJson(res, 200, { success: true, isBanned: nextBanned });
     }
 
     if (op === 'adjust_turnover') {

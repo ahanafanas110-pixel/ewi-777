@@ -45,7 +45,7 @@ export const PrivacyAndRisk: React.FC = () => {
       subtitle: 'Official Platform Privacy Policy & Risk Disclosure',
       alertTitle: 'Financial Risk & Zero Authority Liability Notice',
       alertLead:
-        'Trading (Binary Pro & Gold Market) and prediction games (WinGo, Deshi WinGo, Deshi K3, Deshi 5D, Casino, Slots) involve real financial risk and may result in partial or total loss of capital.',
+        'Trading (Binary & Gold) and prediction games (WinGo, Deshi WinGo, Deshi K3, Deshi 5D, Casino, Slots) involve real financial risk and may result in partial or total loss of capital.',
       noLiability:
         'Deshi Win Authority & Management are NOT responsible for any financial loss incurred during gameplay or trading. All participation is strictly voluntary and at your own personal risk.',
       sections: [
@@ -87,7 +87,7 @@ export const PrivacyAndRisk: React.FC = () => {
       subtitle: 'অফিশিয়াল প্রাইভেসি নীতিমালা ও আর্থিক ঝুঁকি সতর্কতা',
       alertTitle: 'আর্থিক ঝুঁকি ও কর্তৃপক্ষের দায়মুক্তি ঘোষণা',
       alertLead:
-        'Trading (Binary Pro & Gold Market) and prediction games (WinGo, Deshi WinGo, Deshi K3, Deshi 5D, Casino, Slots) involve real financial risk and may result in partial or total loss of capital.',
+        'Trading (Binary & Gold) and prediction games (WinGo, Deshi WinGo, Deshi K3, Deshi 5D, Casino, Slots) involve real financial risk and may result in partial or total loss of capital.',
       noLiability:
         'Deshi Win Authority and Management are not responsible for any financial loss incurred during gameplay or trading. All participation is strictly voluntary and at your own personal responsibility.',
       sections: [
@@ -129,7 +129,7 @@ export const PrivacyAndRisk: React.FC = () => {
       subtitle: 'आधिकारिक गोपनीयता नीति और वित्तीय जोखिम चेतावनी',
       alertTitle: 'वित्तीय जोखिम और शून्य प्रबंधन दायित्व सूचना',
       alertLead:
-        'ट्रेडिंग (Binary Pro / Gold Market) और प्रेडिक्शन गेम्स (WinGo, Deshi WinGo, K3, 5D, Casino, Slots) में वास्तविक वित्तीय जोखिम शामिल है और इससे पूंजी का नुकसान हो सकता है।',
+        'ट्रेडिंग (Binary / Gold) और प्रेडिक्शन गेम्स (WinGo, Deshi WinGo, K3, 5D, Casino, Slots) में वास्तविक वित्तीय जोखिम शामिल है और इससे पूंजी का नुकसान हो सकता है।',
       noLiability:
         'गेम खेलने या ट्रेडिंग में किसी भी वित्तीय नुकसान या हानि के लिए Deshi Win प्राधिकरण या प्रबंधन किसी भी तरह से जिम्मेदार नहीं होगा। कृपया पूरी व्यक्तिगत जिम्मेदारी के साथ भाग लें।',
       sections: [
@@ -165,7 +165,7 @@ export const PrivacyAndRisk: React.FC = () => {
       subtitle: 'آفیشل پرائیویسی پالیسی اور مالی خطرے کا انتباہ',
       alertTitle: 'مالی خطرہ اور انتظامیہ کی عدم ذمہ داری کا نوٹس',
       alertLead:
-        'ٹریڈنگ (Binary Pro / Gold Market) اور گیمز (WinGo, Deshi WinGo, K3, 5D, Casino, Slots) میں مالی خطرہ شامل ہے اور سرمائے کا نقصان ہو سکتا ہے۔',
+        'ٹریڈنگ (Binary / Gold) اور گیمز (WinGo, Deshi WinGo, K3, 5D, Casino, Slots) میں مالی خطرہ شامل ہے اور سرمائے کا نقصان ہو سکتا ہے۔',
       noLiability:
         'گیم کھیلنے یا ٹریڈنگ میں کسی بھی مالی نقصان کی صورت میں Deshi Win انتظامیہ یا اتھارٹی ہرگز ذمہ دار نہیں ہوگی۔ مکمل اپنی ذمہ داری اور احتیاط سے شرکت کریں۔',
       sections: [

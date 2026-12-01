@@ -159,7 +159,7 @@ export const Account: React.FC<AccountProps> = () => {
       onClick: () => go('vip'),
       rightNode: (
         <img
-          src={user.vipLevel >= 1 ? getVipBadgeImage(user.vipLevel) : '/assets/aistudio/image_b85a3980.png'}
+          src={user.vipLevel >= 1 ? getVipBadgeImage(user.vipLevel) : '/assets/media/image_b85a3980.png'}
           alt={`VIP${user.vipLevel}`}
           className={
             user.vipLevel >= 1
@@ -249,7 +249,7 @@ export const Account: React.FC<AccountProps> = () => {
                   className="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-cyan-500 to-teal-500 text-white font-black text-[11px] flex items-center gap-1 shadow-xs active:scale-95"
                 >
                   <img
-                    src={user.vipLevel >= 1 ? getVipBadgeImage(user.vipLevel) : '/assets/aistudio/image_b85a3980.png'}
+                    src={user.vipLevel >= 1 ? getVipBadgeImage(user.vipLevel) : '/assets/media/image_b85a3980.png'}
                     alt={`VIP${user.vipLevel}`}
                     className={
                       user.vipLevel >= 1

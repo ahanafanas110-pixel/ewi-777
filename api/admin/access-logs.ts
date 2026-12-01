@@ -1,21 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'http';
-
-function extractClientIp(req: IncomingMessage): string {
-  const xff = req.headers['x-forwarded-for'];
-  let ip = '';
-  if (typeof xff === 'string' && xff.trim()) {
-    ip = xff.split(',')[0].trim();
-  } else if (Array.isArray(xff) && xff.length > 0) {
-    ip = String(xff[0]).split(',')[0].trim();
-  } else if (typeof req.headers['cf-connecting-ip'] === 'string') {
-    ip = req.headers['cf-connecting-ip'].trim();
-  } else if (typeof req.headers['x-real-ip'] === 'string') {
-    ip = req.headers['x-real-ip'].trim();
-  } else if (req.socket?.remoteAddress) {
-    ip = req.socket.remoteAddress;
-  }
-  return ip.replace(/^::ffff:/, '') || 'Unknown';
-}
+import { extractClientIpNode, isAdminIpAuthorized } from '../_shared';
 
 export default async function handler(req: IncomingMessage & { method?: string; body?: any }, res: ServerResponse) {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -27,9 +11,15 @@ export default async function handler(req: IncomingMessage & { method?: string; 
     res.end();
     return;
   }
+  const ip = extractClientIpNode(req);
+  if (!isAdminIpAuthorized(ip)) {
+    res.statusCode = 403;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ success: false, message: 'Access restricted' }));
+    return;
+  }
   res.statusCode = 200;
   res.setHeader('Content-Type', 'application/json');
-  const ip = extractClientIp(req);
   const nowMs = Date.now();
   res.end(
     JSON.stringify({

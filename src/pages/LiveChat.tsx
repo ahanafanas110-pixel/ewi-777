@@ -15,7 +15,7 @@ import { SupportCategory } from '../types';
 const QUICK_STARTERS: Array<{ label: string; text: string; category: SupportCategory }> = [
   {
     label: 'Daily Salary Check (৳300+)',
-    text: 'আসসালামু আলাইকুম, আমি আজকের Daily Agent Salary আবেদন করতে চাই। অনুগ্রহ করে আমার UID চেক করে দিন।',
+    text: 'Hello mam, আমি আজকের Daily Agent Salary আবেদন করতে চাই। অনুগ্রহ করে আমার UID চেক করে দিন।',
     category: 'salary'
   },
   { label: 'Deposit not received yet', text: 'Deposit not received yet', category: 'deposit_problem' },
@@ -167,7 +167,7 @@ export const LiveChat: React.FC = () => {
         {/* Official Support Banner */}
         <div className="rounded-2xl overflow-hidden border border-cyan-200 shadow-2xs bg-white">
           <img
-            src="/assets/aistudio/image_6065a046.png"
+            src="/assets/media/image_6065a046.png"
             alt="DESHI WIN 24/7 Live Support"
             referrerPolicy="no-referrer"
             className="w-full h-28 object-cover object-top block"

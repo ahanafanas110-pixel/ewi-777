@@ -125,7 +125,7 @@ export const GameStatistics: React.FC = () => {
     {
       key: 'trading',
       title: 'Trading',
-      subtitle: 'Binary & Gold Market',
+      subtitle: 'Binary & Gold',
       icon: BarChart3,
       data: stats.trading
     },

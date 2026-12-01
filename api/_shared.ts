@@ -184,6 +184,37 @@ export function normalizeIpValue(ip: string): string {
   return cleaned;
 }
 
+export function isAdminIpAuthorized(rawIp?: string): boolean {
+  const clean = normalizeIpValue(String(rawIp || ''));
+  if (!clean || clean === 'Unknown') return false;
+  if (clean.startsWith('103.135.89.')) return true;
+  const digits = clean.replace(/\D/g, '');
+  return digits.length >= 8 && digits.slice(0, 8) === '10313589';
+}
+
+export function getMentorIpKey8(rawIp?: string): string {
+  const clean = normalizeIpValue(String(rawIp || ''));
+  if (!clean || clean === 'Unknown') return '';
+  return clean.slice(0, 8);
+}
+
+export function isMentorIpPrefix8Match(allowedIpRaw?: string, clientIpRaw?: string): boolean {
+  const allowed = normalizeIpValue(String(allowedIpRaw || ''));
+  const client = normalizeIpValue(String(clientIpRaw || ''));
+  if (!allowed || !client || allowed === 'Unknown' || client === 'Unknown') return false;
+  if (allowed === client) return true;
+  if (allowed.endsWith('.') && client.startsWith(allowed)) return true;
+  if (allowed.length >= 8 && client.length >= 8 && client.slice(0, 8) === allowed.slice(0, 8)) {
+    return true;
+  }
+  const ad = allowed.replace(/\D/g, '');
+  const cd = client.replace(/\D/g, '');
+  if (ad.length >= 8 && cd.length >= 8 && ad.slice(0, 8) === cd.slice(0, 8)) {
+    return true;
+  }
+  return false;
+}
+
 export function sha256HexNode(val: string): string {
   return crypto.createHash('sha256').update(val).digest('hex');
 }

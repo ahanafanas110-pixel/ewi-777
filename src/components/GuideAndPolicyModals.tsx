@@ -57,7 +57,7 @@ export const RiskDisclosureModal: React.FC<RiskDisclosureModalProps> = ({
               <span>Financial Risk &amp; Zero Authority Liability Notice</span>
             </div>
             <p className="font-semibold text-slate-700">
-              Trading (Binary / Gold Market) and prediction games (WinGo, Deshi K3, Deshi 5D, Casino, Slots) involve real financial risk and may result in loss of capital.
+              Trading (Binary / Gold) and prediction games (WinGo, Deshi K3, Deshi 5D, Casino, Slots) involve real financial risk and may result in loss of capital.
             </p>
             <p className="font-semibold text-slate-700">
               Deshi Win Authority and Management are not responsible for any financial loss incurred during gameplay or trading. All participation is strictly voluntary and at your own personal risk.

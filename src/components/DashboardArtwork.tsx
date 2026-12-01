@@ -81,7 +81,7 @@ export const TileLudoIcon: React.FC<{ size?: number }> = () => (
 
 export const TileCarromIcon: React.FC<{ size?: number }> = () => (
   <img
-    src="/assets/aistudio/image_e264b805.png"
+    src="/assets/media/image_e264b805.png"
     alt="Deshi Carrom"
     referrerPolicy="no-referrer"
     className="w-full h-full rounded-xl object-cover object-center select-none block bg-amber-950"

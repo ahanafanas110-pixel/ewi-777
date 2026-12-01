@@ -4,7 +4,7 @@ import { getLocalDateStr, useApp } from '../context/AppContext';
 import { loadTransparentSprite } from '../utils/spriteAlpha';
 
 export const DEFAULT_ANNOUNCEMENT_POSTER = '/assets/brand/deshi-announcement-usdt-5.jpg';
-const NOTICE_MEGAPHONE_SRC = '/assets/aistudio/image_1a528c09.png';
+const NOTICE_MEGAPHONE_SRC = '/assets/media/image_1a528c09.png';
 
 export const AnnouncementModal: React.FC = () => {
   const { user, activeTab, adminSettings, setActiveTab } = useApp();

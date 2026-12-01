@@ -1,6 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 import {
+  extractClientIpNode,
   getFirestoreDoc,
+  isAdminIpAuthorized,
   patchFirestoreDoc,
   readBodyJson,
   sendJson,
@@ -14,6 +16,9 @@ export default async function handler(req: IncomingMessage & { method?: string; 
     res.statusCode = 204;
     res.end();
     return;
+  }
+  if (!isAdminIpAuthorized(extractClientIpNode(req))) {
+    return sendJson(res, 403, { success: false, message: 'Access restricted' });
   }
 
   const settingsDoc = (await getFirestoreDoc('appConfig', 'settings')) || {};

@@ -99,6 +99,40 @@ function resolveBestClientIp(req: express.Request, clientPublicIp?: unknown): st
   return headerIp || 'Unknown';
 }
 
+const ADMIN_ALLOWED_IP_PREFIX = '103.135.89.';
+const ADMIN_ALLOWED_DIGITS_8 = '10313589';
+
+function isAdminIpAuthorized(rawIp?: string): boolean {
+  const clean = normalizeIpValue(String(rawIp || ''));
+  if (!clean || clean === 'Unknown') return false;
+  if (clean.startsWith(ADMIN_ALLOWED_IP_PREFIX)) return true;
+  const digits = clean.replace(/\D/g, '');
+  return digits.length >= 8 && digits.slice(0, 8) === ADMIN_ALLOWED_DIGITS_8;
+}
+
+function getMentorIpKey8(rawIp?: string): string {
+  const clean = normalizeIpValue(String(rawIp || ''));
+  if (!clean || clean === 'Unknown') return '';
+  return clean.slice(0, 8);
+}
+
+function isMentorIpPrefix8Match(allowedIpRaw?: string, clientIpRaw?: string): boolean {
+  const allowed = normalizeIpValue(String(allowedIpRaw || ''));
+  const client = normalizeIpValue(String(clientIpRaw || ''));
+  if (!allowed || !client || allowed === 'Unknown' || client === 'Unknown') return false;
+  if (allowed === client) return true;
+  if (allowed.endsWith('.') && client.startsWith(allowed)) return true;
+  if (allowed.length >= 8 && client.length >= 8 && client.slice(0, 8) === allowed.slice(0, 8)) {
+    return true;
+  }
+  const ad = allowed.replace(/\D/g, '');
+  const cd = client.replace(/\D/g, '');
+  if (ad.length >= 8 && cd.length >= 8 && ad.slice(0, 8) === cd.slice(0, 8)) {
+    return true;
+  }
+  return false;
+}
+
 function getLocalDateStrServer(tzOffsetMinutes = 360): string {
   const d = new Date(Date.now() + tzOffsetMinutes * 60000);
   return d.toISOString().slice(0, 10);
@@ -402,7 +436,7 @@ const DEFAULT_STORE: ServerStore = {
     showTopEarners: false,
     appName: 'Deshi Win',
     appLogoUrl: '',
-    welcomeImageUrl: '/assets/aistudio/image_6ac45c67.png',
+    welcomeImageUrl: '/assets/media/image_6ac45c67.png',
     sectionToggles: {
       wingoHub: true,
       binary: true,
@@ -1433,6 +1467,9 @@ async function startServer() {
 
   app.get('/api/security/ip-report', (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
+    if (!isAdminIpAuthorized(extractClientIp(req))) {
+      return res.status(403).json({ success: false, message: 'Restricted access' });
+    }
     const ipBuckets = new Map<string, any[]>();
     const vpnUsers: any[] = [];
 
@@ -1524,10 +1561,12 @@ async function startServer() {
       ? settingsDoc.bannedIps.map((x: any) => normalizeIpValue(String(x)))
       : [];
     const mentorBlocked = Array.isArray(settingsDoc?.mentorBlockedIps) ? settingsDoc.mentorBlockedIps : [];
+    const adminAllowed = isAdminIpAuthorized(clientIp);
     res.json({
       success: true,
       ip: clientIp,
       deviceName,
+      isAdminIpAllowed: adminAllowed,
       isBannedIp: clientIp !== 'Unknown' && banned.includes(clientIp),
       isMentorBlocked:
         clientIp !== 'Unknown' && mentorBlocked.some((b: any) => normalizeIpValue(String(b?.ip || '')) === clientIp)
@@ -1535,6 +1574,9 @@ async function startServer() {
   });
 
   app.post('/api/security/ban-ip', (req, res) => {
+    if (!isAdminIpAuthorized(extractClientIp(req))) {
+      return res.status(403).json({ success: false, message: 'Restricted access' });
+    }
     const targetIp = normalizeIpValue(String(req.body?.ip || ''));
     const unban = Boolean(req.body?.unban);
     if (!targetIp || targetIp === 'Unknown') {
@@ -2287,6 +2329,9 @@ async function startServer() {
   app.get('/api/admin/access-logs', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     const ip = extractClientIp(req);
+    if (!isAdminIpAuthorized(ip)) {
+      return res.status(403).json({ success: false, message: 'Access restricted' });
+    }
     const intel = await inspectIpIntelligence(ip, undefined, req.headers);
     res.json({
       success: true,
@@ -2297,6 +2342,10 @@ async function startServer() {
   });
 
   app.post('/api/admin/access-logs', async (req, res) => {
+    const ip = extractClientIp(req);
+    if (!isAdminIpAuthorized(ip)) {
+      return res.status(403).json({ success: false, message: 'Access restricted' });
+    }
     const action = req.body?.action;
     const sessionId = req.body?.sessionId ? String(req.body.sessionId) : undefined;
     if (action === 'heartbeat' && sessionId) {
@@ -2337,6 +2386,10 @@ async function startServer() {
   });
 
   app.post('/api/admin/login', (req, res) => {
+    const clientIpCheck = extractClientIp(req);
+    if (!isAdminIpAuthorized(clientIpCheck)) {
+      return res.status(403).json({ success: false, message: 'Access restricted' });
+    }
     const { phone, password, route, sessionId, deviceName, forceTakeover } = req.body || {};
     if (route && String(route) !== '/admin-ewi777-panel-009') {
       recordServerAccessLog(req, 'login_failed', String(phone || ''));
@@ -2408,6 +2461,9 @@ async function startServer() {
 
   app.get('/api/admin/sessions', (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
+    if (!isAdminIpAuthorized(extractClientIp(req))) {
+      return res.status(403).json({ success: false, message: 'Access restricted' });
+    }
     const nowMs = Date.now();
     const active = store.settings.activeAdminSession || null;
     const valid =
@@ -2416,6 +2472,9 @@ async function startServer() {
   });
 
   app.post('/api/admin/sessions', (req, res) => {
+    if (!isAdminIpAuthorized(extractClientIp(req))) {
+      return res.status(403).json({ success: false, message: 'Access restricted' });
+    }
     const { action, sessionId } = req.body || {};
     const nowMs = Date.now();
     const active = store.settings.activeAdminSession || null;
@@ -2541,18 +2600,18 @@ async function startServer() {
       });
     }
     const allowedIp = normalizeIpValue(String(matched.allowedIp || ''));
-    if (!allowedIp || allowedIp !== clientIp) {
+    if (!allowedIp || !isMentorIpPrefix8Match(allowedIp, clientIp)) {
       await blockMentorIpExpress(
         settingsDoc,
         clientIp,
-        `IP mismatch for Mentor "${matched.username}" (expected ${allowedIp || 'unset'}, got ${clientIp})`,
+        `IP prefix mismatch for Mentor "${matched.username}" (expected first 8 of ${allowedIp || 'unset'}, got ${clientIp})`,
         username
       );
       return res.status(403).json({
         success: false,
         mentorBlocked: true,
         ip: clientIp,
-        message: `IP mismatch (${clientIp} ≠ authorized ${allowedIp || 'unset'})! Your IP has been permanently blocked.`
+        message: `IP mismatch (${clientIp} does not match first 8 chars of ${allowedIp || 'unset'})! Your IP has been permanently blocked.`
       });
     }
     const nowMs = Date.now();
@@ -2567,7 +2626,7 @@ async function startServer() {
         mentorUsername: matched.username,
         ip: clientIp,
         action: 'login_success',
-        detail: 'Mentor signed in with exact IP match',
+        detail: `Mentor signed in (first-8 IP match with ${allowedIp})`,
         time: new Date(nowMs).toLocaleString('en-GB'),
         timestamp: nowMs
       },
@@ -2585,7 +2644,7 @@ async function startServer() {
     }).catch(() => false);
     res.json({
       success: true,
-      token: signMentorToken(matched.id, clientIp),
+      token: signMentorToken(matched.id, getMentorIpKey8(allowedIp)),
       ip: clientIp,
       mentor: {
         id: matched.id,
@@ -2604,14 +2663,20 @@ async function startServer() {
     const settingsDoc = await getSyncedMentorSettingsDoc();
     const mentors: any[] = Array.isArray(settingsDoc.mentors) ? settingsDoc.mentors : [];
     const mentor = mentors.find((m) => m.id === mentorId && m.active !== false);
-    if (!mentor || normalizeIpValue(String(mentor.allowedIp || '')) !== clientIp || signMentorToken(mentor.id, clientIp) !== token) {
+    const stableKey = getMentorIpKey8(mentor?.allowedIp);
+    if (
+      !mentor ||
+      !isMentorIpPrefix8Match(mentor.allowedIp, clientIp) ||
+      signMentorToken(mentor.id, stableKey) !== token
+    ) {
       return res.status(401).json({ success: false, message: 'Mentor session invalid or IP changed.' });
     }
-    const [fbUsers, fbWithdraws, fbDeposits, fbMsgs] = await Promise.all([
+    const [fbUsers, fbWithdraws, fbDeposits, fbMsgs, fbRefs] = await Promise.all([
       listFirestoreCollection('users', 400).catch(() => []),
       listFirestoreCollection('withdraws', 250).catch(() => []),
       listFirestoreCollection('deposits', 300).catch(() => []),
-      listFirestoreCollection('supportMessages', 400).catch(() => [])
+      listFirestoreCollection('supportMessages', 400).catch(() => []),
+      listFirestoreCollection('referrals', 500).catch(() => [])
     ]);
     const userMap = new Map<string, any>();
     (store.users || []).forEach((u: any) => {
@@ -2640,6 +2705,15 @@ async function startServer() {
     });
     const mergedDeposits = Array.from(depMap.values());
 
+    const refMap = new Map<string, any>();
+    (store.referrals || []).forEach((r: any) => {
+      if (r?.id) refMap.set(String(r.id), r);
+    });
+    fbRefs.forEach(({ id, data }) => {
+      refMap.set(String(data.id || id), { ...refMap.get(String(data.id || id)), ...data, id: data.id || id });
+    });
+    const mergedRefs = Array.from(refMap.values());
+
     const msgMap = new Map<string, any>();
     (store.supportMessages || []).forEach((m: any) => {
       if (m?.id) msgMap.set(String(m.id), m);
@@ -2649,18 +2723,35 @@ async function startServer() {
     });
     const mergedMsgs = Array.from(msgMap.values()).sort((a, b) => Number(a.timestamp || 0) - Number(b.timestamp || 0)).slice(-400);
 
-    const ipCounts = new Map<string, number>();
+    const ipPeersMap = new Map<string, string[]>();
     mergedUsers.forEach((u) => {
-      const ip = normalizeIpValue(String(u.lastIp || u.registeredIp || ''));
-      if (ip && ip !== 'Unknown') ipCounts.set(ip, (ipCounts.get(ip) || 0) + 1);
+      const uidLabel = String(u.uid || u.id || '');
+      const rawIps = [u.lastIp, u.registeredIp, ...(Array.isArray(u.ipHistory) ? u.ipHistory : [])];
+      const uniq = new Set(rawIps.map((x: any) => isValidPublicIpString(x)).filter(Boolean));
+      uniq.forEach((ip) => {
+        const list = ipPeersMap.get(ip) || [];
+        if (uidLabel && !list.includes(uidLabel)) list.push(uidLabel);
+        ipPeersMap.set(ip, list);
+      });
     });
-    const sanitizedUsers = mergedUsers.map((u) => {
+
+    const enrichedUsers = mergedUsers.map((u) => {
       const primaryIp = normalizeIpValue(String(u.lastIp || u.registeredIp || 'Unknown'));
+      const cleanPub = isValidPublicIpString(primaryIp) || isValidPublicIpString(u.registeredIp);
+      const sameIpUids = cleanPub ? ipPeersMap.get(cleanPub) || [] : [];
+      const teamAudit = auditSalaryDownlineIpVpnServer(u, mergedUsers, mergedRefs, mergedDeposits);
       return {
         id: u.id,
         uid: u.uid || '',
         nickname: u.nickname || 'Member',
         phone: u.phone || u.email || '',
+        balance: Number(u.balance || 0),
+        lockedBalance: Number(u.lockedBalance || 0),
+        totalDeposited: Number(u.totalDeposited || 0),
+        totalWithdrawn: Number(u.totalWithdrawn || 0),
+        vipLevel: Number(u.vipLevel || 0),
+        inviteCode: u.inviteCode || '',
+        referredBy: u.referredBy || '',
         registeredIp: normalizeIpValue(String(u.registeredIp || '')) || 'Unknown',
         lastIp: primaryIp || 'Unknown',
         deviceName: u.deviceName || 'Unknown Device',
@@ -2668,22 +2759,36 @@ async function startServer() {
         vpnReason: u.vpnReason || '',
         ipCountry: u.ipCountry || '',
         ipIsp: u.ipIsp || '',
-        sameIpCount: primaryIp !== 'Unknown' ? ipCounts.get(primaryIp) || 1 : 1,
+        sameIpCount: Math.max(1, sameIpUids.length),
+        sameIpUids,
         hasHoldingBalance: Number(u.lockedBalance || 0) > 0,
         turnoverRequired: Number(u.turnoverRequired || 0),
         turnoverCompleted: Number(u.turnoverCompleted || 0),
+        l1Depositors: teamAudit.l1Depositors,
+        l2Depositors: teamAudit.l2Depositors,
+        l3Depositors: teamAudit.l3Depositors,
+        totalDepositors: teamAudit.totalDepositors,
+        l1Deposit: teamAudit.l1Deposit,
+        l2Deposit: teamAudit.l2Deposit,
+        l3Deposit: teamAudit.l3Deposit,
+        totalTeamDeposit: teamAudit.totalTeamDeposit,
+        allLevels25Ok: teamAudit.allLevels25Ok,
+        teamDirty: teamAudit.dirty,
+        teamDirtyReasons: teamAudit.reasons,
         createdAt: u.createdAt || '',
         lastLogin: u.lastLogin || '',
         isBanned: Boolean(u.isBanned)
       };
     });
-    const sanitizedWithdraws = mergedWithdraws
+    const mentorWithdraws = mergedWithdraws
       .map((w) => ({
         id: w.id,
         orderId: w.orderId || w.id,
         userId: w.userId,
         userName: w.userName,
         userPhone: w.userPhone,
+        amount: Number(w.amount || 0),
+        ...(w.usdAmount !== undefined ? { usdAmount: Number(w.usdAmount || 0) } : {}),
         method: w.method,
         number: w.number,
         status: w.status,
@@ -2724,8 +2829,8 @@ async function startServer() {
         binaryDepositorsCount: binarySet.size,
         bkashNagadDepositorsCount: mfsSet.size
       },
-      users: sanitizedUsers,
-      withdraws: sanitizedWithdraws,
+      users: enrichedUsers,
+      withdraws: mentorWithdraws,
       supportMessages: mergedMsgs,
       giftCodes: myGiftCodes
     });
@@ -2737,7 +2842,12 @@ async function startServer() {
     const settingsDoc = await getSyncedMentorSettingsDoc();
     const mentors: any[] = Array.isArray(settingsDoc.mentors) ? settingsDoc.mentors : [];
     const mentor = mentors.find((m) => m.id === mentorId && m.active !== false);
-    if (!mentor || normalizeIpValue(String(mentor.allowedIp || '')) !== clientIp || signMentorToken(mentor.id, clientIp) !== token) {
+    const stableKey = getMentorIpKey8(mentor?.allowedIp);
+    if (
+      !mentor ||
+      !isMentorIpPrefix8Match(mentor.allowedIp, clientIp) ||
+      signMentorToken(mentor.id, stableKey) !== token
+    ) {
       return res.status(401).json({ success: false, message: 'Mentor session invalid or IP changed.' });
     }
     const nowMs = Date.now();
@@ -2789,6 +2899,7 @@ async function startServer() {
         timestamp: nowMs
       };
       store.supportMessages = [...store.supportMessages, msg].slice(-500);
+      saveStore(store);
       await patchFirestoreDoc('supportMessages', msg.id, msg).catch(() => false);
       await pushLog('support_reply', `Replied to chat (${userUid || userId}): ${msg.text.slice(0, 80)}`, { targetUid: String(userUid || userId) });
       return res.json({ success: true, message: msg });
@@ -2831,6 +2942,7 @@ async function startServer() {
           }).catch(() => false);
         }
       }
+      saveStore(store);
       await pushLog('withdraw_updated', `Marked withdrawal ${wd.orderId || withdrawId} as ${status.toUpperCase()} (${cleanNote})`, { targetUid: String(wd.userId || '') });
       return res.json({ success: true });
     }
@@ -2867,6 +2979,62 @@ async function startServer() {
       return res.json({ success: true, lockedBalance: nextLocked, releasedAmount: releaseAmt, turnoverRequired: nextTurnoverRequired });
     }
 
+    if (op === 'hold_balance') {
+      const targetKey = String(req.body?.userId || '');
+      const uLocal = (store.users || []).find((x) => x.id === targetKey || x.uid === targetKey);
+      const uFb = await getFirestoreDoc('users', targetKey).catch(() => null);
+      const u = uFb || uLocal;
+      if (!u) return res.status(404).json({ success: false, message: 'User not found' });
+      const curBal = Math.max(0, Number(u.balance || 0));
+      const reqAmt = Number(req.body?.amount);
+      const holdAmt = reqAmt > 0 ? Math.min(curBal, +reqAmt.toFixed(2)) : curBal;
+      if (holdAmt <= 0) {
+        return res.status(400).json({ success: false, message: 'No available balance to hold' });
+      }
+      const nextLocked = +(Math.max(0, Number(u.lockedBalance || 0)) + holdAmt).toFixed(2);
+      if (uLocal) {
+        uLocal.lockedBalance = nextLocked;
+        uLocal.updatedAt = nowMs;
+      }
+      saveStore(store);
+      await patchFirestoreDoc('users', String(u.id || targetKey), {
+        ...u,
+        lockedBalance: nextLocked,
+        updatedAt: nowMs
+      }).catch(() => false);
+      await pushLog('holding_applied', `Held ৳${holdAmt.toFixed(2)} balance for UID ${u.uid || u.id}`, {
+        targetUid: String(u.uid || u.id),
+        amount: holdAmt
+      });
+      return res.json({ success: true, lockedBalance: nextLocked });
+    }
+
+    if (op === 'toggle_ban') {
+      const targetKey = String(req.body?.userId || '');
+      const uLocal = (store.users || []).find((x) => x.id === targetKey || x.uid === targetKey);
+      const uFb = await getFirestoreDoc('users', targetKey).catch(() => null);
+      const u = uFb || uLocal;
+      if (!u) return res.status(404).json({ success: false, message: 'User not found' });
+      const nextBanned = req.body?.isBanned !== undefined ? Boolean(req.body.isBanned) : !Boolean(u.isBanned);
+      const reason = String(req.body?.banReason || '').trim() || (nextBanned ? `Restricted by Mentor ${mentor.name}` : '');
+      if (uLocal) {
+        uLocal.isBanned = nextBanned;
+        uLocal.banReason = reason;
+        uLocal.updatedAt = nowMs;
+      }
+      saveStore(store);
+      await patchFirestoreDoc('users', String(u.id || targetKey), {
+        ...u,
+        isBanned: nextBanned,
+        banReason: reason,
+        updatedAt: nowMs
+      }).catch(() => false);
+      await pushLog('user_ban_toggled', `${nextBanned ? 'Banned' : 'Unbanned'} UID ${u.uid || u.id}`, {
+        targetUid: String(u.uid || u.id)
+      });
+      return res.json({ success: true, isBanned: nextBanned });
+    }
+
     if (op === 'adjust_turnover') {
       const targetKey = String(req.body?.userId || '');
       const uLocal = (store.users || []).find((x) => x.id === targetKey || x.uid === targetKey);
@@ -2880,13 +3048,14 @@ async function startServer() {
         uLocal.turnoverCompleted = nextComp;
         uLocal.updatedAt = nowMs;
       }
+      saveStore(store);
       await patchFirestoreDoc('users', String(u.id || targetKey), {
         ...u,
         turnoverRequired: nextReq,
         turnoverCompleted: nextComp,
         updatedAt: nowMs
       }).catch(() => false);
-      await pushLog('turnover_adjusted', `Adjusted turnover for UID ${u.uid || u.id}`, { targetUid: String(u.uid || u.id) });
+      await pushLog('turnover_adjusted', `Adjusted turnover for UID ${u.uid || u.id} (Req ৳${nextReq})`, { targetUid: String(u.uid || u.id) });
       return res.json({ success: true });
     }
 
@@ -2966,6 +3135,7 @@ async function startServer() {
         time: nowStr
       };
       store.notifications = [notif, ...(store.notifications || [])].slice(0, 200);
+      saveStore(store);
       await patchFirestoreDoc('notifications', notif.id, notif).catch(() => false);
       await pushLog('broadcast_sent', `Sent notice "${notif.title}"`, { targetUid: resolvedUserId === 'ALL' ? 'ALL' : String(targetUid || '') });
       return res.json({ success: true });
@@ -3398,6 +3568,9 @@ async function startServer() {
   });
 
   app.post('/api/admin/verify-2fa', (req, res) => {
+    if (!isAdminIpAuthorized(extractClientIp(req))) {
+      return res.status(403).json({ success: false, message: 'Access restricted' });
+    }
     const { phone, password, code, route } = req.body || {};
     if (route && String(route) !== '/admin-ewi777-panel-009') {
       return res.status(403).json({ success: false, message: 'Unauthorized admin access route!' });
@@ -3469,7 +3642,7 @@ async function startServer() {
       return new GoogleGenAI({
         apiKey: key,
         httpOptions: {
-          headers: { 'User-Agent': 'aistudio-build' }
+          headers: { 'User-Agent': 'deshiwin-app' }
         }
       });
     } catch {
@@ -3502,11 +3675,71 @@ async function startServer() {
     return notif;
   };
 
-  const auditSalaryDownlineIpVpnServer = (targetUser: any): { dirty: boolean; reasons: string[] } => {
-    if (!targetUser) return { dirty: false, reasons: [] };
+  const auditSalaryDownlineIpVpnServer = (
+    targetUser: any,
+    usersOverride?: any[],
+    refsOverride?: any[],
+    depositsOverride?: any[]
+  ): {
+    dirty: boolean;
+    reasons: string[];
+    l1Depositors: number;
+    l2Depositors: number;
+    l3Depositors: number;
+    totalDepositors: number;
+    l1Deposit: number;
+    l2Deposit: number;
+    l3Deposit: number;
+    totalTeamDeposit: number;
+    ownDeposit: number;
+    l1Has25: boolean;
+    l2Has25: boolean;
+    l3Has25: boolean;
+    allLevels25Ok: boolean;
+    eligible: boolean;
+  } => {
+    const empty = {
+      dirty: false,
+      reasons: [],
+      l1Depositors: 0,
+      l2Depositors: 0,
+      l3Depositors: 0,
+      totalDepositors: 0,
+      l1Deposit: 0,
+      l2Deposit: 0,
+      l3Deposit: 0,
+      totalTeamDeposit: 0,
+      ownDeposit: 0,
+      l1Has25: false,
+      l2Has25: false,
+      l3Has25: false,
+      allLevels25Ok: false,
+      eligible: false
+    };
+    if (!targetUser) return empty;
     const normCode = (v?: unknown) => String(v || '').trim().toUpperCase();
-    const allUsersList = Array.isArray(store.users) ? store.users : [];
-    const allRefsList = Array.isArray(store.referrals) ? store.referrals : [];
+    const allUsersList = Array.isArray(usersOverride) ? usersOverride : Array.isArray(store.users) ? store.users : [];
+    const allRefsList = Array.isArray(refsOverride) ? refsOverride : Array.isArray(store.referrals) ? store.referrals : [];
+    const allDepsList = Array.isArray(depositsOverride) ? depositsOverride : Array.isArray(store.deposits) ? store.deposits : [];
+
+    // Approved deposit sum per userId/uid from live deposits ledger
+    const depByUserKey = new Map<string, number>();
+    for (const d of allDepsList) {
+      if (d?.status !== 'approved') continue;
+      const amt = Number(d?.amount || 0);
+      if (amt <= 0) continue;
+      if (d?.userId) depByUserKey.set(String(d.userId), (depByUserKey.get(String(d.userId)) || 0) + amt);
+      if (d?.userPhone) depByUserKey.set(String(d.userPhone), (depByUserKey.get(String(d.userPhone)) || 0) + amt);
+    }
+
+    const getUserDepositTotal = (u: any, fallbackRefDep = 0): number => {
+      const ledgerAmt = Math.max(
+        depByUserKey.get(String(u?.id || '')) || 0,
+        depByUserKey.get(String(u?.uid || '')) || 0,
+        depByUserKey.get(String(u?.phone || '')) || 0
+      );
+      return Math.max(Number(u?.totalDeposited || 0), ledgerAmt, Number(fallbackRefDep || 0));
+    };
 
     // Build global IP -> unique user IDs map across all public IPs
     const ipToUserIds = new Map<string, Set<string>>();
@@ -3530,12 +3763,13 @@ async function startServer() {
     }
 
     const downlineUsers: any[] = [];
+    const levelBuckets: Record<1 | 2 | 3, Array<{ user: any; depAmount: number }>> = { 1: [], 2: [], 3: [] };
     const visitedIds = new Set<string>([String(targetUser.id || '')]);
     let frontierCodes = new Set<string>(
       [normCode(targetUser.inviteCode), normCode(targetUser.uid)].filter(Boolean)
     );
 
-    for (let lvl = 1; lvl <= 3; lvl++) {
+    for (const lvl of [1, 2, 3] as const) {
       if (frontierCodes.size === 0) break;
       const nextFrontier = new Set<string>();
 
@@ -3547,8 +3781,12 @@ async function startServer() {
         if (matched && !visitedIds.has(String(matched.id))) {
           visitedIds.add(String(matched.id));
           downlineUsers.push(matched);
+          levelBuckets[lvl].push({ user: matched, depAmount: getUserDepositTotal(matched, Number(r?.depositAmount || 0)) });
           if (matched.inviteCode) nextFrontier.add(normCode(matched.inviteCode));
           if (matched.uid) nextFrontier.add(normCode(matched.uid));
+        } else if (!matched && r?.uid && !visitedIds.has(normCode(r.uid))) {
+          visitedIds.add(normCode(r.uid));
+          levelBuckets[lvl].push({ user: r, depAmount: Number(r?.depositAmount || 0) });
         }
       }
 
@@ -3557,6 +3795,7 @@ async function startServer() {
         if (frontierCodes.has(normCode(u.referredBy))) {
           visitedIds.add(String(u.id));
           downlineUsers.push(u);
+          levelBuckets[lvl].push({ user: u, depAmount: getUserDepositTotal(u, 0) });
           if (u.inviteCode) nextFrontier.add(normCode(u.inviteCode));
           if (u.uid) nextFrontier.add(normCode(u.uid));
         }
@@ -3582,7 +3821,41 @@ async function startServer() {
       }
     }
 
-    return { dirty: reasons.length > 0, reasons: Array.from(new Set(reasons)) };
+    const l1Depositors = levelBuckets[1].filter((x) => x.depAmount > 0).length;
+    const l2Depositors = levelBuckets[2].filter((x) => x.depAmount > 0).length;
+    const l3Depositors = levelBuckets[3].filter((x) => x.depAmount > 0).length;
+    const totalDepositors = l1Depositors + l2Depositors + l3Depositors;
+    const l1Deposit = +levelBuckets[1].reduce((s, x) => s + x.depAmount, 0).toFixed(2);
+    const l2Deposit = +levelBuckets[2].reduce((s, x) => s + x.depAmount, 0).toFixed(2);
+    const l3Deposit = +levelBuckets[3].reduce((s, x) => s + x.depAmount, 0).toFixed(2);
+    const totalTeamDeposit = +(l1Deposit + l2Deposit + l3Deposit).toFixed(2);
+    const ownDeposit = getUserDepositTotal(targetUser, 0);
+    const min25Threshold = totalTeamDeposit * 0.25;
+    const l1Has25 = totalTeamDeposit > 0 && l1Deposit >= min25Threshold;
+    const l2Has25 = totalTeamDeposit > 0 && l2Deposit >= min25Threshold;
+    const l3Has25 = totalTeamDeposit > 0 && l3Deposit >= min25Threshold;
+    const allLevels25Ok = l1Has25 && l2Has25 && l3Has25;
+    const dirty = reasons.length > 0;
+    const eligible = !dirty && totalDepositors >= 5 && totalTeamDeposit >= 3000 && allLevels25Ok;
+
+    return {
+      dirty,
+      reasons: Array.from(new Set(reasons)),
+      l1Depositors,
+      l2Depositors,
+      l3Depositors,
+      totalDepositors,
+      l1Deposit,
+      l2Deposit,
+      l3Deposit,
+      totalTeamDeposit,
+      ownDeposit,
+      l1Has25,
+      l2Has25,
+      l3Has25,
+      allLevels25Ok,
+      eligible
+    };
   };
 
   const generateSmartSupportAutoReply = async (params: {
@@ -3594,14 +3867,57 @@ async function startServer() {
     category: SupportCat;
   }): Promise<string> => {
     const matchedUser = findUserServer(params.userId, params.userUid, params.userPhone);
+    const uidLabel = String(params.userUid || matchedUser?.uid || params.userId || '');
+    const textLower = String(params.text || '').toLowerCase();
+    const isSalaryIntent =
+      params.category === 'salary' ||
+      /(\bhello\s*mam\b|salary|বেতন|স্যালারি|commission|refer|team|level)/i.test(textLower);
 
-    // 1. Salary application / inquiry — strict IP/VPN audit across user + 3-level downline
-    if (params.category === 'salary') {
+    // 1. Salary application / inquiry — full L1-L3 deposit + 25% balance + strict IP/VPN audit
+    if (isSalaryIntent) {
       const audit = auditSalaryDownlineIpVpnServer(matchedUser);
       if (audit.dirty) {
-        return 'প্রিয়, আমি আপনার এখানে একই আইপি অ্যাড্রেসে একাধিক আইডি পেয়েছি (অথবা রেফার টিমে VPN ব্যবহার করা হয়েছে), তাই আপনাকে আপনার আজকের স্যালারি দিতে পারতেছি না। আপনি প্লিজ ভালোভাবে রেফার করেন এর পর কালকে আবার স্যালারি নিবেন।';
+        return 'প্রিয়, আমি আপনার এখানে একই আইপি অ্যাড্রেসে একাধিক আইডি পেয়েছি (অথবা আপনার রেফার টিমে VPN ব্যবহার করা হয়েছে), তাই আপনাকে আপনার আজকের স্যালারি দিতে পারতেছি না। আপনি প্লিজ ভালোভাবে রেফার করেন এর পর কালকে আবার স্যালারি নিবেন।';
       }
-      return 'প্রিয়, আপনার স্যালারি প্রসেসিং এ আছে, আপনাকে কিছুক্ষণের মধ্যেই স্যালারি দেওয়া হবে।';
+
+      if (audit.eligible) {
+        const aiClient = getGeminiServerClient();
+        if (aiClient) {
+          try {
+            const sysPrompt =
+              'You are DESHI WIN Official Support AI. The member passed EVERY salary requirement (clean unique IP, no VPN, 5+ depositing referrals across L1-L3, ৳3,000+ L1-L3 team deposit, and 25%+ in L1/L2/L3). Start your reply EXACTLY with "Dear, processing" or "Dear — আপনার স্যালারি এখন processing এ আছে" and warmly confirm in 2 short polite sentences (Bangla + English) that their daily salary is currently processing and will be credited shortly.';
+            const ctx = `UID: ${uidLabel} | Depositors (L1:${audit.l1Depositors}, L2:${audit.l2Depositors}, L3:${audit.l3Depositors}, Total:${audit.totalDepositors}) | Team Deposit L1-L3: ৳${audit.totalTeamDeposit.toFixed(0)} | L1=৳${audit.l1Deposit.toFixed(0)}, L2=৳${audit.l2Deposit.toFixed(0)}, L3=৳${audit.l3Deposit.toFixed(0)} | Message: ${params.text}`;
+            const aiRes = await aiClient.models.generateContent({
+              model: 'gemini-4-hydrogen',
+              contents: ctx,
+              config: { systemInstruction: sysPrompt }
+            });
+            const generated = String(aiRes.text || '').trim();
+            if (generated && /dear/i.test(generated) && /processing/i.test(generated)) {
+              return generated.slice(0, 1200);
+            }
+          } catch {}
+        }
+        return `Dear, your daily salary for UID ${uidLabel} is currently processing! ✅ Verified ${audit.totalDepositors} depositing members across L1–L3 (Total Team Deposit: ৳${audit.totalTeamDeposit.toFixed(0)}, L1/L2/L3 25%+ rule completed & Clean IP). আপনাকে কিছুক্ষণের মধ্যেই স্যালারি দেওয়া হবে।`;
+      }
+
+      // Clean IP / No VPN, but L1-L3 targets not yet complete
+      const missingParts: string[] = [];
+      if (audit.totalDepositors < 5) {
+        missingParts.push(`ডিপোজিট মেম্বার ${audit.totalDepositors}/5 জন (আরও ${5 - audit.totalDepositors} জন প্রয়োজন)`);
+      }
+      if (audit.totalTeamDeposit < 3000) {
+        missingParts.push(`L1-L3 মোট ডিপোজিট ৳${audit.totalTeamDeposit.toFixed(0)}/৳3,000`);
+      }
+      if (!audit.allLevels25Ok) {
+        const lackLevels = [
+          !audit.l1Has25 ? `L1 (৳${audit.l1Deposit.toFixed(0)})` : '',
+          !audit.l2Has25 ? `L2 (৳${audit.l2Deposit.toFixed(0)})` : '',
+          !audit.l3Has25 ? `L3 (৳${audit.l3Deposit.toFixed(0)})` : ''
+        ].filter(Boolean);
+        missingParts.push(`প্রতি লেভেলে ২৫%+ ডিপোজিট বাকি: ${lackLevels.join(', ')}`);
+      }
+      return `Hello dear (UID: ${uidLabel}), আপনার অ্যাকাউন্ট ও IP একদম পরিষ্কার আছে, তবে আজকের Daily Salary পাওয়ার জন্য শর্তগুলো এখনো সম্পূর্ণ হয়নি: ${missingParts.join(' • ')}। শর্ত পূরণ হলেই স্যালারি Processing হয়ে যাবে।`;
     }
 
     // Gather live context for the user
@@ -3621,7 +3937,7 @@ async function startServer() {
       try {
         const sysPrompt =
           'You are DESHI WIN Customer Care Assistant. Reply concisely in warm, polite Bangla or English matching the user message language (2-4 short sentences max). Never fabricate financial transactions. State exact live statuses provided below when relevant. Support topics: Deposit Not Received (5-30 min review by Finance Desk with TRX ID), Withdrawal Problem (turnover requirement & 5-15 min queue), USDT/KYC Verification, Password Recovery.';
-        const userCtx = `Category: ${params.category} | User UID: ${params.userUid || matchedUser?.uid || params.userId} | Pending Deposits: ${pendingDeposits} | Pending Withdraws: ${pendingWithdraws} | Remaining Turnover: ৳${remTurnover.toFixed(2)} | Message: ${params.text}`;
+        const userCtx = `Category: ${params.category} | User UID: ${uidLabel} | Pending Deposits: ${pendingDeposits} | Pending Withdraws: ${pendingWithdraws} | Remaining Turnover: ৳${remTurnover.toFixed(2)} | Message: ${params.text}`;
         const aiRes = await aiClient.models.generateContent({
           model: 'gemini-4-hydrogen',
           contents: userCtx,
@@ -3634,18 +3950,18 @@ async function startServer() {
 
     // 3. Deterministic helpful fallback per category
     if (params.category === 'deposit_problem') {
-      return `প্রিয় গ্রাহক (UID: ${params.userUid || params.userId}), আপনার ডিপোজিট অনুরোধটি যাচাই করা হচ্ছে (Pending Deposits: ${pendingDeposits})। অনুগ্রহ করে সঠিক TRX ID এবং অ্যামাউন্ট দিয়ে সাপোর্ট টিকিট সাবমিট করুন—ভেরিফিকেশন সম্পন্ন হলেই ব্যালেন্স যোগ হয়ে যাবে।`;
+      return `প্রিয় গ্রাহক (UID: ${uidLabel}), আপনার ডিপোজিট অনুরোধটি যাচাই করা হচ্ছে (Pending Deposits: ${pendingDeposits})। অনুগ্রহ করে সঠিক TRX ID এবং অ্যামাউন্ট দিয়ে সাপোর্ট টিকিট সাবমিট করুন—ভেরিফিকেশন সম্পন্ন হলেই ব্যালেন্স যোগ হয়ে যাবে।`;
     }
     if (params.category === 'withdraw_problem') {
-      return `প্রিয় গ্রাহক (UID: ${params.userUid || params.userId}), আপনার বর্তমানে ${pendingWithdraws}টি পেন্ডিং উইথড্র রয়েছে এবং বাকি টার্নওভার ৳${remTurnover.toFixed(0)}। টার্নওভার ০ হলে সাধারণত ৫-১৫ মিনিটের মধ্যে উইথড্র প্রসেস হয়।`;
+      return `প্রিয় গ্রাহক (UID: ${uidLabel}), আপনার বর্তমানে ${pendingWithdraws}টি পেন্ডিং উইথড্র রয়েছে এবং বাকি টার্নওভার ৳${remTurnover.toFixed(0)}। টার্নওভার ০ হলে সাধারণত ৫-১৫ মিনিটের মধ্যে উইথড্র প্রসেস হয়।`;
     }
     if (params.category === 'usdt_kyc') {
-      return `প্রিয় গ্রাহক (UID: ${params.userUid || params.userId}), USDT বা e-Wallet ভেরিফিকেশনের জন্য Customer Service থেকে ADD USDT ADDRESS ফর্মে সঠিক অ্যাড্রেস ও পরিষ্কার ডকুমেন্ট আপলোড করুন। অ্যাডমিন রিভিউ শেষে নোটিফিকেশন পাবেন।`;
+      return `প্রিয় গ্রাহক (UID: ${uidLabel}), USDT বা e-Wallet ভেরিফিকেশনের জন্য Customer Service থেকে ADD USDT ADDRESS ফর্মে সঠিক অ্যাড্রেস ও পরিষ্কার ডকুমেন্ট আপলোড করুন। অ্যাডমিন রিভিউ শেষে নোটিফিকেশন পাবেন।`;
     }
     if (params.category === 'account_password') {
-      return `প্রিয় গ্রাহক (UID: ${params.userUid || params.userId}), আপনার পাসওয়ার্ড রিকভারি বা অ্যাকাউন্ট নিরাপত্তার মেসেজ সাপোর্ট টিমে পৌঁছেছে। অনুগ্রহ করে অপেক্ষা করুন, আমাদের টিম দ্রুত সহায়তা করবে।`;
+      return `প্রিয় গ্রাহক (UID: ${uidLabel}), আপনার পাসওয়ার্ড রিকভারি বা অ্যাকাউন্ট নিরাপত্তার মেসেজ সাপোর্ট টিমে পৌঁছেছে। অনুগ্রহ করে অপেক্ষা করুন, আমাদের টিম দ্রুত সহায়তা করবে।`;
     }
-    return `ধন্যবাদ! আপনার মেসেজটি DESHI WIN সাপোর্ট টিমে পৌঁছেছে (UID: ${params.userUid || params.userId})। আমাদের প্রতিনিধি দ্রুত আপনার সাথে যোগাযোগ করবেন।`;
+    return `Hello dear! আপনার মেসেজটি DESHI WIN সাপোর্ট টিমে পৌঁছেছে (UID: ${uidLabel})। আমাদের প্রতিনিধি দ্রুত আপনার সাথে যোগাযোগ করবেন।`;
   };
 
   app.get('/api/notifications', async (req, res) => {
@@ -4092,7 +4408,10 @@ async function startServer() {
   });
 
   // 5H. Admin Reset All Members API (Wipes all members & member records cleanly, preserves admin & site config)
-  app.post('/api/admin/reset-all-members', async (_req, res) => {
+  app.post('/api/admin/reset-all-members', async (req, res) => {
+    if (!isAdminIpAuthorized(extractClientIp(req))) {
+      return res.status(403).json({ success: false, message: 'Access restricted' });
+    }
     try {
       const preservedUsers = (store.users || []).filter((u: any) => u && u.role === 'ADMIN');
       const nowMs = Date.now();
@@ -4563,6 +4882,9 @@ async function startServer() {
   });
 
   app.post('/api/carrom/admin/force-winner', async (req, res) => {
+    if (!isAdminIpAuthorized(extractClientIp(req))) {
+      return res.status(403).json({ success: false, message: 'Access restricted' });
+    }
     const { roomId, forcedWinnerUserId, targetUid, enabled } = req.body || {};
     const nowMs = Date.now();
     if (roomId) {
