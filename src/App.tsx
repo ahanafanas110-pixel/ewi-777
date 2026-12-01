@@ -314,7 +314,9 @@ const MainApp: React.FC = () => {
       case 'usdt-checkout':
         return <UsdtCheckout />;
       case 'admin':
-        return isAuthorizedAdminRoute() && visitorIpInfo?.isAdminIpAllowed ? (
+        return isAuthorizedAdminRoute() && !visitorIpInfo?.ip ? (
+          <PageSkeleton />
+        ) : isAuthorizedAdminRoute() && visitorIpInfo?.isAdminIpAllowed ? (
           <Admin />
         ) : user.isLoggedIn ? (
           <Home onOpenLanguage={() => setShowLanguageModal(true)} />
@@ -386,6 +388,14 @@ const MainApp: React.FC = () => {
         return <Home onOpenLanguage={() => setShowLanguageModal(true)} />;
     }
   };
+
+  if (activeTab === 'admin' && isAuthorizedAdminRoute() && !visitorIpInfo?.ip) {
+    return (
+      <div className="min-h-screen w-full bg-[#F8FAFC] text-slate-900 selection:bg-cyan-500 selection:text-white">
+        <PageSkeleton />
+      </div>
+    );
+  }
 
   if (activeTab === 'admin' && isAuthorizedAdminRoute() && visitorIpInfo?.isAdminIpAllowed) {
     return (

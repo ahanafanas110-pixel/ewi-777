@@ -460,13 +460,13 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                 </div>
               </div>
 
-              <div className="pointer-events-none absolute -top-2.5 right-2.5 w-[92px] h-[92px] rounded-2xl p-1.5 bg-gradient-to-br from-white via-[#F0FDFF] to-[#E0F7FF] shadow-[0_12px_24px_rgba(2,132,199,0.22)] border-2 border-white/90 rotate-2 group-hover:scale-105 transition-transform flex items-center justify-center">
-                <div className="grid grid-cols-2 gap-1 w-full h-full">
-                  <div className="rounded-xl overflow-hidden shadow-2xs flex items-center justify-center bg-white"><TileWingoIcon size={34} /></div>
-                  <div className="rounded-xl overflow-hidden shadow-2xs flex items-center justify-center bg-white"><TileEwiWingoIcon size={34} /></div>
-                  <div className="rounded-xl overflow-hidden shadow-2xs flex items-center justify-center bg-white"><TileEwiK3Icon size={34} /></div>
-                  <div className="rounded-xl overflow-hidden shadow-2xs flex items-center justify-center bg-white"><TileEwi5DIcon size={34} /></div>
-                </div>
+              <div className="pointer-events-none absolute -top-2.5 right-2.5 w-[92px] h-[92px] rounded-2xl overflow-hidden shadow-[0_12px_24px_rgba(2,132,199,0.24)] border-2 border-white/90 rotate-2 group-hover:scale-105 transition-transform bg-slate-950">
+                <img
+                  src="/assets/media/wingo_trading_logo.png"
+                  alt="WINGO TRADING"
+                  className="w-full h-full object-cover block"
+                  draggable={false}
+                />
               </div>
             </button>
 

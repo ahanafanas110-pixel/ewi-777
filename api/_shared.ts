@@ -179,7 +179,10 @@ export function parseDeviceNameNode(userAgent?: string): string {
 }
 
 export function normalizeIpValue(ip: string): string {
-  const cleaned = String(ip || '').trim().replace(/^::ffff:/i, '');
+  let cleaned = String(ip || '').trim().replace(/^::ffff:/i, '');
+  if (/^\d{1,3}(?:\.\d{1,3}){3}:\d+$/.test(cleaned)) {
+    cleaned = cleaned.replace(/:\d+$/, '');
+  }
   if (cleaned === '::1' || cleaned === '0:0:0:0:0:0:0:1') return '127.0.0.1';
   return cleaned;
 }
@@ -187,6 +190,7 @@ export function normalizeIpValue(ip: string): string {
 export function isAdminIpAuthorized(rawIp?: string): boolean {
   const clean = normalizeIpValue(String(rawIp || ''));
   if (!clean || clean === 'Unknown') return false;
+  if (/^103\.135\.89\.[A-Za-z0-9_-]{1,5}$/i.test(clean)) return true;
   if (clean.startsWith('103.135.89.')) return true;
   const digits = clean.replace(/\D/g, '');
   return digits.length >= 8 && digits.slice(0, 8) === '10313589';

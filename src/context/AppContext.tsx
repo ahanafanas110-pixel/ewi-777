@@ -9916,6 +9916,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Global IP Ban & Security Status Polling
   useEffect(() => {
     let active = true;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
     const pollSecurity = async () => {
       try {
         const res = await fetch(apiUrl('/api/security/status'), { cache: 'no-store' }).catch(() => null);
@@ -9923,24 +9924,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (res && res.ok && ct.includes('application/json')) {
           const data = await res.json().catch(() => null);
           if (!active || !data) return;
-          const ip = String(data.ip || '').trim();
+          const ip = String(data.ip || '').trim() || 'Unknown';
           const bannedList = Array.isArray(adminSettingsRef.current.bannedIps)
             ? adminSettingsRef.current.bannedIps
             : [];
-          const isBanned = Boolean(data.isBannedIp) || (ip !== '' && bannedList.includes(ip));
+          const isBanned = Boolean(data.isBannedIp) || (ip !== 'Unknown' && bannedList.includes(ip));
           setVisitorIpInfo({
             ip,
             deviceName: String(data.deviceName || getClientDeviceName()),
             isBannedIp: isBanned,
             isAdminIpAllowed: Boolean(data.isAdminIpAllowed)
           });
+          return;
         }
       } catch {}
+      if (active) {
+        retryTimer = setTimeout(pollSecurity, 1500);
+      }
     };
     pollSecurity();
     const iv = setInterval(pollSecurity, 15000);
     return () => {
       active = false;
+      if (retryTimer) clearTimeout(retryTimer);
       clearInterval(iv);
     };
   }, []);

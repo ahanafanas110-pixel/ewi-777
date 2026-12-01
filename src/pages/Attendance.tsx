@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { ATTENDANCE_TIERS } from '../context/AppContext';
-import { ArrowLeft, CalendarCheck, Check, ChevronRight, Coins, Gift, History, BookOpen, Star } from 'lucide-react';
+import { ArrowLeft, CalendarCheck, Check, ChevronRight, History, BookOpen } from 'lucide-react';
 import { getLanguageBadge } from '../utils/i18n';
 import { Language } from '../types';
 
@@ -10,14 +10,14 @@ const LANG_ORDER: Language[] = ['en', 'bn', 'hi', 'ur'];
 type AttendanceView = 'main' | 'rules' | 'history';
 
 const CoinStarBadge: React.FC<{ size?: 'sm' | 'md' }> = ({ size = 'md' }) => {
-  const dim = size === 'sm' ? 'w-6 h-6' : 'w-11 h-11';
-  const iconDim = size === 'sm' ? 'w-3.5 h-3.5' : 'w-5 h-5';
+  const dim = size === 'sm' ? 'w-6 h-6' : 'w-12 h-12';
   return (
-    <div
-      className={`${dim} rounded-full bg-gradient-to-br from-amber-300 via-amber-400 to-orange-500 border-2 border-amber-200 shadow-[0_4px_10px_rgba(245,158,11,0.35)] flex items-center justify-center flex-shrink-0`}
-    >
-      <Star className={`${iconDim} text-amber-900 fill-amber-100 stroke-[2.2]`} />
-    </div>
+    <img
+      src="/assets/media/attendance_coin.png"
+      alt="Reward Coin"
+      className={`${dim} object-contain flex-shrink-0 drop-shadow-[0_3px_6px_rgba(245,158,11,0.28)] select-none bg-transparent`}
+      draggable={false}
+    />
   );
 };
 
@@ -357,11 +357,13 @@ export const Attendance: React.FC = () => {
                       : 'bg-white border-slate-200 shadow-2xs'
                   }`}
                 >
-                  <div className="flex items-center gap-3">
-                    <div className="w-20 h-16 rounded-2xl bg-gradient-to-br from-[#0891B2]/15 via-amber-100/80 to-orange-100 border border-amber-200 flex items-center justify-center relative flex-shrink-0">
-                      <Gift className="w-9 h-9 text-[#0891B2]" />
-                      <Coins className="w-5 h-5 text-amber-500 absolute -bottom-1 -right-1" />
-                    </div>
+                  <div className="flex items-center flex-shrink-0">
+                    <img
+                      src="/assets/media/attendance_gift.png"
+                      alt="Day 7 Attendance Gift"
+                      className="w-24 h-20 object-contain drop-shadow-[0_4px_10px_rgba(180,83,9,0.22)] select-none bg-transparent"
+                      draggable={false}
+                    />
                   </div>
                   <div className="flex-1 text-center space-y-1">
                     <div className="flex items-center justify-center gap-2">

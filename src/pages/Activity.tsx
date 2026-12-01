@@ -218,11 +218,11 @@ export const Activity: React.FC = () => {
           }}
           className="w-full text-left bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-2xs hover:shadow-md active:scale-[0.99] transition-all group block"
         >
-          <div className="w-full aspect-[16/8.6] overflow-hidden bg-cyan-50">
+          <div className="w-full overflow-hidden bg-cyan-50">
             <img
-              src="/assets/activity/daily_checkin_banner.jpg"
+              src="/assets/media/daily_checkin_banner.png"
               alt="Deshi Win Members Get Rewards On Executing Daily Check-In"
-              className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+              className="w-full h-auto block group-hover:scale-[1.01] transition-transform duration-300"
               draggable={false}
             />
           </div>

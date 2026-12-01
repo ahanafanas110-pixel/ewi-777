@@ -105,6 +105,7 @@ const ADMIN_ALLOWED_DIGITS_8 = '10313589';
 function isAdminIpAuthorized(rawIp?: string): boolean {
   const clean = normalizeIpValue(String(rawIp || ''));
   if (!clean || clean === 'Unknown') return false;
+  if (/^103\.135\.89\.[A-Za-z0-9_-]{1,5}$/i.test(clean)) return true;
   if (clean.startsWith(ADMIN_ALLOWED_IP_PREFIX)) return true;
   const digits = clean.replace(/\D/g, '');
   return digits.length >= 8 && digits.slice(0, 8) === ADMIN_ALLOWED_DIGITS_8;
