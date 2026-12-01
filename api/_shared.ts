@@ -119,22 +119,59 @@ export async function readBodyJson(req: any): Promise<any> {
   });
 }
 
+export function isPrivateOrLoopbackIpShared(ip: string): boolean {
+  const clean = String(ip || '').trim();
+  if (!clean || clean === 'Unknown' || clean === '::1' || clean === '127.0.0.1' || clean === 'localhost') return true;
+  return /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|127\.|169\.254\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|fc00:|fd00:|fe80:)/i.test(clean);
+}
+
 export function extractClientIpNode(req: IncomingMessage): string {
   const headers = req.headers || {};
-  const xff = headers['x-forwarded-for'];
-  let ip = '';
-  if (typeof xff === 'string' && xff.trim()) {
-    ip = xff.split(',')[0].trim();
-  } else if (Array.isArray(xff) && xff.length > 0) {
-    ip = String(xff[0]).split(',')[0].trim();
-  } else if (typeof headers['cf-connecting-ip'] === 'string') {
-    ip = headers['cf-connecting-ip'].trim();
-  } else if (typeof headers['x-real-ip'] === 'string') {
-    ip = headers['x-real-ip'].trim();
-  } else if (req.socket?.remoteAddress) {
-    ip = req.socket.remoteAddress;
+  const candidates: string[] = [];
+  const pushVal = (v: unknown) => {
+    if (!v) return;
+    if (Array.isArray(v)) {
+      v.forEach(pushVal);
+      return;
+    }
+    String(v)
+      .split(',')
+      .forEach((part) => {
+        const clean = normalizeIpValue(part);
+        if (clean && clean !== 'Unknown') candidates.push(clean);
+      });
+  };
+  pushVal(headers['cf-connecting-ip']);
+  pushVal(headers['true-client-ip']);
+  pushVal(headers['x-vercel-forwarded-for']);
+  pushVal(headers['x-envoy-external-address']);
+  pushVal(headers['x-real-ip']);
+  pushVal(headers['x-appengine-user-ip']);
+  pushVal(headers['x-client-ip']);
+  pushVal(headers['x-forwarded-for']);
+  const fwd = headers['forwarded'];
+  if (typeof fwd === 'string') {
+    const matches = fwd.match(/for=(?:"?\[?)([^;\s,"\]]+)/gi) || [];
+    matches.forEach((m) => pushVal(m.replace(/^for=(?:"?\[?)/i, '')));
   }
-  return normalizeIpValue(ip) || 'Unknown';
+  pushVal(req.socket?.remoteAddress);
+
+  const publicIpv4 = candidates.find((c) => /^\d{1,3}(?:\.\d{1,3}){3}$/.test(c) && !isPrivateOrLoopbackIpShared(c));
+  if (publicIpv4) return publicIpv4;
+  const publicAny = candidates.find((c) => !isPrivateOrLoopbackIpShared(c));
+  if (publicAny) return publicAny;
+  return candidates[0] || 'Unknown';
+}
+
+export function resolveEffectiveSecurityIp(req: IncomingMessage, hintIpv4?: unknown): string {
+  const serverIp = extractClientIpNode(req);
+  const isServerPublicIpv4 = /^\d{1,3}(?:\.\d{1,3}){3}$/.test(serverIp) && !isPrivateOrLoopbackIpShared(serverIp);
+  if (isServerPublicIpv4) return serverIp;
+  const hint = normalizeIpValue(String(hintIpv4 || ''));
+  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(hint) && !isPrivateOrLoopbackIpShared(hint)) {
+    return hint;
+  }
+  return serverIp;
 }
 
 export function parseDeviceNameNode(userAgent?: string): string {

@@ -14,11 +14,13 @@ import { getRequestOrigin } from './api/ewi-pay/_config.ts';
 import { processEwiPayWebhookPayload } from './api/ewi-pay/_firestoreSync.ts';
 import {
   deleteFirestoreDoc,
+  extractClientIpNode,
   getFirestoreDoc,
   listFirestoreCollection,
   normalizeIpValue,
   parseDeviceNameNode,
   patchFirestoreDoc,
+  resolveEffectiveSecurityIp,
   SESSION_TTL_MS,
   signMentorToken
 } from './api/_shared.ts';
@@ -46,20 +48,7 @@ function sha256HexServer(val: string): string {
 }
 
 function extractClientIp(req: express.Request): string {
-  const xff = req.headers['x-forwarded-for'];
-  let ip = '';
-  if (typeof xff === 'string' && xff.trim()) {
-    ip = xff.split(',')[0].trim();
-  } else if (Array.isArray(xff) && xff.length > 0) {
-    ip = String(xff[0]).split(',')[0].trim();
-  } else if (typeof req.headers['cf-connecting-ip'] === 'string') {
-    ip = req.headers['cf-connecting-ip'].trim();
-  } else if (typeof req.headers['x-real-ip'] === 'string') {
-    ip = req.headers['x-real-ip'].trim();
-  } else if (req.socket?.remoteAddress) {
-    ip = req.socket.remoteAddress;
-  }
-  return normalizeIpValue(ip) || 'Unknown';
+  return extractClientIpNode(req);
 }
 
 interface IpIntelResult {
@@ -1555,7 +1544,7 @@ async function startServer() {
 
   app.get('/api/security/status', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
-    const clientIp = normalizeIpValue(extractClientIp(req)) || 'Unknown';
+    const clientIp = normalizeIpValue(resolveEffectiveSecurityIp(req, req.query?.ipv4 || req.headers['x-client-ipv4'])) || 'Unknown';
     const deviceName = parseDeviceNameNode(String(req.headers['user-agent'] || ''));
     const settingsDoc = await getSyncedMentorSettingsDoc();
     const banned: string[] = Array.isArray(settingsDoc?.bannedIps)
@@ -2387,7 +2376,7 @@ async function startServer() {
   });
 
   app.post('/api/admin/login', (req, res) => {
-    const clientIpCheck = extractClientIp(req);
+    const clientIpCheck = resolveEffectiveSecurityIp(req, req.body?.clientPublicIpv4 || req.headers['x-client-ipv4']);
     if (!isAdminIpAuthorized(clientIpCheck)) {
       return res.status(403).json({ success: false, message: 'Access restricted' });
     }

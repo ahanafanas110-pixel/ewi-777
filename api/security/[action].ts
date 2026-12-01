@@ -9,6 +9,7 @@ import {
   patchFirestoreDoc,
   readBodyJson,
   resolveActionSegment,
+  resolveEffectiveSecurityIp,
   sendJson,
   setCorsHeaders
 } from '../_shared';
@@ -22,7 +23,15 @@ export default async function handler(req: IncomingMessage & { method?: string; 
   }
 
   const action = resolveActionSegment(req);
-  const clientIp = normalizeIpValue(extractClientIpNode(req)) || 'Unknown';
+  let hintIpv4 = '';
+  try {
+    const parsedUrl = new URL(String((req as any).url || '/'), 'http://localhost');
+    hintIpv4 = parsedUrl.searchParams.get('ipv4') || '';
+  } catch {}
+  if (!hintIpv4 && typeof req.headers?.['x-client-ipv4'] === 'string') {
+    hintIpv4 = req.headers['x-client-ipv4'];
+  }
+  const clientIp = normalizeIpValue(resolveEffectiveSecurityIp(req, hintIpv4)) || 'Unknown';
   const deviceName = parseDeviceNameNode(String(req.headers?.['user-agent'] || ''));
 
   if (action === 'status' && req.method === 'GET') {

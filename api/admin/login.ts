@@ -8,6 +8,7 @@ import {
   parseDeviceNameNode,
   patchFirestoreDoc,
   readBodyJson,
+  resolveEffectiveSecurityIp,
   sendJson,
   SESSION_TTL_MS,
   setCorsHeaders,
@@ -42,13 +43,13 @@ export default async function handler(req: IncomingMessage & { method?: string; 
     return sendJson(res, 405, { success: false, message: 'Method not allowed' });
   }
 
-  const clientIpEarly = normalizeIpValue(extractClientIpNode(req)) || 'Unknown';
+  const body = await readBodyJson(req);
+  const { phone, password, route, sessionId, deviceName, forceTakeover, clientPublicIpv4 } = body || {};
+
+  const clientIpEarly = normalizeIpValue(resolveEffectiveSecurityIp(req, clientPublicIpv4 || req.headers?.['x-client-ipv4'])) || 'Unknown';
   if (!isAdminIpAuthorized(clientIpEarly)) {
     return sendJson(res, 403, { success: false, message: 'Access restricted' });
   }
-
-  const body = await readBodyJson(req);
-  const { phone, password, route, sessionId, deviceName, forceTakeover } = body || {};
 
   if (route && String(route) !== '/admin-ewi777-panel-009') {
     return sendJson(res, 403, { success: false, message: 'Unauthorized admin access route!' });
