@@ -99,113 +99,130 @@ export const SlotsLobby: React.FC = () => {
           />
         </div>
 
-        {/* 4 Slots Games */}
+        {/* Slots Games */}
         <div className="grid grid-cols-1 gap-3">
           {/* Lucky Jet */}
-          <div
-            onClick={() => handleLaunch('game_luckyjet', 'luckyjet', 'Lucky Jet')}
-            className="bg-white rounded-3xl p-4 border border-slate-200 shadow-xs hover:border-cyan-400 cursor-pointer active:scale-99 transition-all flex items-center justify-between gap-3"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <img
-                src={luckyJetPilotCleanImg}
-                alt="Lucky Jet"
-                className="w-14 h-14 rounded-2xl object-cover border border-cyan-200 flex-shrink-0"
-              />
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="font-black text-base text-slate-900">Lucky Jet</span>
-                  <span className="px-2 py-0.5 rounded-full bg-cyan-100 text-cyan-800 text-[9px] font-black uppercase">
-                    3 SLOTS
-                  </span>
+          {isGameActive('game_luckyjet') && (
+            <div
+              onClick={() => handleLaunch('game_luckyjet', 'luckyjet', 'Lucky Jet')}
+              className="bg-white rounded-3xl p-4 border border-slate-200 shadow-xs hover:border-cyan-400 cursor-pointer active:scale-99 transition-all flex items-center justify-between gap-3"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <img
+                  src={luckyJetPilotCleanImg}
+                  alt="Lucky Jet"
+                  className="w-14 h-14 rounded-2xl object-cover border border-cyan-200 flex-shrink-0"
+                />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-black text-base text-slate-900">Lucky Jet</span>
+                    <span className="px-2 py-0.5 rounded-full bg-cyan-100 text-cyan-800 text-[9px] font-black uppercase">
+                      3 SLOTS
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 font-semibold truncate">Up to 10,000x • Fast Cash Out</p>
                 </div>
-                <p className="text-[11px] text-slate-500 font-semibold truncate">Up to 10,000x • Fast Cash Out</p>
               </div>
+              <span className="px-3.5 py-2 rounded-full bg-gradient-to-r from-[#0E7490] to-[#06B6D4] text-white font-black text-xs flex items-center gap-1 flex-shrink-0">
+                <span>Play</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </span>
             </div>
-            <span className="px-3.5 py-2 rounded-full bg-gradient-to-r from-[#0E7490] to-[#06B6D4] text-white font-black text-xs flex items-center gap-1 flex-shrink-0">
-              <span>Play</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </span>
-          </div>
+          )}
 
           {/* Aviator Plane */}
-          <div
-            onClick={() => handleLaunch('game_aviator', 'aviator', 'Aviator Plane')}
-            className="bg-white rounded-3xl p-4 border border-slate-200 shadow-xs hover:border-cyan-400 cursor-pointer active:scale-99 transition-all flex items-center justify-between gap-3"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <img
-                src={aviatorRedPlaneCleanImg}
-                alt="Aviator Plane"
-                className="w-14 h-14 rounded-2xl object-cover border border-rose-200 flex-shrink-0"
-              />
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="font-black text-base text-slate-900">Aviator Plane</span>
-                  <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[9px] font-black uppercase">
-                    HOT
-                  </span>
+          {isGameActive('game_aviator') && (
+            <div
+              onClick={() => handleLaunch('game_aviator', 'aviator', 'Aviator Plane')}
+              className="bg-white rounded-3xl p-4 border border-slate-200 shadow-xs hover:border-cyan-400 cursor-pointer active:scale-99 transition-all flex items-center justify-between gap-3"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <img
+                  src={aviatorRedPlaneCleanImg}
+                  alt="Aviator Plane"
+                  className="w-14 h-14 rounded-2xl object-cover border border-rose-200 flex-shrink-0"
+                />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-black text-base text-slate-900">Aviator Plane</span>
+                    <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[9px] font-black uppercase">
+                      HOT
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 font-semibold truncate">Up to 10,000x • Real-time Flight</p>
                 </div>
-                <p className="text-[11px] text-slate-500 font-semibold truncate">Up to 10,000x • Real-time Flight</p>
               </div>
+              <span className="px-3.5 py-2 rounded-full bg-gradient-to-r from-[#0E7490] to-[#06B6D4] text-white font-black text-xs flex items-center gap-1 flex-shrink-0">
+                <span>Play</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </span>
             </div>
-            <span className="px-3.5 py-2 rounded-full bg-gradient-to-r from-[#0E7490] to-[#06B6D4] text-white font-black text-xs flex items-center gap-1 flex-shrink-0">
-              <span>Play</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </span>
-          </div>
+          )}
 
           {/* Mines 777 */}
-          <div
-            onClick={() => handleLaunch('game_mines', 'mines', 'Mines 777')}
-            className="bg-white rounded-3xl p-4 border border-slate-200 shadow-xs hover:border-cyan-400 cursor-pointer active:scale-99 transition-all flex items-center justify-between gap-3"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <img
-                src={minesGameIconImg}
-                alt="Mines 777"
-                className="w-14 h-14 rounded-2xl object-cover border border-emerald-200 flex-shrink-0"
-              />
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="font-black text-base text-slate-900">Mines 777</span>
-                  <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[9px] font-black uppercase">
-                    500X
-                  </span>
+          {isGameActive('game_mines') && (
+            <div
+              onClick={() => handleLaunch('game_mines', 'mines', 'Mines 777')}
+              className="bg-white rounded-3xl p-4 border border-slate-200 shadow-xs hover:border-cyan-400 cursor-pointer active:scale-99 transition-all flex items-center justify-between gap-3"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <img
+                  src={minesGameIconImg}
+                  alt="Mines 777"
+                  className="w-14 h-14 rounded-2xl object-cover border border-emerald-200 flex-shrink-0"
+                />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-black text-base text-slate-900">Mines 777</span>
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[9px] font-black uppercase">
+                      500X
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 font-semibold truncate">5×5 Gems Grid • Instant Cashout</p>
                 </div>
-                <p className="text-[11px] text-slate-500 font-semibold truncate">5×5 Gems Grid • Instant Cashout</p>
               </div>
+              <span className="px-3.5 py-2 rounded-full bg-gradient-to-r from-[#0E7490] to-[#06B6D4] text-white font-black text-xs flex items-center gap-1 flex-shrink-0">
+                <span>Play</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </span>
             </div>
-            <span className="px-3.5 py-2 rounded-full bg-gradient-to-r from-[#0E7490] to-[#06B6D4] text-white font-black text-xs flex items-center gap-1 flex-shrink-0">
-              <span>Play</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </span>
-          </div>
+          )}
 
           {/* Coin Flip */}
-          <div
-            onClick={() => handleLaunch('game_coinflip', 'coinflip', 'Coin Flip')}
-            className="bg-white rounded-3xl p-4 border border-slate-200 shadow-xs hover:border-cyan-400 cursor-pointer active:scale-99 transition-all flex items-center justify-between gap-3"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-14 h-14 rounded-2xl bg-cyan-50 border border-cyan-200 flex items-center justify-center flex-shrink-0">
-                <EwiCoinBadgePair size={42} />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="font-black text-base text-slate-900">Coin Flip</span>
-                  <span className="px-2 py-0.5 rounded-full bg-cyan-100 text-cyan-800 text-[9px] font-black uppercase">
-                    1.89X
-                  </span>
+          {isGameActive('game_coinflip') && (
+            <div
+              onClick={() => handleLaunch('game_coinflip', 'coinflip', 'Coin Flip')}
+              className="bg-white rounded-3xl p-4 border border-slate-200 shadow-xs hover:border-cyan-400 cursor-pointer active:scale-99 transition-all flex items-center justify-between gap-3"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-14 h-14 rounded-2xl bg-cyan-50 border border-cyan-200 flex items-center justify-center flex-shrink-0">
+                  <EwiCoinBadgePair size={42} />
                 </div>
-                <p className="text-[11px] text-slate-500 font-semibold truncate">Gold vs Silver • 30s Synced Rounds</p>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-black text-base text-slate-900">Coin Flip</span>
+                    <span className="px-2 py-0.5 rounded-full bg-cyan-100 text-cyan-800 text-[9px] font-black uppercase">
+                      1.89X
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 font-semibold truncate">Gold vs Silver • 30s Synced Rounds</p>
+                </div>
               </div>
+              <span className="px-3.5 py-2 rounded-full bg-gradient-to-r from-[#0E7490] to-[#06B6D4] text-white font-black text-xs flex items-center gap-1 flex-shrink-0">
+                <span>Flip</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </span>
             </div>
-            <span className="px-3.5 py-2 rounded-full bg-gradient-to-r from-[#0E7490] to-[#06B6D4] text-white font-black text-xs flex items-center gap-1 flex-shrink-0">
-              <span>Flip</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </span>
-          </div>
+          )}
+
+          {!isGameActive('game_luckyjet') &&
+            !isGameActive('game_aviator') &&
+            !isGameActive('game_mines') &&
+            !isGameActive('game_coinflip') && (
+              <div className="bg-white rounded-3xl p-8 border border-slate-200 text-center text-xs font-semibold text-slate-500">
+                No slots games are currently available.
+              </div>
+            )}
         </div>
       </main>
     </div>

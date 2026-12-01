@@ -40,6 +40,7 @@ import {
   SportsMatch,
   SportsBet,
   SupportTicket,
+  SupportCategory,
   UsdtBindRequest
 } from '../types';
 import {
@@ -169,6 +170,7 @@ interface AppContextType {
   candles: Candle[];
   binaryMarkets: Record<string, BinaryMarketQuote>;
   binaryCandleSecRemaining: number;
+  serverClockOffsetMs: number;
   attendance: AttendanceDay[];
   adminSettings: AdminSettings;
   language: Language;
@@ -203,6 +205,7 @@ interface AppContextType {
     repliedByRole?: 'admin' | 'mentor';
     repliedByName?: string;
     channel?: 'support' | 'agent_line';
+    category?: SupportCategory;
     text: string;
     imageUrl?: string;
   }) => Promise<void>;
@@ -857,6 +860,17 @@ const INITIAL_ADMIN_SETTINGS: AdminSettings = {
   showTopEarners: false,
   appName: 'Deshi Win',
   appLogoUrl: '',
+  welcomeImageUrl: '/assets/aistudio/image_6ac45c67.png',
+  sectionToggles: {
+    wingoHub: true,
+    binary: true,
+    slots: true,
+    goldMarket: true,
+    casino: true,
+    ludo: true,
+    carrom: true,
+    liveBoard: true
+  },
   supportLink: '',
   supportPhone: '',
   siteEnabled: true,
@@ -1332,6 +1346,7 @@ export const resolveCurrentRoute = (isLoggedIn = true): string => {
     else if (target === 'casino') resolved = 'casino';
     else if (target === 'slots') resolved = 'slots';
     else if (target === 'ludo' || target === 'ewi-ludo') resolved = 'ludo';
+    else if (target === 'carrom' || target === 'deshi-carrom') resolved = 'carrom';
     else if (target === 'sports' || target === 'live-sports') resolved = 'sports';
 
     try {
@@ -1817,6 +1832,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const crashPoolStatesRef = useRef(crashPoolStates);
   crashPoolStatesRef.current = crashPoolStates;
   const rollingCrashFallbackRef = useRef<{ wagered: number; paidOut: number }>({ wagered: 0, paidOut: 0 });
+  const [serverClockOffsetMs, setServerClockOffsetMs] = useState<number>(0);
+  const serverClockOffsetMsRef = useRef<number>(0);
+  serverClockOffsetMsRef.current = serverClockOffsetMs;
   const theme: 'dark' | 'light' = 'light';
   const setTheme = (_next: 'dark' | 'light') => {};
   const toggleTheme = () => {};
@@ -2440,7 +2458,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           isMentorRouteActive() ||
           (isLoggedInUser && (onFastSupportView || activeTabRef.current === 'account'));
 
-        const [setRes, depRes, wdRes, usrRes, poolRes, refRes, wBetRes, lBetRes, csRes, ticketRes, logRes, usdtBindRes] = await Promise.all([
+        const [setRes, depRes, wdRes, usrRes, poolRes, refRes, wBetRes, lBetRes, csRes, ticketRes, logRes, usdtBindRes, notifRes] = await Promise.all([
           fetch(apiUrl('/api/settings'), { cache: 'no-store' }).catch(() => null),
           isPrivileged || isLoggedInUser
             ? fetch(apiUrl(isPrivileged ? '/api/deposits' : `/api/deposits?${userQs}`), { cache: 'no-store' }).catch(() => null)
@@ -2494,6 +2512,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 apiUrl(isPrivileged ? '/api/usdt-bind/list' : `/api/usdt-bind/list?${userQs}`),
                 { cache: 'no-store' }
               ).catch(() => null)
+            : Promise.resolve(null),
+          isLoggedInUser
+            ? fetch(apiUrl(`/api/notifications?userId=${encodeURIComponent(curUser.id)}`), { cache: 'no-store' }).catch(() => null)
             : Promise.resolve(null)
         ]);
 
@@ -2569,6 +2590,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 localStorage.setItem('ewi777_support_tickets', JSON.stringify(next));
               } catch {}
               return next;
+            });
+          }
+        }
+
+        const notifCt = notifRes?.headers.get('content-type') || '';
+        if (notifRes && notifRes.ok && notifCt.includes('application/json')) {
+          const nData = await notifRes.json().catch(() => null);
+          if (nData && Array.isArray(nData.notifications)) {
+            setNotifications((prev) => {
+              const prevMap = new Map<string, AppNotification>(prev.map((n) => [n.id, n]));
+              let changed = false;
+              for (const sn of nData.notifications) {
+                if (!sn?.id) continue;
+                const existing = prevMap.get(sn.id);
+                if (!existing) {
+                  prevMap.set(sn.id, sn);
+                  changed = true;
+                }
+              }
+              if (!changed && prev.length === prevMap.size) return prev;
+              return Array.from(prevMap.values()).slice(0, 80);
             });
           }
         }
@@ -2711,6 +2753,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                   ...INITIAL_ADMIN_SETTINGS.gameControlModes!,
                   ...(cleanRemote.gameControlModes || {})
                 },
+                sectionToggles: {
+                  ...INITIAL_ADMIN_SETTINGS.sectionToggles!,
+                  ...(cleanRemote.sectionToggles || {})
+                },
+                welcomeImageUrl:
+                  typeof cleanRemote.welcomeImageUrl === 'string' && cleanRemote.welcomeImageUrl.trim()
+                    ? cleanRemote.welcomeImageUrl
+                    : INITIAL_ADMIN_SETTINGS.welcomeImageUrl,
                 bkashNumber: sanitizeGatewayNumber(cleanRemote.bkashNumber),
                 nagadNumber: sanitizeGatewayNumber(cleanRemote.nagadNumber),
                 supportPhone: sanitizeGatewayNumber(cleanRemote.supportPhone),
@@ -4191,7 +4241,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         typeof adminSettingsRef.current.timezoneOffsetMinutes === 'number'
           ? adminSettingsRef.current.timezoneOffsetMinutes
           : 360;
-      const snap = getSyncedBinarySnapshot(BINARY_MARKETS, Date.now(), bias, tzOffset);
+      const snap = getSyncedBinarySnapshot(BINARY_MARKETS, Date.now() + serverClockOffsetMsRef.current, bias, tzOffset);
       setBinaryCandleSecRemaining(snap.candleSecRemaining);
       setBinaryMarkets(snap.markets);
     };
@@ -4208,6 +4258,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (!active || !data?.success || !data.markets) {
           stepLocalBinaryTick();
           return;
+        }
+
+        if (typeof data.serverNow === 'number' && data.serverNow > 1700000000000) {
+          const offset = Number(data.serverNow) - Date.now();
+          serverClockOffsetMsRef.current = offset;
+          setServerClockOffsetMs(offset);
         }
 
         const nextMap: Record<string, BinaryMarketQuote> = {};
@@ -8098,6 +8154,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     repliedByRole?: 'admin' | 'mentor';
     repliedByName?: string;
     channel?: 'support' | 'agent_line';
+    category?: SupportCategory;
     text: string;
     imageUrl?: string;
   }) => {
@@ -8127,6 +8184,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         userPhone: payload.userPhone,
         sender: payload.sender,
         channel: resolvedChannel,
+        ...(payload.category ? { category: payload.category } : {}),
         ...(payload.repliedByRole ? { repliedByRole: payload.repliedByRole } : {}),
         ...(payload.repliedByName ? { repliedByName: payload.repliedByName } : {}),
         text: payload.text.trim(),
@@ -8145,6 +8203,39 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return next;
     });
     saveSupportMessageToFirebase(savedMsg).catch(() => {});
+
+    // Trigger instant AI Customer Care & Salary Audit auto-reply on user text messages
+    if (payload.sender === 'user' && payload.text.trim()) {
+      try {
+        const autoRes = await fetch(apiUrl('/api/support/auto-reply'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userId: payload.userId,
+            userUid: payload.userUid,
+            userNickname: payload.userNickname,
+            userPhone: payload.userPhone,
+            channel: resolvedChannel,
+            category: payload.category || savedMsg.category,
+            text: payload.text.trim()
+          })
+        });
+        const autoCt = autoRes.headers.get('content-type') || '';
+        const autoData = autoRes.ok && autoCt.includes('application/json') ? await autoRes.json().catch(() => null) : null;
+        if (autoData?.success && autoData.reply) {
+          const aiReply: SupportMessage = autoData.reply;
+          setSupportMessages((prev) => {
+            if (prev.some((m) => m.id === aiReply.id)) return prev;
+            const next = [...prev, aiReply];
+            try {
+              localStorage.setItem('ewi777_support_messages', JSON.stringify(next));
+            } catch {}
+            return next;
+          });
+          saveSupportMessageToFirebase(aiReply).catch(() => {});
+        }
+      } catch {}
+    }
   };
 
   // Structured Support Ticket Submission (strictly requires login, includes UID)
@@ -9481,6 +9572,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
     setNotifications((prev) => [entry, ...prev].slice(0, 50));
     saveNotificationToFirebase(entry).catch(() => {});
+    fetch(apiUrl('/api/notifications/user'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userId,
+        title: entry.title,
+        message: entry.message,
+        type: 'system'
+      })
+    }).catch(() => {});
     showToast('Personal notice sent to user!');
   };
 
@@ -10451,6 +10552,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         candles,
         binaryMarkets,
         binaryCandleSecRemaining,
+        serverClockOffsetMs,
         attendance,
         adminSettings,
         language,

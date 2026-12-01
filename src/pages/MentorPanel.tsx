@@ -77,6 +77,8 @@ interface MentorWithdrawRow {
   rejectionReason?: string;
 }
 
+import { SupportCategory } from '../types';
+
 interface MentorSupportMsg {
   id: string;
   userId: string;
@@ -88,8 +90,29 @@ interface MentorSupportMsg {
   repliedByName?: string;
   text: string;
   imageUrl?: string;
+  category?: SupportCategory;
   time: string;
   timestamp: number;
+}
+
+const MENTOR_CAT_META: Record<SupportCategory, { label: string; cls: string }> = {
+  salary: { label: 'Salary', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
+  deposit_problem: { label: 'Deposit', cls: 'bg-cyan-100 text-cyan-800 border-cyan-200' },
+  withdraw_problem: { label: 'Withdraw', cls: 'bg-amber-100 text-amber-800 border-amber-200' },
+  usdt_kyc: { label: 'USDT/KYC', cls: 'bg-purple-100 text-purple-800 border-purple-200' },
+  account_password: { label: 'Account', cls: 'bg-rose-100 text-rose-800 border-rose-200' },
+  general: { label: 'General', cls: 'bg-slate-100 text-slate-700 border-slate-200' }
+};
+
+function inferMentorSupportCat(m: { category?: SupportCategory; text?: string }): SupportCategory {
+  if (m.category && MENTOR_CAT_META[m.category]) return m.category;
+  const s = (m.text || '').toLowerCase();
+  if (/(salary|বেতন|স্যালারি|commission|refer|agent|টিম)/i.test(s)) return 'salary';
+  if (/(deposit|trx|txid|bkash|nagad|রিচার্জ|ডিপোজিট)/i.test(s)) return 'deposit_problem';
+  if (/(withdraw|payout|উইথড্র|টাকা আসে)/i.test(s)) return 'withdraw_problem';
+  if (/(usdt|binance|trc20|kyc|nid)/i.test(s)) return 'usdt_kyc';
+  if (/(password|login|otp|পাসওয়ার্ড)/i.test(s)) return 'account_password';
+  return 'general';
 }
 
 const SESSION_KEY = 'ewi777_mentor_session';
@@ -154,6 +177,7 @@ export const MentorPanel: React.FC = () => {
 
   // 1. Support Chat State
   const [selectedChatUserId, setSelectedChatUserId] = useState('');
+  const [supportCategoryFilter, setSupportCategoryFilter] = useState<'all' | SupportCategory>('all');
   const [replyText, setReplyText] = useState('');
   const [isSendingPhoto, setIsSendingPhoto] = useState(false);
 
@@ -325,12 +349,20 @@ export const MentorPanel: React.FC = () => {
         lastMessage: string;
         lastTimestamp: number;
         hasUnanswered: boolean;
+        category: SupportCategory;
       }
     >();
     supportMessages.forEach((m) => {
       if (!m.userId) return;
       const prev = map.get(m.userId);
       const isUserMsg = m.sender === 'user';
+      const inferred = inferMentorSupportCat(m);
+      const cat: SupportCategory =
+        isUserMsg && inferred !== 'general'
+          ? inferred
+          : prev?.category && prev.category !== 'general'
+          ? prev.category
+          : inferred;
       if (!prev || Number(m.timestamp || 0) >= prev.lastTimestamp) {
         map.set(m.userId, {
           userId: m.userId,
@@ -339,8 +371,11 @@ export const MentorPanel: React.FC = () => {
           userPhone: m.userPhone || prev?.userPhone || '',
           lastMessage: m.text || (m.imageUrl ? '[Image]' : ''),
           lastTimestamp: Number(m.timestamp || 0),
-          hasUnanswered: isUserMsg
+          hasUnanswered: isUserMsg,
+          category: cat
         });
+      } else if (isUserMsg && inferred !== 'general') {
+        prev.category = inferred;
       }
     });
     return Array.from(map.values()).sort((a, b) => b.lastTimestamp - a.lastTimestamp);
@@ -549,34 +584,72 @@ export const MentorPanel: React.FC = () => {
         </div>
 
         {/* 1. SUPPORT CHAT */}
-        {activeTab === 'support' && (
+        {activeTab === 'support' && (() => {
+          const filteredThreads =
+            supportCategoryFilter === 'all'
+              ? supportThreads
+              : supportThreads.filter((th) => th.category === supportCategoryFilter);
+          return (
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
             <div className="md:col-span-4 bg-white border border-slate-200 rounded-2xl p-3 space-y-2 max-h-[580px] overflow-y-auto">
               <div className="text-xs font-black text-[#0891B2] px-2 pb-2 border-b border-slate-200">
-                USER THREADS ({supportThreads.length})
+                USER THREADS ({filteredThreads.length})
               </div>
-              {supportThreads.length === 0 ? (
-                <div className="py-10 text-center text-xs text-slate-500">No support chats yet.</div>
+              <div className="flex flex-wrap gap-1 px-1 pb-1">
+                {(['all', 'salary', 'deposit_problem', 'withdraw_problem', 'usdt_kyc', 'account_password', 'general'] as const).map(
+                  (catKey) => {
+                    const count =
+                      catKey === 'all'
+                        ? supportThreads.length
+                        : supportThreads.filter((x) => x.category === catKey).length;
+                    const label = catKey === 'all' ? 'All' : MENTOR_CAT_META[catKey].label;
+                    return (
+                      <button
+                        key={catKey}
+                        type="button"
+                        onClick={() => setSupportCategoryFilter(catKey)}
+                        className={`px-2 py-0.5 rounded-full text-[9px] font-black border transition-all ${
+                          supportCategoryFilter === catKey
+                            ? 'bg-[#0891B2] text-white border-[#0891B2]'
+                            : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                        }`}
+                      >
+                        {label} ({count})
+                      </button>
+                    );
+                  }
+                )}
+              </div>
+              {filteredThreads.length === 0 ? (
+                <div className="py-10 text-center text-xs text-slate-500">No support chats in this category.</div>
               ) : (
-                supportThreads.map((th) => (
-                  <button
-                    key={th.userId}
-                    type="button"
-                    onClick={() => setSelectedChatUserId(th.userId)}
-                    className={`w-full p-2.5 rounded-xl border text-left transition-all ${
-                      selectedChatUserId === th.userId
-                        ? 'bg-cyan-50 border-cyan-300'
-                        : 'bg-slate-50 border-slate-200'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-black text-slate-900 truncate">{th.userNickname}</span>
-                      {th.hasUnanswered && <span className="w-2 h-2 rounded-full bg-rose-500" />}
-                    </div>
-                    <div className="text-[10px] font-mono text-slate-500">UID: {th.userUid}</div>
-                    <div className="text-[11px] text-slate-700 truncate mt-0.5">{th.lastMessage}</div>
-                  </button>
-                ))
+                filteredThreads.map((th) => {
+                  const badge = MENTOR_CAT_META[th.category];
+                  return (
+                    <button
+                      key={th.userId}
+                      type="button"
+                      onClick={() => setSelectedChatUserId(th.userId)}
+                      className={`w-full p-2.5 rounded-xl border text-left transition-all ${
+                        selectedChatUserId === th.userId
+                          ? 'bg-cyan-50 border-cyan-300'
+                          : 'bg-slate-50 border-slate-200'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="text-xs font-black text-slate-900 truncate">{th.userNickname}</span>
+                        <div className="flex items-center gap-1 flex-shrink-0">
+                          <span className={`px-1.5 py-0.2 rounded-full border text-[8px] font-black uppercase ${badge.cls}`}>
+                            {badge.label}
+                          </span>
+                          {th.hasUnanswered && <span className="w-2 h-2 rounded-full bg-rose-500" />}
+                        </div>
+                      </div>
+                      <div className="text-[10px] font-mono text-slate-500">UID: {th.userUid}</div>
+                      <div className="text-[11px] text-slate-700 truncate mt-0.5">{th.lastMessage}</div>
+                    </button>
+                  );
+                })
               )}
             </div>
 
@@ -626,7 +699,12 @@ export const MentorPanel: React.FC = () => {
                   <>
                     <div className="pb-2.5 border-b border-slate-200 flex items-center justify-between">
                       <div>
-                        <div className="font-black text-sm text-slate-900">{thread.userNickname}</div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-black text-sm text-slate-900">{thread.userNickname}</span>
+                          <span className={`px-2 py-0.5 rounded-full border text-[9px] font-black uppercase ${MENTOR_CAT_META[thread.category].cls}`}>
+                            {MENTOR_CAT_META[thread.category].label}
+                          </span>
+                        </div>
                         <div className="text-[10px] font-mono text-slate-500">
                           UID: {thread.userUid} • {thread.userPhone}
                         </div>
@@ -701,7 +779,8 @@ export const MentorPanel: React.FC = () => {
               })()}
             </div>
           </div>
-        )}
+          );
+        })()}
 
         {/* 2. WITHDRAWALS QUEUE (NO MONEY AMOUNTS SHOWN) */}
         {activeTab === 'withdraws' && (

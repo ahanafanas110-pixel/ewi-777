@@ -1,7 +1,7 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
 import { getTranslation } from '../utils/i18n';
-import { Home as HomeIcon, Coins, ArrowLeftRight, Heart, User as UserIcon } from 'lucide-react';
+import { Home as HomeIcon, Gift, ArrowLeftRight, Heart, User as UserIcon } from 'lucide-react';
 
 export const BottomNav: React.FC = () => {
   const { activeTab, setActiveTab, language } = useApp();
@@ -20,10 +20,10 @@ export const BottomNav: React.FC = () => {
       isActive: activeTab === 'home'
     },
     {
-      id: 'salary',
-      label: getTranslation(language, 'salary'),
-      icon: Coins,
-      isActive: activeTab === 'salary' || activeTab === 'activity'
+      id: 'activity',
+      label: getTranslation(language, 'activity') || 'Activity',
+      icon: Gift,
+      isActive: activeTab === 'activity' || activeTab === 'salary'
     },
     {
       id: 'binary',

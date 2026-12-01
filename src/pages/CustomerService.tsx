@@ -29,6 +29,7 @@ import { SupportTicket } from '../types';
 type SupportTopicId =
   | 'deposit_not_received'
   | 'withdrawal_problem'
+  | 'salary_inquiry'
   | 'change_login_password'
   | 'ewallet_info'
   | 'add_usdt'
@@ -214,6 +215,12 @@ export const CustomerService: React.FC = () => {
       title: 'Withdrawal problem',
       subtitle: 'Check queue, turnover requirement & submit ticket to Admin',
       icon: <WithdrawPastelIcon size={20} />
+    },
+    {
+      id: 'salary_inquiry',
+      title: 'Daily Agent Salary Inquiry',
+      subtitle: 'Instant IP/VPN downline audit & daily salary application',
+      icon: <Users className="w-4 h-4 stroke-[2.5]" />
     },
     {
       id: 'change_login_password',
@@ -682,6 +689,56 @@ export const CustomerService: React.FC = () => {
                   >
                     {isSubmittingTicket ? 'Submitting...' : 'Submit Withdrawal Problem to Admin'}
                   </button>
+                </>
+              )}
+
+              {selectedTopic === 'salary_inquiry' && (
+                <>
+                  <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-1.5 text-slate-700 leading-relaxed">
+                    <div className="font-black text-emerald-900">Daily Agent Salary Eligibility (৳300+):</div>
+                    <p>1. Minimum <strong>5 active deposit members</strong> across Levels 1–3 with ৳3,000+ total team deposit.</p>
+                    <p>2. Each downline level requires at least <strong>25% deposit balance</strong>.</p>
+                    <p>3. <strong>1 Account per IP, No VPN:</strong> Multiple IDs on one IP or VPN accounts disqualify daily salary.</p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setSelectedTopic(null);
+                      await sendSupportMessage({
+                        userId: user.id,
+                        userUid: user.uid,
+                        userNickname: user.nickname || user.phone || 'Member',
+                        userPhone: user.phone || user.email || 'Member',
+                        sender: 'user',
+                        category: 'salary',
+                        text: `আসসালামু আলাইকুম, আমি আজকের Daily Agent Salary আবেদন করতে চাই। আমার UID: ${user.uid}`
+                      });
+                      openLiveChatPage();
+                    }}
+                    className="w-full py-3 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-black text-xs shadow-md active:scale-98"
+                  >
+                    Instant Salary Check via Live Chat →
+                  </button>
+
+                  <div className="pt-2 border-t border-slate-100 space-y-2.5">
+                    <div className="text-[11px] font-black text-slate-600 uppercase">Or Submit Formal Salary Ticket:</div>
+                    <textarea
+                      rows={2}
+                      value={issueNote}
+                      onChange={(e) => setIssueNote(e.target.value)}
+                      placeholder="Write your team details or salary request..."
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium text-slate-800"
+                    />
+                    <button
+                      type="button"
+                      disabled={isSubmittingTicket}
+                      onClick={() => handleSubmitUrgentTicket('salary_inquiry', 'Daily Agent Salary Inquiry')}
+                      className="w-full py-2.5 rounded-full bg-slate-900 text-cyan-300 font-black text-xs disabled:opacity-60"
+                    >
+                      {isSubmittingTicket ? 'Submitting...' : 'Submit Salary Ticket to Admin'}
+                    </button>
+                  </div>
                 </>
               )}
 

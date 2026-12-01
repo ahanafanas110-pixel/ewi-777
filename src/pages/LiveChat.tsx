@@ -10,13 +10,29 @@ import {
 } from 'lucide-react';
 import { CustomerServiceLogo } from '../components/BrandLogos';
 import { compressImageFileToDataUrl } from '../utils/imageCompress';
+import { SupportCategory } from '../types';
 
-const QUICK_STARTERS = [
-  'Deposit not received yet',
-  'Withdrawal pending inquiry',
-  'USDT Binance Pay check',
-  '50% Deposit Bonus inquiry'
+const QUICK_STARTERS: Array<{ label: string; text: string; category: SupportCategory }> = [
+  {
+    label: 'Daily Salary Check (৳300+)',
+    text: 'আসসালামু আলাইকুম, আমি আজকের Daily Agent Salary আবেদন করতে চাই। অনুগ্রহ করে আমার UID চেক করে দিন।',
+    category: 'salary'
+  },
+  { label: 'Deposit not received yet', text: 'Deposit not received yet', category: 'deposit_problem' },
+  { label: 'Withdrawal pending inquiry', text: 'Withdrawal pending inquiry', category: 'withdraw_problem' },
+  { label: 'USDT Binance Pay check', text: 'USDT Binance Pay check', category: 'usdt_kyc' },
+  { label: '50% Deposit Bonus inquiry', text: '50% Deposit Bonus inquiry', category: 'general' }
 ];
+
+function inferClientSupportCategory(text: string): SupportCategory {
+  const s = text.toLowerCase();
+  if (/(salary|বেতন|স্যালারি|commission|refer|agent|টিম)/i.test(s)) return 'salary';
+  if (/(deposit|trx|txid|bkash|nagad|রিচার্জ|ডিপোজিট)/i.test(s)) return 'deposit_problem';
+  if (/(withdraw|payout|উইথড্র|টাকা আসে)/i.test(s)) return 'withdraw_problem';
+  if (/(usdt|binance|trc20|kyc|nid)/i.test(s)) return 'usdt_kyc';
+  if (/(password|login|otp|পাসওয়ার্ড)/i.test(s)) return 'account_password';
+  return 'general';
+}
 
 export const LiveChat: React.FC = () => {
   const {
@@ -52,7 +68,11 @@ export const LiveChat: React.FC = () => {
     bottomAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [myMessages.length]);
 
-  const handleSend = async (overrideText?: string, imageUrl?: string) => {
+  const handleSend = async (
+    overrideText?: string,
+    imageUrl?: string,
+    explicitCategory?: SupportCategory
+  ) => {
     if (!user.isLoggedIn || !user.id) {
       showToast('Please log in first!');
       setActiveTab('login');
@@ -70,7 +90,8 @@ export const LiveChat: React.FC = () => {
         userPhone: user.phone || user.email || '',
         sender: 'user',
         text,
-        imageUrl
+        imageUrl,
+        category: explicitCategory || inferClientSupportCategory(text)
       });
     } finally {
       setIsSending(false);
@@ -184,12 +205,12 @@ export const LiveChat: React.FC = () => {
                 <div className="flex flex-wrap justify-center gap-1.5 pt-1">
                   {QUICK_STARTERS.map((starter) => (
                     <button
-                      key={starter}
+                      key={starter.label}
                       type="button"
-                      onClick={() => handleSend(starter)}
+                      onClick={() => handleSend(starter.text, undefined, starter.category)}
                       className="px-2.5 py-1.5 rounded-full bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 text-[10px] font-bold text-cyan-800 active:scale-95 transition-all"
                     >
-                      {starter}
+                      {starter.label}
                     </button>
                   ))}
                 </div>
@@ -238,6 +259,25 @@ export const LiveChat: React.FC = () => {
               ))
             )}
             <div ref={bottomAnchorRef} />
+          </div>
+
+          {/* Always-Accessible Quick Actions */}
+          <div className="px-3 py-2 border-t border-slate-100 bg-white flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            {QUICK_STARTERS.map((starter) => (
+              <button
+                key={starter.label}
+                type="button"
+                disabled={isSending}
+                onClick={() => handleSend(starter.text, undefined, starter.category)}
+                className={`flex-shrink-0 px-2.5 py-1 rounded-full border text-[10px] font-black transition-all active:scale-95 ${
+                  starter.category === 'salary'
+                    ? 'bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100'
+                    : 'bg-cyan-50 border-cyan-200 text-cyan-800 hover:bg-cyan-100'
+                }`}
+              >
+                {starter.label}
+              </button>
+            ))}
           </div>
 
           {/* Instant Composer */}

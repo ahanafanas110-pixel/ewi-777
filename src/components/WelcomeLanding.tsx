@@ -2,7 +2,6 @@ import React from 'react';
 import { useApp } from '../context/AppContext';
 import { Globe, LogIn, UserPlus, ShieldCheck } from 'lucide-react';
 import { Ewi777Logo } from './BrandLogos';
-import welcomeHeroStudioImg from '../assets/images/welcome_hero_studio_1796035978863.jpg';
 import { getLanguageBadge, getTranslation } from '../utils/i18n';
 
 interface WelcomeLandingProps {
@@ -12,6 +11,7 @@ interface WelcomeLandingProps {
 export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({ onOpenLanguage }) => {
   const { language, setActiveTab, adminSettings } = useApp();
   const langBadge = getLanguageBadge(language);
+  const heroArtSrc = (adminSettings.welcomeImageUrl || '').trim() || '/assets/aistudio/image_6ac45c67.png';
 
   const goTab = (tab: string, hash: string) => {
     setActiveTab(tab);
@@ -39,20 +39,15 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({ onOpenLanguage }
       </header>
 
       {/* Main Content */}
-      <main className="px-4 flex-1 flex flex-col items-center justify-center py-3 space-y-5 max-w-md mx-auto w-full bg-white">
-        <div className="relative w-full max-w-[350px] sm:max-w-[390px] mx-auto bg-white select-none pointer-events-none">
-          <div className="relative aspect-[4/3] rounded-[36px] bg-gradient-to-b from-white via-[#F8FDFF] to-white overflow-hidden flex items-center justify-center">
-            <img
-              src={welcomeHeroStudioImg}
-              alt="Deshi Win Official"
-              className="w-full h-full object-contain mix-blend-multiply scale-105 [mask-image:radial-gradient(ellipse_84%_82%_at_50%_50%,black_58%,transparent_98%)] [-webkit-mask-image:radial-gradient(ellipse_84%_82%_at_50%_50%,black_58%,transparent_98%)] block"
-            />
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 bg-[radial-gradient(ellipse_86%_84%_at_50%_50%,transparent_58%,rgba(255,255,255,0.88)_86%,#FFFFFF_100%)]"
-            />
-          </div>
-          <div className="mx-auto mt-1 h-px w-40 bg-gradient-to-r from-transparent via-cyan-300/70 to-transparent" />
+      <main className="px-4 flex-1 flex flex-col items-center justify-center py-2 space-y-4 max-w-md mx-auto w-full bg-white">
+        <div className="w-full max-w-[320px] sm:max-w-[350px] mx-auto bg-white select-none pointer-events-none flex flex-col items-center">
+          <img
+            src={heroArtSrc}
+            alt="Deshi Win Official"
+            referrerPolicy="no-referrer"
+            className="w-full max-h-[290px] object-contain block"
+          />
+          <div className="mx-auto mt-1 h-px w-44 bg-gradient-to-r from-transparent via-amber-400/60 to-transparent" />
         </div>
 
         <div className="text-center space-y-2 px-2">

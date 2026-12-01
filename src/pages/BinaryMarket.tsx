@@ -377,20 +377,21 @@ function formatAssetPrice(value: number, spec?: BinaryMarketConfig): string {
   return `$${formatted}`;
 }
 
-function getDefaultPendingClock(offsetMs = 120000): string {
-  const d = new Date(Date.now() + offsetMs);
+function getDefaultPendingClock(offsetMs = 120000, serverOffsetMs = 0): string {
+  const d = new Date(Date.now() + serverOffsetMs + offsetMs);
   const hh = String(d.getHours()).padStart(2, '0');
   const mm = String(d.getMinutes()).padStart(2, '0');
   return `${hh}:${mm}`;
 }
 
-function parseClockToTriggerMs(hhmm: string): number {
+function parseClockToTriggerMs(hhmm: string, serverOffsetMs = 0): number {
   const [hStr, mStr] = (hhmm || '').split(':');
   const hh = Math.max(0, Math.min(23, Number(hStr) || 0));
   const mm = Math.max(0, Math.min(59, Number(mStr) || 0));
-  const now = new Date();
+  const syncedNowMs = Date.now() + serverOffsetMs;
+  const now = new Date(syncedNowMs);
   const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0, 0);
-  if (target.getTime() <= Date.now() + 3000) {
+  if (target.getTime() <= syncedNowMs + 3000) {
     target.setDate(target.getDate() + 1);
   }
   return target.getTime();
@@ -411,7 +412,8 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
     showToast,
     adminSettings,
     unreadNotificationsCount,
-    notifications
+    notifications,
+    serverClockOffsetMs
   } = useApp();
 
   const isGoldMode = initialMarketMode === 'gold';
@@ -435,7 +437,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
   const [timerModalOpen, setTimerModalOpen] = useState<boolean>(false);
   const [timerModalTab, setTimerModalTab] = useState<'timer' | 'time'>('timer');
   const [pendingTradeMode, setPendingTradeMode] = useState<boolean>(false);
-  const [pendingClockStr, setPendingClockStr] = useState<string>(() => getDefaultPendingClock());
+  const [pendingClockStr, setPendingClockStr] = useState<string>(() => getDefaultPendingClock(120000, serverClockOffsetMs));
   const [pendingDirection, setPendingDirection] = useState<'UP' | 'DOWN'>('UP');
 
   const [pendingOrders, setPendingOrders] = useState<ScheduledPendingTrade[]>(() => {
@@ -450,7 +452,9 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
   // Briefcase drawer (Open / Pending / Closed)
   const [tradesPopover, setTradesPopover] = useState<'none' | 'open' | 'pending' | 'closed'>('none');
 
-  const [nowTime, setNowTime] = useState<number>(() => Date.now());
+  const [nowTime, setNowTime] = useState<number>(() => Date.now() + serverClockOffsetMs);
+  const serverClockOffsetRef = useRef<number>(serverClockOffsetMs);
+  serverClockOffsetRef.current = serverClockOffsetMs;
   const [visibleCount, setVisibleCount] = useState<number>(28);
   const [panOffset, setPanOffset] = useState<number>(0);
   const [pricePanRatio, setPricePanRatio] = useState<number>(0);
@@ -524,7 +528,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
 
   useEffect(() => {
     const t = setInterval(() => {
-      const now = Date.now();
+      const now = Date.now() + serverClockOffsetRef.current;
       setNowTime(now);
 
       setPendingOrders((prev) => {
@@ -1371,7 +1375,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
       showToast('Insufficient wallet balance!');
       return;
     }
-    const triggerAtMs = parseClockToTriggerMs(pendingClockStr);
+    const triggerAtMs = parseClockToTriggerMs(pendingClockStr, serverClockOffsetMs);
     const entry: ScheduledPendingTrade = {
       id: `pend_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       asset: selectedAsset,
@@ -1650,22 +1654,23 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
       <div className="p-3 space-y-2.5">
         {/* GOLD MARKET LIGHT BULLION DESK vs BINARY MULTI-ASSET LIVE TICKER STRIP */}
         {isGoldMode ? (
-          <div className="bg-gradient-to-r from-[#FFFBEB] via-white to-[#FEF3C7]/70 rounded-2xl px-3.5 py-2.5 border border-amber-200 shadow-xs flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="w-7 h-7 rounded-xl bg-amber-100 border border-amber-300 text-amber-700 flex items-center justify-center flex-shrink-0">
-                <Crown className="w-3.5 h-3.5" />
+          <div className="bg-gradient-to-r from-[#FFFBEB] via-white to-[#FEF3C7]/85 rounded-2xl px-3.5 py-2.5 border border-amber-300/80 shadow-xs flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-white flex items-center justify-center flex-shrink-0 shadow-2xs">
+                <Crown className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <div className="text-[11px] font-black uppercase tracking-wider text-amber-900 truncate">
+                <div className="text-[11px] font-black uppercase tracking-wider text-amber-950 truncate">
                   Deshi Win 24K Gold Bullion
                 </div>
-                <div className="text-[10px] font-semibold text-amber-700/80 truncate">
-                  Pure XAU/USD Spot Feed • Instant Payout
+                <div className="text-[10px] font-semibold text-amber-700/90 truncate">
+                  Global Synced XAU/USD Spot • Identical Live Candles
                 </div>
               </div>
             </div>
-            <span className="px-2.5 py-1 rounded-lg bg-amber-100 border border-amber-300 text-[10px] font-black text-amber-800 whitespace-nowrap flex-shrink-0">
-              24K SPOT
+            <span className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-[10px] font-black text-emerald-700 whitespace-nowrap flex-shrink-0 flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              <span>SYNCED 24K</span>
             </span>
           </div>
         ) : (
@@ -1687,9 +1692,9 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                   </button>
                 ))}
               </div>
-              <span className="text-[9.5px] font-black text-cyan-700 whitespace-nowrap flex items-center gap-1">
-                <Flame className="w-3 h-3 text-amber-500" />
-                Live Feeds
+              <span className="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[9.5px] font-black text-emerald-700 whitespace-nowrap flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                <span>Synced Feeds</span>
               </span>
             </div>
 

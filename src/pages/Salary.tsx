@@ -27,16 +27,12 @@ const SALARY_TIERS = [
 ];
 
 const SALARY_TERMS = [
-  'Minimum salary starts from 5 active recharge members (৳300). Under 5 recharge members is not eligible for salary.',
-  'Must be active and play daily (at least 1 bet yourself). Fake members put the salary on hold or stop it.',
-  'Same IP, same bank/wallet details or same phone number cannot claim salary.',
-  '3 Level Salary: Level 1 (direct invite), Level 2 (Level 1’s invite), and Level 3 (Level 2’s invite). Minimum 25% deposit MUST be met under your team & own deposit — without 25%, salary can NEVER be claimed.',
-  'Even if total 3-level deposit is ৳3,500 or ৳4,000 (under 12 members / ৳10,000 tier), salary stays ৳300 until the next tier conditions are fully unlocked.',
-  '300 × 10 = 3,000 — with at least 5 recharge members & ৳3,000+ team deposit (plus 25% rule), you unlock ৳300.',
-  'For all tiers, your own deposit and minimum 25% deposit rule must be satisfied (team total recharge ≥ 10× salary).',
-  'For higher tiers (৳1,000+), team total betting must be over 3× the team recharge.',
-  'Salary is NOT credited automatically — meet the 25% & tier conditions first, then click Apply for verification.',
-  'All decisions are final by Deshi Win.'
+  'Refer 5 active recharge members with at least ৳3,000 total team deposit to earn ৳300 daily salary. To qualify, Level 1, Level 2, and Level 3 must each hold at least 25% of the team deposit (totaling 5 members across Levels 1–3).',
+  'All 3 levels (Level 1 direct invites, Level 2 invites, Level 3 invites) and your own deposit must meet the minimum 25% deposit rule, and you must stay active daily with at least 1 bet.',
+  'Salary stays at ৳300 until you unlock the next tier (12 recharge members and ৳10,000+ team deposit with 3× team bet volume for tiers of ৳1,000+).',
+  'For all tiers, team total recharge must be at least 10× the salary amount, and your own deposit + 25% level balance rules must be fulfilled.',
+  'Accounts using multiple IDs on the same IP address or VPN are strictly disqualified from daily salary.',
+  'Salary is credited after Admin verification — click Apply once eligible; all decisions by Deshi Win are final.'
 ];
 
 interface LevelMemberNode {
@@ -204,8 +200,8 @@ export const Salary: React.FC = () => {
   const l3Has25 = threeLevelTotalDeposit > 0 && l3Deposit >= min25Threshold;
   const ownHas25 = threeLevelTotalDeposit > 0 && yourDeposit >= min25Threshold;
 
-  // Direct/Team tier calculations
-  const rechargeMembersList = level1.filter((r) => r.depositAmount > 0);
+  // Direct/Team 3-Level recharge members calculation (Level 1 + Level 2 + Level 3)
+  const rechargeMembersList = [...level1, ...level2, ...level3].filter((r) => r.depositAmount > 0);
   const rechargeMembersCount = rechargeMembersList.length;
   const teamRechargeTotal = threeLevelTotalDeposit > 0 ? threeLevelTotalDeposit : l1Deposit;
   const teamBetsTotal = Math.round(

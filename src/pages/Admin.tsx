@@ -91,6 +91,7 @@ import {
   MentorAccount,
   MinesPatternMode,
   PaymentGatewaySlot,
+  SupportCategory,
   SupportMessage,
   UsdtBindRequest,
   User,
@@ -111,8 +112,32 @@ type AdminNavTab =
   | 'giftcodes'
   | 'access_logs'
   | 'mentors'
-  | 'sports'
   | 'settings';
+
+const ADMIN_SUPPORT_CAT_META: Record<SupportCategory, { label: string; cls: string }> = {
+  salary: { label: 'Salary', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
+  deposit_problem: { label: 'Deposit', cls: 'bg-cyan-100 text-cyan-800 border-cyan-200' },
+  withdraw_problem: { label: 'Withdraw', cls: 'bg-amber-100 text-amber-800 border-amber-200' },
+  usdt_kyc: { label: 'USDT/KYC', cls: 'bg-purple-100 text-purple-800 border-purple-200' },
+  account_password: { label: 'Account', cls: 'bg-rose-100 text-rose-800 border-rose-200' },
+  general: { label: 'General', cls: 'bg-slate-100 text-slate-700 border-slate-200' }
+};
+
+function inferAdminSupportCategory(input: { category?: SupportCategory; topic?: string; text?: string }): SupportCategory {
+  if (input.category && ADMIN_SUPPORT_CAT_META[input.category]) return input.category;
+  if (input.topic === 'salary_inquiry' || input.topic === 'agent_consultation') return 'salary';
+  if (input.topic === 'deposit_not_received') return 'deposit_problem';
+  if (input.topic === 'withdrawal_problem') return 'withdraw_problem';
+  if (input.topic === 'add_usdt') return 'usdt_kyc';
+  if (input.topic === 'change_login_password') return 'account_password';
+  const s = (input.text || '').toLowerCase();
+  if (/(salary|বেতন|স্যালারি|commission|refer|agent|টিম)/i.test(s)) return 'salary';
+  if (/(deposit|trx|txid|bkash|nagad|রিচার্জ|ডিপোজিট)/i.test(s)) return 'deposit_problem';
+  if (/(withdraw|payout|উইথড্র|টাকা আসে)/i.test(s)) return 'withdraw_problem';
+  if (/(usdt|binance|trc20|kyc|nid)/i.test(s)) return 'usdt_kyc';
+  if (/(password|login|otp|পাসওয়ার্ড)/i.test(s)) return 'account_password';
+  return 'general';
+}
 
 function formatElapsedDuration(enteredAtMs: number, nowMs: number): string {
   const diffSec = Math.max(0, Math.floor((nowMs - (Number(enteredAtMs) || nowMs)) / 1000));
@@ -196,26 +221,11 @@ export const Admin: React.FC = () => {
     banIpGlobally,
     unbanIpGlobally,
     visitorIpInfo,
-    sportsMatches,
     sportsBets,
-    upsertSportsMatch,
-    settleSportsMatch,
     usdtBindRequests,
     reviewUsdtBindRequest,
     resetAllMembers
   } = useApp();
-
-  // Live Sports Match Management State
-  const [spSport, setSpSport] = useState<'cricket' | 'football'>('cricket');
-  const [spLeague, setSpLeague] = useState('T20 Live Series');
-  const [spTeamA, setSpTeamA] = useState('');
-  const [spTeamB, setSpTeamB] = useState('');
-  const [spOddsA, setSpOddsA] = useState('1.90');
-  const [spOddsB, setSpOddsB] = useState('1.90');
-  const [spScoreA, setSpScoreA] = useState('0/0');
-  const [spScoreB, setSpScoreB] = useState('0/0');
-  const [spStatusText, setSpStatusText] = useState('Live Now');
-  const [spScoreEdits, setSpScoreEdits] = useState<Record<string, { scoreA?: string; scoreB?: string; oddsA?: string; oddsB?: string; statusText?: string }>>({});
 
   // Admin Login Form (Direct 1-Step Verification + Single-Session Lock)
   const [adminPhone, setAdminPhone] = useState('');
@@ -398,6 +408,7 @@ export const Admin: React.FC = () => {
   // =================== SUPPORT & LIVE CHAT + USDT BIND ADMIN STATE ===================
   const [supportSubTab, setSupportSubTab] = useState<'tickets' | 'chat' | 'password' | 'usdt_bind'>('tickets');
   const [supportChannelFilter, setSupportChannelFilter] = useState<'all' | 'support' | 'agent_line'>('all');
+  const [supportCategoryFilter, setSupportCategoryFilter] = useState<'all' | SupportCategory>('all');
   const [ticketReplyDrafts, setTicketReplyDrafts] = useState<Record<string, string>>({});
   const [activeChatUserId, setActiveChatUserId] = useState<string>('');
   const [adminChatDraft, setAdminChatDraft] = useState('');
@@ -456,6 +467,7 @@ export const Admin: React.FC = () => {
 
   const [appNameDraft, setAppNameDraft] = useState(adminSettings.appName || 'Deshi Win');
   const [appLogoDraft, setAppLogoDraft] = useState(adminSettings.appLogoUrl || '');
+  const [welcomeImageDraft, setWelcomeImageDraft] = useState(adminSettings.welcomeImageUrl || '');
   const [supportLinkDraft, setSupportLinkDraft] = useState(adminSettings.supportLink || '');
   const [supportPhoneDraft, setSupportPhoneDraft] = useState(adminSettings.supportPhone || '');
   const [adminLoginPhoneDraft, setAdminLoginPhoneDraft] = useState('');
@@ -599,6 +611,7 @@ export const Admin: React.FC = () => {
     instr: adminSettings.depositInstructions,
     appName: adminSettings.appName,
     logo: adminSettings.appLogoUrl,
+    welcomeImg: adminSettings.welcomeImageUrl,
     supLink: adminSettings.supportLink,
     supPhone: adminSettings.supportPhone,
     dep: adminSettings.depositEnabled,
@@ -630,6 +643,7 @@ export const Admin: React.FC = () => {
     setDepositInstr(adminSettings.depositInstructions || '');
     setAppNameDraft(adminSettings.appName || 'Deshi Win');
     setAppLogoDraft(adminSettings.appLogoUrl || '');
+    setWelcomeImageDraft(adminSettings.welcomeImageUrl || '');
     setSupportLinkDraft(adminSettings.supportLink || '');
     setSupportPhoneDraft(adminSettings.supportPhone || '');
     setDepEnabled(adminSettings.depositEnabled !== false);
@@ -719,11 +733,13 @@ export const Admin: React.FC = () => {
         hasAgentLine: boolean;
         hasSupport: boolean;
         latestChannel: 'support' | 'agent_line';
+        category: SupportCategory;
       }
     >();
     supportMessages.forEach((m) => {
       const key = m.userId || 'unknown';
       const ch: 'support' | 'agent_line' = m.channel === 'agent_line' ? 'agent_line' : 'support';
+      const inferred = inferAdminSupportCategory({ category: m.category, text: m.text });
       const existing = map.get(key) || {
         userId: key,
         userUid: m.userUid || key,
@@ -733,11 +749,15 @@ export const Admin: React.FC = () => {
         lastTs: 0,
         hasAgentLine: false,
         hasSupport: false,
-        latestChannel: ch
+        latestChannel: ch,
+        category: inferred
       };
       existing.messages.push(m);
       if (ch === 'agent_line') existing.hasAgentLine = true;
       else existing.hasSupport = true;
+      if (m.sender === 'user' && inferred !== 'general') {
+        existing.category = inferred;
+      }
       const msgTs = Number(m.timestamp) || 0;
       if (msgTs >= existing.lastTs) {
         existing.latestChannel = ch;
@@ -1829,7 +1849,6 @@ export const Admin: React.FC = () => {
     { id: 'support', label: 'Support & Chat', icon: <Headphones className="w-4 h-4" />, badge: openSupportCount || undefined },
     { id: 'giftcodes', label: 'Gift Codes', icon: <Gift className="w-4 h-4" /> },
     { id: 'mentors', label: 'Mentor Control', icon: <UserCheck className="w-4 h-4" />, badge: (adminSettings.mentors || []).length || undefined },
-    { id: 'sports', label: 'Live Sports', icon: <Trophy className="w-4 h-4" />, badge: sportsMatches.filter((m) => m.status === 'live').length || undefined },
     { id: 'access_logs', label: 'IP & Entry Logs', icon: <Globe className="w-4 h-4" />, badge: adminAccessLogs.length || undefined },
     { id: 'settings', label: 'App Settings', icon: <Settings className="w-4 h-4" /> },
   ];
@@ -1846,7 +1865,6 @@ export const Admin: React.FC = () => {
     support: 'SUPPORT TICKETS & DESHI WIN LIVE CHAT',
     giftcodes: 'GIFT CODES',
     mentors: 'MENTOR GOVERNANCE & AUDIT',
-    sports: 'LIVE CRICKET & FOOTBALL',
     access_logs: 'VISITOR IP & ENTRY TIMELINE',
     settings: 'APP SETTINGS'
   };
@@ -2748,6 +2766,65 @@ export const Admin: React.FC = () => {
                 </button>
               </div>
 
+              {/* 1-Click Homepage Section Visibility Controller (OFF hides completely) */}
+              <div className="bg-white border border-cyan-200 rounded-2xl p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-xs font-black text-cyan-800 uppercase tracking-wider flex items-center gap-1.5">
+                      <Power className="w-4 h-4 text-cyan-700" />
+                      <span>1-Click Homepage Games &amp; Sections Visibility</span>
+                    </h3>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      Turn any item OFF to hide it completely across Home and Lobbies immediately.
+                    </p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {([
+                    { key: 'wingoHub' as const, label: 'Wingo Trading Hub' },
+                    { key: 'binary' as const, label: 'Binary Trading' },
+                    { key: 'goldMarket' as const, label: 'Gold Trading' },
+                    { key: 'slots' as const, label: 'Super Slots Lobby' },
+                    { key: 'casino' as const, label: 'Casino & Crash' },
+                    { key: 'ludo' as const, label: 'Deshi Ludo' },
+                    { key: 'carrom' as const, label: 'Deshi Carrom' },
+                    { key: 'liveBoard' as const, label: 'Winning & Chart' }
+                  ]).map((sec) => {
+                    const isOn = adminSettings.sectionToggles?.[sec.key] !== false;
+                    return (
+                      <button
+                        key={sec.key}
+                        type="button"
+                        onClick={async () => {
+                          const nextVal = !isOn;
+                          await updateAdminSettings({
+                            sectionToggles: {
+                              ...(adminSettings.sectionToggles || {}),
+                              [sec.key]: nextVal
+                            }
+                          });
+                          showToast(`${sec.label}: ${nextVal ? 'ON (Visible)' : 'OFF (Hidden)'}`);
+                        }}
+                        className={`p-2.5 rounded-xl border text-left flex items-center justify-between gap-2 transition-all active:scale-98 ${
+                          isOn
+                            ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900'
+                            : 'bg-rose-50 border-rose-200 text-rose-800'
+                        }`}
+                      >
+                        <span className="text-[11px] font-black truncate">{sec.label}</span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase flex-shrink-0 ${
+                            isOn ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'
+                          }`}
+                        >
+                          {isOn ? 'ON' : 'OFF'}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
@@ -2841,16 +2918,17 @@ export const Admin: React.FC = () => {
                                     item.id === g.id ? { ...item, active: !item.active } : item
                                   );
                                   updateAdminSettings({ games: next });
-                                  showToast(!g.active ? 'LIVE' : 'OFFLINE');
+                                  showToast(!g.active ? `${g.title} is now LIVE` : `${g.title} hidden (OFF)`);
                                 }}
-                                className={`p-2 rounded-lg ${
+                                className={`px-2.5 py-1.5 rounded-lg text-[10px] font-black flex items-center gap-1 ${
                                   g.active
-                                    ? 'bg-emerald-600/25 text-emerald-700'
-                                    : 'bg-rose-600/25 text-rose-700'
+                                    ? 'bg-emerald-600/20 hover:bg-rose-100 text-emerald-800 hover:text-rose-700'
+                                    : 'bg-rose-600 text-white hover:bg-emerald-600'
                                 }`}
-                                title="Toggle Live / Offline"
+                                title="1-Click Turn OFF / ON"
                               >
                                 <Power className="w-3.5 h-3.5" />
+                                <span>{g.active ? 'Turn OFF' : 'Turn ON'}</span>
                               </button>
                               <button
                                 onClick={() => {
@@ -6057,6 +6135,59 @@ export const Admin: React.FC = () => {
                     </div>
                     <div>
                       <label className="text-[11px] font-bold text-slate-500 block mb-1">
+                        WELCOME PAGE HERO ARTWORK URL (Shown above &quot;Welcome to Deshi Win&quot;)
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <div className="w-11 h-11 rounded-xl border border-slate-200 bg-white flex items-center justify-center overflow-hidden flex-shrink-0">
+                          <img
+                            src={welcomeImageDraft.trim() || '/assets/aistudio/image_6ac45c67.png'}
+                            alt="Welcome Artwork"
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-contain"
+                          />
+                        </div>
+                        <input
+                          type="text"
+                          value={welcomeImageDraft}
+                          onChange={(e) => setWelcomeImageDraft(e.target.value)}
+                          placeholder="Leave blank for official Welcome Deshi Win artwork"
+                          className="flex-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900"
+                        />
+                        <label className="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-[11px] cursor-pointer flex items-center gap-1 whitespace-nowrap">
+                          <Upload className="w-3.5 h-3.5" />
+                          <span>Upload</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={async (e) => {
+                              const f = e.target.files?.[0];
+                              e.target.value = '';
+                              if (!f) return;
+                              try {
+                                const url = await compressImageFileToDataUrl(f, 720, 0.78);
+                                if (url) setWelcomeImageDraft(url);
+                              } catch {
+                                showToast('Failed to read image');
+                              }
+                            }}
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setWelcomeImageDraft('');
+                            updateAdminSettings({ welcomeImageUrl: '' });
+                            showToast('Restored default Welcome Artwork!');
+                          }}
+                          className="px-2.5 py-2 rounded-xl bg-cyan-50 border border-cyan-200 text-cyan-800 font-black text-[11px] hover:bg-cyan-100 whitespace-nowrap"
+                        >
+                          Default
+                        </button>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-500 block mb-1">
                         SUPPORT LINK (Telegram)
                       </label>
                       <input
@@ -6083,6 +6214,7 @@ export const Admin: React.FC = () => {
                         updateAdminSettings({
                           appName: appNameDraft.trim() || 'Deshi Win',
                           appLogoUrl: appLogoDraft.trim(),
+                          welcomeImageUrl: welcomeImageDraft.trim(),
                           supportLink: supportLinkDraft.trim(),
                           supportPhone: supportPhoneDraft.trim()
                         })
@@ -7658,268 +7790,6 @@ export const Admin: React.FC = () => {
             </div>
           )}
 
-          {/* =================== LIVE CRICKET & FOOTBALL MANAGEMENT =================== */}
-          {navTab === 'sports' && (
-            <div className="space-y-4">
-              <form
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  if (!spTeamA.trim() || !spTeamB.trim()) {
-                    showToast('Enter both Team A and Team B names');
-                    return;
-                  }
-                  await upsertSportsMatch({
-                    sport: spSport,
-                    league: spLeague.trim() || (spSport === 'football' ? 'Live Football' : 'Live Cricket'),
-                    teamA: spTeamA.trim(),
-                    teamB: spTeamB.trim(),
-                    teamAOdds: Math.max(1.05, Number(spOddsA) || 1.9),
-                    teamBOdds: Math.max(1.05, Number(spOddsB) || 1.9),
-                    scoreA: spScoreA.trim(),
-                    scoreB: spScoreB.trim(),
-                    statusText: spStatusText.trim() || 'Live Now',
-                    status: 'live'
-                  });
-                  setSpTeamA('');
-                  setSpTeamB('');
-                  showToast('Live match published to all users!');
-                }}
-                className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="text-xs font-black text-slate-900 uppercase tracking-wide flex items-center gap-2">
-                    <Trophy className="w-4 h-4 text-[#0891B2]" />
-                    <span>Add Live Cricket / Football Match (Team-Only Market)</span>
-                  </div>
-                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
-                    {sportsBets.filter((b) => b.status === 'pending').length} Pending Slips
-                  </span>
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                  <select
-                    value={spSport}
-                    onChange={(e) => setSpSport(e.target.value === 'football' ? 'football' : 'cricket')}
-                    className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-bold"
-                  >
-                    <option value="cricket">Cricket</option>
-                    <option value="football">Football</option>
-                  </select>
-                  <input
-                    type="text"
-                    value={spLeague}
-                    onChange={(e) => setSpLeague(e.target.value)}
-                    placeholder="League / Series"
-                    className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-semibold"
-                  />
-                  <input
-                    type="text"
-                    value={spTeamA}
-                    onChange={(e) => setSpTeamA(e.target.value)}
-                    placeholder="Team A Name"
-                    className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-bold"
-                  />
-                  <input
-                    type="text"
-                    value={spTeamB}
-                    onChange={(e) => setSpTeamB(e.target.value)}
-                    placeholder="Team B Name"
-                    className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-bold"
-                  />
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={spOddsA}
-                    onChange={(e) => setSpOddsA(e.target.value)}
-                    placeholder="Team A Odds"
-                    className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono"
-                  />
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={spOddsB}
-                    onChange={(e) => setSpOddsB(e.target.value)}
-                    placeholder="Team B Odds"
-                    className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono"
-                  />
-                  <input
-                    type="text"
-                    value={spScoreA}
-                    onChange={(e) => setSpScoreA(e.target.value)}
-                    placeholder="Score A (e.g. 142/3)"
-                    className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono"
-                  />
-                  <input
-                    type="text"
-                    value={spScoreB}
-                    onChange={(e) => setSpScoreB(e.target.value)}
-                    placeholder="Score B"
-                    className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono"
-                  />
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <input
-                    type="text"
-                    value={spStatusText}
-                    onChange={(e) => setSpStatusText(e.target.value)}
-                    placeholder="Live status text (e.g. 2nd Half 70')"
-                    className="flex-1 min-w-[200px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold"
-                  />
-                  <button
-                    type="submit"
-                    className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-black text-xs"
-                  >
-                    + Publish Live Match
-                  </button>
-                </div>
-              </form>
-
-              <div className="space-y-3">
-                {sportsMatches.map((m) => {
-                  const draft = spScoreEdits[m.id] || {};
-                  const matchBets = sportsBets.filter((b) => b.matchId === m.id);
-                  const stakeA = matchBets
-                    .filter((b) => b.selectedTeam === 'teamA')
-                    .reduce((s, b) => s + Number(b.amount || 0), 0);
-                  const stakeB = matchBets
-                    .filter((b) => b.selectedTeam === 'teamB')
-                    .reduce((s, b) => s + Number(b.amount || 0), 0);
-
-                  return (
-                    <div
-                      key={m.id}
-                      className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <span className="px-2 py-0.5 rounded-full bg-cyan-50 text-[#0891B2] border border-cyan-200 text-[10px] font-black uppercase">
-                            {m.sport}
-                          </span>
-                          <span className="text-xs font-black text-slate-900">
-                            {m.teamA} vs {m.teamB}
-                          </span>
-                          <span className="text-[11px] text-slate-500 font-semibold">({m.league})</span>
-                        </div>
-                        <span
-                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
-                            m.status === 'finished'
-                              ? 'bg-emerald-50 text-emerald-700'
-                              : m.status === 'live'
-                              ? 'bg-rose-50 text-rose-600'
-                              : 'bg-amber-50 text-amber-700'
-                          }`}
-                        >
-                          {m.status}
-                          {m.winner ? ` • ${m.winner === 'teamA' ? m.teamA : m.teamB} Won` : ''}
-                        </span>
-                      </div>
-
-                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
-                        <input
-                          type="text"
-                          value={draft.scoreA ?? m.scoreA}
-                          onChange={(e) =>
-                            setSpScoreEdits((p) => ({ ...p, [m.id]: { ...p[m.id], scoreA: e.target.value } }))
-                          }
-                          placeholder="Score A"
-                          className="px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 font-mono"
-                        />
-                        <input
-                          type="text"
-                          value={draft.scoreB ?? m.scoreB}
-                          onChange={(e) =>
-                            setSpScoreEdits((p) => ({ ...p, [m.id]: { ...p[m.id], scoreB: e.target.value } }))
-                          }
-                          placeholder="Score B"
-                          className="px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 font-mono"
-                        />
-                        <input
-                          type="number"
-                          step="0.01"
-                          value={draft.oddsA ?? String(m.teamAOdds)}
-                          onChange={(e) =>
-                            setSpScoreEdits((p) => ({ ...p, [m.id]: { ...p[m.id], oddsA: e.target.value } }))
-                          }
-                          placeholder="Odds A"
-                          className="px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 font-mono"
-                        />
-                        <input
-                          type="number"
-                          step="0.01"
-                          value={draft.oddsB ?? String(m.teamBOdds)}
-                          onChange={(e) =>
-                            setSpScoreEdits((p) => ({ ...p, [m.id]: { ...p[m.id], oddsB: e.target.value } }))
-                          }
-                          placeholder="Odds B"
-                          className="px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 font-mono"
-                        />
-                        <input
-                          type="text"
-                          value={draft.statusText ?? m.statusText}
-                          onChange={(e) =>
-                            setSpScoreEdits((p) => ({ ...p, [m.id]: { ...p[m.id], statusText: e.target.value } }))
-                          }
-                          placeholder="Match Status"
-                          className="px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200"
-                        />
-                      </div>
-
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                        <div className="text-[11px] font-bold text-slate-600">
-                          Total Stakes: {m.teamA} <span className="font-mono text-[#0891B2]">৳{stakeA}</span> | {m.teamB}{' '}
-                          <span className="font-mono text-[#0891B2]">৳{stakeB}</span>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              await upsertSportsMatch({
-                                ...m,
-                                scoreA: draft.scoreA ?? m.scoreA,
-                                scoreB: draft.scoreB ?? m.scoreB,
-                                teamAOdds: Math.max(1.05, Number(draft.oddsA ?? m.teamAOdds) || m.teamAOdds),
-                                teamBOdds: Math.max(1.05, Number(draft.oddsB ?? m.teamBOdds) || m.teamBOdds),
-                                statusText: draft.statusText ?? m.statusText,
-                                status: m.status === 'finished' ? 'finished' : 'live'
-                              });
-                              showToast(`Updated ${m.teamA} vs ${m.teamB}`);
-                            }}
-                            className="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-[11px] font-black"
-                          >
-                            Save Score / Odds
-                          </button>
-                          {m.status !== 'finished' && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={async () => {
-                                  await settleSportsMatch(m.id, 'teamA');
-                                  showToast(`Settled: ${m.teamA} Won — Winners Auto Credited!`);
-                                }}
-                                className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-black"
-                              >
-                                Settle {m.teamA} Won
-                              </button>
-                              <button
-                                type="button"
-                                onClick={async () => {
-                                  await settleSportsMatch(m.id, 'teamB');
-                                  showToast(`Settled: ${m.teamB} Won — Winners Auto Credited!`);
-                                }}
-                                className="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-[11px] font-black"
-                              >
-                                Settle {m.teamB} Won
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
           {/* ---------------- SUPPORT TICKETS & LIVE CHAT ---------------- */}
           {navTab === 'support' && (
             <div className="space-y-4">
@@ -8088,19 +7958,58 @@ export const Admin: React.FC = () => {
                 </div>
               )}
 
-              {supportSubTab === 'tickets' && (
+              {supportSubTab === 'tickets' && (() => {
+                const filteredTickets =
+                  supportCategoryFilter === 'all'
+                    ? supportTickets
+                    : supportTickets.filter(
+                        (t) => inferAdminSupportCategory({ topic: t.topic, text: t.message }) === supportCategoryFilter
+                      );
+                return (
                 <div className="space-y-3">
-                  {supportTickets.length === 0 ? (
+                  <div className="flex flex-wrap gap-1.5 bg-white border border-slate-200 rounded-2xl p-2.5">
+                    {(['all', 'salary', 'deposit_problem', 'withdraw_problem', 'usdt_kyc', 'account_password', 'general'] as const).map(
+                      (catKey) => {
+                        const count =
+                          catKey === 'all'
+                            ? supportTickets.length
+                            : supportTickets.filter(
+                                (t) => inferAdminSupportCategory({ topic: t.topic, text: t.message }) === catKey
+                              ).length;
+                        const label = catKey === 'all' ? 'All Tickets' : ADMIN_SUPPORT_CAT_META[catKey].label;
+                        return (
+                          <button
+                            key={catKey}
+                            type="button"
+                            onClick={() => setSupportCategoryFilter(catKey)}
+                            className={`px-2.5 py-1 rounded-full text-[10px] font-black border transition-all ${
+                              supportCategoryFilter === catKey
+                                ? 'bg-[#0891B2] text-white border-[#0891B2]'
+                                : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                            }`}
+                          >
+                            {label} ({count})
+                          </button>
+                        );
+                      }
+                    )}
+                  </div>
+                  {filteredTickets.length === 0 ? (
                     <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center text-xs text-slate-500">
-                      No Support Tickets submitted yet (Deposit Not Received / Withdrawal Problem / USDT / Bonus tickets appear here with User UID).
+                      No Support Tickets in this category yet.
                     </div>
                   ) : (
-                    supportTickets.map((t) => {
+                    filteredTickets.map((t) => {
                       const replyVal = ticketReplyDrafts[t.id] ?? t.adminReply ?? '';
+                      const cat = inferAdminSupportCategory({ topic: t.topic, text: t.message });
+                      const badge = ADMIN_SUPPORT_CAT_META[cat];
                       return (
                         <div key={t.id} className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 text-xs">
                           <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
                             <div className="flex items-center gap-2 flex-wrap">
+                              <span className={`px-2 py-0.5 rounded-full border text-[9px] font-black uppercase ${badge.cls}`}>
+                                {badge.label}
+                              </span>
                               <span className="px-2.5 py-0.5 rounded-md bg-cyan-50 border border-cyan-200 text-cyan-800 font-black font-mono">
                                 UID: {t.uid || t.userId}
                               </span>
@@ -8176,12 +8085,14 @@ export const Admin: React.FC = () => {
                     })
                   )}
                 </div>
-              )}
+                );
+              })()}
 
               {supportSubTab === 'chat' && (() => {
                 const filteredThreads = supportThreads.filter((th) => {
-                  if (supportChannelFilter === 'agent_line') return th.hasAgentLine;
-                  if (supportChannelFilter === 'support') return th.hasSupport;
+                  if (supportChannelFilter === 'agent_line' && !th.hasAgentLine) return false;
+                  if (supportChannelFilter === 'support' && !th.hasSupport) return false;
+                  if (supportCategoryFilter !== 'all' && th.category !== supportCategoryFilter) return false;
                   return true;
                 });
                 const activeThread =
@@ -8235,12 +8146,38 @@ export const Admin: React.FC = () => {
                         </button>
                       ))}
                     </div>
+                    <div className="flex flex-wrap gap-1 px-0.5">
+                      {(['all', 'salary', 'deposit_problem', 'withdraw_problem', 'usdt_kyc', 'account_password', 'general'] as const).map(
+                        (catKey) => {
+                          const count =
+                            catKey === 'all'
+                              ? supportThreads.length
+                              : supportThreads.filter((x) => x.category === catKey).length;
+                          const label = catKey === 'all' ? 'All' : ADMIN_SUPPORT_CAT_META[catKey].label;
+                          return (
+                            <button
+                              key={catKey}
+                              type="button"
+                              onClick={() => setSupportCategoryFilter(catKey)}
+                              className={`px-2 py-0.5 rounded-full text-[9px] font-black border transition-all ${
+                                supportCategoryFilter === catKey
+                                  ? 'bg-[#0891B2] text-white border-[#0891B2]'
+                                  : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                              }`}
+                            >
+                              {label} ({count})
+                            </button>
+                          );
+                        }
+                      )}
+                    </div>
                     {filteredThreads.length === 0 ? (
                       <div className="py-10 text-center text-xs text-slate-400">No chat threads yet</div>
                     ) : (
                       filteredThreads.map((th) => {
                         const selected = activeThread?.userId === th.userId;
                         const lastMsg = th.messages[th.messages.length - 1];
+                        const catBadge = ADMIN_SUPPORT_CAT_META[th.category];
                         return (
                           <button
                             key={th.userId}
@@ -8256,9 +8193,14 @@ export const Admin: React.FC = () => {
                               <span className="font-black text-xs text-slate-900 truncate">
                                 {th.userNickname || th.userPhone || 'User'}
                               </span>
-                              <span className="px-1.5 py-0.5 rounded bg-cyan-100 text-cyan-800 text-[10px] font-mono font-black">
-                                UID: {th.userUid}
-                              </span>
+                              <div className="flex items-center gap-1 flex-shrink-0">
+                                <span className={`px-1.5 py-0.2 rounded-full border text-[8px] font-black uppercase ${catBadge.cls}`}>
+                                  {catBadge.label}
+                                </span>
+                                <span className="px-1.5 py-0.5 rounded bg-cyan-100 text-cyan-800 text-[10px] font-mono font-black">
+                                  UID: {th.userUid}
+                                </span>
+                              </div>
                             </div>
                             <div className="flex items-center justify-between gap-1.5 text-[10px]">
                               <span className="font-mono text-slate-500 truncate">{th.userPhone}</span>

@@ -10,7 +10,7 @@ import {
   RefreshCw,
   Share2,
   ShieldCheck,
-  Sparkles,
+  Target,
   Trophy,
   Users,
   Volume2,
@@ -231,6 +231,8 @@ export const CarromGame: React.FC = () => {
   } | null>(null);
   const [isMovingShot, setIsMovingShot] = useState(false);
   const [localBanner, setLocalBanner] = useState<string>('');
+  const [assistAngleDeg, setAssistAngleDeg] = useState<number>(0);
+  const [assistPowerPct, setAssistPowerPct] = useState<number>(78);
 
   useEffect(() => {
     activeRoomRef.current = activeRoom;
@@ -319,16 +321,30 @@ export const CarromGame: React.FC = () => {
             });
             return Array.from(byId.values()).sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
           });
+          const curActive = activeRoomRef.current;
+          if (curActive?.id) {
+            const remoteMatch = (data.rooms as CarromRoom[]).find((r) => r.id === curActive.id);
+            if (
+              remoteMatch &&
+              Number(remoteMatch.updatedAt || 0) > Number(curActive.updatedAt || 0) &&
+              !isAnimatingRef.current
+            ) {
+              if (Array.isArray(remoteMatch.pieces) && remoteMatch.pieces.length > 0) {
+                animPiecesRef.current = remoteMatch.pieces.map((p) => ({ ...p }));
+              }
+              setActiveRoom(remoteMatch);
+            }
+          }
         }
       } catch {}
     };
     fetchRooms();
-    const timer = window.setInterval(fetchRooms, 6000);
+    const timer = window.setInterval(fetchRooms, activeRoom?.id ? 2000 : 5000);
     return () => {
       unsub();
       window.clearInterval(timer);
     };
-  }, []);
+  }, [activeRoom?.id]);
 
   // Subscribe to active Carrom room updates in real time
   useEffect(() => {
@@ -1596,9 +1612,29 @@ export const CarromGame: React.FC = () => {
     const coords = getBoardCoords(e.clientX, e.clientY);
     const striker = animPiecesRef.current.find((p) => p.kind === 'striker');
     if (!striker) return;
-    if (dist(coords.x, coords.y, striker.x, striker.y) <= 95) {
-      e.currentTarget.setPointerCapture(e.pointerId);
-      const sx = isBottomUser ? striker.x : BOARD_SIZE - striker.x;
+
+    // Allow generous mobile touch grab around striker OR tap anywhere on own baseline to slide & aim
+    const nearStriker = dist(coords.x, coords.y, striker.x, striker.y) <= 170;
+    const onBaseline =
+      Math.abs(coords.y - myBaselineY) <= 110 &&
+      coords.x >= BASELINE_X_MIN - 60 &&
+      coords.x <= BASELINE_X_MAX + 60;
+
+    if (nearStriker || onBaseline) {
+      let targetStrikerX = striker.x;
+      if (!nearStriker && onBaseline) {
+        const clamped = Math.max(BASELINE_X_MIN, Math.min(BASELINE_X_MAX, coords.x));
+        targetStrikerX = findBestBaselineX(animPiecesRef.current, myBaselineY, clamped);
+        setStrikerX(targetStrikerX);
+        animPiecesRef.current = animPiecesRef.current.map((p) =>
+          p.kind === 'striker' ? { ...p, x: targetStrikerX, y: myBaselineY } : p
+        );
+        drawBoard();
+      }
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {}
+      const sx = isBottomUser ? targetStrikerX : BOARD_SIZE - targetStrikerX;
       const sy = isBottomUser ? striker.y : BOARD_SIZE - striker.y;
       setAimDrag({ startX: sx, startY: sy, curX: sx, curY: sy });
     }
@@ -1620,11 +1656,22 @@ export const CarromGame: React.FC = () => {
     const dyScreen = aimDrag.startY - aimDrag.curY;
     const pull = Math.hypot(dxScreen, dyScreen);
     setAimDrag(null);
-    if (pull < 18 || !isMyTurn) return;
+    if (pull < 14 || !isMyTurn) return;
     const clampedPull = Math.min(230, pull);
     const uxScreen = dxScreen / pull;
     const uyScreen = dyScreen / pull;
-    const speed = 9 + (clampedPull / 230) * 29;
+    const speed = 10 + (clampedPull / 230) * 28;
+    const vx = (isBottomUser ? uxScreen : -uxScreen) * speed;
+    const vy = (isBottomUser ? uyScreen : -uyScreen) * speed;
+    executeShot(vx, vy, myPlayer?.slotIndex ?? 0, isCurrentUserForcedWinner);
+  };
+
+  const handleAssistStrike = () => {
+    if (!isMyTurn || isAnimatingRef.current) return;
+    const rad = (assistAngleDeg * Math.PI) / 180;
+    const uxScreen = Math.sin(rad);
+    const uyScreen = -Math.cos(rad);
+    const speed = 12 + (Math.max(25, Math.min(100, assistPowerPct)) / 100) * 26;
     const vx = (isBottomUser ? uxScreen : -uxScreen) * speed;
     const vy = (isBottomUser ? uyScreen : -uyScreen) * speed;
     executeShot(vx, vy, myPlayer?.slotIndex ?? 0, isCurrentUserForcedWinner);
@@ -2133,21 +2180,58 @@ export const CarromGame: React.FC = () => {
                 )}
               </div>
 
-              {/* Brass & Rosewood Striker Baseline Slider */}
+              {/* Brass & Rosewood Striker Baseline Slider + Quick Mobile Strike Assist */}
               {activeRoom.status === 'playing' && (
-                <div className="px-3 py-2 rounded-2xl bg-gradient-to-r from-[#4E2110] via-[#662D16] to-[#4E2110] border border-amber-500/40 flex items-center gap-3 shadow-inner">
-                  <span className="text-[10px] font-black text-amber-200 uppercase tracking-wide whitespace-nowrap">
-                    Aim Rail
-                  </span>
-                  <input
-                    type="range"
-                    min={BASELINE_X_MIN}
-                    max={BASELINE_X_MAX}
-                    value={strikerX}
-                    disabled={!isMyTurn}
-                    onChange={(e) => handleSliderChange(Number(e.target.value))}
-                    className="w-full accent-amber-400 h-2 rounded-lg cursor-pointer disabled:opacity-40"
-                  />
+                <div className="space-y-2">
+                  <div className="px-3 py-2 rounded-2xl bg-gradient-to-r from-[#4E2110] via-[#662D16] to-[#4E2110] border border-amber-500/40 flex items-center gap-3 shadow-inner">
+                    <span className="text-[10px] font-black text-amber-200 uppercase tracking-wide whitespace-nowrap">
+                      Aim Rail
+                    </span>
+                    <input
+                      type="range"
+                      min={BASELINE_X_MIN}
+                      max={BASELINE_X_MAX}
+                      value={strikerX}
+                      disabled={!isMyTurn}
+                      onChange={(e) => handleSliderChange(Number(e.target.value))}
+                      className="w-full accent-amber-400 h-2.5 rounded-lg cursor-pointer disabled:opacity-40"
+                    />
+                  </div>
+                  <div className="px-3 py-2 rounded-2xl bg-[#301207]/90 border border-amber-500/30 flex items-center gap-2 text-[10px]">
+                    <div className="flex items-center gap-1.5 flex-1 min-w-0">
+                      <span className="font-black text-amber-200 whitespace-nowrap">Angle</span>
+                      <input
+                        type="range"
+                        min={-65}
+                        max={65}
+                        value={assistAngleDeg}
+                        disabled={!isMyTurn}
+                        onChange={(e) => setAssistAngleDeg(Number(e.target.value))}
+                        className="w-full accent-cyan-400 h-2 cursor-pointer disabled:opacity-40"
+                      />
+                      <span className="font-mono font-black text-cyan-200 w-9 text-right">{assistAngleDeg}°</span>
+                    </div>
+                    <div className="flex items-center gap-1 flex-shrink-0">
+                      <span className="font-black text-amber-200">Pwr</span>
+                      <input
+                        type="number"
+                        min={25}
+                        max={100}
+                        value={assistPowerPct}
+                        disabled={!isMyTurn}
+                        onChange={(e) => setAssistPowerPct(Number(e.target.value))}
+                        className="w-11 px-1.5 py-1 rounded-lg bg-[#4A1D0D] border border-amber-500/40 text-amber-100 font-mono font-black text-center"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      disabled={!isMyTurn}
+                      onClick={handleAssistStrike}
+                      className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black uppercase tracking-wide shadow-xs active:scale-95 disabled:opacity-40 whitespace-nowrap"
+                    >
+                      Strike
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
@@ -2248,7 +2332,7 @@ export const CarromGame: React.FC = () => {
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                <Sparkles className="w-4 h-4" />
+                <Target className="w-4 h-4" />
                 <span>Online Match (1.9x)</span>
               </button>
               <button

@@ -3,6 +3,7 @@ import path from 'path';
 import fs from 'fs';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
+import { GoogleGenAI } from '@google/genai';
 import {
   evaluateCrash30Cap,
   getSyncedCrashEngineState,
@@ -401,6 +402,17 @@ const DEFAULT_STORE: ServerStore = {
     showTopEarners: false,
     appName: 'Deshi Win',
     appLogoUrl: '',
+    welcomeImageUrl: '/assets/aistudio/image_6ac45c67.png',
+    sectionToggles: {
+      wingoHub: true,
+      binary: true,
+      slots: true,
+      goldMarket: true,
+      casino: true,
+      ludo: true,
+      carrom: true,
+      liveBoard: true
+    },
     supportLink: '',
     supportPhone: '',
     siteEnabled: true,
@@ -3426,6 +3438,255 @@ async function startServer() {
     res.json({ success: true, message: '2FA verified successfully', sessionToken });
   });
 
+  type SupportCat = 'salary' | 'deposit_problem' | 'withdraw_problem' | 'usdt_kyc' | 'account_password' | 'general';
+
+  const classifySupportCategory = (text: string, channel?: string, explicitCat?: string): SupportCat => {
+    const valid: SupportCat[] = ['salary', 'deposit_problem', 'withdraw_problem', 'usdt_kyc', 'account_password', 'general'];
+    if (explicitCat && valid.includes(explicitCat as SupportCat)) return explicitCat as SupportCat;
+    const t = String(text || '').toLowerCase();
+    if (/(\bsalary\b|স্যালারি|বেতন|সেলারি|3\s*level|agent\s*salary|team\s*salary|teacher|mentor|consultation)/i.test(t) || channel === 'agent_line') {
+      return 'salary';
+    }
+    if (/(deposit|recharge|bkash|nagad|trx|trxid|ডিপোজিট|রিচার্জ|টাকা\s*আসে\s*নাই|টাকা\s*যোগ)/i.test(t)) {
+      return 'deposit_problem';
+    }
+    if (/(withdraw|withdrawal|payout|cashout|cash\s*out|উইথড্র|উত্তোলন|পেন্ডিং|pending)/i.test(t)) {
+      return 'withdraw_problem';
+    }
+    if (/(usdt|trc20|binance|kyc|wallet\s*bind|e-wallet)/i.test(t)) {
+      return 'usdt_kyc';
+    }
+    if (/(password|pass|login|recover|লগইন|পাসওয়ার্ড|পাসওয়ার্ড)/i.test(t)) {
+      return 'account_password';
+    }
+    return 'general';
+  };
+
+  const getGeminiServerClient = () => {
+    const key = process.env.GEMINI_API_KEY;
+    if (!key) return null;
+    try {
+      return new GoogleGenAI({
+        apiKey: key,
+        httpOptions: {
+          headers: { 'User-Agent': 'aistudio-build' }
+        }
+      });
+    } catch {
+      return null;
+    }
+  };
+
+  const pushUserNotificationServer = async (params: {
+    userId: string;
+    title: string;
+    message: string;
+    reason?: string;
+    type?: 'turnover' | 'system' | 'bonus';
+  }) => {
+    const cleanUid = String(params.userId || '').trim();
+    if (!cleanUid) return null;
+    const notif = {
+      id: `notif_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      userId: cleanUid,
+      title: String(params.title || 'Deshi Win Support Notice').slice(0, 260),
+      message: String(params.message || '').slice(0, 3000),
+      ...(params.reason ? { reason: String(params.reason).slice(0, 400) } : {}),
+      type: params.type || 'system',
+      read: false,
+      time: new Date().toLocaleString()
+    };
+    store.notifications = [notif, ...(store.notifications || [])].slice(0, 300);
+    saveStore(store);
+    await patchFirestoreDoc('notifications', notif.id, notif).catch(() => false);
+    return notif;
+  };
+
+  const auditSalaryDownlineIpVpnServer = (targetUser: any): { dirty: boolean; reasons: string[] } => {
+    if (!targetUser) return { dirty: false, reasons: [] };
+    const normCode = (v?: unknown) => String(v || '').trim().toUpperCase();
+    const allUsersList = Array.isArray(store.users) ? store.users : [];
+    const allRefsList = Array.isArray(store.referrals) ? store.referrals : [];
+
+    // Build global IP -> unique user IDs map across all public IPs
+    const ipToUserIds = new Map<string, Set<string>>();
+    for (const u of allUsersList) {
+      if (!u?.id) continue;
+      const ips = [u.registeredIp, u.lastIp, ...(Array.isArray(u.ipHistory) ? u.ipHistory : [])];
+      for (const raw of ips) {
+        const clean = isValidPublicIpString(raw);
+        if (!clean) continue;
+        const set = ipToUserIds.get(clean) || new Set<string>();
+        set.add(String(u.id));
+        ipToUserIds.set(clean, set);
+      }
+    }
+
+    const userByKey = new Map<string, any>();
+    for (const u of allUsersList) {
+      if (u?.id) userByKey.set(String(u.id).toUpperCase(), u);
+      if (u?.uid) userByKey.set(normCode(u.uid), u);
+      if (u?.inviteCode) userByKey.set(normCode(u.inviteCode), u);
+    }
+
+    const downlineUsers: any[] = [];
+    const visitedIds = new Set<string>([String(targetUser.id || '')]);
+    let frontierCodes = new Set<string>(
+      [normCode(targetUser.inviteCode), normCode(targetUser.uid)].filter(Boolean)
+    );
+
+    for (let lvl = 1; lvl <= 3; lvl++) {
+      if (frontierCodes.size === 0) break;
+      const nextFrontier = new Set<string>();
+
+      for (const r of allRefsList) {
+        if (!frontierCodes.has(normCode(r?.referrerCode))) continue;
+        const matched =
+          userByKey.get(normCode(r?.uid)) ||
+          allUsersList.find((u: any) => u?.phone && r?.phone && u.phone === r.phone);
+        if (matched && !visitedIds.has(String(matched.id))) {
+          visitedIds.add(String(matched.id));
+          downlineUsers.push(matched);
+          if (matched.inviteCode) nextFrontier.add(normCode(matched.inviteCode));
+          if (matched.uid) nextFrontier.add(normCode(matched.uid));
+        }
+      }
+
+      for (const u of allUsersList) {
+        if (!u?.id || visitedIds.has(String(u.id))) continue;
+        if (frontierCodes.has(normCode(u.referredBy))) {
+          visitedIds.add(String(u.id));
+          downlineUsers.push(u);
+          if (u.inviteCode) nextFrontier.add(normCode(u.inviteCode));
+          if (u.uid) nextFrontier.add(normCode(u.uid));
+        }
+      }
+
+      frontierCodes = nextFrontier;
+    }
+
+    const reasons: string[] = [];
+    const inspectList = [targetUser, ...downlineUsers];
+    for (const member of inspectList) {
+      if (member?.isVpn) {
+        reasons.push(`VPN detected on UID ${member.uid || member.id}`);
+      }
+      const mIps = [member?.registeredIp, member?.lastIp, ...(Array.isArray(member?.ipHistory) ? member.ipHistory : [])];
+      for (const raw of mIps) {
+        const clean = isValidPublicIpString(raw);
+        if (!clean) continue;
+        const usersOnIp = ipToUserIds.get(clean);
+        if (usersOnIp && usersOnIp.size >= 2) {
+          reasons.push(`Shared IP ${clean} (${usersOnIp.size} IDs)`);
+        }
+      }
+    }
+
+    return { dirty: reasons.length > 0, reasons: Array.from(new Set(reasons)) };
+  };
+
+  const generateSmartSupportAutoReply = async (params: {
+    userId: string;
+    userUid?: string;
+    userPhone?: string;
+    text: string;
+    channel: 'support' | 'agent_line';
+    category: SupportCat;
+  }): Promise<string> => {
+    const matchedUser = findUserServer(params.userId, params.userUid, params.userPhone);
+
+    // 1. Salary application / inquiry — strict IP/VPN audit across user + 3-level downline
+    if (params.category === 'salary') {
+      const audit = auditSalaryDownlineIpVpnServer(matchedUser);
+      if (audit.dirty) {
+        return 'প্রিয়, আমি আপনার এখানে একই আইপি অ্যাড্রেসে একাধিক আইডি পেয়েছি (অথবা রেফার টিমে VPN ব্যবহার করা হয়েছে), তাই আপনাকে আপনার আজকের স্যালারি দিতে পারতেছি না। আপনি প্লিজ ভালোভাবে রেফার করেন এর পর কালকে আবার স্যালারি নিবেন।';
+      }
+      return 'প্রিয়, আপনার স্যালারি প্রসেসিং এ আছে, আপনাকে কিছুক্ষণের মধ্যেই স্যালারি দেওয়া হবে।';
+    }
+
+    // Gather live context for the user
+    const pendingDeposits = (store.deposits || []).filter(
+      (d: any) => d.userId === params.userId && (d.status === 'pending' || d.status === 'processing')
+    ).length;
+    const pendingWithdraws = (store.withdraws || []).filter(
+      (w: any) => w.userId === params.userId && (w.status === 'pending' || w.status === 'processing')
+    ).length;
+    const remTurnover = matchedUser
+      ? Math.max(0, Number(matchedUser.turnoverRequired || 0) - Number(matchedUser.turnoverCompleted || 0))
+      : 0;
+
+    // 2. Try server-side Gemini 4 Hydrogen for natural multilingual support reply
+    const aiClient = getGeminiServerClient();
+    if (aiClient) {
+      try {
+        const sysPrompt =
+          'You are DESHI WIN Customer Care Assistant. Reply concisely in warm, polite Bangla or English matching the user message language (2-4 short sentences max). Never fabricate financial transactions. State exact live statuses provided below when relevant. Support topics: Deposit Not Received (5-30 min review by Finance Desk with TRX ID), Withdrawal Problem (turnover requirement & 5-15 min queue), USDT/KYC Verification, Password Recovery.';
+        const userCtx = `Category: ${params.category} | User UID: ${params.userUid || matchedUser?.uid || params.userId} | Pending Deposits: ${pendingDeposits} | Pending Withdraws: ${pendingWithdraws} | Remaining Turnover: ৳${remTurnover.toFixed(2)} | Message: ${params.text}`;
+        const aiRes = await aiClient.models.generateContent({
+          model: 'gemini-4-hydrogen',
+          contents: userCtx,
+          config: { systemInstruction: sysPrompt }
+        });
+        const generated = String(aiRes.text || '').trim();
+        if (generated) return generated.slice(0, 1200);
+      } catch {}
+    }
+
+    // 3. Deterministic helpful fallback per category
+    if (params.category === 'deposit_problem') {
+      return `প্রিয় গ্রাহক (UID: ${params.userUid || params.userId}), আপনার ডিপোজিট অনুরোধটি যাচাই করা হচ্ছে (Pending Deposits: ${pendingDeposits})। অনুগ্রহ করে সঠিক TRX ID এবং অ্যামাউন্ট দিয়ে সাপোর্ট টিকিট সাবমিট করুন—ভেরিফিকেশন সম্পন্ন হলেই ব্যালেন্স যোগ হয়ে যাবে।`;
+    }
+    if (params.category === 'withdraw_problem') {
+      return `প্রিয় গ্রাহক (UID: ${params.userUid || params.userId}), আপনার বর্তমানে ${pendingWithdraws}টি পেন্ডিং উইথড্র রয়েছে এবং বাকি টার্নওভার ৳${remTurnover.toFixed(0)}। টার্নওভার ০ হলে সাধারণত ৫-১৫ মিনিটের মধ্যে উইথড্র প্রসেস হয়।`;
+    }
+    if (params.category === 'usdt_kyc') {
+      return `প্রিয় গ্রাহক (UID: ${params.userUid || params.userId}), USDT বা e-Wallet ভেরিফিকেশনের জন্য Customer Service থেকে ADD USDT ADDRESS ফর্মে সঠিক অ্যাড্রেস ও পরিষ্কার ডকুমেন্ট আপলোড করুন। অ্যাডমিন রিভিউ শেষে নোটিফিকেশন পাবেন।`;
+    }
+    if (params.category === 'account_password') {
+      return `প্রিয় গ্রাহক (UID: ${params.userUid || params.userId}), আপনার পাসওয়ার্ড রিকভারি বা অ্যাকাউন্ট নিরাপত্তার মেসেজ সাপোর্ট টিমে পৌঁছেছে। অনুগ্রহ করে অপেক্ষা করুন, আমাদের টিম দ্রুত সহায়তা করবে।`;
+    }
+    return `ধন্যবাদ! আপনার মেসেজটি DESHI WIN সাপোর্ট টিমে পৌঁছেছে (UID: ${params.userUid || params.userId})। আমাদের প্রতিনিধি দ্রুত আপনার সাথে যোগাযোগ করবেন।`;
+  };
+
+  app.get('/api/notifications', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const userIdFilter = String(req.query.userId || '').trim();
+    try {
+      const fbNotifs = await listFirestoreCollection('notifications', 250).catch(() => []);
+      if (Array.isArray(fbNotifs) && fbNotifs.length > 0) {
+        const map = new Map<string, any>();
+        (store.notifications || []).forEach((n: any) => {
+          if (n?.id) map.set(String(n.id), n);
+        });
+        fbNotifs.forEach(({ id, data }: any) => {
+          if (id && data && !map.has(String(id))) {
+            map.set(String(id), { ...data, id });
+          }
+        });
+        store.notifications = Array.from(map.values()).slice(0, 300);
+      }
+    } catch {}
+    const list = (store.notifications || []).filter(
+      (n: any) => !userIdFilter || n.userId === userIdFilter || n.userId === 'ALL'
+    );
+    res.json({ success: true, notifications: list.slice(0, 100) });
+  });
+
+  app.post('/api/notifications/user', async (req, res) => {
+    const { userId, title, message, reason, type } = req.body || {};
+    if (!userId || !String(message || '').trim()) {
+      return res.status(400).json({ success: false, message: 'userId and message are required' });
+    }
+    const notif = await pushUserNotificationServer({
+      userId: String(userId),
+      title: String(title || 'Deshi Win Notification'),
+      message: String(message),
+      reason: reason ? String(reason) : undefined,
+      type: type === 'bonus' || type === 'turnover' ? type : 'system'
+    });
+    res.json({ success: true, notification: notif });
+  });
+
   app.get('/api/support/messages', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     const userIdFilter = req.query.userId ? String(req.query.userId) : '';
@@ -3437,8 +3698,9 @@ async function startServer() {
           if (m?.id) msgMap.set(String(m.id), m);
         });
         fbMsgs.forEach((fm: any) => {
-          if (fm?.id && !msgMap.has(String(fm.id))) {
-            msgMap.set(String(fm.id), fm);
+          const docData = fm?.data ? { ...fm.data, id: fm.id } : fm;
+          if (docData?.id && !msgMap.has(String(docData.id))) {
+            msgMap.set(String(docData.id), docData);
           }
         });
         const merged = Array.from(msgMap.values())
@@ -3464,6 +3726,7 @@ async function startServer() {
       userPhone,
       sender,
       channel,
+      category,
       text,
       imageUrl,
       repliedByRole,
@@ -3473,6 +3736,9 @@ async function startServer() {
       return res.status(400).json({ success: false, message: 'Message text or image is required' });
     }
 
+    const resolvedChannel: 'support' | 'agent_line' = channel === 'agent_line' ? 'agent_line' : 'support';
+    const resolvedCategory = classifySupportCategory(String(text || ''), resolvedChannel, category);
+
     const msg = {
       id: `cs_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       userId: String(userId),
@@ -3480,7 +3746,8 @@ async function startServer() {
       userNickname: String(userNickname || 'Member'),
       userPhone: String(userPhone || ''),
       sender: sender === 'admin' ? 'admin' : 'user',
-      channel: channel === 'agent_line' ? 'agent_line' : 'support',
+      channel: resolvedChannel,
+      category: resolvedCategory,
       ...(repliedByRole ? { repliedByRole: repliedByRole === 'mentor' ? 'mentor' : 'admin' } : {}),
       ...(repliedByName ? { repliedByName: String(repliedByName) } : {}),
       text: String(text || '').trim(),
@@ -3492,7 +3759,64 @@ async function startServer() {
     store.supportMessages = [...(store.supportMessages || []), msg].slice(-500);
     saveStore(store);
     await patchFirestoreDoc('supportMessages', msg.id, msg).catch(() => false);
+
+    // Notify user immediately if Admin replies regarding Deposit / Withdrawal problem
+    if (
+      msg.sender === 'admin' &&
+      (resolvedCategory === 'deposit_problem' || resolvedCategory === 'withdraw_problem') &&
+      msg.text
+    ) {
+      await pushUserNotificationServer({
+        userId: msg.userId,
+        title:
+          resolvedCategory === 'deposit_problem'
+            ? 'Deposit Problem Update'
+            : 'Withdrawal Problem Update',
+        message: msg.text,
+        reason: 'Live Support Reply',
+        type: 'system'
+      });
+    }
+
     res.json({ success: true, message: msg });
+  });
+
+  app.post('/api/support/auto-reply', async (req, res) => {
+    const { userId, userUid, userNickname, userPhone, channel, category, text } = req.body || {};
+    if (!userId || !String(text || '').trim()) {
+      return res.status(400).json({ success: false, message: 'userId and text are required' });
+    }
+    const resolvedChannel: 'support' | 'agent_line' = channel === 'agent_line' ? 'agent_line' : 'support';
+    const resolvedCategory = classifySupportCategory(String(text || ''), resolvedChannel, category);
+    const replyText = await generateSmartSupportAutoReply({
+      userId: String(userId),
+      userUid: userUid ? String(userUid) : undefined,
+      userPhone: userPhone ? String(userPhone) : undefined,
+      text: String(text || ''),
+      channel: resolvedChannel,
+      category: resolvedCategory
+    });
+
+    const aiMsg = {
+      id: `cs_ai_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      userId: String(userId),
+      userUid: String(userUid || ''),
+      userNickname: String(userNickname || 'Member'),
+      userPhone: String(userPhone || ''),
+      sender: 'admin' as const,
+      channel: resolvedChannel,
+      category: resolvedCategory,
+      repliedByRole: 'admin' as const,
+      repliedByName: 'Deshi Win AI Assistant',
+      text: replyText,
+      time: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false }),
+      timestamp: Date.now()
+    };
+
+    store.supportMessages = [...(store.supportMessages || []), aiMsg].slice(-500);
+    saveStore(store);
+    await patchFirestoreDoc('supportMessages', aiMsg.id, aiMsg).catch(() => false);
+    res.json({ success: true, reply: aiMsg, category: resolvedCategory });
   });
 
   // 5F. Structured Support Tickets (Deposit Not Received / Withdrawal Problem — Requires Login & UID)
@@ -3524,7 +3848,7 @@ async function startServer() {
       uid: String(uid).trim(),
       userPhone: String(userPhone || '').trim(),
       userNickname: String(userNickname || '').trim(),
-      topic: ['deposit_not_received', 'withdrawal_problem', 'account_recovery', 'other'].includes(String(topic))
+      topic: ['deposit_not_received', 'withdrawal_problem', 'account_recovery', 'salary_inquiry', 'other'].includes(String(topic))
         ? String(topic)
         : 'other',
       ...(trxId ? { trxId: String(trxId).trim().toUpperCase() } : {}),
@@ -3544,7 +3868,7 @@ async function startServer() {
     res.json({ success: true, ticket });
   });
 
-  app.post('/api/support-tickets/update', (req, res) => {
+  app.post('/api/support-tickets/update', async (req, res) => {
     const { id, status, adminReply, repliedBy } = req.body || {};
     const ticket = (store.supportTickets || []).find((t: any) => t.id === id);
     if (!ticket) {
@@ -3553,12 +3877,36 @@ async function startServer() {
     if (status && ['pending', 'processing', 'resolved'].includes(String(status))) {
       ticket.status = status;
     }
-    if (typeof adminReply === 'string' && adminReply.trim()) {
-      ticket.adminReply = adminReply.trim().slice(0, 4000);
+    const cleanReply = typeof adminReply === 'string' && adminReply.trim() ? adminReply.trim().slice(0, 4000) : '';
+    if (cleanReply) {
+      ticket.adminReply = cleanReply;
     }
     if (repliedBy) ticket.repliedBy = String(repliedBy);
     ticket.updatedAtMs = Date.now();
     saveStore(store);
+
+    // Send user notification whenever Admin responds or updates Deposit / Withdrawal / Support tickets
+    if (ticket.userId) {
+      const topicTitle =
+        ticket.topic === 'deposit_not_received'
+          ? 'Deposit Problem Update'
+          : ticket.topic === 'withdrawal_problem'
+          ? 'Withdrawal Problem Update'
+          : ticket.topic === 'salary_inquiry'
+          ? 'Salary Ticket Update'
+          : 'Support Ticket Update';
+      const notifBody = cleanReply
+        ? cleanReply
+        : `Your ${ticket.topic.replace(/_/g, ' ')} ticket status is now ${String(ticket.status).toUpperCase()}.`;
+      await pushUserNotificationServer({
+        userId: ticket.userId,
+        title: `${topicTitle} (${String(ticket.status).toUpperCase()})`,
+        message: notifBody,
+        reason: ticket.trxId ? `TRX/Order: ${ticket.trxId}` : `UID ${ticket.uid}`,
+        type: 'system'
+      });
+    }
+
     res.json({ success: true, ticket });
   });
 
@@ -6369,7 +6717,7 @@ async function startServer() {
       .filter((u: any) => u && !u.isBanned && Number.isFinite(Number(u.balance)))
       .slice()
       .sort((a: any, b: any) => (Number(b.balance) || 0) - (Number(a.balance) || 0))
-      .slice(0, 5)
+      .slice(0, 10)
       .map((u: any, idx: number) => ({
         rank: idx + 1,
         id: String(u.id || u.uid || idx),

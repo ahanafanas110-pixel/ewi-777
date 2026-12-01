@@ -88,6 +88,14 @@ export interface User {
   updatedAt?: number;
 }
 
+export type SupportCategory =
+  | 'salary'
+  | 'deposit_problem'
+  | 'withdraw_problem'
+  | 'usdt_kyc'
+  | 'account_password'
+  | 'general';
+
 export interface SupportMessage {
   id: string;
   userId: string;
@@ -96,6 +104,7 @@ export interface SupportMessage {
   userPhone?: string;
   sender: 'user' | 'admin';
   channel?: 'support' | 'agent_line';
+  category?: SupportCategory;
   repliedByRole?: 'admin' | 'mentor';
   repliedByName?: string;
   text: string;
@@ -110,7 +119,7 @@ export interface SupportTicket {
   uid: string;
   userPhone?: string;
   userNickname?: string;
-  topic: 'deposit_not_received' | 'withdrawal_problem' | 'account_recovery' | 'other';
+  topic: 'deposit_not_received' | 'withdrawal_problem' | 'account_recovery' | 'salary_inquiry' | 'other';
   trxId?: string;
   orderId?: string;
   amount?: string;
@@ -570,6 +579,17 @@ export interface AdminSettings {
   showTopEarners?: boolean;
   appName?: string;
   appLogoUrl?: string;
+  welcomeImageUrl?: string;
+  sectionToggles?: {
+    wingoHub?: boolean;
+    binary?: boolean;
+    slots?: boolean;
+    goldMarket?: boolean;
+    casino?: boolean;
+    ludo?: boolean;
+    carrom?: boolean;
+    liveBoard?: boolean;
+  };
   supportLink?: string;
   supportPhone?: string;
   siteEnabled?: boolean;

@@ -157,16 +157,16 @@ export const HomeLiveBoard: React.FC = () => {
     };
   }, []);
 
-  // Scroll / advance Winning Information smoothly every second
+  // Scroll / advance Winning Information smoothly every 2.5 seconds
   useEffect(() => {
     const timer = setInterval(() => {
       setTickIndex((prev) => prev + 1);
-    }, 1000);
+    }, 2500);
     return () => clearInterval(timer);
   }, []);
 
   // Merge 100% real non-banned user balances from server & client context (NO fabricated numbers)
-  const realTopFive = useMemo<LeaderEntry[]>(() => {
+  const realTopTen = useMemo<LeaderEntry[]>(() => {
     const byId = new Map<string, LeaderEntry>();
 
     for (const s of serverLeaders) {
@@ -197,7 +197,7 @@ export const HomeLiveBoard: React.FC = () => {
     return Array.from(byId.values())
       .filter((entry) => Number.isFinite(entry.balance))
       .sort((a, b) => b.balance - a.balance)
-      .slice(0, 5)
+      .slice(0, 10)
       .map((entry, idx) => ({ ...entry, rank: idx + 1 }));
   }, [serverLeaders, allUsers, user]);
 
@@ -357,10 +357,10 @@ export const HomeLiveBoard: React.FC = () => {
     return items;
   }, [feedPool, tickIndex]);
 
-  const top1 = realTopFive[0];
-  const top2 = realTopFive[1];
-  const top3 = realTopFive[2];
-  const restTopFive = realTopFive.slice(3, 5);
+  const top1 = realTopTen[0];
+  const top2 = realTopTen[1];
+  const top3 = realTopTen[2];
+  const restTopTen = realTopTen.slice(3, 10);
 
   const renderAvatar = (avatarUrl: string, label: string, colorIdx: number, sizeClass = 'w-10 h-10') => {
     const initial = label.replace(/[^a-zA-Z0-9]/g, '').charAt(0).toUpperCase() || '0';
@@ -448,11 +448,11 @@ export const HomeLiveBoard: React.FC = () => {
             </h3>
           </div>
           <span className="text-[10px] font-bold text-cyan-700 bg-cyan-50 border border-cyan-200 px-2 py-0.5 rounded-full">
-            Top 5 Real
+            Top 10 Real
           </span>
         </div>
 
-        {realTopFive.length === 0 ? (
+        {realTopTen.length === 0 ? (
           <div className="bg-white rounded-2xl p-5 border border-slate-200 text-center text-xs text-slate-500 font-semibold">
             No member balances recorded yet.
           </div>
@@ -524,8 +524,8 @@ export const HomeLiveBoard: React.FC = () => {
               </div>
             </div>
 
-            {/* Ranks #4 and #5 White Rows */}
-            {restTopFive.map((entry) => (
+            {/* Ranks #4 to #10 White Rows */}
+            {restTopTen.map((entry) => (
               <div
                 key={entry.id}
                 className="bg-white rounded-2xl px-3.5 py-2.5 border border-slate-200/80 shadow-[0_3px_10px_rgba(15,23,42,0.03)] flex items-center justify-between gap-2.5"

@@ -114,6 +114,13 @@ export const Account: React.FC<AccountProps> = () => {
       onClick: () => go('gifts')
     },
     {
+      id: 'salary',
+      label: getTranslation(language, 'agentDailySalaryMenu'),
+      icon: Coins,
+      onClick: () => go('salary'),
+      rightText: 'Up to ৳100,000'
+    },
+    {
       id: 'attendance',
       label: getTranslation(language, 'dailySignInMenu'),
       icon: CalendarCheck,
@@ -162,13 +169,6 @@ export const Account: React.FC<AccountProps> = () => {
         />
       ),
       rightText: `VIP${user.vipLevel}`
-    },
-    {
-      id: 'salary',
-      label: getTranslation(language, 'agentDailySalaryMenu'),
-      icon: Coins,
-      onClick: () => go('salary'),
-      rightText: 'Up to ৳100,000'
     },
     {
       id: 'change-nickname',
