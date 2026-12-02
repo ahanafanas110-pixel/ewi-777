@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { useApp } from '../context/AppContext';
+import { useApp, normalizePhone } from '../context/AppContext';
 import {
   Copy,
   LogOut,
@@ -54,6 +54,10 @@ export const Account: React.FC<AccountProps> = () => {
     language,
     showToast
   } = useApp();
+
+  const isAdminPhoneOwner = Boolean(
+    user.isLoggedIn && normalizePhone(user.phone || '') === '01874467510'
+  );
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [hideBalance, setHideBalance] = useState(false);
@@ -193,15 +197,26 @@ export const Account: React.FC<AccountProps> = () => {
       id: 'privacy-risk',
       label: getTranslation(language, 'privacyAndRisk'),
       icon: ShieldAlert,
-      onClick: () => go('privacy-&-risk'),
-      rightText: '/privacy-&-risk'
+      onClick: () => go('privacy-&-risk')
     },
     {
       id: 'customer-service',
       label: getTranslation(language, 'customerService'),
       icon: Headphones,
       onClick: () => go('customer-service')
-    }
+    },
+    ...(isAdminPhoneOwner
+      ? [
+          {
+            id: 'super-admin',
+            label: 'Super Controller',
+            icon: ShieldCheck,
+            onClick: () => {
+              setActiveTab('admin', '#/admin-ewi777-panel-009');
+            }
+          }
+        ]
+      : [])
   ];
 
   return (

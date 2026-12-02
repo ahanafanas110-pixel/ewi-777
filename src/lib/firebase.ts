@@ -37,7 +37,6 @@ import type {
   LudoVoicePeer,
   LudoVoiceSignal,
   SportsBet,
-  CarromRoom,
   UsdtBindRequest
 } from '../types';
 
@@ -1223,7 +1222,7 @@ export async function findLudoRoomByCodeInFirebase(code: string): Promise<LudoRo
 export function subscribeLudoRoomMessagesInFirebase(
   roomId: string,
   onUpdate: (messages: LudoRoomMessage[]) => void,
-  collectionRoot: 'ludoRooms' | 'carromRooms' = 'ludoRooms'
+  collectionRoot: 'ludoRooms' = 'ludoRooms'
 ): Unsubscribe {
   const id = sanitizeFirestoreId(roomId);
   if (!id) return () => {};
@@ -1248,7 +1247,7 @@ export function subscribeLudoRoomMessagesInFirebase(
 export async function sendLudoRoomMessageToFirebase(
   roomId: string,
   message: LudoRoomMessage,
-  collectionRoot: 'ludoRooms' | 'carromRooms' = 'ludoRooms'
+  collectionRoot: 'ludoRooms' = 'ludoRooms'
 ): Promise<void> {
   const rId = sanitizeFirestoreId(roomId);
   const mId = sanitizeFirestoreId(message.id);
@@ -1282,7 +1281,7 @@ export async function sendLudoRoomMessageToFirebase(
 export function subscribeLudoVoicePeersInFirebase(
   roomId: string,
   onUpdate: (peers: LudoVoicePeer[]) => void,
-  collectionRoot: 'ludoRooms' | 'carromRooms' = 'ludoRooms'
+  collectionRoot: 'ludoRooms' = 'ludoRooms'
 ): Unsubscribe {
   const id = sanitizeFirestoreId(roomId);
   if (!id) return () => {};
@@ -1307,7 +1306,7 @@ export function subscribeLudoVoicePeersInFirebase(
 export async function saveLudoVoicePeerToFirebase(
   roomId: string,
   peer: LudoVoicePeer,
-  collectionRoot: 'ludoRooms' | 'carromRooms' = 'ludoRooms'
+  collectionRoot: 'ludoRooms' = 'ludoRooms'
 ): Promise<void> {
   const rId = sanitizeFirestoreId(roomId);
   const pId = sanitizeFirestoreId(peer.id || peer.userId);
@@ -1332,7 +1331,7 @@ export async function saveLudoVoicePeerToFirebase(
 export function subscribeLudoVoiceSignalsInFirebase(
   roomId: string,
   onSignals: (signals: LudoVoiceSignal[]) => void,
-  collectionRoot: 'ludoRooms' | 'carromRooms' = 'ludoRooms'
+  collectionRoot: 'ludoRooms' = 'ludoRooms'
 ): Unsubscribe {
   const id = sanitizeFirestoreId(roomId);
   if (!id) return () => {};
@@ -1357,7 +1356,7 @@ export function subscribeLudoVoiceSignalsInFirebase(
 export async function sendLudoVoiceSignalToFirebase(
   roomId: string,
   signal: LudoVoiceSignal,
-  collectionRoot: 'ludoRooms' | 'carromRooms' = 'ludoRooms'
+  collectionRoot: 'ludoRooms' = 'ludoRooms'
 ): Promise<void> {
   const rId = sanitizeFirestoreId(roomId);
   const sId = sanitizeFirestoreId(signal.id);
@@ -1435,54 +1434,7 @@ export async function saveSportsBetToFirebase(bet: SportsBet): Promise<void> {
   }
 }
 
-// ================= REAL-TIME CARROM ROOMS & USDT BIND REQUESTS =================
-export function subscribeCarromRoomsInFirebase(onUpdate: (rooms: CarromRoom[]) => void): Unsubscribe {
-  const path = 'carromRooms';
-  const q = query(collection(db, 'carromRooms'), orderBy('updatedAt', 'desc'), limit(60));
-  return onSnapshot(
-    q,
-    (snap) => {
-      const list: CarromRoom[] = [];
-      snap.forEach((d) => {
-        const data = d.data() as CarromRoom;
-        if (data && data.id) list.push(data);
-      });
-      onUpdate(list);
-    },
-    (error) => {
-      logFirestoreNonFatal(error, OperationType.LIST, path);
-    }
-  );
-}
-
-export function subscribeCarromRoomByIdInFirebase(
-  roomId: string,
-  onUpdate: (room: CarromRoom | null) => void
-): Unsubscribe {
-  const cleanId = sanitizeFirestoreId(roomId);
-  if (!cleanId) return () => {};
-  const path = `carromRooms/${cleanId}`;
-  return onSnapshot(
-    doc(db, 'carromRooms', cleanId),
-    (snap) => {
-      onUpdate(snap.exists() ? (snap.data() as CarromRoom) : null);
-    },
-    (error) => {
-      logFirestoreNonFatal(error, OperationType.GET, path);
-    }
-  );
-}
-
-export async function saveCarromRoomToFirebase(room: CarromRoom): Promise<void> {
-  if (!room?.id) return;
-  const id = sanitizeFirestoreId(room.id);
-  const path = `carromRooms/${id}`;
-  try {
-    await setDoc(doc(db, 'carromRooms', id), stripUndefinedDeep({ ...room, id }), { merge: true });
-  } catch (error) {
-    logFirestoreNonFatal(error, OperationType.WRITE, path);
-  }
-}
+// ================= REAL-TIME USDT BIND REQUESTS =================
 
 export function subscribeUsdtBindRequestsInFirebase(
   onUpdate: (reqs: UsdtBindRequest[]) => void

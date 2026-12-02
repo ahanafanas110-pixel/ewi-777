@@ -1,14 +1,13 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 import {
-  extractClientIpNode,
   getFirestoreDoc,
-  isAdminIpAuthorized,
+  isAuthorizedAdminRequest,
   patchFirestoreDoc,
   readBodyJson,
   sendJson,
   SESSION_TTL_MS,
   setCorsHeaders
-} from '../_shared';
+} from '../_shared.ts';
 
 export default async function handler(req: IncomingMessage & { method?: string; body?: any }, res: ServerResponse) {
   setCorsHeaders(res);
@@ -17,11 +16,12 @@ export default async function handler(req: IncomingMessage & { method?: string; 
     res.end();
     return;
   }
-  if (!isAdminIpAuthorized(extractClientIpNode(req))) {
-    return sendJson(res, 403, { success: false, message: 'Access restricted' });
-  }
 
   const settingsDoc = (await getFirestoreDoc('appConfig', 'settings')) || {};
+  if (!isAuthorizedAdminRequest(req, settingsDoc)) {
+    return sendJson(res, 403, { success: false, message: 'Admin authorization required' });
+  }
+
   const active = settingsDoc.activeAdminSession || null;
   const nowMs = Date.now();
   const validActive =

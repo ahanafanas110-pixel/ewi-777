@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { AppProvider, useApp, PUBLIC_UNAUTH_TABS, getLocalDateStr } from './context/AppContext';
+import React, { Suspense, lazy, useState, useEffect, useRef } from 'react';
+import { AppProvider, useApp, PUBLIC_UNAUTH_TABS, getLocalDateStr, isAdminPhoneOwner } from './context/AppContext';
 import { Toast } from './components/Toast';
 import { BottomNav } from './components/BottomNav';
 import { LanguageModal } from './components/LanguageModal';
@@ -9,62 +9,60 @@ import { AddToDesktopModal } from './components/AddToDesktop';
 import { AnnouncementModal } from './components/AnnouncementModal';
 import { Ewi777Logo } from './components/BrandLogos';
 import { Home } from './pages/Home';
-import { Activity } from './pages/Activity';
-import { Promotion } from './pages/Promotion';
-import {
-  PartnerRewards,
-  SubordinateData,
-  CommissionDetail,
-  AgentLineService,
-  RebateRatio
-} from './pages/PromotionPages';
-import { Wallet } from './pages/Wallet';
-import { Withdraw } from './pages/Withdraw';
-import { Account } from './pages/Account';
 import { Login } from './pages/Login';
-import { Register } from './pages/Register';
-import { WinGo } from './pages/WinGo';
-import { Deposit } from './pages/Deposit';
-import { Safe } from './pages/Safe';
-import { Vip } from './pages/Vip';
-import { TransactionHistory } from './pages/TransactionHistory';
-import { CustomerService } from './pages/CustomerService';
-import { LiveChat } from './pages/LiveChat';
-import { UsdtCheckout } from './pages/UsdtCheckout';
-import { Admin } from './pages/Admin';
-import { BinaryMarket } from './pages/BinaryMarket';
-import { AviatorPlane } from './pages/AviatorPlane';
-import { LuckyJetGame } from './pages/LuckyJetGame';
-import { CoinFlipGame } from './pages/CoinFlipGame';
-import { Salary } from './pages/Salary';
-import { Gifts } from './pages/Gifts';
-import { Attendance } from './pages/Attendance';
-import { ChangeNickname } from './pages/ChangeNickname';
-import { ChangeLoginPassword } from './pages/ChangeLoginPassword';
-import { LanguagePage } from './pages/LanguagePage';
-import { MinesGame } from './pages/MinesGame';
-import { ActivityAward } from './pages/ActivityAward';
-import { BettingRebate } from './pages/BettingRebate';
-import { SuperJackpot } from './pages/SuperJackpot';
-import { FirstGift } from './pages/FirstGift';
-import { K3Game } from './pages/K3Game';
-import { D5Game } from './pages/D5Game';
-import { GameStatistics } from './pages/GameStatistics';
-import { EwiWinGo } from './pages/EwiWinGo';
-import { AllCharts } from './pages/AllCharts';
-import { PlaneGame } from './pages/PlaneGame';
-import { CasinoLobby } from './pages/CasinoLobby';
-import { SlotsLobby } from './pages/SlotsLobby';
-import { LudoGame } from './pages/LudoGame';
-import { CarromGame } from './pages/CarromGame';
-import { MentorPanel } from './pages/MentorPanel';
-import { SportsBetting } from './pages/SportsBetting';
-import { PrivacyAndRisk } from './pages/PrivacyAndRisk';
 import { WelcomeLanding } from './components/WelcomeLanding';
+
+const Activity = lazy(() => import('./pages/Activity').then((m) => ({ default: m.Activity })));
+const Promotion = lazy(() => import('./pages/Promotion').then((m) => ({ default: m.Promotion })));
+const PartnerRewards = lazy(() => import('./pages/PromotionPages').then((m) => ({ default: m.PartnerRewards })));
+const SubordinateData = lazy(() => import('./pages/PromotionPages').then((m) => ({ default: m.SubordinateData })));
+const CommissionDetail = lazy(() => import('./pages/PromotionPages').then((m) => ({ default: m.CommissionDetail })));
+const AgentLineService = lazy(() => import('./pages/PromotionPages').then((m) => ({ default: m.AgentLineService })));
+const RebateRatio = lazy(() => import('./pages/PromotionPages').then((m) => ({ default: m.RebateRatio })));
+const Wallet = lazy(() => import('./pages/Wallet').then((m) => ({ default: m.Wallet })));
+const Withdraw = lazy(() => import('./pages/Withdraw').then((m) => ({ default: m.Withdraw })));
+const Account = lazy(() => import('./pages/Account').then((m) => ({ default: m.Account })));
+const Register = lazy(() => import('./pages/Register').then((m) => ({ default: m.Register })));
+const WinGo = lazy(() => import('./pages/WinGo').then((m) => ({ default: m.WinGo })));
+const Deposit = lazy(() => import('./pages/Deposit').then((m) => ({ default: m.Deposit })));
+const Safe = lazy(() => import('./pages/Safe').then((m) => ({ default: m.Safe })));
+const Vip = lazy(() => import('./pages/Vip').then((m) => ({ default: m.Vip })));
+const TransactionHistory = lazy(() => import('./pages/TransactionHistory').then((m) => ({ default: m.TransactionHistory })));
+const CustomerService = lazy(() => import('./pages/CustomerService').then((m) => ({ default: m.CustomerService })));
+const LiveChat = lazy(() => import('./pages/LiveChat').then((m) => ({ default: m.LiveChat })));
+const UsdtCheckout = lazy(() => import('./pages/UsdtCheckout').then((m) => ({ default: m.UsdtCheckout })));
+const Admin = lazy(() => import('./pages/Admin').then((m) => ({ default: m.Admin })));
+const BinaryMarket = lazy(() => import('./pages/BinaryMarket').then((m) => ({ default: m.BinaryMarket })));
+const AviatorPlane = lazy(() => import('./pages/AviatorPlane').then((m) => ({ default: m.AviatorPlane })));
+const LuckyJetGame = lazy(() => import('./pages/LuckyJetGame').then((m) => ({ default: m.LuckyJetGame })));
+const CoinFlipGame = lazy(() => import('./pages/CoinFlipGame').then((m) => ({ default: m.CoinFlipGame })));
+const Salary = lazy(() => import('./pages/Salary').then((m) => ({ default: m.Salary })));
+const Gifts = lazy(() => import('./pages/Gifts').then((m) => ({ default: m.Gifts })));
+const Attendance = lazy(() => import('./pages/Attendance').then((m) => ({ default: m.Attendance })));
+const ChangeNickname = lazy(() => import('./pages/ChangeNickname').then((m) => ({ default: m.ChangeNickname })));
+const ChangeLoginPassword = lazy(() => import('./pages/ChangeLoginPassword').then((m) => ({ default: m.ChangeLoginPassword })));
+const LanguagePage = lazy(() => import('./pages/LanguagePage').then((m) => ({ default: m.LanguagePage })));
+const MinesGame = lazy(() => import('./pages/MinesGame').then((m) => ({ default: m.MinesGame })));
+const ActivityAward = lazy(() => import('./pages/ActivityAward').then((m) => ({ default: m.ActivityAward })));
+const BettingRebate = lazy(() => import('./pages/BettingRebate').then((m) => ({ default: m.BettingRebate })));
+const SuperJackpot = lazy(() => import('./pages/SuperJackpot').then((m) => ({ default: m.SuperJackpot })));
+const FirstGift = lazy(() => import('./pages/FirstGift').then((m) => ({ default: m.FirstGift })));
+const K3Game = lazy(() => import('./pages/K3Game').then((m) => ({ default: m.K3Game })));
+const D5Game = lazy(() => import('./pages/D5Game').then((m) => ({ default: m.D5Game })));
+const GameStatistics = lazy(() => import('./pages/GameStatistics').then((m) => ({ default: m.GameStatistics })));
+const EwiWinGo = lazy(() => import('./pages/EwiWinGo').then((m) => ({ default: m.EwiWinGo })));
+const AllCharts = lazy(() => import('./pages/AllCharts').then((m) => ({ default: m.AllCharts })));
+const PlaneGame = lazy(() => import('./pages/PlaneGame').then((m) => ({ default: m.PlaneGame })));
+const CasinoLobby = lazy(() => import('./pages/CasinoLobby').then((m) => ({ default: m.CasinoLobby })));
+const SlotsLobby = lazy(() => import('./pages/SlotsLobby').then((m) => ({ default: m.SlotsLobby })));
+const LudoGame = lazy(() => import('./pages/LudoGame').then((m) => ({ default: m.LudoGame })));
+const MentorPanel = lazy(() => import('./pages/MentorPanel').then((m) => ({ default: m.MentorPanel })));
+const SportsBetting = lazy(() => import('./pages/SportsBetting').then((m) => ({ default: m.SportsBetting })));
+const PrivacyAndRisk = lazy(() => import('./pages/PrivacyAndRisk').then((m) => ({ default: m.PrivacyAndRisk })));
 import { ExtraFirstDepositModal } from './components/AccountIcons';
 import { WinGoResultPopupModal } from './components/WinGoAssets';
 import { CustomerServiceLogo } from './components/BrandLogos';
-import { Wrench, ShieldCheck, Ban, PowerOff, LogOut } from 'lucide-react';
+import { Wrench, ShieldCheck, Ban, PowerOff, LogOut, Headphones, LockKeyhole, RefreshCw } from 'lucide-react';
 
 export const ADMIN_ACCESS_ROUTE = '/admin-ewi777-panel-009';
 export const MENTOR_ACCESS_ROUTE = '/mentor-ewi777-panel';
@@ -178,19 +176,25 @@ const MainApp: React.FC = () => {
     return () => window.removeEventListener('keydown', blockViewSource, true);
   }, []);
 
-  // Explicitly block legacy /admin path and enforce /admin-ewi777-panel-009
+  // Route /admin & #/admin-ewi777-panel-009 ONLY when logged into phone 01874467510; block everyone else
   useEffect(() => {
+    const canOpenAdmin = isAdminPhoneOwner(user);
     const validateAdminRoute = () => {
       if (isLegacyAdminPath()) {
-        const targetTab = user.isLoggedIn ? 'home' : 'login';
         if (window.location.pathname.toLowerCase() === '/admin') {
           window.history.replaceState(null, '', '/');
         }
+        if (canOpenAdmin) {
+          window.location.hash = `#${ADMIN_ACCESS_ROUTE}`;
+          setActiveTab('admin');
+          return;
+        }
+        const targetTab = user.isLoggedIn ? 'home' : 'login';
         window.location.hash = targetTab === 'home' ? '#/' : '#/login';
         setActiveTab(targetTab);
         return;
       }
-      if (isAuthorizedAdminRoute() && visitorIpInfo.ip && !visitorIpInfo.isAdminIpAllowed) {
+      if (isAuthorizedAdminRoute() && !canOpenAdmin) {
         const targetTab = user.isLoggedIn ? 'home' : 'login';
         if (window.location.pathname.toLowerCase().includes('admin-ewi777-panel-009')) {
           window.history.replaceState(null, '', '/');
@@ -199,8 +203,11 @@ const MainApp: React.FC = () => {
         setActiveTab(targetTab);
         return;
       }
-      if (isAuthorizedAdminRoute() && visitorIpInfo.isAdminIpAllowed && window.location.hash !== `#${ADMIN_ACCESS_ROUTE}`) {
-        window.location.hash = `#${ADMIN_ACCESS_ROUTE}`;
+      if (isAuthorizedAdminRoute() && canOpenAdmin) {
+        if (window.location.hash !== `#${ADMIN_ACCESS_ROUTE}`) {
+          window.location.hash = `#${ADMIN_ACCESS_ROUTE}`;
+        }
+        setActiveTab('admin');
       }
       if (isAuthorizedMentorRoute() && window.location.hash !== `#${MENTOR_ACCESS_ROUTE}`) {
         window.location.hash = `#${MENTOR_ACCESS_ROUTE}`;
@@ -213,7 +220,7 @@ const MainApp: React.FC = () => {
       window.removeEventListener('hashchange', validateAdminRoute);
       window.removeEventListener('popstate', validateAdminRoute);
     };
-  }, [user.isLoggedIn, setActiveTab, visitorIpInfo.ip, visitorIpInfo.isAdminIpAllowed]);
+  }, [user, setActiveTab]);
 
   // Trigger Extra First Deposit bonus popup ONLY AFTER user's first deposit is completed and NO tier claimed yet
   useEffect(() => {
@@ -314,9 +321,7 @@ const MainApp: React.FC = () => {
       case 'usdt-checkout':
         return <UsdtCheckout />;
       case 'admin':
-        return isAuthorizedAdminRoute() && !visitorIpInfo?.ip ? (
-          <PageSkeleton />
-        ) : isAuthorizedAdminRoute() && visitorIpInfo?.isAdminIpAllowed ? (
+        return isAuthorizedAdminRoute() && isAdminPhoneOwner(user) ? (
           <Admin />
         ) : user.isLoggedIn ? (
           <Home onOpenLanguage={() => setShowLanguageModal(true)} />
@@ -331,8 +336,6 @@ const MainApp: React.FC = () => {
         );
       case 'ludo':
         return <LudoGame />;
-      case 'carrom':
-        return <CarromGame />;
       case 'sports':
         return <SportsBetting />;
       case 'gold-market':
@@ -389,18 +392,16 @@ const MainApp: React.FC = () => {
     }
   };
 
-  if (activeTab === 'admin' && isAuthorizedAdminRoute() && !visitorIpInfo?.ip) {
+  if (activeTab === 'admin' && isAuthorizedAdminRoute() && isAdminPhoneOwner(user)) {
     return (
       <div className="min-h-screen w-full bg-[#F8FAFC] text-slate-900 selection:bg-cyan-500 selection:text-white">
-        <PageSkeleton />
-      </div>
-    );
-  }
-
-  if (activeTab === 'admin' && isAuthorizedAdminRoute() && visitorIpInfo?.isAdminIpAllowed) {
-    return (
-      <div className="min-h-screen w-full bg-[#F8FAFC] text-slate-900 selection:bg-cyan-500 selection:text-white">
-        {isNavigating ? <PageSkeleton /> : <Admin />}
+        {isNavigating ? (
+          <PageSkeleton />
+        ) : (
+          <Suspense fallback={<PageSkeleton />}>
+            <Admin />
+          </Suspense>
+        )}
         <Toast />
       </div>
     );
@@ -409,7 +410,13 @@ const MainApp: React.FC = () => {
   if ((activeTab === 'mentor' || isAuthorizedMentorRoute()) && isAuthorizedMentorRoute()) {
     return (
       <div className="min-h-screen w-full bg-[#F8FAFC] text-slate-900 selection:bg-cyan-500 selection:text-white">
-        {isNavigating ? <PageSkeleton /> : <MentorPanel />}
+        {isNavigating ? (
+          <PageSkeleton />
+        ) : (
+          <Suspense fallback={<PageSkeleton />}>
+            <MentorPanel />
+          </Suspense>
+        )}
         <Toast />
       </div>
     );
@@ -428,9 +435,11 @@ const MainApp: React.FC = () => {
       'account'
     ].includes(activeTab);
 
-  const isAdminAllowedAccess = isAuthorizedAdminRoute() && Boolean(visitorIpInfo?.isAdminIpAllowed);
-  const isSiteOff = adminSettings.siteEnabled === false && !isAdminAllowedAccess;
-  const isIpBanned = Boolean(visitorIpInfo?.isBannedIp && !isAdminAllowedAccess);
+  const isAdminAllowedAccess = isAuthorizedAdminRoute() && isAdminPhoneOwner(user);
+  const isAdminBypass = isAdminPhoneOwner(user) || isAdminAllowedAccess;
+  const isSiteOff = adminSettings.siteEnabled === false && !isAdminBypass;
+  const isGlobalMaintenance = Boolean(adminSettings.maintenanceMode) && !isAdminBypass;
+  const isIpBanned = Boolean(visitorIpInfo?.isBannedIp && !isAdminBypass);
   const isUserBanned = Boolean(user.isLoggedIn && user.isBanned);
 
   if (isIpBanned) {
@@ -475,29 +484,71 @@ const MainApp: React.FC = () => {
               Refresh Status
             </button>
           </div>
-        ) : adminSettings.maintenanceMode ? (
-          <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-[#F8FAFC] to-cyan-50">
+        ) : isGlobalMaintenance ? (
+          <div className="min-h-screen flex flex-col items-center justify-center p-5 bg-gradient-to-b from-[#F8FAFC] via-[#ECFEFF]/60 to-cyan-50">
             <div className="mb-5 drop-shadow-md">
               <Ewi777Logo height={56} logoUrl={adminSettings.appLogoUrl} />
             </div>
-            <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-cyan-600 to-teal-500 text-white flex items-center justify-center shadow-lg mb-5">
-              <Wrench className="w-10 h-10" />
+            <div className="w-full max-w-sm bg-white rounded-3xl border border-cyan-100 shadow-xl overflow-hidden text-left">
+              <div className="bg-gradient-to-br from-[#ECFEFF] via-white to-[#CCFBF1] px-5 pt-5 pb-4 border-b border-cyan-100 flex items-center gap-3.5">
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-600 to-teal-500 text-white flex items-center justify-center shadow-md flex-shrink-0">
+                  <Wrench className="w-7 h-7" />
+                </div>
+                <div>
+                  <div className="text-[10.5px] font-black uppercase tracking-wider text-cyan-800">
+                    Scheduled Upgrade
+                  </div>
+                  <h1 className="text-lg font-black text-slate-900 leading-tight">
+                    {adminSettings.appName || 'Deshi Win'} Maintenance
+                  </h1>
+                </div>
+              </div>
+
+              <div className="p-5 space-y-4">
+                <p className="text-xs text-slate-600 font-medium leading-relaxed">
+                  We are upgrading our game servers and wallet pipelines to give you faster settlements and smoother play. Access will resume shortly.
+                </p>
+
+                <div className="rounded-2xl bg-[#F8FAFC] border border-slate-200/80 divide-y divide-slate-200/70">
+                  <div className="px-3.5 py-2.5 flex items-center justify-between text-xs">
+                    <span className="font-bold text-slate-600 flex items-center gap-1.5">
+                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>System Status</span>
+                    </span>
+                    <span className="font-black text-amber-700">Server Upgrade</span>
+                  </div>
+                  <div className="px-3.5 py-2.5 flex items-center justify-between text-xs">
+                    <span className="font-bold text-slate-600 flex items-center gap-1.5">
+                      <LockKeyhole className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Funds &amp; Deposits</span>
+                    </span>
+                    <span className="font-black text-emerald-700">100% Safe</span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => window.location.reload()}
+                    className="flex-1 min-h-[44px] px-4 py-2.5 rounded-2xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-transform"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    <span>Check Status</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab('customer-service');
+                      window.location.hash = '#/customer-service';
+                    }}
+                    className="min-h-[44px] px-4 py-2.5 rounded-2xl bg-cyan-50 border border-cyan-200 text-cyan-800 font-black text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
+                  >
+                    <Headphones className="w-3.5 h-3.5" />
+                    <span>Support</span>
+                  </button>
+                </div>
+              </div>
             </div>
-            <h1 className="text-xl font-black text-slate-900 mb-2">
-              {adminSettings.appName || 'Deshi Win'} Maintenance
-            </h1>
-            <p className="text-xs text-slate-600 leading-relaxed max-w-xs mb-6">
-              Our platform is currently undergoing scheduled system maintenance and upgrades to serve you faster. Please check back shortly.
-            </p>
-            <button
-              onClick={() => {
-                window.location.reload();
-              }}
-              className="px-4 py-2 rounded-full bg-white border border-cyan-300 text-cyan-700 font-bold text-xs flex items-center gap-1.5 shadow-xs"
-            >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Check Status</span>
-            </button>
           </div>
         ) : isUserBanned ? (
           <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-[#F8FAFC] to-rose-50">
@@ -526,7 +577,11 @@ const MainApp: React.FC = () => {
           </div>
         ) : (
           <>
-            {isNavigating ? <PageSkeleton /> : renderCurrentView()}
+            {isNavigating ? (
+              <PageSkeleton />
+            ) : (
+              <Suspense fallback={<PageSkeleton />}>{renderCurrentView()}</Suspense>
+            )}
 
             {showBottomNav && !isNavigating && <BottomNav />}
 

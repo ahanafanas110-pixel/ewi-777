@@ -8,7 +8,8 @@ import {
   Plus,
   Headphones,
   Megaphone,
-  ChevronRight
+  ChevronRight,
+  Wrench
 } from 'lucide-react';
 import { Ewi777Logo } from '../components/BrandLogos';
 import {
@@ -17,12 +18,14 @@ import {
   TileEwiK3Icon,
   TileEwi5DIcon,
   TileLudoIcon,
-  TileCarromIcon,
   CatCrash3dImg,
   CatSlots3dImg,
   CatWingo3dImg,
-  CatCasino3dImg
+  CatCasino3dImg,
+  SHOWCASE_GAME_IDS,
+  resolveGamePosterImage
 } from '../components/DashboardArtwork';
+import { GameMaintenanceModal } from '../components/GameMaintenanceModal';
 import { HomeLiveBoard } from '../components/HomeLiveBoard';
 import { GameItem } from '../types';
 import { getLanguageBadge, getTranslation } from '../utils/i18n';
@@ -43,7 +46,6 @@ const ALLOWED_TABS = [
   'luckyjet',
   'plane',
   'ludo',
-  'carrom',
   'sports',
   'binary',
   'gold-market',
@@ -76,6 +78,7 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
 
   const [bannerIdx, setBannerIdx] = useState<number>(0);
   const [activeCustomGame, setActiveCustomGame] = useState<GameItem | null>(null);
+  const [maintenanceGame, setMaintenanceGame] = useState<GameItem | null>(null);
   const [wingoExpanded, setWingoExpanded] = useState<boolean>(false);
 
   interface BannerItem {
@@ -141,6 +144,8 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
 
   const currentBanner = allBanners[bannerIdx % allBanners.length] || allBanners[0];
 
+  const getGameRecord = (id: string) => (adminSettings.games || []).find((g) => g.id === id);
+
   const isGameActive = (id: string) => {
     const games = adminSettings.games;
     if (!games || games.length === 0) return true;
@@ -148,7 +153,101 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
     return found ? found.active : true;
   };
 
+  const openGameOrMaintenance = (id: string, tab: string, fallbackTitle: string, category: GameItem['category']) => {
+    const found = getGameRecord(id);
+    if (found?.maintenance) {
+      setMaintenanceGame(found);
+      return;
+    }
+    if (!isGameActive(id)) {
+      setMaintenanceGame(
+        found || {
+          id,
+          slug: tab,
+          title: fallbackTitle,
+          imageUrl: '',
+          category,
+          sortOrder: 1,
+          active: false,
+          featured: true,
+          maintenance: true,
+          targetTab: tab
+        }
+      );
+      return;
+    }
+    goTab(tab);
+  };
+
   const sectionToggles = adminSettings.sectionToggles || {};
+
+  const FALLBACK_SHOWCASE_GAMES: GameItem[] = [
+    {
+      id: 'game_caishen_fishing',
+      slug: 'cai-shen-fishing',
+      title: 'CAI SHEN FISHING',
+      imageUrl: '',
+      category: 'Slots',
+      badge: 'MAINT',
+      price: '1000X',
+      sortOrder: 13,
+      active: true,
+      featured: true,
+      maintenance: true,
+      targetTab: 'caishen-fishing'
+    },
+    {
+      id: 'game_super_ace',
+      slug: 'super-ace',
+      title: 'SUPER ACE',
+      imageUrl: '',
+      category: 'Slots',
+      badge: 'MAINT',
+      price: '1500X',
+      sortOrder: 14,
+      active: true,
+      featured: true,
+      maintenance: true,
+      targetTab: 'super-ace'
+    },
+    {
+      id: 'game_pubg_1min',
+      slug: 'pubg-1min',
+      title: 'PUBG 1MIN',
+      imageUrl: '',
+      category: 'Slots',
+      badge: 'MAINT',
+      price: '1.95X',
+      sortOrder: 15,
+      active: true,
+      featured: true,
+      maintenance: true,
+      targetTab: 'pubg-1min'
+    },
+    {
+      id: 'game_chicken_road_2',
+      slug: 'chicken-road-2',
+      title: 'CHICKEN ROAD 2',
+      imageUrl: '',
+      category: 'Slots',
+      badge: 'MAINT',
+      price: '500X',
+      sortOrder: 16,
+      active: true,
+      featured: true,
+      maintenance: true,
+      targetTab: 'chicken-road-2'
+    }
+  ];
+
+  const showcaseGamesFromSettings = (adminSettings.games || []).filter((g) =>
+    (SHOWCASE_GAME_IDS as readonly string[]).includes(g.id)
+  );
+  const showcaseGames: GameItem[] = (
+    showcaseGamesFromSettings.length > 0 ? showcaseGamesFromSettings : FALLBACK_SHOWCASE_GAMES
+  )
+    .filter((g) => g.active !== false)
+    .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
 
   const customAdminGames = (adminSettings.games || [])
     .filter(
@@ -170,8 +269,8 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
           'game_mines',
           'game_coinflip',
           'game_ludo',
-          'game_carrom',
-          'game_sports'
+          'game_sports',
+          ...SHOWCASE_GAME_IDS
         ].includes(g.id)
     )
     .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
@@ -198,23 +297,21 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
   };
 
   const handleGoldMarketClick = () => {
-    if (!isGameActive('game_gold_market') && !isGameActive('game_binary')) {
-      showToast('Gold is currently offline for maintenance');
-      return;
-    }
-    goTab('gold-market');
+    openGameOrMaintenance('game_gold_market', 'gold-market', 'Gold Trading', 'Trading');
   };
 
   const handleBinaryClick = () => {
-    if (!isGameActive('game_binary')) {
-      showToast('Binary Trading is currently offline for maintenance');
-      return;
-    }
-    goTab('binary');
+    openGameOrMaintenance('game_binary', 'binary', 'Binary Trading', 'Trading');
   };
 
   const handleCustomGameClick = (g: GameItem) => {
-    if (g.targetTab) {
+    if (g.maintenance || (SHOWCASE_GAME_IDS as readonly string[]).includes(g.id)) {
+      if (g.maintenance !== false || (!g.url && (!g.htmlCode || g.htmlCode.includes('Showcase')))) {
+        setMaintenanceGame(g);
+        return;
+      }
+    }
+    if (g.targetTab && ALLOWED_TABS.includes(g.targetTab)) {
       goTab(g.targetTab);
       return;
     }
@@ -222,7 +319,7 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
       setActiveCustomGame(g);
       return;
     }
-    showToast(`${g.title} is ready`);
+    setMaintenanceGame(g);
   };
 
   const LOTTERY_TILES = [
@@ -235,28 +332,28 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
         isGameActive('game_wingo_5m'),
       label: getTranslation(language, 'winGo'),
       icon: <TileWingoIcon size={54} />,
-      onClick: () => goTab('wingo')
+      onClick: () => openGameOrMaintenance('game_wingo_30s', 'wingo', 'WinGo', 'Lottery')
     },
     {
       id: 'ewi-wingo',
       active: isGameActive('game_ewi_wingo'),
       label: getTranslation(language, 'deshiWinGo'),
       icon: <TileEwiWingoIcon size={54} />,
-      onClick: () => goTab('ewi-wingo')
+      onClick: () => openGameOrMaintenance('game_ewi_wingo', 'ewi-wingo', 'Deshi WinGo', 'Lottery')
     },
     {
       id: 'k3',
       active: isGameActive('game_k3'),
       label: getTranslation(language, 'deshiK3'),
       icon: <TileEwiK3Icon size={54} />,
-      onClick: () => goTab('k3')
+      onClick: () => openGameOrMaintenance('game_k3', 'k3', 'Deshi K3', 'Lottery')
     },
     {
       id: '5d',
       active: isGameActive('game_5d'),
       label: getTranslation(language, 'deshi5D'),
       icon: <TileEwi5DIcon size={54} />,
-      onClick: () => goTab('5d')
+      onClick: () => openGameOrMaintenance('game_5d', '5d', 'Deshi 5D', 'Lottery')
     }
   ].filter((t) => t.active);
 
@@ -271,9 +368,8 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
   const showGoldCard = sectionToggles.goldMarket !== false && isGameActive('game_gold_market');
   const showCasinoCard =
     sectionToggles.casino !== false &&
-    (isGameActive('game_ludo') || isGameActive('game_carrom') || isGameActive('game_plane'));
+    (isGameActive('game_ludo') || isGameActive('game_plane'));
   const showLudoCard = sectionToggles.ludo !== false && isGameActive('game_ludo');
-  const showCarromCard = sectionToggles.carrom !== false && isGameActive('game_carrom');
   const showLiveBoardSection = sectionToggles.liveBoard !== false;
 
   return (
@@ -582,7 +678,7 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                     {getTranslation(language, 'casino')}
                   </div>
                   <div className="text-[11px] font-bold text-slate-600 mt-1">
-                    Plane · Ludo · Carrom
+                    Plane · Ludo
                   </div>
                 </div>
                 <div className="pointer-events-none absolute -top-2.5 right-1 w-[84px] h-[84px] rounded-2xl overflow-hidden shadow-[0_10px_20px_rgba(225,29,72,0.22)] border-2 border-white/80 -rotate-2 group-hover:scale-105 transition-transform">
@@ -593,68 +689,93 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
           </div>
         )}
 
-        {/* Featured Deshi Ludo Card — Hidden completely if toggled OFF */}
+        {/* Featured Deshi Ludo Card — Glossy 3D Cyan/Mint Banner Card */}
         {showLudoCard && (
           <button
             type="button"
-            onClick={() => goTab('ludo')}
-            className="w-full text-left sheen-effect group relative overflow-hidden bg-white rounded-3xl p-4 border border-cyan-200/80 shadow-[0_10px_26px_rgba(8,145,178,0.10)] hover:shadow-[0_14px_30px_rgba(8,145,178,0.16)] hover:border-cyan-300 cursor-pointer active:scale-[0.99] transition-all duration-200 flex items-center justify-between gap-3 text-slate-900"
+            onClick={() => openGameOrMaintenance('game_ludo', 'ludo', 'Deshi Ludo', 'Casino')}
+            className="group relative overflow-visible w-full rounded-[26px] px-4 py-4 min-h-[116px] text-left bg-gradient-to-br from-[#CCFBF1] via-[#E6FFFA] to-[#F0FDFA] border border-teal-200/90 shadow-[0_10px_24px_rgba(13,148,136,0.14)] hover:border-teal-300 cursor-pointer active:scale-[0.985] transition-all flex items-center justify-between gap-3 text-slate-900"
           >
-            <div className="flex items-center gap-3 min-w-0 relative z-10">
-              <div className="ludo-board-float relative w-12 h-12 rounded-2xl overflow-hidden border border-cyan-200 shadow-sm flex-shrink-0 bg-cyan-50/40">
-                <TileLudoIcon />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-black text-sm text-slate-900 tracking-wide">
-                    {getTranslation(language, 'deshiLudo')}
-                  </span>
-                  <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700">
-                    · {getTranslation(language, 'ludoRoomsTag')}
-                  </span>
+            <div className="min-w-0 pr-22">
+              <div className="flex items-center gap-2 mb-2">
+                <div className="w-7 h-7 rounded-full bg-white/95 shadow-xs border border-teal-100 flex items-center justify-center text-teal-700 group-hover:translate-x-0.5 transition-transform flex-shrink-0">
+                  <ChevronRight className="w-4 h-4 stroke-[2.8]" />
                 </div>
-                <p className="text-[11px] text-slate-500 font-medium truncate mt-0.5">
-                  {getTranslation(language, 'ludoSubtitle')}
-                </p>
+                <span className="text-[10.5px] font-black uppercase tracking-wider text-teal-800/90 truncate">
+                  {getTranslation(language, 'ludoRoomsTag')}
+                </span>
+              </div>
+              <div className="font-black italic text-[19px] tracking-tight text-slate-900 leading-none uppercase">
+                {getTranslation(language, 'deshiLudo')}
+              </div>
+              <p className="text-[11px] text-slate-600 font-bold truncate mt-1.5">
+                {getTranslation(language, 'ludoSubtitle')}
+              </p>
+              <div className="mt-2.5 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-[11px] shadow-sm group-hover:brightness-105 transition-all">
+                <span>{getTranslation(language, 'playLudo')}</span>
+                <span className="arrow-nudge">→</span>
               </div>
             </div>
-            <span className="relative z-10 px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs whitespace-nowrap shadow-sm group-hover:brightness-105 transition-all flex-shrink-0 flex items-center gap-1">
-              <span>{getTranslation(language, 'playLudo')}</span>
-              <span className="arrow-nudge">→</span>
-            </span>
+            <div className="pointer-events-none absolute -top-2.5 right-2.5 w-[88px] h-[88px] rounded-2xl overflow-hidden shadow-[0_12px_24px_rgba(13,148,136,0.22)] border-2 border-white/90 rotate-2 group-hover:scale-105 transition-transform bg-white">
+              <TileLudoIcon />
+            </div>
           </button>
         )}
 
-        {/* Featured Deshi Carrom Card — Hidden completely if toggled OFF */}
-        {showCarromCard && (
-          <button
-            type="button"
-            onClick={() => goTab('carrom')}
-            className="w-full text-left sheen-effect group relative overflow-hidden bg-white rounded-3xl p-4 border border-amber-200/80 shadow-[0_10px_26px_rgba(180,83,9,0.09)] hover:shadow-[0_14px_30px_rgba(180,83,9,0.16)] hover:border-amber-300 cursor-pointer active:scale-[0.99] transition-all duration-200 flex items-center justify-between gap-3 text-slate-900"
-          >
-            <div className="flex items-center gap-3 min-w-0 relative z-10">
-              <div className="relative w-12 h-12 rounded-2xl overflow-hidden border border-amber-200 shadow-sm flex-shrink-0">
-                <TileCarromIcon />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-black text-sm text-slate-900 tracking-wide">
-                    DESHI CARROM
-                  </span>
-                  <span className="text-[10px] font-black uppercase tracking-wider text-amber-700">
-                    · ONLINE &amp; FRIENDS
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-500 font-medium truncate mt-0.5">
-                  Live Board · Voice &amp; Chat · 1.9x Instant Win
-                </p>
-              </div>
+        {/* 4 Popular Showcase Games (Tap reveals Maintenance Modal cleanly) */}
+        {sectionToggles.featuredShowcase !== false && showcaseGames.length > 0 && (
+          <div className="space-y-2.5 pt-0.5">
+            <div className="flex items-center justify-between px-1">
+              <h3 className="font-black text-slate-900 text-sm flex items-center gap-2 tracking-tight">
+                <Gamepad2 className="w-4 h-4 text-cyan-600" />
+                <span>Popular Arcade &amp; Fishing</span>
+              </h3>
+              <span className="text-[10.5px] font-bold text-slate-500 flex items-center gap-1">
+                <Wrench className="w-3 h-3 text-amber-600" />
+                <span>Upcoming</span>
+              </span>
             </div>
-            <span className="relative z-10 px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-black text-xs whitespace-nowrap shadow-sm group-hover:brightness-105 transition-all flex-shrink-0 flex items-center gap-1">
-              <span>Play Carrom</span>
-              <span className="arrow-nudge">→</span>
-            </span>
-          </button>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {showcaseGames.map((g) => {
+                const posterSrc = resolveGamePosterImage(g.id, g.slug, g.imageUrl);
+                const underMaint = g.maintenance !== false;
+                return (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => handleCustomGameClick(g)}
+                    className="group relative aspect-[3/4] w-full rounded-3xl overflow-hidden border border-cyan-200/80 bg-slate-900 shadow-[0_10px_24px_rgba(15,23,42,0.14)] text-left active:scale-[0.97] transition-transform"
+                  >
+                    {posterSrc ? (
+                      <img
+                        src={posterSrc}
+                        alt={g.title}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center bg-slate-800 text-cyan-400">
+                        <Gamepad2 className="w-9 h-9" />
+                      </div>
+                    )}
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-transparent" />
+                    <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-lg bg-slate-950/75 backdrop-blur-xs border border-white/15 text-[9px] font-black uppercase tracking-wider text-amber-300 flex items-center gap-1">
+                      <Wrench className="w-2.5 h-2.5" />
+                      <span>{underMaint ? 'Maint' : 'Soon'}</span>
+                    </div>
+                    <div className="absolute inset-x-3 bottom-2.5">
+                      <div className="font-black text-xs text-white tracking-wide uppercase truncate drop-shadow">
+                        {g.title}
+                      </div>
+                      <div className="text-[10px] font-bold text-cyan-200/90 truncate">
+                        Tap to view status
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         )}
 
         {/* Custom Admin-Added Games */}
@@ -739,6 +860,12 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
           </div>
         </div>
       )}
+
+      <GameMaintenanceModal
+        game={maintenanceGame}
+        onClose={() => setMaintenanceGame(null)}
+        onOpenSupport={() => goTab('customer-service')}
+      />
     </div>
   );
 };

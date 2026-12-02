@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useApp, getLocalDateStr } from '../context/AppContext';
-import { ArrowLeft, Gamepad2, BarChart3, Flame, Trophy } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 
 type StatsPeriod = 'today' | 'yesterday' | 'week' | 'month';
 
@@ -112,28 +112,28 @@ export const GameStatistics: React.FC = () => {
       key: 'lottery',
       title: 'Lottery',
       subtitle: 'WinGo · Deshi WinGo · K3 · 5D',
-      icon: Trophy,
+      imgSrc: '/assets/media/stat_lottery_3d.jpg',
       data: stats.lottery
     },
     {
       key: 'video',
       title: 'Casino & Crash',
       subtitle: 'PLANE · Aviator · Lucky Jet · Coin Flip',
-      icon: Flame,
+      imgSrc: '/assets/media/stat_casino_3d.jpg',
       data: stats.video
     },
     {
       key: 'trading',
       title: 'Trading',
       subtitle: 'Binary & Gold',
-      icon: BarChart3,
+      imgSrc: '',
       data: stats.trading
     },
     {
       key: 'slot',
       title: 'Slot',
       subtitle: 'Mines 777',
-      icon: Gamepad2,
+      imgSrc: '/assets/media/stat_slots_3d.jpg',
       data: stats.slot
     }
   ];
@@ -199,13 +199,39 @@ export const GameStatistics: React.FC = () => {
         {/* Category Breakdown List Card */}
         <div className="bg-white rounded-3xl p-4 border border-slate-200 shadow-sm divide-y divide-slate-100">
           {sections.map((sec) => {
-            const Icon = sec.icon;
             return (
               <div key={sec.key} className="py-3.5 first:pt-1 last:pb-1 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-cyan-500 to-teal-600 flex items-center justify-center text-white shadow-xs">
-                      <Icon className="w-4 h-4" />
+                    <div className="w-11 h-11 rounded-2xl overflow-hidden shadow-xs border border-cyan-100 bg-cyan-50 flex items-center justify-center flex-shrink-0">
+                      {sec.imgSrc ? (
+                        <img
+                          src={sec.imgSrc}
+                          alt={sec.title}
+                          className="w-full h-full object-cover"
+                          draggable={false}
+                        />
+                      ) : (
+                        <svg viewBox="0 0 48 48" className="w-full h-full" aria-hidden="true">
+                          <defs>
+                            <linearGradient id="statTradeBg" x1="0" y1="0" x2="1" y2="1">
+                              <stop offset="0%" stopColor="#ECFEFF" />
+                              <stop offset="100%" stopColor="#A5F3FC" />
+                            </linearGradient>
+                            <linearGradient id="statTradeBar" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0%" stopColor="#22D3EE" />
+                              <stop offset="100%" stopColor="#0E7490" />
+                            </linearGradient>
+                          </defs>
+                          <rect width="48" height="48" rx="12" fill="url(#statTradeBg)" />
+                          <rect x="11" y="23" width="6" height="14" rx="2" fill="#06B6D4" />
+                          <line x1="14" y1="18" x2="14" y2="23" stroke="#0891B2" strokeWidth="2" strokeLinecap="round" />
+                          <rect x="21" y="15" width="6" height="22" rx="2" fill="url(#statTradeBar)" />
+                          <line x1="24" y1="10" x2="24" y2="15" stroke="#0E7490" strokeWidth="2" strokeLinecap="round" />
+                          <rect x="31" y="19" width="6" height="18" rx="2" fill="#14B8A6" />
+                          <line x1="34" y1="13" x2="34" y2="19" stroke="#0F766E" strokeWidth="2" strokeLinecap="round" />
+                        </svg>
+                      )}
                     </div>
                     <div>
                       <div className="text-sm font-black text-slate-900 leading-tight">

@@ -268,7 +268,7 @@ interface AppContextType {
   login: (phoneOrEmail: string, pass: string, remember: boolean) => Promise<{ success: boolean; message: string }>;
   register: (phoneOrEmail: string, pass: string, inviteCode?: string) => Promise<{ success: boolean; message: string }>;
   logout: () => void;
-  adminLogin: (phone: string, pass: string) => Promise<{ success: boolean; message: string; requires2FA?: boolean; sessionConflict?: ActiveAdminSession }>;
+  adminLogin: (phone: string, pass: string, forceTakeover?: boolean) => Promise<{ success: boolean; message: string; requires2FA?: boolean; sessionConflict?: ActiveAdminSession }>;
   verifyAdmin2FA: (phone: string, pass: string, code: string) => Promise<{ success: boolean; message: string }>;
   adminLogout: () => void;
   visitorIpInfo: { ip: string; deviceName: string; isBannedIp: boolean; isAdminIpAllowed: boolean };
@@ -284,14 +284,7 @@ interface AppContextType {
     stake: number,
     isRefund?: boolean
   ) => void;
-  placeCarromBet: (stake: number, mode: 'online' | 'friends') => { success: boolean; message: string };
-  settleCarromMatch: (
-    winAmount: number,
-    mode: 'online' | 'friends',
-    detail: string,
-    stake: number,
-    isRefund?: boolean
-  ) => void;
+  claimBettingRebate: (category?: string) => { success: boolean; amount: number; message: string };
   sportsMatches: SportsMatch[];
   sportsBets: SportsBet[];
   placeSportsBet: (matchId: string, selectedTeam: 'teamA' | 'teamB', amount: number) => Promise<{ success: boolean; message: string }>;
@@ -552,20 +545,6 @@ export const DEFAULT_GAMES: GameItem[] = [
     htmlCode: '<!-- Deshi Win Multiplayer & Match Ludo -->\n<div class="ewi-game" data-game="ludo">Deshi Ludo Live</div>'
   },
   {
-    id: 'game_carrom',
-    slug: 'deshi-carrom',
-    title: 'Deshi Carrom',
-    imageUrl: '',
-    category: 'Casino',
-    badge: '1.9X',
-    price: '1.9X',
-    sortOrder: 6.35,
-    active: true,
-    featured: true,
-    targetTab: 'carrom',
-    htmlCode: '<!-- Deshi Win Carrom Board Strike & Friends Live -->\n<div class="ewi-game" data-game="carrom">Deshi Carrom Live</div>'
-  },
-  {
     id: 'game_sports',
     slug: 'live-sports',
     title: 'Live Cricket & Football',
@@ -597,7 +576,7 @@ export const DEFAULT_GAMES: GameItem[] = [
     id: 'game_mines',
     slug: 'mines-777',
     title: 'Mines 777',
-    imageUrl: '',
+    imageUrl: '/assets/aistudio/image_9134a507.png',
     category: 'Slots',
     badge: 'NEW',
     price: '24X+',
@@ -690,13 +669,84 @@ export const DEFAULT_GAMES: GameItem[] = [
     featured: true,
     targetTab: 'ewi-wingo',
     htmlCode: '<!-- Deshi WinGo 15s-3m Engine -->\n<div class="ewi-game" data-game="ewi-wingo">Deshi WinGo Live</div>'
+  },
+  {
+    id: 'game_caishen_fishing',
+    slug: 'cai-shen-fishing',
+    title: 'CAI SHEN FISHING',
+    imageUrl: '',
+    category: 'Slots',
+    badge: 'MAINT',
+    price: '1000X',
+    sortOrder: 13,
+    active: true,
+    featured: true,
+    maintenance: true,
+    targetTab: 'caishen-fishing',
+    htmlCode: '<!-- Deshi Win Cai Shen Fishing Showcase -->\n<div class="ewi-game" data-game="caishen-fishing">CAI SHEN FISHING</div>'
+  },
+  {
+    id: 'game_super_ace',
+    slug: 'super-ace',
+    title: 'SUPER ACE',
+    imageUrl: '',
+    category: 'Slots',
+    badge: 'MAINT',
+    price: '1500X',
+    sortOrder: 14,
+    active: true,
+    featured: true,
+    maintenance: true,
+    targetTab: 'super-ace',
+    htmlCode: '<!-- Deshi Win Super Ace Showcase -->\n<div class="ewi-game" data-game="super-ace">SUPER ACE</div>'
+  },
+  {
+    id: 'game_pubg_1min',
+    slug: 'pubg-1min',
+    title: 'PUBG 1MIN',
+    imageUrl: '',
+    category: 'Slots',
+    badge: 'MAINT',
+    price: '1.95X',
+    sortOrder: 15,
+    active: true,
+    featured: true,
+    maintenance: true,
+    targetTab: 'pubg-1min',
+    htmlCode: '<!-- Deshi Win PUBG 1MIN Showcase -->\n<div class="ewi-game" data-game="pubg-1min">PUBG 1MIN</div>'
+  },
+  {
+    id: 'game_chicken_road_2',
+    slug: 'chicken-road-2',
+    title: 'CHICKEN ROAD 2',
+    imageUrl: '',
+    category: 'Slots',
+    badge: 'MAINT',
+    price: '500X',
+    sortOrder: 16,
+    active: true,
+    featured: true,
+    maintenance: true,
+    targetTab: 'chicken-road-2',
+    htmlCode: '<!-- Deshi Win Chicken Road 2 Showcase -->\n<div class="ewi-game" data-game="chicken-road-2">CHICKEN ROAD 2</div>'
   }
 ];
 
-const OLD_DEFAULT_ADMIN_PHONE_HASH = '0aab39f411ae77619215a3cd679005519c52baa0758214ec51901ea355d006f1';
-const OLD_DEFAULT_ADMIN_PASS_HASH = '07882c957ec3bb16b8f5ec021707910625689e5e011811ce855fb5aeeddc1874';
-export const DEFAULT_ADMIN_PHONE_HASH = '27c75197134a88ef96daf2bdb444e3d6a0a394b9fa857b886c42b1988dd75d47';
-export const DEFAULT_ADMIN_PASS_HASH = 'bfbbb4e8bb9a402d888fd5133a41cf3d2423b82849d05bb63b2be5740f322814';
+export const isAdminPhoneOwner = (u?: Partial<User> | null): boolean => {
+  if (!u || !u.isLoggedIn) return false;
+  return normalizePhone(u.phone || '') === '01874467510';
+};
+
+async function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit = {}, timeoutMs = 10000): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(input, { ...init, signal: init.signal || controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 const REQUEST_EXPIRY_MS = 60 * 60 * 1000;
 
 // Pure deterministic SHA-256 hex digest (works cleanly in HTTPS, HTTP LAN, and SSR)
@@ -762,7 +812,7 @@ function sanitizeGatewayNumber(val: unknown): string {
     : digits.startsWith('880') ? '0' + digits.slice(3)
     : /^1[3-9]\d{8}$/.test(digits) ? '0' + digits
     : digits;
-  return sha256HexSync(norm) === DEFAULT_ADMIN_PHONE_HASH ? '' : str;
+  return norm === '01874467510' ? '' : str;
 }
 
 function sanitizeAppLogoUrl(val: unknown): string {
@@ -797,7 +847,7 @@ function sanitizeBannerListClient(list: any): AdminSettings['banners'] {
 function maskPhoneForAudit(phone: string): string {
   const clean = String(phone || '').trim();
   if (!clean) return '';
-  if (sha256HexSync(normalizePhone(clean)) === DEFAULT_ADMIN_PHONE_HASH) return 'ADM-PRIMARY';
+  if (normalizePhone(clean) === '01874467510') return 'ADM-PRIMARY';
   if (clean.length <= 5) return '***';
   return `${clean.slice(0, 3)}****${clean.slice(-2)}`;
 }
@@ -840,7 +890,6 @@ const INITIAL_ADMIN_SETTINGS: AdminSettings = {
   referCommissionPercent: 10,
   depositInstructions: 'Minimum deposit ৳200 (bKash/Nagad) or USDT / Binance Pay ($2–$100,000 +5% Instant Bonus).',
   membersResetEpoch: 0,
-  carromForcedUids: [],
   nextWingoOutcome: 'AUTO',
   nextWingoOutcomes: {
     '30s': 'AUTO',
@@ -868,7 +917,7 @@ const INITIAL_ADMIN_SETTINGS: AdminSettings = {
     goldMarket: true,
     casino: true,
     ludo: true,
-    carrom: true,
+    featuredShowcase: true,
     liveBoard: true
   },
   supportLink: '',
@@ -998,9 +1047,7 @@ const INITIAL_ADMIN_SETTINGS: AdminSettings = {
       updatedAt: 1700000000000
     }
   ],
-  activeAdminSession: null,
-  adminPhoneHash: DEFAULT_ADMIN_PHONE_HASH,
-  adminPasswordHash: DEFAULT_ADMIN_PASS_HASH
+  activeAdminSession: null
 };
 
 const INITIAL_REFERRALS: ReferralMember[] = [];
@@ -1346,7 +1393,6 @@ export const resolveCurrentRoute = (isLoggedIn = true): string => {
     else if (target === 'casino') resolved = 'casino';
     else if (target === 'slots') resolved = 'slots';
     else if (target === 'ludo' || target === 'ewi-ludo') resolved = 'ludo';
-    else if (target === 'carrom' || target === 'deshi-carrom') resolved = 'carrom';
     else if (target === 'sports' || target === 'live-sports') resolved = 'sports';
 
     try {
@@ -1476,11 +1522,13 @@ function isMentorRouteActive(): boolean {
   }
 }
 
-function isPrivilegedSessionHost(isAdminAuth?: boolean): boolean {
-  if (isAdminAuth) return true;
+function isPrivilegedSessionHost(isAdminAuth?: boolean, currentUser?: Partial<User> | null): boolean {
+  if (isAdminAuth && isAdminPhoneOwner(currentUser)) return true;
   try {
     const loc = `${window.location.pathname} ${window.location.hash}`.toLowerCase();
-    return loc.includes('admin-ewi777-panel-009') || loc.includes('mentor-ewi777-panel');
+    if (loc.includes('mentor-ewi777-panel')) return true;
+    if (loc.includes('admin-ewi777-panel-009')) return isAdminPhoneOwner(currentUser);
+    return false;
   } catch {
     return false;
   }
@@ -1593,11 +1641,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           }
         }
         const loadedGames = withNewGames
-          .filter((g: GameItem) => g.id !== 'game_ewi_roulette' && g.slug !== 'ewi-roulette')
+          .filter(
+            (g: GameItem) =>
+              g.id !== 'game_ewi_roulette' &&
+              g.slug !== 'ewi-roulette' &&
+              g.id !== 'game_carrom' &&
+              g.targetTab !== 'carrom'
+          )
           .map((g: GameItem) => {
           if (g.id === 'game_aviator') return { ...g, category: 'Slots' as const, badge: '10000X', price: '10000X' };
           if (g.id === 'game_luckyjet') return { ...g, category: 'Slots' as const, badge: '10000X', price: '10000X' };
-          if (g.id === 'game_mines') return { ...g, category: 'Slots' as const };
+          if (g.id === 'game_mines') return { ...g, imageUrl: '/assets/aistudio/image_9134a507.png', category: 'Slots' as const };
           if (g.id === 'game_coinflip') return { ...g, category: 'Slots' as const, badge: '1.89X', price: '1.89X' };
           if (g.id === 'game_plane') return { ...g, title: 'PLANE', category: 'Casino' as const, targetTab: 'plane', badge: '20000X', price: '20000X' };
           if (g.id === 'game_ludo') return { ...g, title: 'Deshi Ludo', category: 'Casino' as const, targetTab: 'ludo' };
@@ -1611,6 +1665,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               targetTab: 'gold-market'
             };
           }
+          if (
+            g.id === 'game_caishen_fishing' ||
+            g.id === 'game_super_ace' ||
+            g.id === 'game_pubg_1min' ||
+            g.id === 'game_chicken_road_2'
+          ) {
+            return {
+              ...g,
+              maintenance: g.maintenance !== undefined ? Boolean(g.maintenance) : true
+            };
+          }
           return g;
         });
         const hasLegacyRetiredBanner =
@@ -1620,15 +1685,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const loadedBanners = hasCustomBanners
           ? sanitizeBannerListClient(parsed.banners)
           : DEFAULT_BANNERS;
-        const { adminPhone: _legacyP, adminPassword: _legacyPw, ...cleanParsed } = parsed;
-        const rawPhoneH =
-          parsed.adminPhoneHash ||
-          (_legacyP ? sha256HexSync(normalizePhone(String(_legacyP))) : DEFAULT_ADMIN_PHONE_HASH);
-        const rawPassH =
-          parsed.adminPasswordHash ||
-          (_legacyPw ? sha256HexSync(String(_legacyPw)) : DEFAULT_ADMIN_PASS_HASH);
-        const adminPhoneHash = rawPhoneH === OLD_DEFAULT_ADMIN_PHONE_HASH ? DEFAULT_ADMIN_PHONE_HASH : rawPhoneH;
-        const adminPasswordHash = rawPassH === OLD_DEFAULT_ADMIN_PASS_HASH ? DEFAULT_ADMIN_PASS_HASH : rawPassH;
+        const {
+          adminPhone: _legacyP,
+          adminPassword: _legacyPw,
+          adminPhoneHash: _aph,
+          adminPasswordHash: _apwh,
+          ...cleanParsed
+        } = parsed;
         const normalizedAppName =
           !cleanParsed.appName || /^(ewi\s*777|ewi777|hney\s*win|hneywin|honey\s*win|honey)$/i.test(String(cleanParsed.appName).trim())
             ? 'Deshi Win'
@@ -1668,8 +1731,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               : '/assets/brand/deshi-announcement-usdt-5.jpg',
           enableSystemPopup:
             typeof cleanParsed.enableSystemPopup === 'boolean' ? cleanParsed.enableSystemPopup : true,
-          adminPhoneHash,
-          adminPasswordHash,
           activeGiftCodes: cleanedCodes,
           games: loadedGames,
           banners: loadedBanners,
@@ -1681,7 +1742,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
 
   const [isAdminLoggedIn, setIsAdminLoggedIn] = useState<boolean>(() => {
-    return localStorage.getItem('win777_admin_auth') === 'true';
+    try {
+      const savedUser = localStorage.getItem('win777_current_user');
+      const parsedUser = savedUser ? JSON.parse(savedUser) : null;
+      const savedTok =
+        sessionStorage.getItem('ewi777_admin_token') ||
+        localStorage.getItem('ewi777_admin_token') ||
+        '';
+      if (!isAdminPhoneOwner(parsedUser) || !savedTok) {
+        sessionStorage.removeItem('ewi777_admin_token');
+        localStorage.removeItem('ewi777_admin_token');
+        return false;
+      }
+      return localStorage.getItem('win777_admin_auth') === 'true';
+    } catch {
+      return false;
+    }
   });
 
   const [adminAccessLogs, setAdminAccessLogs] = useState<AdminAccessLog[]>(() => {
@@ -1824,6 +1900,34 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     isBannedIp: false,
     isAdminIpAllowed: false
   }));
+  const resolvedClientIpv4Ref = useRef<string>('');
+  const getAdminIpv4Header = (): Record<string, string> => {
+    const candidate = resolvedClientIpv4Ref.current || (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(visitorIpInfo.ip) ? visitorIpInfo.ip : '');
+    return candidate ? { 'x-client-ipv4': candidate } : {};
+  };
+  const getAdminAuthHeaders = (): Record<string, string> => {
+    let token = '';
+    let sid = '';
+    try {
+      token =
+        sessionStorage.getItem('ewi777_admin_token') ||
+        localStorage.getItem('ewi777_admin_token') ||
+        '';
+      sid =
+        sessionStorage.getItem('ewi777_admin_session_id') ||
+        localStorage.getItem('ewi777_admin_session_id') ||
+        '';
+    } catch {}
+    const phone = normalizePhone(userRef.current?.phone || '');
+    return {
+      ...getAdminIpv4Header(),
+      ...(token ? { 'x-admin-session': token, Authorization: `Bearer ${token}` } : {}),
+      ...(sid ? { 'x-admin-session-id': sid } : {}),
+      ...(phone === '01874467510' ? { 'x-admin-phone': phone } : {})
+    };
+  };
+  const loginInFlightRef = useRef<Promise<{ success: boolean; message: string }> | null>(null);
+  const registerInFlightRef = useRef<Promise<{ success: boolean; message: string }> | null>(null);
   const settledK3PeriodsRef = useRef<Set<string>>(new Set());
   const settledD5PeriodsRef = useRef<Set<string>>(new Set());
   const settledEwiWingoPeriodsRef = useRef<Set<string>>(new Set());
@@ -2022,9 +2126,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [user]);
 
   useEffect(() => {
-    if (!isPrivilegedSessionHost(isAdminLoggedIn)) return;
+    if (!isPrivilegedSessionHost(isAdminLoggedIn, user)) return;
     safeLocalStorageSet('win777_all_users', JSON.stringify(allUsers.slice(0, 600)));
-  }, [allUsers, isAdminLoggedIn]);
+  }, [allUsers, isAdminLoggedIn, user]);
 
   useEffect(() => {
     safeLocalStorageSet('win777_admin_settings', JSON.stringify(adminSettings));
@@ -2239,9 +2343,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [ewiWingoBets]);
 
   useEffect(() => {
-    if (!isPrivilegedSessionHost(isAdminLoggedIn)) return;
+    if (!isPrivilegedSessionHost(isAdminLoggedIn, user)) return;
     safeLocalStorageSet('ewi777_admin_access_logs', JSON.stringify(adminAccessLogs.slice(0, 200)));
-  }, [adminAccessLogs, isAdminLoggedIn]);
+  }, [adminAccessLogs, isAdminLoggedIn, user]);
 
   // Auto-reject pending/processing deposits and withdrawals older than 1 hour (refunding expired withdrawals)
   useEffect(() => {
@@ -2450,7 +2554,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (inFlight) return;
       if (!forceRun && document.visibilityState === 'hidden') return;
 
-      const isPrivileged = isPrivilegedSessionHost(isAdminLoggedInRef.current);
+      const isPrivileged = isPrivilegedSessionHost(isAdminLoggedInRef.current, userRef.current);
       const curUser = userRef.current;
       const isLoggedInUser = Boolean(curUser.isLoggedIn && curUser.id);
       const onFastSupportView =
@@ -2458,12 +2562,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         activeTabRef.current === 'customer-service' ||
         activeTabRef.current === 'agent-line-customer-service';
       const minGap = isPrivileged
-        ? 2200
+        ? 3000
         : onFastSupportView
-        ? 1900
+        ? 2500
         : isLoggedInUser
-        ? 4200
-        : 5800;
+        ? 4500
+        : 6000;
       const now = Date.now();
       if (!forceRun && now - lastTickMs < minGap) return;
 
@@ -2479,64 +2583,69 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           isPrivileged ||
           isMentorRouteActive() ||
           (isLoggedInUser && (onFastSupportView || activeTabRef.current === 'account'));
+        const privHeaders = isPrivileged ? getAdminAuthHeaders() : undefined;
 
         const [setRes, depRes, wdRes, usrRes, poolRes, refRes, wBetRes, lBetRes, csRes, ticketRes, logRes, usdtBindRes, notifRes] = await Promise.all([
-          fetch(apiUrl('/api/settings'), { cache: 'no-store' }).catch(() => null),
+          fetchWithTimeout(apiUrl('/api/settings'), { cache: 'no-store' }, 9000).catch(() => null),
           isPrivileged || isLoggedInUser
-            ? fetch(apiUrl(isPrivileged ? '/api/deposits' : `/api/deposits?${userQs}`), { cache: 'no-store' }).catch(() => null)
+            ? fetchWithTimeout(apiUrl(isPrivileged ? '/api/deposits' : `/api/deposits?${userQs}`), { cache: 'no-store', headers: privHeaders }, 9000).catch(() => null)
             : Promise.resolve(null),
           isPrivileged || isLoggedInUser
-            ? fetch(apiUrl(isPrivileged ? '/api/withdraws' : `/api/withdraws?${userQs}`), { cache: 'no-store' }).catch(() => null)
+            ? fetchWithTimeout(apiUrl(isPrivileged ? '/api/withdraws' : `/api/withdraws?${userQs}`), { cache: 'no-store', headers: privHeaders }, 9000).catch(() => null)
             : Promise.resolve(null),
           isPrivileged || isLoggedInUser
-            ? fetch(apiUrl(isPrivileged ? '/api/users' : `/api/users?${userQs}`), { cache: 'no-store' }).catch(() => null)
+            ? fetchWithTimeout(apiUrl(isPrivileged ? '/api/users' : `/api/users?${userQs}`), { cache: 'no-store', headers: privHeaders }, 9000).catch(() => null)
             : Promise.resolve(null),
           isPrivileged || isLoggedInUser
-            ? fetch(apiUrl('/api/market-pools'), { cache: 'no-store' }).catch(() => null)
+            ? fetchWithTimeout(apiUrl('/api/market-pools'), { cache: 'no-store' }, 8000).catch(() => null)
             : Promise.resolve(null),
           isPrivileged || (isLoggedInUser && curUser.inviteCode)
-            ? fetch(
+            ? fetchWithTimeout(
                 apiUrl(isPrivileged ? '/api/referrals' : `/api/referrals?inviteCode=${encodeURIComponent(curUser.inviteCode || '')}`),
-                { cache: 'no-store' }
+                { cache: 'no-store', headers: privHeaders },
+                9000
               ).catch(() => null)
             : Promise.resolve(null),
           isPrivileged
-            ? fetch(apiUrl('/api/wingo/bets'), { cache: 'no-store' }).catch(() => null)
+            ? fetchWithTimeout(apiUrl('/api/wingo/bets'), { cache: 'no-store', headers: privHeaders }, 9000).catch(() => null)
             : Promise.resolve(null),
           isPrivileged
-            ? fetch(apiUrl('/api/lottery/bets'), { cache: 'no-store' }).catch(() => null)
+            ? fetchWithTimeout(apiUrl('/api/lottery/bets'), { cache: 'no-store', headers: privHeaders }, 9000).catch(() => null)
             : Promise.resolve(null),
           shouldFetchSupport
-            ? fetch(
+            ? fetchWithTimeout(
                 apiUrl(
                   isPrivileged || isMentorRouteActive()
                     ? '/api/support/messages'
                     : `/api/support/messages?userId=${encodeURIComponent(curUser.id)}`
                 ),
-                { cache: 'no-store' }
+                { cache: 'no-store', headers: privHeaders },
+                9000
               ).catch(() => null)
             : Promise.resolve(null),
           shouldFetchSupport
-            ? fetch(
+            ? fetchWithTimeout(
                 apiUrl(
                   isPrivileged || isMentorRouteActive()
                     ? '/api/support-tickets'
                     : `/api/support-tickets?${userQs}`
                 ),
-                { cache: 'no-store' }
+                { cache: 'no-store', headers: privHeaders },
+                9000
               ).catch(() => null)
             : Promise.resolve(null),
           isPrivileged
-            ? fetch(apiUrl('/api/admin/access-logs'), { cache: 'no-store' }).catch(() => null)
+            ? fetchWithTimeout(apiUrl('/api/admin/access-logs'), { cache: 'no-store', headers: getAdminAuthHeaders() }, 9000).catch(() => null)
             : Promise.resolve(null),
           isPrivileged || isLoggedInUser
-            ? fetch(
+            ? fetchWithTimeout(
                 apiUrl(isPrivileged ? '/api/usdt-bind/list' : `/api/usdt-bind/list?${userQs}`),
-                { cache: 'no-store' }
+                { cache: 'no-store', headers: privHeaders },
+                9000
               ).catch(() => null)
             : Promise.resolve(null),
           isLoggedInUser
-            ? fetch(apiUrl(`/api/notifications?userId=${encodeURIComponent(curUser.id)}`), { cache: 'no-store' }).catch(() => null)
+            ? fetchWithTimeout(apiUrl(`/api/notifications?userId=${encodeURIComponent(curUser.id)}`), { cache: 'no-store' }, 9000).catch(() => null)
             : Promise.resolve(null)
         ]);
 
@@ -2727,11 +2836,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 }
               }
               const normalizedGames = mergedGamesList
-                .filter((g: GameItem) => g.id !== 'game_ewi_roulette' && g.slug !== 'ewi-roulette')
+                .filter(
+                  (g: GameItem) =>
+                    g.id !== 'game_ewi_roulette' &&
+                    g.slug !== 'ewi-roulette' &&
+                    g.id !== 'game_carrom' &&
+                    g.targetTab !== 'carrom'
+                )
                 .map((g: GameItem) => {
                 if (g.id === 'game_aviator') return { ...g, badge: '10000X', price: '10000X' };
+                if (g.id === 'game_mines') return { ...g, imageUrl: '/assets/aistudio/image_9134a507.png', category: 'Slots' as const };
                 if (g.id === 'game_ludo') return { ...g, title: 'Deshi Ludo', category: 'Casino' as const, targetTab: 'ludo' };
-                if (g.id === 'game_carrom') return { ...g, title: 'Deshi Carrom', category: 'Casino' as const, targetTab: 'carrom' };
                 if (g.id === 'game_k3') return { ...g, title: 'Deshi K3' };
                 if (g.id === 'game_5d') return { ...g, title: 'Deshi 5D' };
                 if (g.id === 'game_ewi_wingo') return { ...g, title: 'Deshi WinGo' };
@@ -2740,6 +2855,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                     ...g,
                     imageUrl: String(g.imageUrl || '/assets/media/image_2c2d654f.png').split(`/assets/${['ai', 'studio'].join('')}/`).join('/assets/media/'),
                     targetTab: 'gold-market'
+                  };
+                }
+                if (
+                  g.id === 'game_caishen_fishing' ||
+                  g.id === 'game_super_ace' ||
+                  g.id === 'game_pubg_1min' ||
+                  g.id === 'game_chicken_road_2'
+                ) {
+                  return {
+                    ...g,
+                    maintenance: g.maintenance !== undefined ? Boolean(g.maintenance) : true
                   };
                 }
                 return g;
@@ -2752,13 +2878,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               const resolvedBanners = serverHasBanners
                 ? sanitizeBannerListClient(sData.settings.banners)
                 : DEFAULT_BANNERS;
-              const { adminPhone: _sp, adminPassword: _spw, ...cleanRemote } = sData.settings;
-              const rPhoneH =
-                cleanRemote.adminPhoneHash ||
-                (_sp ? sha256HexSync(normalizePhone(String(_sp))) : prev.adminPhoneHash || DEFAULT_ADMIN_PHONE_HASH);
-              const rPassH =
-                cleanRemote.adminPasswordHash ||
-                (_spw ? sha256HexSync(String(_spw)) : prev.adminPasswordHash || DEFAULT_ADMIN_PASS_HASH);
+              const {
+                adminPhone: _sp,
+                adminPassword: _spw,
+                adminPhoneHash: _sph,
+                adminPasswordHash: _spwh,
+                ...cleanRemote
+              } = sData.settings;
               const resolvedAppName =
                 !cleanRemote.appName || /^(ewi\s*777|ewi777|hney\s*win|hneywin|honey\s*win|honey)$/i.test(String(cleanRemote.appName).trim())
                   ? 'Deshi Win'
@@ -2805,8 +2931,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                     : '/assets/brand/deshi-announcement-usdt-5.jpg',
                 enableSystemPopup:
                   typeof cleanRemote.enableSystemPopup === 'boolean' ? cleanRemote.enableSystemPopup : true,
-                adminPhoneHash: rPhoneH === OLD_DEFAULT_ADMIN_PHONE_HASH ? DEFAULT_ADMIN_PHONE_HASH : rPhoneH,
-                adminPasswordHash: rPassH === OLD_DEFAULT_ADMIN_PASS_HASH ? DEFAULT_ADMIN_PASS_HASH : rPassH,
                 games: normalizedGames,
                 banners: resolvedBanners,
                 bannersCustomized: serverHasBanners
@@ -2908,7 +3032,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     syncServerDataFnRef.current = () => syncServerData(true);
     syncServerData(true);
-    const interval = setInterval(() => syncServerData(false), 1500);
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'hidden') return;
+      syncServerData(false);
+    }, 4500);
     const onFocusOrVisible = () => {
       if (document.visibilityState !== 'hidden') syncServerData(true);
     };
@@ -2928,7 +3055,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const pollGateways = async () => {
       if (!active || inFlight || document.visibilityState === 'hidden') return;
 
-      const isPrivileged = isPrivilegedSessionHost(isAdminLoggedInRef.current);
+      const isPrivileged = isPrivilegedSessionHost(isAdminLoggedInRef.current, userRef.current);
       const curUser = userRef.current;
       const siteUserId = String(curUser?.uid || curUser?.id || '').trim();
       const hasPendingDep = depositRequestsRef.current.some(
@@ -3314,7 +3441,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Scoped Real-Time Firebase Firestore Synchronization (scales cleanly to 10,000+ concurrent players)
   useEffect(() => {
-    const isPrivileged = isPrivilegedSessionHost(isAdminLoggedIn);
+    const isPrivileged = isPrivilegedSessionHost(isAdminLoggedIn, user);
     const isMentor = isMentorRouteActive();
     const isLoggedIn = Boolean(user.isLoggedIn && user.id);
 
@@ -3341,15 +3468,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           }
         }
         const normalizedGames = mergedGamesList
-          .filter((g: GameItem) => g.id !== 'game_ewi_roulette' && g.slug !== 'ewi-roulette')
+          .filter(
+            (g: GameItem) =>
+              g.id !== 'game_ewi_roulette' &&
+              g.slug !== 'ewi-roulette' &&
+              g.id !== 'game_carrom' &&
+              g.targetTab !== 'carrom'
+          )
           .map((g: GameItem) => {
           if (g.id === 'game_aviator') return { ...g, category: 'Slots' as const, badge: '10000X', price: '10000X' };
           if (g.id === 'game_luckyjet') return { ...g, category: 'Slots' as const, badge: '10000X', price: '10000X' };
-          if (g.id === 'game_mines') return { ...g, category: 'Slots' as const };
+          if (g.id === 'game_mines') return { ...g, imageUrl: '/assets/aistudio/image_9134a507.png', category: 'Slots' as const };
           if (g.id === 'game_coinflip') return { ...g, category: 'Slots' as const, badge: '1.89X', price: '1.89X' };
           if (g.id === 'game_plane') return { ...g, title: 'PLANE', category: 'Casino' as const, targetTab: 'plane', badge: '20000X', price: '20000X' };
           if (g.id === 'game_ludo') return { ...g, title: 'Deshi Ludo', category: 'Casino' as const, targetTab: 'ludo' };
-          if (g.id === 'game_carrom') return { ...g, title: 'Deshi Carrom', category: 'Casino' as const, targetTab: 'carrom' };
           if (g.id === 'game_k3') return { ...g, title: 'Deshi K3' };
           if (g.id === 'game_5d') return { ...g, title: 'Deshi 5D' };
           if (g.id === 'game_ewi_wingo') return { ...g, title: 'Deshi WinGo' };
@@ -3358,6 +3490,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               ...g,
               imageUrl: String(g.imageUrl || '/assets/media/image_2c2d654f.png').split(`/assets/${['ai', 'studio'].join('')}/`).join('/assets/media/'),
               targetTab: 'gold-market'
+            };
+          }
+          if (
+            g.id === 'game_caishen_fishing' ||
+            g.id === 'game_super_ace' ||
+            g.id === 'game_pubg_1min' ||
+            g.id === 'game_chicken_road_2'
+          ) {
+            return {
+              ...g,
+              maintenance: g.maintenance !== undefined ? Boolean(g.maintenance) : true
             };
           }
           return g;
@@ -3370,13 +3513,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const resolvedBanners = remoteHasBanners
           ? sanitizeBannerListClient(remoteSettings.banners)
           : DEFAULT_BANNERS;
-        const { adminPhone: _rp, adminPassword: _rpw, ...cleanRemote } = remoteSettings;
-        const remPhoneH =
-          cleanRemote.adminPhoneHash ||
-          (_rp ? sha256HexSync(normalizePhone(String(_rp))) : prev.adminPhoneHash || DEFAULT_ADMIN_PHONE_HASH);
-        const remPassH =
-          cleanRemote.adminPasswordHash ||
-          (_rpw ? sha256HexSync(String(_rpw)) : prev.adminPasswordHash || DEFAULT_ADMIN_PASS_HASH);
+        const {
+          adminPhone: _rp,
+          adminPassword: _rpw,
+          adminPhoneHash: _rph,
+          adminPasswordHash: _rpwh,
+          ...cleanRemote
+        } = remoteSettings;
         const resolvedAppName =
           !cleanRemote.appName || /^(ewi\s*777|ewi777|hney\s*win|hneywin|honey\s*win|honey)$/i.test(String(cleanRemote.appName).trim())
             ? 'Deshi Win'
@@ -3416,8 +3559,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               : '/assets/brand/deshi-announcement-usdt-5.jpg',
           enableSystemPopup:
             typeof cleanRemote.enableSystemPopup === 'boolean' ? cleanRemote.enableSystemPopup : true,
-          adminPhoneHash: remPhoneH === OLD_DEFAULT_ADMIN_PHONE_HASH ? DEFAULT_ADMIN_PHONE_HASH : remPhoneH,
-          adminPasswordHash: remPassH === OLD_DEFAULT_ADMIN_PASS_HASH ? DEFAULT_ADMIN_PASS_HASH : remPassH,
           games: normalizedGames,
           banners: resolvedBanners,
           bannersCustomized: remoteHasBanners
@@ -3767,7 +3908,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       try {
         localStorage.setItem('ewi777_members_reset_epoch', String(remoteEpoch));
       } catch {}
-      if (!isPrivilegedSessionHost(isAdminLoggedInRef.current)) {
+      if (!isPrivilegedSessionHost(isAdminLoggedInRef.current, userRef.current)) {
         const hadSession = Boolean(userRef.current?.isLoggedIn);
         [
           'ewi777_user',
@@ -4559,7 +4700,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                     adminSettingsRef.current = next;
                     fetch(apiUrl('/api/settings'), {
                       method: 'POST',
-                      headers: { 'Content-Type': 'application/json' },
+                      headers: {
+                        'Content-Type': 'application/json',
+                        ...(isAdminLoggedInRef.current ? getAdminAuthHeaders() : {})
+                      },
                       body: JSON.stringify({ settings: next })
                     }).catch(() => {});
                     saveAppSettingsToFirebase(next).catch(() => {});
@@ -4684,7 +4828,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   // Auth: Login (Strictly only registered IDs can log in across server + local; no auto-create)
-  const login = async (phoneOrEmail: string, pass: string, _remember: boolean) => {
+  const performLogin = async (phoneOrEmail: string, pass: string, _remember: boolean) => {
     if (!phoneOrEmail || !pass) {
       return { success: false, message: 'Please enter phone/email and password' };
     }
@@ -4706,7 +4850,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         clientUtcOffset = -new Date().getTimezoneOffset();
       } catch {}
       const ipIntel = await detectClientIpIntel().catch(() => ({} as ClientIpIntelPayload));
-      const res = await fetch(apiUrl('/api/auth/login'), {
+      const res = await fetchWithTimeout(apiUrl('/api/auth/login'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -4718,7 +4862,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           clientIpIntel: ipIntel,
           deviceName: getClientDeviceName()
         })
-      });
+      }, 10000);
       const contentType = res.headers.get('content-type') || '';
       if (contentType.includes('application/json')) {
         const data = await res.json().catch(() => null);
@@ -4826,6 +4970,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return [...prev, loggedUser];
     });
     clearBanNotice();
+    if (!isAdminPhoneOwner(loggedUser)) {
+      setIsAdminLoggedIn(false);
+      try {
+        sessionStorage.removeItem('ewi777_admin_token');
+        localStorage.removeItem('ewi777_admin_token');
+      } catch {}
+    }
     setUser(loggedUser);
     showToast(
       autoVip.totalCredited > 0
@@ -4846,8 +4997,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return { success: true, message: 'Success' };
   };
 
+  const login = (phoneOrEmail: string, pass: string, remember: boolean) => {
+    if (loginInFlightRef.current) return loginInFlightRef.current;
+    const task = performLogin(phoneOrEmail, pass, remember).finally(() => {
+      if (loginInFlightRef.current === task) loginInFlightRef.current = null;
+    });
+    loginInFlightRef.current = task;
+    return task;
+  };
+
   // Auth: Register (Strict 1 account per phone number; real invite code validation; password letters+numbers >=8)
-  const register = async (phoneOrEmail: string, pass: string, inviteCode?: string) => {
+  const performRegister = async (phoneOrEmail: string, pass: string, inviteCode?: string) => {
     if (adminSettings.registrationEnabled === false) {
       return { success: false, message: 'New user registration is currently disabled by Administrator' };
     }
@@ -4952,7 +5112,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         clientUtcOffset = -new Date().getTimezoneOffset();
       } catch {}
       const ipIntel = await detectClientIpIntel().catch(() => ({} as ClientIpIntelPayload));
-      const res = await fetch(apiUrl('/api/auth/register'), {
+      const res = await fetchWithTimeout(apiUrl('/api/auth/register'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -4963,7 +5123,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           clientIpIntel: ipIntel,
           deviceName: getClientDeviceName()
         })
-      });
+      }, 10000);
       const contentType = res.headers.get('content-type') || '';
       if (contentType.includes('application/json')) {
         const data = await res.json().catch(() => null);
@@ -5090,6 +5250,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     saveUserToFirebase(finalNewUser).catch(() => {});
     setAllUsers((prev) => [...prev, finalNewUser]);
     clearBanNotice();
+    if (!isAdminPhoneOwner(finalNewUser)) {
+      setIsAdminLoggedIn(false);
+      try {
+        sessionStorage.removeItem('ewi777_admin_token');
+        localStorage.removeItem('ewi777_admin_token');
+      } catch {}
+    }
     setUser(finalNewUser);
     showToast('Registration successful! Welcome to Deshi Win.');
     try {
@@ -5110,8 +5277,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return { success: true, message: 'Success' };
   };
 
+  const register = (phoneOrEmail: string, pass: string, inviteCode?: string) => {
+    if (registerInFlightRef.current) return registerInFlightRef.current;
+    const task = performRegister(phoneOrEmail, pass, inviteCode).finally(() => {
+      if (registerInFlightRef.current === task) registerInFlightRef.current = null;
+    });
+    registerInFlightRef.current = task;
+    return task;
+  };
+
   const logout = () => {
     setUser((u) => ({ ...u, isLoggedIn: false }));
+    setIsAdminLoggedIn(false);
+    try {
+      sessionStorage.removeItem('ewi777_admin_token');
+      localStorage.removeItem('ewi777_admin_token');
+    } catch {}
     setFirstDepositModalOpen(false);
     showToast('Logged out');
     setActiveTab('login');
@@ -5130,15 +5311,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       : '';
     let detectedIp = '';
     try {
-      const res = await fetch(apiUrl('/api/admin/access-logs'), {
+      const res = await fetchWithTimeout(apiUrl('/api/admin/access-logs'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getAdminAuthHeaders() },
         body: JSON.stringify({
           action,
+          ...(resolvedClientIpv4Ref.current ? { clientPublicIpv4: resolvedClientIpv4Ref.current } : {}),
           ...(cleanSession ? { sessionId: cleanSession } : {}),
           ...(phoneAttempt ? { phoneAttempt: maskPhoneForAudit(phoneAttempt) } : {})
         })
-      });
+      }, 8000);
       const ct = res.headers.get('content-type') || '';
       if (res.ok && ct.includes('application/json')) {
         const data = await res.json().catch(() => null);
@@ -5203,11 +5385,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const nowMs = Date.now();
     let updatedEntry: AdminAccessLog | null = null;
     try {
-      const res = await fetch(apiUrl('/api/admin/access-logs'), {
+      const res = await fetchWithTimeout(apiUrl('/api/admin/access-logs'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'heartbeat', sessionId: cleanSession })
-      });
+        headers: { 'Content-Type': 'application/json', ...getAdminAuthHeaders() },
+        body: JSON.stringify({
+          action: 'heartbeat',
+          sessionId: cleanSession,
+          ...(resolvedClientIpv4Ref.current ? { clientPublicIpv4: resolvedClientIpv4Ref.current } : {})
+        })
+      }, 8000);
       if (res.ok && (res.headers.get('content-type') || '').includes('application/json')) {
         const data = await res.json().catch(() => null);
         if (data?.entry?.id) {
@@ -5234,9 +5420,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   };
 
-  // Admin Auth (Direct 1-step login verified against 0199 / EWI7772026 on /admin-ewi777-panel-009)
-  const adminLogin = async (phone: string, pass: string) => {
-    if (!visitorIpInfo.isAdminIpAllowed) {
+  // Admin Auth (Server-verified & strictly gated to logged-in phone 01874467510)
+  const adminLogin = async (phone: string, pass: string, forceTakeover = false) => {
+    if (!isAdminPhoneOwner(userRef.current)) {
       return { success: false, message: 'Access restricted' };
     }
     const cleanPhone = normalizePhone(phone.trim());
@@ -5249,26 +5435,39 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     let sessionId = '';
     try {
-      sessionId = sessionStorage.getItem('ewi777_admin_session_id') || '';
+      sessionId =
+        sessionStorage.getItem('ewi777_admin_session_id') ||
+        localStorage.getItem('ewi777_admin_session_id') ||
+        '';
       if (!sessionId) {
         sessionId = `adm_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-        sessionStorage.setItem('ewi777_admin_session_id', sessionId);
       }
+      sessionStorage.setItem('ewi777_admin_session_id', sessionId);
+      localStorage.setItem('ewi777_admin_session_id', sessionId);
     } catch {
       sessionId = `adm_${Date.now()}`;
     }
+    const clientIpv4Hint =
+      resolvedClientIpv4Ref.current ||
+      (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(visitorIpInfo.ip) ? visitorIpInfo.ip : '');
     try {
-      const res = await fetch(apiUrl('/api/admin/login'), {
+      const res = await fetchWithTimeout(apiUrl('/api/admin/login'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-phone': normalizePhone(userRef.current?.phone || ''),
+          ...(clientIpv4Hint ? { 'x-client-ipv4': clientIpv4Hint } : {})
+        },
         body: JSON.stringify({
           phone: cleanPhone,
           password: cleanPass,
           sessionId,
+          forceTakeover: Boolean(forceTakeover),
+          ...(clientIpv4Hint ? { clientPublicIpv4: clientIpv4Hint } : {}),
           deviceName: getClientDeviceName(),
           route: '/admin-ewi777-panel-009'
         })
-      });
+      }, 10000);
       const ct = res.headers.get('content-type') || '';
       if (ct.includes('application/json')) {
         const data = await res.json().catch(() => ({}));
@@ -5280,8 +5479,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           };
         }
         if (res.ok && data.success) {
+          if (data.sessionId) {
+            try {
+              sessionStorage.setItem('ewi777_admin_session_id', String(data.sessionId));
+              localStorage.setItem('ewi777_admin_session_id', String(data.sessionId));
+            } catch {}
+          }
           if (data.sessionToken) {
-            sessionStorage.setItem('ewi777_admin_token', String(data.sessionToken));
+            try {
+              sessionStorage.setItem('ewi777_admin_token', String(data.sessionToken));
+              localStorage.setItem('ewi777_admin_token', String(data.sessionToken));
+            } catch {}
           }
           logAdminAccessEntry('login_success', cleanPhone).catch(() => {});
           setIsAdminLoggedIn(true);
@@ -5297,65 +5505,43 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         logAdminAccessEntry('login_failed', cleanPhone).catch(() => {});
         return { success: false, message: data.message || 'Invalid Admin Number or Password!' };
       }
-      const fbSettings = await getAppSettingsFromFirebase().catch(() => null);
-      const fbPhoneH =
-        fbSettings?.adminPhoneHash && fbSettings.adminPhoneHash !== OLD_DEFAULT_ADMIN_PHONE_HASH
-          ? fbSettings.adminPhoneHash
-          : undefined;
-      const fbPassH =
-        fbSettings?.adminPasswordHash && fbSettings.adminPasswordHash !== OLD_DEFAULT_ADMIN_PASS_HASH
-          ? fbSettings.adminPasswordHash
-          : undefined;
-      const expectedPhoneHash = fbPhoneH || adminSettings.adminPhoneHash || DEFAULT_ADMIN_PHONE_HASH;
-      const expectedPassHash = fbPassH || adminSettings.adminPasswordHash || DEFAULT_ADMIN_PASS_HASH;
-      if (sha256HexSync(cleanPhone) === expectedPhoneHash && sha256HexSync(cleanPass) === expectedPassHash) {
-        logAdminAccessEntry('login_success', cleanPhone).catch(() => {});
-        setIsAdminLoggedIn(true);
-        showToast('Welcome to Deshi Win Super Admin.');
-        setActiveTab('admin');
-        window.location.hash = '#/admin-ewi777-panel-009';
-        return { success: true, requires2FA: false, message: 'Admin logged in successfully!' };
-      }
       logAdminAccessEntry('login_failed', cleanPhone).catch(() => {});
-      return { success: false, message: 'Invalid Admin Number or Password!' };
+      return { success: false, message: 'Admin authentication server unavailable.' };
     } catch {
-      const expectedPhoneHash = adminSettings.adminPhoneHash || DEFAULT_ADMIN_PHONE_HASH;
-      const expectedPassHash = adminSettings.adminPasswordHash || DEFAULT_ADMIN_PASS_HASH;
-      if (sha256HexSync(cleanPhone) === expectedPhoneHash && sha256HexSync(cleanPass) === expectedPassHash) {
-        logAdminAccessEntry('login_success', cleanPhone).catch(() => {});
-        setIsAdminLoggedIn(true);
-        showToast('Welcome to Deshi Win Super Admin.');
-        setActiveTab('admin');
-        window.location.hash = '#/admin-ewi777-panel-009';
-        return { success: true, requires2FA: false, message: 'Admin logged in successfully!' };
-      }
       logAdminAccessEntry('login_failed', cleanPhone).catch(() => {});
-      return { success: false, message: 'Invalid Admin Number or Password!' };
+      return { success: false, message: 'Unable to reach Admin authentication server.' };
     }
   };
 
   const verifyAdmin2FA = async (phone: string, pass: string, code: string) => {
+    if (!isAdminPhoneOwner(userRef.current)) {
+      return { success: false, message: 'Access restricted' };
+    }
     const cleanPhone = normalizePhone(phone.trim());
     const cleanCode = code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (cleanCode.length !== 8) {
       return { success: false, message: 'Enter the exact 8-character 2FA security code.' };
     }
     try {
-      const res = await fetch(apiUrl('/api/admin/verify-2fa'), {
+      const res = await fetchWithTimeout(apiUrl('/api/admin/verify-2fa'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getAdminAuthHeaders() },
         body: JSON.stringify({
           phone: cleanPhone,
           password: pass,
           code: cleanCode,
+          ...(resolvedClientIpv4Ref.current ? { clientPublicIpv4: resolvedClientIpv4Ref.current } : {}),
           route: '/admin-ewi777-panel-009'
         })
-      });
+      }, 10000);
       const ct = res.headers.get('content-type') || '';
       const data = ct.includes('application/json') ? await res.json().catch(() => ({})) : {};
       if (res.ok && data.success) {
         if (data.sessionToken) {
-          sessionStorage.setItem('ewi777_admin_token', String(data.sessionToken));
+          try {
+            sessionStorage.setItem('ewi777_admin_token', String(data.sessionToken));
+            localStorage.setItem('ewi777_admin_token', String(data.sessionToken));
+          } catch {}
         }
         logAdminAccessEntry('login_success', cleanPhone).catch(() => {});
         setIsAdminLoggedIn(true);
@@ -5374,18 +5560,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const adminLogout = () => {
     const sid = (() => {
       try {
-        return sessionStorage.getItem('ewi777_admin_session_id') || '';
+        return (
+          sessionStorage.getItem('ewi777_admin_session_id') ||
+          localStorage.getItem('ewi777_admin_session_id') ||
+          ''
+        );
       } catch {
         return '';
       }
     })();
-    sessionStorage.removeItem('ewi777_admin_token');
+    const authHdrs = getAdminAuthHeaders();
+    try {
+      sessionStorage.removeItem('ewi777_admin_token');
+      localStorage.removeItem('ewi777_admin_token');
+      localStorage.setItem('win777_admin_auth', 'false');
+    } catch {}
     if (sid) {
-      fetch(apiUrl('/api/admin/sessions'), {
+      fetchWithTimeout(apiUrl('/api/admin/sessions'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'logout', sessionId: sid })
-      }).catch(() => {});
+        headers: { 'Content-Type': 'application/json', ...authHdrs },
+        body: JSON.stringify({
+          action: 'logout',
+          sessionId: sid,
+          ...(resolvedClientIpv4Ref.current ? { clientPublicIpv4: resolvedClientIpv4Ref.current } : {})
+        })
+      }, 8000).catch(() => {});
     }
     setIsAdminLoggedIn(false);
     showToast('Admin logged out');
@@ -5397,18 +5596,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const updateAdminSettings = (settings: Partial<AdminSettings>) => {
     lastSettingsPushAtRef.current = Date.now();
     const prev = adminSettingsRef.current;
-    const { adminPhone: rawNewPhone, adminPassword: rawNewPass, ...restSettings } = settings;
-    const nextPhoneHash =
-      settings.adminPhoneHash ||
-      (rawNewPhone ? sha256HexSync(normalizePhone(String(rawNewPhone))) : prev.adminPhoneHash || DEFAULT_ADMIN_PHONE_HASH);
-    const nextPassHash =
-      settings.adminPasswordHash ||
-      (rawNewPass ? sha256HexSync(String(rawNewPass)) : prev.adminPasswordHash || DEFAULT_ADMIN_PASS_HASH);
+    const {
+      adminPhone: _rawNewPhone,
+      adminPassword: _rawNewPass,
+      adminPhoneHash: _rawPhoneHash,
+      adminPasswordHash: _rawPassHash,
+      ...restSettings
+    } = settings;
     const next: AdminSettings = {
       ...prev,
       ...restSettings,
-      adminPhoneHash: nextPhoneHash,
-      adminPasswordHash: nextPassHash,
       ...(Array.isArray(restSettings.banners)
         ? {
             banners: sanitizeBannerListClient(restSettings.banners),
@@ -5420,11 +5617,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     adminSettingsRef.current = next;
     setAdminSettings(next);
     saveAppSettingsToFirebase(next).catch(() => {});
-    fetch(apiUrl('/api/settings'), {
+    fetchWithTimeout(apiUrl('/api/settings'), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...getAdminAuthHeaders() },
       body: JSON.stringify({ settings: next })
-    }).catch(() => {});
+    }, 10000).catch(() => {});
     showToast('Admin settings updated & synced to Firebase!');
   };
 
@@ -6012,7 +6209,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             }
             const mappedUserId = String(item?.siteUserId || item?.user_id || item?.userId || '').trim();
             const mappedPhone = String(item?.sender_number || item?.siteUserId || item?.user_id || '').trim();
-            const isPriv = isPrivilegedSessionHost(isAdminLoggedInRef.current);
+            const isPriv = isPrivilegedSessionHost(isAdminLoggedInRef.current, userRef.current);
             const curUid = userRef.current?.id;
             const curUidNum = userRef.current?.uid;
             const curPhoneNorm = normalizePhone(userRef.current?.phone || '');
@@ -8198,11 +8395,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       payload.channel === 'agent_line' ? 'agent_line' : 'support';
     let savedMsg: SupportMessage | null = null;
     try {
-      const res = await fetch(apiUrl('/api/support/messages'), {
+      const res = await fetchWithTimeout(apiUrl('/api/support/messages'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...payload, channel: resolvedChannel })
-      });
+      }, 10000);
       const ct = res.headers.get('content-type') || '';
       const data = res.ok && ct.includes('application/json') ? await res.json().catch(() => null) : null;
       if (data?.success && data.message) {
@@ -8241,8 +8438,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     // Trigger instant AI Customer Care & Salary Audit auto-reply on user text messages
     if (payload.sender === 'user' && payload.text.trim()) {
+      let aiReply: SupportMessage | null = null;
       try {
-        const autoRes = await fetch(apiUrl('/api/support/auto-reply'), {
+        const autoRes = await fetchWithTimeout(apiUrl('/api/support/auto-reply'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -8254,22 +8452,86 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             category: payload.category || savedMsg.category,
             text: payload.text.trim()
           })
-        });
+        }, 10000);
         const autoCt = autoRes.headers.get('content-type') || '';
         const autoData = autoRes.ok && autoCt.includes('application/json') ? await autoRes.json().catch(() => null) : null;
         if (autoData?.success && autoData.reply) {
-          const aiReply: SupportMessage = autoData.reply;
-          setSupportMessages((prev) => {
-            if (prev.some((m) => m.id === aiReply.id)) return prev;
-            const next = [...prev, aiReply];
-            try {
-              localStorage.setItem('ewi777_support_messages', JSON.stringify(next));
-            } catch {}
-            return next;
-          });
-          saveSupportMessageToFirebase(aiReply).catch(() => {});
+          aiReply = autoData.reply as SupportMessage;
         }
       } catch {}
+
+      if (!aiReply) {
+        const cleanTxt = payload.text.trim();
+        const cat: string = String(payload.category || savedMsg.category || 'general_problem');
+        const isSalaryMsg =
+          cat === 'salary' ||
+          cat === 'salary_inquiry' ||
+          /salary|বেতন|স্যালারি|refer|uid|l1|l2|l3/i.test(cleanTxt);
+        let replyText = '';
+        if (isSalaryMsg) {
+          const curU = userRef.current;
+          const myIp = String(curU?.lastIp || curU?.registeredIp || '').trim();
+          const sameIpUsers = myIp && myIp !== 'Unknown'
+            ? allUsers.filter((u) => u.id !== curU?.id && (u.lastIp === myIp || u.registeredIp === myIp))
+            : [];
+          const userRefs = referrals.filter((r) => r.referrerCode === curU?.inviteCode);
+          const l1Dep = userRefs.filter((r) => r.level === 1).reduce((s, r) => s + Number(r.depositAmount || 0), 0);
+          const l2Dep = userRefs.filter((r) => r.level === 2).reduce((s, r) => s + Number(r.depositAmount || 0), 0);
+          const l3Dep = userRefs.filter((r) => r.level === 3).reduce((s, r) => s + Number(r.depositAmount || 0), 0);
+          const totDep = l1Dep + l2Dep + l3Dep;
+          const depCount = userRefs.filter((r) => Number(r.depositAmount || 0) > 0).length;
+          const has25 = totDep > 0 && l1Dep >= totDep * 0.25 && l2Dep >= totDep * 0.25 && l3Dep >= totDep * 0.25;
+          if (curU?.isVpn || sameIpUsers.length > 0) {
+            replyText =
+              'প্রিয়, আমি আপনার এখানে একই IP অ্যাড্রেসে একাধিক আইডি অথবা VPN ব্যবহার দেখতে পেয়েছি, তাই আজকের স্যালারি দিতে পারছি না। অনুগ্রহ করে সঠিকভাবে রেফার করুন, এরপর আগামীকাল আবার স্যালারির জন্য আবেদন করবেন।';
+          } else if (depCount >= 5 && totDep >= 3000 && has25) {
+            replyText =
+              'প্রিয়, আপনার স্যালারি আবেদনটি প্রসেসিং-এ আছে। সব শর্ত যাচাই সম্পন্ন হয়েছে — কিছুক্ষণের মধ্যেই আপনার ওয়ালেটে স্যালারি যুক্ত করে দেওয়া হবে।';
+          } else {
+            replyText =
+              'স্যালারি পাওয়ার জন্য মোট ৫ জন সক্রিয় রেফার সদস্যের মাধ্যমে কমপক্ষে ৳৩,০০০ ডিপোজিট থাকতে হবে এবং Level 1, 2 ও 3-তে কমপক্ষে ২৫% করে ডিপোজিট থাকতে হবে। অ্যাডমিন টিম আপনার অ্যাকাউন্টটি চেক করছে।';
+          }
+        } else if (cat === 'deposit_problem' || /deposit|ডিপোজিট|trx/i.test(cleanTxt)) {
+          replyText =
+            'হ্যালো! আপনার ডিপোজিট সংক্রান্ত বার্তাটি আমাদের ফাইন্যান্স টিমের কাছে পাঠানো হয়েছে। অনুগ্রহ করে TrxID এবং পেমেন্ট স্ক্রিনশট শেয়ার করুন — নোটিফিকেশনে শীঘ্রই আপডেট পাবেন।';
+        } else if (cat === 'withdraw_problem' || /withdraw|উইথড্র|টাকা/i.test(cleanTxt)) {
+          replyText =
+            'হ্যালো! আপনার উইথড্র রিকোয়েস্টটি রিভিউ করা হচ্ছে। অনুগ্রহ করে আপনার UID ও অর্ডার আইডি শেয়ার করুন, যাচাই শেষে নোটিফিকেশনে জানিয়ে দেওয়া হবে।';
+        } else if (cat === 'gift_code' || /gift|code|গিফট/i.test(cleanTxt)) {
+          replyText =
+            'হ্যালো! গিফট কোড রিকোয়েস্টের জন্য ধন্যবাদ। আপনার অ্যাকাউন্ট UID উল্লেখ করুন, আমাদের সাপোর্ট/মেন্টর টিম শীঘ্রই চেক করে রিপ্লাই দেবে।';
+        } else {
+          replyText =
+            'হ্যালো! Deshi Win কাস্টমার সার্ভিসে স্বাগতম। আপনার বার্তাটি আমাদের সাপোর্ট টিম পেয়েছে, অনুগ্রহ করে আপনার UID এবং সমস্যার বিস্তারিত লিখুন — আমরা দ্রুত সমাধান দিচ্ছি।';
+        }
+        aiReply = {
+          id: `cs_ai_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          userId: payload.userId,
+          userUid: payload.userUid,
+          userNickname: payload.userNickname,
+          userPhone: payload.userPhone,
+          sender: 'admin',
+          repliedByRole: 'admin',
+          repliedByName: 'Deshi Win AI Assistant',
+          channel: resolvedChannel,
+          category: payload.category || savedMsg.category,
+          text: replyText,
+          time: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false }),
+          timestamp: Date.now()
+        };
+      }
+
+      if (aiReply) {
+        setSupportMessages((prev) => {
+          if (prev.some((m) => m.id === aiReply!.id)) return prev;
+          const next = [...prev, aiReply!];
+          try {
+            localStorage.setItem('ewi777_support_messages', JSON.stringify(next));
+          } catch {}
+          return next;
+        });
+        saveSupportMessageToFirebase(aiReply).catch(() => {});
+      }
     }
   };
 
@@ -8478,7 +8740,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     saveAppSettingsToFirebase(nextSettings).catch(() => {});
     fetch(apiUrl('/api/settings'), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(isAdminLoggedInRef.current ? getAdminAuthHeaders() : {})
+      },
       body: JSON.stringify({ settings: nextSettings })
     }).catch(() => {});
   };
@@ -9917,14 +10182,59 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     let active = true;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    const isNonPublicOrV6 = (val: string) =>
+      !val ||
+      val === 'Unknown' ||
+      val.includes(':') ||
+      /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|127\.|169\.254\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(
+        val
+      );
     const pollSecurity = async () => {
       try {
-        const res = await fetch(apiUrl('/api/security/status'), { cache: 'no-store' }).catch(() => null);
-        const ct = res?.headers.get('content-type') || '';
+        const cachedV4 = resolvedClientIpv4Ref.current;
+        const firstUrl = cachedV4
+          ? `/api/security/status?ipv4=${encodeURIComponent(cachedV4)}`
+          : '/api/security/status';
+        let res = await fetch(apiUrl(firstUrl), {
+          cache: 'no-store',
+          headers: cachedV4 ? { 'x-client-ipv4': cachedV4 } : undefined
+        }).catch(() => null);
+        let ct = res?.headers.get('content-type') || '';
         if (res && res.ok && ct.includes('application/json')) {
-          const data = await res.json().catch(() => null);
+          let data = await res.json().catch(() => null);
           if (!active || !data) return;
-          const ip = String(data.ip || '').trim() || 'Unknown';
+          let ip = String(data.ip || '').trim() || 'Unknown';
+          if (isNonPublicOrV6(ip) && !cachedV4) {
+            try {
+              const v4Res = await fetch('https://api.ipify.org?format=json', {
+                signal: AbortSignal.timeout(2500)
+              });
+              if (v4Res.ok) {
+                const v4Json = await v4Res.json().catch(() => null);
+                const publicV4 = String(v4Json?.ip || '').trim();
+                if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(publicV4)) {
+                  resolvedClientIpv4Ref.current = publicV4;
+                  const recheck = await fetch(
+                    apiUrl(`/api/security/status?ipv4=${encodeURIComponent(publicV4)}`),
+                    {
+                      cache: 'no-store',
+                      headers: { 'x-client-ipv4': publicV4 }
+                    }
+                  ).catch(() => null);
+                  if (recheck && recheck.ok && (recheck.headers.get('content-type') || '').includes('application/json')) {
+                    const reData = await recheck.json().catch(() => null);
+                    if (reData) {
+                      data = reData;
+                      ip = String(reData.ip || publicV4).trim() || publicV4;
+                    }
+                  }
+                }
+              }
+            } catch {}
+          }
+          if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(ip) && !isNonPublicOrV6(ip)) {
+            resolvedClientIpv4Ref.current = ip;
+          }
           const bannedList = Array.isArray(adminSettingsRef.current.bannedIps)
             ? adminSettingsRef.current.bannedIps
             : [];
@@ -9933,17 +10243,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             ip,
             deviceName: String(data.deviceName || getClientDeviceName()),
             isBannedIp: isBanned,
-            isAdminIpAllowed: Boolean(data.isAdminIpAllowed)
+            isAdminIpAllowed: false
           });
           return;
         }
       } catch {}
       if (active) {
-        retryTimer = setTimeout(pollSecurity, 1500);
+        retryTimer = setTimeout(pollSecurity, 2500);
       }
     };
     pollSecurity();
-    const iv = setInterval(pollSecurity, 15000);
+    const iv = setInterval(() => {
+      if (document.visibilityState === 'hidden') return;
+      pollSecurity();
+    }, 20000);
     return () => {
       active = false;
       if (retryTimer) clearTimeout(retryTimer);
@@ -9965,11 +10278,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const cur = Array.isArray(adminSettingsRef.current.bannedIps) ? adminSettingsRef.current.bannedIps : [];
     const next = cur.includes(clean) ? cur : [...cur, clean];
     updateAdminSettings({ bannedIps: next });
-    await fetch(apiUrl('/api/security/ban-ip'), {
+    await fetchWithTimeout(apiUrl('/api/security/ban-ip'), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...getAdminAuthHeaders() },
       body: JSON.stringify({ ip: clean, action: 'ban' })
-    }).catch(() => {});
+    }, 8000).catch(() => {});
     showToast(`Banned IP ${clean} globally`);
   };
 
@@ -9979,21 +10292,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const cur = Array.isArray(adminSettingsRef.current.bannedIps) ? adminSettingsRef.current.bannedIps : [];
     const next = cur.filter((x) => x !== clean);
     updateAdminSettings({ bannedIps: next });
-    await fetch(apiUrl('/api/security/ban-ip'), {
+    await fetchWithTimeout(apiUrl('/api/security/ban-ip'), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...getAdminAuthHeaders() },
       body: JSON.stringify({ ip: clean, action: 'unban' })
-    }).catch(() => {});
+    }, 8000).catch(() => {});
     showToast(`Unbanned IP ${clean}`);
   };
 
   const kickAdminSession = async () => {
     updateAdminSettings({ activeAdminSession: null });
-    await fetch(apiUrl('/api/admin/sessions'), {
+    await fetchWithTimeout(apiUrl('/api/admin/sessions'), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...getAdminAuthHeaders() },
       body: JSON.stringify({ action: 'kick' })
-    }).catch(() => {});
+    }, 8000).catch(() => {});
     showToast('Active admin session cleared!');
   };
 
@@ -10099,90 +10412,71 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  // Carrom Board Bet & Settlement
-  const placeCarromBet = (stake: number, mode: 'online' | 'friends') => {
-    if (!user.isLoggedIn || !user.id) {
-      showToast('Please log in first to play Deshi Carrom');
-      return { success: false, message: 'Login required' };
+  // Enforce strict 01874467510 phone ownership on admin session state
+  useEffect(() => {
+    if (!isAdminPhoneOwner(user)) {
+      setIsAdminLoggedIn(false);
+      try {
+        sessionStorage.removeItem('ewi777_admin_token');
+        localStorage.removeItem('ewi777_admin_token');
+      } catch {}
     }
-    if (user.isBanned) {
-      showToast('Your account is banned by Administrator!');
-      return { success: false, message: 'Account banned' };
-    }
-    const cleanStake = +Number(stake || 0).toFixed(2);
-    if (cleanStake < 20 || cleanStake > 50000 || isNaN(cleanStake)) {
-      return { success: false, message: 'Stake must be between ৳20 and ৳50,000' };
-    }
-    const playableBal = Math.max(0, +(Number(user.balance || 0) - Math.max(0, Number(user.lockedBalance || 0))).toFixed(2));
-    if (playableBal < cleanStake) {
-      showToast('Insufficient wallet balance!');
-      return { success: false, message: 'Insufficient balance' };
-    }
+  }, [user.isLoggedIn, user.phone]);
 
-    const newBal = +(user.balance - cleanStake).toFixed(2);
+  // One-Click Betting Rebate (0.2% across Lottery, Casino, Slots, Trading)
+  const claimBettingRebate = (category: string = 'All') => {
+    const curUser = userRef.current;
+    if (!curUser.isLoggedIn || !curUser.id) {
+      showToast('Please log in first to claim your rebate');
+      return { success: false, amount: 0, message: 'Login required' };
+    }
+    const wagerTypes = new Set([
+      'lottery_bet',
+      'ewi_wingo_bet',
+      'k3_bet',
+      'd5_bet',
+      'aviator_bet',
+      'luckyjet_bet',
+      'coinflip_bet',
+      'ludo_bet',
+      'mines_bet',
+      'binary_bet',
+      'sports_bet'
+    ]);
+    const totalEligibleVolume = +transactions
+      .filter((t) => t.userId === curUser.id && wagerTypes.has(t.type))
+      .reduce((s, t) => s + Math.abs(Number(t.amount) || 0), 0)
+      .toFixed(2);
+    const alreadyClaimedVolume = Math.min(totalEligibleVolume, Math.max(0, Number(curUser.claimedRebateVolume || 0)));
+    const unclaimedVolume = Math.max(0, +(totalEligibleVolume - alreadyClaimedVolume).toFixed(2));
+    const rebateAmount = +(unclaimedVolume * 0.002).toFixed(2);
+    if (rebateAmount < 0.01) {
+      showToast('No claimable rebate yet. Place bets to earn 0.2% rebate!');
+      return { success: false, amount: 0, message: 'No claimable rebate available yet.' };
+    }
+    const nextBal = +(Number(curUser.balance || 0) + rebateAmount).toFixed(2);
     const updatedUser = syncUserEverywhere({
-      ...user,
-      balance: newBal,
-      exp: user.exp + cleanStake,
-      turnoverCompleted: (user.turnoverCompleted || 0) + cleanStake
+      ...curUser,
+      balance: nextBal,
+      claimedRebateVolume: totalEligibleVolume
     });
     setUser(updatedUser);
-
     const tx: Transaction = {
-      id: `tx_${Date.now()}_crb`,
-      userId: user.id,
-      type: 'carrom_bet',
-      title: `Deshi Carrom Entry (${mode === 'online' ? 'ONLINE' : 'FRIENDS'})`,
-      detail: `Match stake ৳${cleanStake.toFixed(0)}`,
-      amount: -cleanStake,
-      balanceAfter: newBal,
+      id: `tx_${Date.now()}_rebate`,
+      userId: curUser.id,
+      type: 'rebate',
+      title: `Betting Rebate (${category})`,
+      detail: `0.2% instant rebate on ৳${unclaimedVolume.toFixed(0)} betting turnover`,
+      amount: rebateAmount,
+      balanceAfter: nextBal,
       time: new Date().toLocaleString(),
       status: 'success'
     };
     setTransactions((prev) => [tx, ...prev]);
     saveTransactionToFirebase(tx).catch(() => {});
-    return { success: true, message: 'Carrom match started' };
-  };
-
-  const settleCarromMatch = (
-    winAmount: number,
-    mode: 'online' | 'friends',
-    detail: string,
-    stake: number,
-    isRefund: boolean = false
-  ) => {
-    const cleanWin = +Math.max(0, Number(winAmount || 0)).toFixed(2);
-    if (cleanWin > 0 && userRef.current.id) {
-      const nextBal = +(Number(userRef.current.balance || 0) + cleanWin).toFixed(2);
-      const updatedUser = syncUserEverywhere({
-        ...userRef.current,
-        balance: nextBal,
-        turnoverCompleted: isRefund
-          ? userRef.current.turnoverCompleted || 0
-          : (userRef.current.turnoverCompleted || 0) + cleanWin
-      });
-      setUser(updatedUser);
-
-      const tx: Transaction = {
-        id: `tx_${Date.now()}_crw`,
-        userId: userRef.current.id,
-        type: 'carrom_win',
-        title: isRefund ? 'Deshi Carrom Room Refund (90%)' : 'Deshi Carrom Prize Won!',
-        detail: `${detail} • +৳${cleanWin.toFixed(2)}`,
-        amount: cleanWin,
-        balanceAfter: nextBal,
-        time: new Date().toLocaleString(),
-        status: 'success'
-      };
-      setTransactions((prev) => [tx, ...prev]);
-      saveTransactionToFirebase(tx).catch(() => {});
-      if (isRefund) {
-        showToast(`Carrom Refund Credited +৳${cleanWin.toFixed(2)} (90% of ৳${stake})`);
-      } else {
-        confetti({ particleCount: 75, spread: 65 });
-        showToast(`Deshi Carrom Won +৳${cleanWin.toFixed(2)}!`);
-      }
-    }
+    confetti({ particleCount: 45, spread: 55 });
+    showToast(`Claimed ৳${rebateAmount.toFixed(2)} betting rebate!`);
+    return { success: true, amount: rebateAmount, message: 'Rebate claimed successfully' };
   };
 
   // USDT Address Self-Service Submission & Admin Approval
@@ -10318,11 +10612,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Full Admin Reset of All Member Accounts & Member Collections
   const resetAllMembers = async (): Promise<{ success: boolean; message: string }> => {
     try {
-      const res = await fetch(apiUrl('/api/admin/reset-all-members'), {
+      const res = await fetchWithTimeout(apiUrl('/api/admin/reset-all-members'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getAdminAuthHeaders() },
         body: JSON.stringify({ confirm: 'RESET' })
-      });
+      }, 10000);
       const ct = res.headers.get('content-type') || '';
       const data = ct.includes('application/json') ? await res.json().catch(() => null) : null;
       if (!res.ok || !data?.success) {
@@ -10655,8 +10949,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ludoBets,
         placeLudoBet,
         settleLudoMatch,
-        placeCarromBet,
-        settleCarromMatch,
+        claimBettingRebate,
         sportsMatches,
         sportsBets,
         placeSportsBet,

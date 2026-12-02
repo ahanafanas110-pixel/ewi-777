@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { Header } from '../components/Header';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, X, Sparkles, MessageCircle } from 'lucide-react';
 import { getTranslation } from '../utils/i18n';
 import { PinkGiftIllustration, PinkAttendanceIllustration } from '../components/PinkActivityIllustrations';
 import {
@@ -18,6 +18,16 @@ export const Activity: React.FC = () => {
     setActiveTab,
     language,
   } = useApp();
+  const [showAviatorModal, setShowAviatorModal] = useState(false);
+
+  const aviatorRewardTiers = [
+    { mult: '15x', reward: '৳500' },
+    { mult: '20x', reward: '৳800' },
+    { mult: '30x', reward: '৳1,200' },
+    { mult: '50x', reward: '৳1,500' },
+    { mult: '80x', reward: '৳3,000' },
+    { mult: '120x', reward: '৳5,000' }
+  ];
 
   const BONUS_TYPES = new Set([
     'deposit_bonus',
@@ -197,9 +207,6 @@ export const Activity: React.FC = () => {
                 <h4 className="font-black text-sm text-slate-900 group-hover:text-cyan-700 transition-colors">
                   {getTranslation(language, 'dailySignInMenu')}
                 </h4>
-                <p className="text-[10px] text-slate-500 mt-0.5 line-clamp-1">
-                  {getTranslation(language, 'signInDailyDesc')}
-                </p>
               </div>
               <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-cyan-700">
                 <span className="text-[10px] font-black">{getTranslation(language, 'dailySignInMenu')}</span>
@@ -236,7 +243,109 @@ export const Activity: React.FC = () => {
             <ChevronRight className="w-4 h-4 text-cyan-700 flex-shrink-0 group-hover:translate-x-0.5 transition-transform" />
           </div>
         </button>
+
+        {/* Aviator Multiplier Promo Banner Card */}
+        <button
+          type="button"
+          onClick={() => setShowAviatorModal(true)}
+          className="w-full text-left bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-2xs hover:shadow-md active:scale-[0.99] transition-all group block"
+        >
+          <div className="w-full overflow-hidden bg-cyan-50 relative">
+            <img
+              src="/assets/aistudio/image_61138612.png"
+              alt="Aviator Multiplier Bonus Promo"
+              className="w-full h-auto block group-hover:scale-[1.01] transition-transform duration-300"
+              draggable={false}
+            />
+            <span className="absolute top-2.5 right-2.5 bg-white/95 backdrop-blur-xs px-2.5 py-0.5 rounded-full text-[10px] font-black text-cyan-700 shadow-xs">
+              UP TO ৳5,000
+            </span>
+          </div>
+          <div className="px-4 py-3 flex items-center justify-between gap-2 bg-white">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-lg leading-none" aria-hidden="true">✈️</span>
+              <span className="font-black text-sm text-slate-900 truncate group-hover:text-cyan-700 transition-colors">
+                Aviator High Multiplier Super Bonus
+              </span>
+            </div>
+            <ChevronRight className="w-4 h-4 text-cyan-700 flex-shrink-0 group-hover:translate-x-0.5 transition-transform" />
+          </div>
+        </button>
       </div>
+
+      {/* Aviator Multiplier Promo Modal */}
+      {showAviatorModal && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setShowAviatorModal(false)}
+        >
+          <div
+            className="w-full max-w-md bg-white rounded-3xl overflow-hidden shadow-2xl border border-cyan-100 max-h-[90vh] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="relative">
+              <img
+                src="/assets/aistudio/image_61138612.png"
+                alt="Aviator Multiplier Promo"
+                className="w-full h-auto block"
+                draggable={false}
+              />
+              <button
+                type="button"
+                onClick={() => setShowAviatorModal(false)}
+                className="absolute top-3 right-3 w-8 h-8 rounded-full bg-slate-900/70 text-white flex items-center justify-center hover:bg-slate-900 active:scale-95"
+                aria-label="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-4 overflow-y-auto space-y-3.5">
+              <div className="flex items-center justify-between">
+                <h3 className="text-base font-black text-slate-900 flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4 text-cyan-600" />
+                  <span>Aviator Multiplier Rewards</span>
+                </h3>
+                <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-cyan-50 text-cyan-700 border border-cyan-200">
+                  1x Daily
+                </span>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                {aviatorRewardTiers.map((tier) => (
+                  <div
+                    key={tier.mult}
+                    className="rounded-2xl bg-gradient-to-br from-cyan-50 to-teal-50/70 border border-cyan-100 p-2.5 text-center"
+                  >
+                    <div className="text-xs font-black text-slate-700">{tier.mult}</div>
+                    <div className="text-sm font-black text-cyan-700 mt-0.5 tabular-nums">{tier.reward}</div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3 space-y-1.5 text-xs text-slate-600">
+                <div className="font-black text-slate-800 text-[11px] uppercase tracking-wider">Event Rules</div>
+                <p>• Minimum single bet requirement: <span className="font-black text-slate-900">100 Tk</span> in Aviator / Plane.</p>
+                <p>• Claim limit: <span className="font-black text-slate-900">1x per day</span> per verified account.</p>
+                <p>• Submit your winning <span className="font-black text-slate-900">Screenshot + Round ID</span> to Live Customer Service to claim.</p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAviatorModal(false);
+                  setActiveTab('customer-service');
+                  window.location.hash = '#/customer-service';
+                }}
+                className="w-full py-3 rounded-2xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs shadow-md active:scale-98 flex items-center justify-center gap-2"
+              >
+                <MessageCircle className="w-4 h-4" />
+                <span>Claim via Live Customer Service</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -91,7 +91,7 @@ service cloud.firestore {
         && data.id is string && data.id == ticketId
         && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
         && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 64
-        && data.topic in ['deposit_not_received', 'withdrawal_problem', 'account_recovery', 'other']
+        && data.topic in ['deposit_not_received', 'withdrawal_problem', 'account_recovery', 'salary_inquiry', 'other']
         && data.message is string && data.message.size() >= 1 && data.message.size() <= 4000
         && data.status in ['pending', 'processing', 'resolved']
         && data.createdAtMs is number
@@ -383,41 +383,6 @@ service cloud.firestore {
         allow create: if isValidId(roomId) && isValidId(signalId)
           && isValidLudoVoiceSignal(request.resource.data, roomId, signalId)
           && exists(/databases/$(database)/documents/ludoRooms/$(roomId));
-        allow update, delete: if false;
-      }
-    }
-
-    // Real-time Carrom Online & Friend Rooms
-    match /carromRooms/{roomId} {
-      allow get, list: if true;
-      allow create, update: if isValidId(roomId)
-        && request.resource.data is map
-        && request.resource.data.keys().hasAll(['id', 'code', 'hostUserId', 'stake', 'status'])
-        && request.resource.data.keys().size() <= 28
-        && request.resource.data.id is string && request.resource.data.id == roomId;
-      allow delete: if isValidId(roomId);
-
-      match /messages/{messageId} {
-        allow get, list: if true;
-        allow create: if isValidId(roomId) && isValidId(messageId)
-          && isValidLudoMessage(request.resource.data, roomId, messageId)
-          && exists(/databases/$(database)/documents/carromRooms/$(roomId));
-        allow update, delete: if false;
-      }
-
-      match /voicePeers/{peerId} {
-        allow get, list: if true;
-        allow create, update: if isValidId(roomId) && isValidId(peerId)
-          && isValidLudoVoicePeer(request.resource.data, roomId, peerId)
-          && exists(/databases/$(database)/documents/carromRooms/$(roomId));
-        allow delete: if false;
-      }
-
-      match /voiceSignals/{signalId} {
-        allow get, list: if true;
-        allow create: if isValidId(roomId) && isValidId(signalId)
-          && isValidLudoVoiceSignal(request.resource.data, roomId, signalId)
-          && exists(/databases/$(database)/documents/carromRooms/$(roomId));
         allow update, delete: if false;
       }
     }

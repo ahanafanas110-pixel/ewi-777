@@ -38,17 +38,13 @@ export const SuperJackpot: React.FC = () => {
           </div>
 
           {/* 3D Gift Box Illustration */}
-          <div className="w-28 h-24 flex-shrink-0 flex items-center justify-center">
-            <svg width="108" height="96" viewBox="0 0 108 96" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <rect x="28" y="34" width="44" height="44" rx="8" fill="#0E7490" />
-              <rect x="28" y="34" width="44" height="22" rx="6" fill="#06B6D4" />
-              <rect x="45" y="34" width="10" height="44" fill="#A5F3FC" />
-              <rect x="24" y="24" width="52" height="14" rx="5" fill="#0891B2" />
-              <path d="M50 24C40 24 34 17 38 12C42 7 49 15 50 24Z" fill="#A5F3FC" />
-              <path d="M50 24C60 24 66 17 62 12C58 7 51 15 50 24Z" fill="#67E8F9" />
-              <rect x="66" y="42" width="26" height="32" rx="4" transform="rotate(14 66 42)" fill="#0D9488" stroke="#A5F3FC" strokeWidth="1.5" />
-              <circle cx="77" cy="56" r="4" fill="#ECFEFF" />
-            </svg>
+          <div className="w-24 h-24 flex-shrink-0 flex items-center justify-center rounded-2xl overflow-hidden bg-cyan-50/15 border border-cyan-200/35 shadow-sm">
+            <img
+              src="/assets/media/super_jackpot_chest.jpg"
+              alt="Super Jackpot VIP Chest"
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover"
+            />
           </div>
         </div>
       </div>

@@ -1,12 +1,15 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { ArrowLeft, ArrowRight, Plus, ShieldCheck } from 'lucide-react';
 import { CustomerServiceLogo } from '../components/BrandLogos';
-import { PlaneGameLogo, TileCarromIcon, TileLudoIcon } from '../components/DashboardArtwork';
+import { PlaneGameLogo, TileLudoIcon } from '../components/DashboardArtwork';
+import { GameMaintenanceModal } from '../components/GameMaintenanceModal';
+import { GameItem } from '../types';
 import casinoTileImg from '../assets/images/tile_casino_roulette_edited_1795168518026.jpg';
 
 export const CasinoLobby: React.FC = () => {
-  const { user, adminSettings, setActiveTab, showToast } = useApp();
+  const { user, adminSettings, setActiveTab } = useApp();
+  const [maintenanceGame, setMaintenanceGame] = useState<GameItem | null>(null);
 
   const isGameActive = (id: string) => {
     const games = adminSettings.games;
@@ -18,6 +21,28 @@ export const CasinoLobby: React.FC = () => {
   const goTab = (tab: string, hash: string) => {
     setActiveTab(tab);
     window.location.hash = hash;
+  };
+
+  const handleLaunch = (id: string, tab: string, title: string) => {
+    const found = (adminSettings.games || []).find((g) => g.id === id);
+    if (found?.maintenance || !isGameActive(id)) {
+      setMaintenanceGame(
+        found || {
+          id,
+          slug: tab,
+          title,
+          imageUrl: '',
+          category: 'Casino',
+          sortOrder: 1,
+          active: false,
+          featured: true,
+          maintenance: true,
+          targetTab: tab
+        }
+      );
+      return;
+    }
+    goTab(tab, `#/${tab}`);
   };
 
   return (
@@ -91,7 +116,7 @@ export const CasinoLobby: React.FC = () => {
         {/* Game 1: DESHI LUDO */}
         {isGameActive('game_ludo') && (
           <div
-            onClick={() => goTab('ludo', '#/ludo')}
+            onClick={() => handleLaunch('game_ludo', 'ludo', 'Deshi Ludo')}
             className="bg-white rounded-3xl p-4 border border-cyan-200 shadow-sm hover:border-cyan-400 cursor-pointer active:scale-99 transition-all space-y-3"
           >
             <div className="flex items-center justify-between gap-3">
@@ -131,53 +156,10 @@ export const CasinoLobby: React.FC = () => {
           </div>
         )}
 
-        {/* Game 2: DESHI CARROM */}
-        {isGameActive('game_carrom') && (
-          <div
-            onClick={() => goTab('carrom', '#/carrom')}
-            className="bg-white rounded-3xl p-4 border border-amber-200 shadow-sm hover:border-amber-400 cursor-pointer active:scale-99 transition-all space-y-3"
-          >
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-14 h-14 rounded-2xl overflow-hidden border border-amber-200 flex-shrink-0 shadow-xs">
-                  <TileCarromIcon />
-                </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="font-black text-base text-slate-900">DESHI CARROM</span>
-                    <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-black uppercase">
-                      NEW
-                    </span>
-                    <span className="px-2 py-0.5 rounded bg-cyan-100 text-cyan-800 text-[9px] font-black uppercase">
-                      LIVE BOARD
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-slate-500 font-semibold truncate mt-0.5">
-                    Online Tables &amp; Friend Rooms • Stakes ৳20–৳50,000
-                  </p>
-                </div>
-              </div>
-
-              <div className="text-right flex-shrink-0">
-                <div className="text-sm font-mono font-black text-amber-700 tabular-nums">1.9x</div>
-                <div className="text-[10px] text-emerald-600 font-black">Voice &amp; Chat</div>
-              </div>
-            </div>
-
-            <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
-              <span className="text-slate-600 font-semibold">৳20 → ৳38 • 90% Cancel Refund</span>
-              <span className="px-4 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-black flex items-center gap-1 shadow-xs whitespace-nowrap">
-                <span>Play Carrom</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </span>
-            </div>
-          </div>
-        )}
-
-        {/* Game 3: PLANE */}
+        {/* Game 2: PLANE */}
         {isGameActive('game_plane') && (
           <div
-            onClick={() => goTab('plane', '#/plane')}
+            onClick={() => handleLaunch('game_plane', 'plane', 'PLANE')}
             className="bg-white rounded-3xl p-4 border border-slate-200 shadow-sm hover:border-cyan-400 cursor-pointer active:scale-99 transition-all space-y-3"
           >
             <div className="flex items-center justify-between gap-3">
@@ -215,12 +197,17 @@ export const CasinoLobby: React.FC = () => {
           </div>
         )}
 
-        {!isGameActive('game_ludo') && !isGameActive('game_carrom') && !isGameActive('game_plane') && (
+        {!isGameActive('game_ludo') && !isGameActive('game_plane') && (
           <div className="bg-white rounded-3xl p-8 border border-slate-200 text-center text-xs font-semibold text-slate-500">
             No live casino rooms are open right now.
           </div>
         )}
       </main>
+      <GameMaintenanceModal
+        game={maintenanceGame}
+        onClose={() => setMaintenanceGame(null)}
+        onOpenSupport={() => goTab('customer-service', '#/customer-service')}
+      />
     </div>
   );
 };

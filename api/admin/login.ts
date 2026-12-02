@@ -1,10 +1,12 @@
 import crypto from 'crypto';
 import type { IncomingMessage, ServerResponse } from 'http';
 import {
-  extractClientIpNode,
+  ADMIN_2FA_SECRET,
+  getCandidateAdminPassHashes,
+  getCandidateAdminPhoneHashes,
   getFirestoreDoc,
-  isAdminIpAuthorized,
   normalizeIpValue,
+  normalizePhoneShared,
   parseDeviceNameNode,
   patchFirestoreDoc,
   readBodyJson,
@@ -13,24 +15,7 @@ import {
   SESSION_TTL_MS,
   setCorsHeaders,
   sha256HexNode
-} from '../_shared';
-
-const OLD_PHONE_HASH = '0aab39f411ae77619215a3cd679005519c52baa0758214ec51901ea355d006f1';
-const OLD_PASS_HASH = '07882c957ec3bb16b8f5ec021707910625689e5e011811ce855fb5aeeddc1874';
-const DEFAULT_PHONE_HASH = '27c75197134a88ef96daf2bdb444e3d6a0a394b9fa857b886c42b1988dd75d47';
-const DEFAULT_PASS_HASH = 'bfbbb4e8bb9a402d888fd5133a41cf3d2423b82849d05bb63b2be5740f322814';
-const ADMIN_2FA_SECRET = process.env.ADMIN_2FA_SECRET || 'EWI777-2FA-CORE-9941-SEC-X82';
-
-function normalizePhoneServer(phone: string): string {
-  if (!phone) return '';
-  let cleaned = phone.replace(/[\s\-().]/g, '');
-  if (cleaned.startsWith('+8800')) cleaned = '0' + cleaned.slice(5);
-  else if (cleaned.startsWith('+880')) cleaned = '0' + cleaned.slice(4);
-  else if (cleaned.startsWith('8800')) cleaned = '0' + cleaned.slice(4);
-  else if (cleaned.startsWith('880')) cleaned = '0' + cleaned.slice(3);
-  else if (/^1[35789]\d{8}$/.test(cleaned)) cleaned = '0' + cleaned;
-  return cleaned;
-}
+} from '../_shared.ts';
 
 export default async function handler(req: IncomingMessage & { method?: string; body?: any }, res: ServerResponse) {
   setCorsHeaders(res);
@@ -46,47 +31,36 @@ export default async function handler(req: IncomingMessage & { method?: string; 
   const body = await readBodyJson(req);
   const { phone, password, route, sessionId, deviceName, forceTakeover, clientPublicIpv4 } = body || {};
 
-  const clientIpEarly = normalizeIpValue(resolveEffectiveSecurityIp(req, clientPublicIpv4 || req.headers?.['x-client-ipv4'])) || 'Unknown';
-  if (!isAdminIpAuthorized(clientIpEarly)) {
-    return sendJson(res, 403, { success: false, message: 'Access restricted' });
-  }
-
   if (route && String(route) !== '/admin-ewi777-panel-009') {
     return sendJson(res, 403, { success: false, message: 'Unauthorized admin access route!' });
   }
 
   const rawPhone = String(phone || '').trim();
   const rawPass = String(password || '');
-  if (!rawPhone || rawPass.length < 4) {
+  const inputPhone = normalizePhoneShared(rawPhone);
+  if (!inputPhone || rawPass.length < 4) {
     return sendJson(res, 400, { success: false, message: 'Please enter a valid Admin Phone and Password.' });
   }
 
-  const clientIp = normalizeIpValue(extractClientIpNode(req)) || 'Unknown';
-  const resolvedDevice = String(deviceName || '').trim() || parseDeviceNameNode(String(req.headers?.['user-agent'] || ''));
+  const clientIp =
+    normalizeIpValue(resolveEffectiveSecurityIp(req, clientPublicIpv4 || req.headers?.['x-client-ipv4'])) || 'Unknown';
+  const resolvedDevice =
+    String(deviceName || '').trim() || parseDeviceNameNode(String(req.headers?.['user-agent'] || ''));
 
   const settingsDoc = (await getFirestoreDoc('appConfig', 'settings')) || {};
-  const bannedIps: string[] = Array.isArray(settingsDoc.bannedIps) ? settingsDoc.bannedIps.map(normalizeIpValue) : [];
+  const bannedIps: string[] = Array.isArray(settingsDoc.bannedIps)
+    ? settingsDoc.bannedIps.map((x: any) => normalizeIpValue(String(x)))
+    : [];
   if (clientIp !== 'Unknown' && bannedIps.includes(clientIp)) {
     return sendJson(res, 403, { success: false, bannedIp: true, message: 'Access denied: Your IP address is blocked.' });
   }
 
-  const envPhone = process.env.ADMIN_PHONE ? normalizePhoneServer(process.env.ADMIN_PHONE) : '';
-  const envPass = process.env.ADMIN_PASSWORD || '';
-  const fallbackPhoneHash = envPhone ? sha256HexNode(envPhone) : DEFAULT_PHONE_HASH;
-  const fallbackPassHash = envPass ? sha256HexNode(envPass) : DEFAULT_PASS_HASH;
+  const candidatePhoneHashes = getCandidateAdminPhoneHashes(settingsDoc);
+  const candidatePassHashes = getCandidateAdminPassHashes(settingsDoc);
+  const inputPhoneHash = sha256HexNode(inputPhone);
+  const inputPassHash = sha256HexNode(rawPass);
 
-  const rawFbPhoneHash =
-    settingsDoc.adminPhoneHash ||
-    (settingsDoc.adminPhone ? sha256HexNode(normalizePhoneServer(String(settingsDoc.adminPhone))) : '');
-  const rawFbPassHash =
-    settingsDoc.adminPasswordHash ||
-    (settingsDoc.adminPassword ? sha256HexNode(String(settingsDoc.adminPassword)) : '');
-
-  const expectedPhoneHash = rawFbPhoneHash && rawFbPhoneHash !== OLD_PHONE_HASH ? rawFbPhoneHash : fallbackPhoneHash;
-  const expectedPassHash = rawFbPassHash && rawFbPassHash !== OLD_PASS_HASH ? rawFbPassHash : fallbackPassHash;
-
-  const inputPhone = normalizePhoneServer(rawPhone);
-  if (sha256HexNode(inputPhone) !== expectedPhoneHash || sha256HexNode(rawPass) !== expectedPassHash) {
+  if (!candidatePhoneHashes.includes(inputPhoneHash) || !candidatePassHashes.includes(inputPassHash)) {
     return sendJson(res, 401, { success: false, message: 'Invalid Admin Number or Password!' });
   }
 
@@ -125,7 +99,7 @@ export default async function handler(req: IncomingMessage & { method?: string; 
 
   const sessionToken = crypto
     .createHmac('sha256', ADMIN_2FA_SECRET)
-    .update(`ADMIN_SESSION:${expectedPhoneHash}:${incomingSid}:${Math.floor(nowMs / 86400000)}`)
+    .update(`ADMIN_SESSION:${inputPhoneHash}:${incomingSid}:${Math.floor(nowMs / 86400000)}`)
     .digest('hex')
     .slice(0, 32);
 

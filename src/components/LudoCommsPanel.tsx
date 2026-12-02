@@ -67,7 +67,7 @@ interface LudoCommsPanelProps {
   onlineMessages?: OnlineChatItem[];
   onSendOnlineMessage?: (text: string) => void;
   onShowToast?: (msg: string) => void;
-  collectionRoot?: 'ludoRooms' | 'carromRooms';
+  collectionRoot?: 'ludoRooms';
 }
 
 export const LudoCommsPanel: React.FC<LudoCommsPanelProps> = ({

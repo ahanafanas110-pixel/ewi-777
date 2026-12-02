@@ -70,18 +70,13 @@ export const FirstGift: React.FC = () => {
           </div>
 
           {/* Gift Box + Coins Illustration */}
-          <div className="w-28 h-28 flex-shrink-0 flex items-center justify-center">
-            <svg width="108" height="108" viewBox="0 0 108 108" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <ellipse cx="54" cy="92" rx="42" ry="8" fill="#06B6D4" fillOpacity="0.28" />
-              <ellipse cx="26" cy="82" rx="14" ry="5" fill="#22D3EE" />
-              <rect x="12" y="62" width="28" height="20" fill="#0891B2" />
-              <ellipse cx="26" cy="62" rx="14" ry="5" fill="#67E8F9" />
-              <rect x="42" y="48" width="44" height="38" rx="6" fill="#0D9488" />
-              <rect x="60" y="48" width="8" height="38" fill="#A5F3FC" />
-              <rect x="38" y="34" width="52" height="12" rx="4" transform="rotate(-12 38 34)" fill="#06B6D4" />
-              <circle cx="58" cy="36" r="5" fill="#E0F2FE" />
-              <circle cx="72" cy="32" r="4" fill="#67E8F9" />
-            </svg>
+          <div className="w-32 h-24 flex-shrink-0 flex items-center justify-center rounded-2xl overflow-hidden bg-cyan-50/15 border border-cyan-200/35 shadow-sm">
+            <img
+              src="/assets/media/first_gift_hero.jpg"
+              alt="First Gift Treasure Chest"
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover"
+            />
           </div>
         </div>
       </div>

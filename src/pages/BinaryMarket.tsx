@@ -18,7 +18,9 @@ import {
   Layers,
   Crown,
   Flame,
-  BarChart2
+  BarChart2,
+  SlidersHorizontal,
+  Check
 } from 'lucide-react';
 import { GoldMarketLogo } from '../components/BrandLogos';
 import { BINARY_MARKETS, BINARY_MARKET_MAP } from '../constants/markets';
@@ -30,6 +32,12 @@ import {
   getSyncedBinaryCandlesForTimeframe,
   formatCountdownClock
 } from '../utils/syncedMarkets';
+import {
+  computeTradingViewIndicators,
+  DEFAULT_TV_INDICATORS,
+  TRADINGVIEW_INDICATORS,
+  TvIndicatorId
+} from '../utils/tradingIndicators';
 
 const BINARY_ONLY_CATEGORIES: Array<'All' | BinaryMarketCategory> = [
   'All',
@@ -428,6 +436,39 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
   const [chartStyleMode, setChartStyleMode] = useState<'auto' | 'candles' | 'hollow' | 'heikin' | 'area'>('auto');
   const [showChartStyleMenu, setShowChartStyleMenu] = useState<boolean>(false);
 
+  // TradingView-Style 5-Indicator System (Identical for Binary & Gold)
+  const [activeIndicators, setActiveIndicators] = useState<TvIndicatorId[]>(() => {
+    try {
+      const raw = localStorage.getItem('ewi777_tv_indicators_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          const validIds = new Set<TvIndicatorId>(['ema', 'bb', 'vwap', 'rsi', 'macd']);
+          return parsed.filter((id): id is TvIndicatorId => validIds.has(id as TvIndicatorId));
+        }
+      }
+    } catch {}
+    return DEFAULT_TV_INDICATORS;
+  });
+  const [showIndicatorsMenu, setShowIndicatorsMenu] = useState<boolean>(false);
+
+  const toggleIndicator = (id: TvIndicatorId) => {
+    setActiveIndicators((prev) => {
+      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
+      try {
+        localStorage.setItem('ewi777_tv_indicators_v1', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  const setIndicatorPreset = (ids: TvIndicatorId[]) => {
+    setActiveIndicators(ids);
+    try {
+      localStorage.setItem('ewi777_tv_indicators_v1', JSON.stringify(ids));
+    } catch {}
+  };
+
   const [tradeDurationSec, setTradeDurationSec] = useState<number>(60);
   const [customMinutesStr, setCustomMinutesStr] = useState<string>('1');
   const [tradeAmount, setTradeAmount] = useState<number>(100);
@@ -615,6 +656,11 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
   );
   const completedOrders = useMemo(() => binaryBets.filter((b) => b.status !== 'active'), [binaryBets]);
 
+  const tvIndicators = useMemo(
+    () => computeTradingViewIndicators(assetCandles),
+    [assetCandles]
+  );
+
   const chartDataRef = useRef({
     candles: assetCandles,
     price: assetPrice,
@@ -626,7 +672,9 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
     secRemaining: candleSecRemaining,
     candleSec: candleTimeframeSec,
     expiryLabel: tradeExpiryLabel,
-    offsetMinutes
+    offsetMinutes,
+    activeIndicators,
+    tvIndicators
   });
 
   chartDataRef.current = {
@@ -640,7 +688,9 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
     secRemaining: candleSecRemaining,
     candleSec: candleTimeframeSec,
     expiryLabel: tradeExpiryLabel,
-    offsetMinutes
+    offsetMinutes,
+    activeIndicators,
+    tvIndicators
   };
 
   const resetChartView = () => {
@@ -714,7 +764,9 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
             secRemaining,
             candleSec,
             expiryLabel,
-            offsetMinutes: tzMin
+            offsetMinutes: tzMin,
+            activeIndicators: tvActive,
+            tvIndicators: tvCalc
           } = chartDataRef.current;
 
           // Inertial momentum glide when released after drag
@@ -775,7 +827,22 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
           const bottomAxisH = 22 * dpr;
           const topPad = 18 * dpr;
           const plotW = Math.max(80, w - axisRightW);
-          const plotH = Math.max(80, h - bottomAxisH - topPad);
+          const usableH = Math.max(90, h - bottomAxisH - topPad);
+
+          const showEma = tvActive.includes('ema');
+          const showBb = tvActive.includes('bb');
+          const showVwap = tvActive.includes('vwap');
+          const showRsi = tvActive.includes('rsi');
+          const showMacd = tvActive.includes('macd');
+          const oscCount = (showRsi ? 1 : 0) + (showMacd ? 1 : 0);
+          const paneGap = oscCount > 0 ? 7 * dpr : 0;
+          const oscPaneH =
+            oscCount === 1
+              ? Math.max(46 * dpr, Math.floor(usableH * 0.27))
+              : oscCount === 2
+              ? Math.max(40 * dpr, Math.floor(usableH * 0.22))
+              : 0;
+          const plotH = Math.max(76 * dpr, usableH - oscCount * (oscPaneH + paneGap));
 
           const safeCount = Math.max(10, Math.min(candles.length || 28, count));
           const minPan = -safeCount * 0.45;
@@ -901,8 +968,6 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
             return 'candles';
           };
           const resolvedStyle = chartStyle === 'auto' ? getAutoChartStyle(spec.symbol) : chartStyle;
-          const isForex = spec.category === 'Forex';
-          const isIndex = spec.category === 'Indices';
 
           // Bottom Volume Histogram Bars (15% of plot height)
           const maxVol = Math.max(1, ...visible.map((c) => Number(c.volume || 10)));
@@ -916,55 +981,8 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
             ctx.fill();
           });
 
-          // Category-specific Technical Indicators:
-          // - Forex: Bollinger Band Channel (14-period ± 1.8σ)
-          // - Gold: VWAP Equilibrium + Support/Resistance Pivot Band
-          // - Indices / Area: Smooth Gradient Area Curve
-          if ((isForex || resolvedStyle === 'hollow') && visibleEntries.length >= 6) {
-            const win = 12;
-            const upperPts: Array<{ x: number; y: number }> = [];
-            const lowerPts: Array<{ x: number; y: number }> = [];
-            const midPts: Array<{ x: number; y: number }> = [];
-            for (let i = 0; i < visibleEntries.length; i++) {
-              const start = Math.max(0, i - win + 1);
-              const slice = visibleEntries.slice(start, i + 1);
-              const mean = slice.reduce((s, item) => s + item.c.close, 0) / slice.length;
-              const variance = slice.reduce((s, item) => s + (item.c.close - mean) ** 2, 0) / slice.length;
-              const std = Math.sqrt(variance);
-              const cx = visibleEntries[i].cx;
-              upperPts.push({ x: cx, y: priceToY(mean + std * 1.85) });
-              lowerPts.push({ x: cx, y: priceToY(mean - std * 1.85) });
-              midPts.push({ x: cx, y: priceToY(mean) });
-            }
-            ctx.save();
-            ctx.beginPath();
-            ctx.moveTo(upperPts[0].x, upperPts[0].y);
-            for (let i = 1; i < upperPts.length; i++) ctx.lineTo(upperPts[i].x, upperPts[i].y);
-            for (let i = lowerPts.length - 1; i >= 0; i--) ctx.lineTo(lowerPts[i].x, lowerPts[i].y);
-            ctx.closePath();
-            ctx.fillStyle = visual.areaRgba;
-            ctx.fill();
-
-            ctx.strokeStyle = visual.accentHex;
-            ctx.lineWidth = 1.1 * dpr;
-            ctx.globalAlpha = 0.55;
-            ctx.beginPath();
-            ctx.moveTo(upperPts[0].x, upperPts[0].y);
-            for (let i = 1; i < upperPts.length; i++) ctx.lineTo(upperPts[i].x, upperPts[i].y);
-            ctx.stroke();
-
-            ctx.beginPath();
-            ctx.moveTo(lowerPts[0].x, lowerPts[0].y);
-            for (let i = 1; i < lowerPts.length; i++) ctx.lineTo(lowerPts[i].x, lowerPts[i].y);
-            ctx.stroke();
-
-            ctx.setLineDash([4 * dpr, 3 * dpr]);
-            ctx.beginPath();
-            ctx.moveTo(midPts[0].x, midPts[0].y);
-            for (let i = 1; i < midPts.length; i++) ctx.lineTo(midPts[i].x, midPts[i].y);
-            ctx.stroke();
-            ctx.restore();
-          } else if (resolvedStyle === 'area' && visibleEntries.length >= 2) {
+          // Mountain Area curve when chart style is 'area'
+          if (resolvedStyle === 'area' && visibleEntries.length >= 2) {
             ctx.save();
             const areaGrad = ctx.createLinearGradient(0, topPad, 0, topPad + plotH);
             areaGrad.addColorStop(0, visual.areaRgba);
@@ -998,23 +1016,58 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
             ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
             ctx.stroke();
             ctx.restore();
-          } else if (goldDark && visibleEntries.length >= 3) {
-            // Gold Market: subtle 24K VWAP equilibrium line + session high/low envelope
-            let cumPV = 0;
-            let cumV = 0;
+          }
+
+          // Indicator #2: TradingView Bollinger Bands (20, 2.0) — Identical across Binary & Gold
+          if (showBb && visibleEntries.length >= 2 && tvCalc.bbUpper.length === candles.length) {
             ctx.save();
-            ctx.strokeStyle = 'rgba(217, 119, 6, 0.68)';
-            ctx.lineWidth = 1.5 * dpr;
-            ctx.setLineDash([5 * dpr, 3 * dpr]);
+            const uPts = visibleEntries.map(({ idx, cx }) => ({ x: cx, y: priceToY(tvCalc.bbUpper[idx]) }));
+            const mPts = visibleEntries.map(({ idx, cx }) => ({ x: cx, y: priceToY(tvCalc.bbMid[idx]) }));
+            const lPts = visibleEntries.map(({ idx, cx }) => ({ x: cx, y: priceToY(tvCalc.bbLower[idx]) }));
+
             ctx.beginPath();
-            visibleEntries.forEach(({ c, cx }, idx) => {
-              const typical = (c.high + c.low + c.close) / 3;
-              const v = Math.max(1, Number(c.volume || 10));
-              cumPV += typical * v;
-              cumV += v;
-              const vwapY = priceToY(cumPV / cumV);
-              if (idx === 0) ctx.moveTo(cx, vwapY);
-              else ctx.lineTo(cx, vwapY);
+            ctx.moveTo(uPts[0].x, uPts[0].y);
+            for (let i = 1; i < uPts.length; i++) ctx.lineTo(uPts[i].x, uPts[i].y);
+            for (let i = lPts.length - 1; i >= 0; i--) ctx.lineTo(lPts[i].x, lPts[i].y);
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(41, 98, 255, 0.075)';
+            ctx.fill();
+
+            ctx.lineWidth = 1.15 * dpr;
+            ctx.strokeStyle = '#089981';
+            ctx.beginPath();
+            ctx.moveTo(uPts[0].x, uPts[0].y);
+            for (let i = 1; i < uPts.length; i++) ctx.lineTo(uPts[i].x, uPts[i].y);
+            ctx.stroke();
+
+            ctx.strokeStyle = '#F23645';
+            ctx.beginPath();
+            ctx.moveTo(lPts[0].x, lPts[0].y);
+            for (let i = 1; i < lPts.length; i++) ctx.lineTo(lPts[i].x, lPts[i].y);
+            ctx.stroke();
+
+            ctx.setLineDash([4 * dpr, 3 * dpr]);
+            ctx.strokeStyle = '#2962FF';
+            ctx.globalAlpha = 0.72;
+            ctx.beginPath();
+            ctx.moveTo(mPts[0].x, mPts[0].y);
+            for (let i = 1; i < mPts.length; i++) ctx.lineTo(mPts[i].x, mPts[i].y);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Indicator #3: TradingView VWAP Equilibrium Line — Identical across Binary & Gold
+          if (showVwap && visibleEntries.length >= 2 && tvCalc.vwap.length === candles.length) {
+            ctx.save();
+            ctx.strokeStyle = '#F59E0B';
+            ctx.lineWidth = 1.65 * dpr;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            visibleEntries.forEach(({ idx, cx }, i) => {
+              const vy = priceToY(tvCalc.vwap[idx]);
+              if (i === 0) ctx.moveTo(cx, vy);
+              else ctx.lineTo(cx, vy);
             });
             ctx.stroke();
             ctx.restore();
@@ -1045,7 +1098,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                 })()
               : visibleEntries;
 
-          // Render Candles (skipped in pure 'area' mountain mode; subtle micro ticks instead)
+          // Render Candles (skipped in pure 'area' mountain mode)
           if (resolvedStyle !== 'area') {
             drawBars.forEach(({ c, idx, cx }) => {
               const isBull = c.close >= c.open;
@@ -1091,9 +1144,9 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
             });
           }
 
-          // Dual Moving Average Ribbon for Crypto & Indices (EMA-6 fast + EMA-16 slow)
-          if (!isForex && resolvedStyle !== 'area' && visibleEntries.length >= 4) {
-            const drawEma = (period: number, color: string, width: number, alpha: number) => {
+          // Indicator #1: TradingView EMA Ribbon (9 / 21) — Identical across Binary & Gold
+          if (showEma && visibleEntries.length >= 2 && tvCalc.ema9.length === candles.length) {
+            const drawSeries = (series: number[], color: string, width: number, alpha: number) => {
               ctx.save();
               ctx.strokeStyle = color;
               ctx.globalAlpha = alpha;
@@ -1101,22 +1154,17 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
               ctx.lineCap = 'round';
               ctx.lineJoin = 'round';
               ctx.beginPath();
-              let ema = visibleEntries[0].c.close;
-              const k = 2 / (period + 1);
-              const pts = visibleEntries.map(({ c, cx }) => {
-                ema = c.close * k + ema * (1 - k);
-                return { x: cx, y: priceToY(ema) };
+              visibleEntries.forEach(({ idx, cx }, i) => {
+                const y = priceToY(series[idx]);
+                if (i === 0) ctx.moveTo(cx, y);
+                else ctx.lineTo(cx, y);
               });
-              ctx.moveTo(pts[0].x, pts[0].y);
-              for (let i = 1; i < pts.length; i++) {
-                ctx.lineTo(pts[i].x, pts[i].y);
-              }
               ctx.stroke();
               ctx.restore();
             };
 
-            drawEma(6, visual.accentHex, 1.6, 0.92);
-            drawEma(16, isIndex ? '#0F172A' : '#64748B', 1.25, 0.55);
+            drawSeries(tvCalc.ema9, '#2962FF', 1.75, 0.95);
+            drawSeries(tvCalc.ema21, '#FF6D00', 1.45, 0.88);
           }
 
           // Beginning of Trade & Expiry Dashed Vertical Lines
@@ -1279,6 +1327,215 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
           }
 
           ctx.restore(); // End plot clip
+
+          // Indicator #4 & #5: TradingView Oscillator Sub-Panes (RSI 14 & MACD 12,26,9)
+          let curOscTop = topPad + plotH + paneGap;
+          let hoverSnapIdx: number | null = null;
+          if (pointerHoverRef.current.active && visibleEntries.length > 0) {
+            const hx = pointerHoverRef.current.x * dpr;
+            const hy = pointerHoverRef.current.y * dpr;
+            if (hx >= 0 && hx <= plotW && hy >= topPad && hy <= h - bottomAxisH) {
+              let nearest = visibleEntries[0];
+              let bestDist = Math.abs(nearest.cx - hx);
+              for (let i = 1; i < visibleEntries.length; i++) {
+                const dist = Math.abs(visibleEntries[i].cx - hx);
+                if (dist < bestDist) {
+                  bestDist = dist;
+                  nearest = visibleEntries[i];
+                }
+              }
+              hoverSnapIdx = nearest.idx;
+              // Continuous vertical crosshair spanning oscillator sub-panes
+              if (oscCount > 0) {
+                ctx.save();
+                ctx.setLineDash([2.5 * dpr, 2.5 * dpr]);
+                ctx.strokeStyle = goldDark ? 'rgba(146, 64, 14, 0.38)' : 'rgba(15, 23, 42, 0.28)';
+                ctx.lineWidth = 1 * dpr;
+                ctx.beginPath();
+                ctx.moveTo(nearest.cx, topPad + plotH);
+                ctx.lineTo(nearest.cx, h - bottomAxisH);
+                ctx.stroke();
+                ctx.restore();
+              }
+            }
+          }
+
+          if (showRsi && oscPaneH > 0 && tvCalc.rsi14.length === candles.length) {
+            const pTop = curOscTop;
+            const pInnerTop = pTop + 4 * dpr;
+            const pInnerH = Math.max(24 * dpr, oscPaneH - 8 * dpr);
+            const rsiToY = (val: number) => pInnerTop + ((100 - Math.max(0, Math.min(100, val))) / 100) * pInnerH;
+
+            // Pane Separator & Background Band (30-70 Zone)
+            ctx.strokeStyle = goldDark ? '#FDE68A' : '#E2E8F0';
+            ctx.lineWidth = 1 * dpr;
+            ctx.beginPath();
+            ctx.moveTo(0, pTop);
+            ctx.lineTo(w, pTop);
+            ctx.stroke();
+
+            const y70 = rsiToY(70);
+            const y50 = rsiToY(50);
+            const y30 = rsiToY(30);
+            ctx.fillStyle = 'rgba(126, 87, 194, 0.07)';
+            ctx.fillRect(0, y70, plotW, Math.max(1, y30 - y70));
+
+            ctx.save();
+            ctx.setLineDash([3 * dpr, 3 * dpr]);
+            ctx.lineWidth = 0.9 * dpr;
+            ctx.strokeStyle = 'rgba(242, 54, 69, 0.45)';
+            ctx.beginPath();
+            ctx.moveTo(0, y70);
+            ctx.lineTo(plotW, y70);
+            ctx.stroke();
+
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+            ctx.beginPath();
+            ctx.moveTo(0, y50);
+            ctx.lineTo(plotW, y50);
+            ctx.stroke();
+
+            ctx.strokeStyle = 'rgba(8, 153, 129, 0.45)';
+            ctx.beginPath();
+            ctx.moveTo(0, y30);
+            ctx.lineTo(plotW, y30);
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.fillStyle = goldDark ? '#78716C' : '#64748B';
+            ctx.font = `600 ${8 * dpr}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+            ctx.fillText('70', plotW + 6 * dpr, y70 + 2.5 * dpr);
+            ctx.fillText('30', plotW + 6 * dpr, y30 + 2.5 * dpr);
+
+            if (visibleEntries.length >= 2) {
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(0, pTop, plotW, oscPaneH);
+              ctx.clip();
+              ctx.strokeStyle = '#7E57C2';
+              ctx.lineWidth = 1.65 * dpr;
+              ctx.lineCap = 'round';
+              ctx.lineJoin = 'round';
+              ctx.beginPath();
+              visibleEntries.forEach(({ idx, cx }, i) => {
+                const ry = rsiToY(tvCalc.rsi14[idx]);
+                if (i === 0) ctx.moveTo(cx, ry);
+                else ctx.lineTo(cx, ry);
+              });
+              ctx.stroke();
+              ctx.restore();
+            }
+
+            const dispIdx = hoverSnapIdx !== null ? hoverSnapIdx : candles.length - 1;
+            const rVal = tvCalc.rsi14[dispIdx] ?? tvCalc.latest.rsi14;
+            ctx.fillStyle = '#7E57C2';
+            ctx.font = `800 ${8 * dpr}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+            ctx.fillText(`RSI(14) ${rVal.toFixed(1)}`, 6 * dpr, pTop + 10.5 * dpr);
+
+            // Right axis live pill for RSI
+            const rPillY = Math.max(pTop + 8 * dpr, Math.min(pTop + oscPaneH - 8 * dpr, rsiToY(rVal)));
+            ctx.fillStyle = '#7E57C2';
+            ctx.beginPath();
+            ctx.roundRect(plotW + 2 * dpr, rPillY - 7.5 * dpr, axisRightW - 5 * dpr, 15 * dpr, 3 * dpr);
+            ctx.fill();
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = `800 ${8.2 * dpr}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+            ctx.fillText(rVal.toFixed(1), plotW + 8 * dpr, rPillY + 3 * dpr);
+
+            curOscTop += oscPaneH + paneGap;
+          }
+
+          if (showMacd && oscPaneH > 0 && tvCalc.macdLine.length === candles.length) {
+            const pTop = curOscTop;
+            const pInnerTop = pTop + 6 * dpr;
+            const pInnerH = Math.max(24 * dpr, oscPaneH - 10 * dpr);
+
+            ctx.strokeStyle = goldDark ? '#FDE68A' : '#E2E8F0';
+            ctx.lineWidth = 1 * dpr;
+            ctx.beginPath();
+            ctx.moveTo(0, pTop);
+            ctx.lineTo(w, pTop);
+            ctx.stroke();
+
+            let maxAbs = 1e-6;
+            visibleEntries.forEach(({ idx }) => {
+              maxAbs = Math.max(
+                maxAbs,
+                Math.abs(tvCalc.macdLine[idx]),
+                Math.abs(tvCalc.macdSignal[idx]),
+                Math.abs(tvCalc.macdHist[idx])
+              );
+            });
+            const paddedAbs = maxAbs * 1.18;
+            const macdToY = (v: number) => pInnerTop + ((paddedAbs - v) / (paddedAbs * 2)) * pInnerH;
+            const zeroY = macdToY(0);
+
+            ctx.save();
+            ctx.setLineDash([3 * dpr, 3 * dpr]);
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+            ctx.lineWidth = 0.9 * dpr;
+            ctx.beginPath();
+            ctx.moveTo(0, zeroY);
+            ctx.lineTo(plotW, zeroY);
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(0, pTop, plotW, oscPaneH);
+            ctx.clip();
+
+            // Histogram bars
+            const histBarW = Math.max(2.2 * dpr, bodyW * 0.68);
+            visibleEntries.forEach(({ idx, cx }) => {
+              const hv = tvCalc.macdHist[idx];
+              const hy = macdToY(hv);
+              ctx.fillStyle = hv >= 0 ? 'rgba(8, 153, 129, 0.65)' : 'rgba(242, 54, 69, 0.65)';
+              const topBar = Math.min(zeroY, hy);
+              const barH = Math.max(1.2 * dpr, Math.abs(hy - zeroY));
+              ctx.fillRect(cx - histBarW / 2, topBar, histBarW, barH);
+            });
+
+            if (visibleEntries.length >= 2) {
+              ctx.strokeStyle = '#2962FF';
+              ctx.lineWidth = 1.4 * dpr;
+              ctx.beginPath();
+              visibleEntries.forEach(({ idx, cx }, i) => {
+                const my = macdToY(tvCalc.macdLine[idx]);
+                if (i === 0) ctx.moveTo(cx, my);
+                else ctx.lineTo(cx, my);
+              });
+              ctx.stroke();
+
+              ctx.strokeStyle = '#FF6D00';
+              ctx.lineWidth = 1.25 * dpr;
+              ctx.beginPath();
+              visibleEntries.forEach(({ idx, cx }, i) => {
+                const sy = macdToY(tvCalc.macdSignal[idx]);
+                if (i === 0) ctx.moveTo(cx, sy);
+                else ctx.lineTo(cx, sy);
+              });
+              ctx.stroke();
+            }
+            ctx.restore();
+
+            const dispIdx = hoverSnapIdx !== null ? hoverSnapIdx : candles.length - 1;
+            const mVal = tvCalc.macdLine[dispIdx] ?? tvCalc.latest.macd;
+            const sVal = tvCalc.macdSignal[dispIdx] ?? tvCalc.latest.signal;
+            const mDec = spec.decimals >= 4 ? 5 : 2;
+            ctx.fillStyle = '#2962FF';
+            ctx.font = `800 ${8 * dpr}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+            ctx.fillText(`MACD ${mVal.toFixed(mDec)} / ${sVal.toFixed(mDec)}`, 6 * dpr, pTop + 10.5 * dpr);
+
+            const mPillY = Math.max(pTop + 8 * dpr, Math.min(pTop + oscPaneH - 8 * dpr, macdToY(mVal)));
+            ctx.fillStyle = mVal >= sVal ? '#089981' : '#F23645';
+            ctx.beginPath();
+            ctx.roundRect(plotW + 2 * dpr, mPillY - 7.5 * dpr, axisRightW - 5 * dpr, 15 * dpr, 3 * dpr);
+            ctx.fill();
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = `800 ${7.8 * dpr}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+            ctx.fillText(mVal.toFixed(Math.min(3, mDec)), plotW + 6 * dpr, mPillY + 3 * dpr);
+          }
 
           // Trade & Expiry Labels Above Plot
           ctx.font = `700 ${8 * dpr}px sans-serif`;
@@ -2013,7 +2270,11 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
               {/* 3-Dot Button -> Candle Timeframe Menu */}
               <button
                 type="button"
-                onClick={() => setShowCandleMenu((v) => !v)}
+                onClick={() => {
+                  setShowChartStyleMenu(false);
+                  setShowIndicatorsMenu(false);
+                  setShowCandleMenu((v) => !v);
+                }}
                 className={`px-2 py-1 rounded-lg border text-xs font-black flex items-center gap-1 transition-colors ${
                   showCandleMenu
                     ? isGoldMode
@@ -2034,6 +2295,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                 type="button"
                 onClick={() => {
                   setShowCandleMenu(false);
+                  setShowIndicatorsMenu(false);
                   setShowChartStyleMenu((v) => !v);
                 }}
                 className={`px-2 py-1 rounded-lg border text-xs font-black flex items-center gap-1 transition-colors ${
@@ -2049,6 +2311,40 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
               >
                 <BarChart2 className="w-3.5 h-3.5" />
                 <span className="font-mono text-[10px] capitalize">{chartStyleMode}</span>
+              </button>
+
+              {/* TradingView-Style Indicators (fx 5 Indicators) Button */}
+              <button
+                type="button"
+                onClick={() => {
+                  setShowCandleMenu(false);
+                  setShowChartStyleMenu(false);
+                  setShowIndicatorsMenu((v) => !v);
+                }}
+                className={`px-2 py-1 rounded-lg border text-xs font-black flex items-center gap-1 transition-colors ${
+                  showIndicatorsMenu
+                    ? isGoldMode
+                      ? 'bg-amber-500 text-white border-amber-500'
+                      : 'bg-cyan-600 text-white border-cyan-600'
+                    : isGoldMode
+                    ? 'bg-white border-amber-200 text-amber-800 hover:border-amber-400'
+                    : 'bg-white border-slate-200 text-slate-700 hover:border-cyan-400'
+                }`}
+                aria-label="TradingView Indicators"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                <span className="font-mono text-[10px]">fx</span>
+                <span
+                  className={`px-1 rounded text-[9px] font-mono font-black ${
+                    showIndicatorsMenu
+                      ? 'bg-white/20 text-white'
+                      : activeIndicators.length > 0
+                      ? 'bg-cyan-100 text-cyan-800'
+                      : 'bg-slate-100 text-slate-500'
+                  }`}
+                >
+                  {activeIndicators.length}
+                </span>
               </button>
 
               {/* Briefcase Open / Pending / Closed Trades */}
@@ -2069,6 +2365,123 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                 <Briefcase className="w-3.5 h-3.5" />
                 <span className="font-mono text-[10px]">{activeOrders.length + pendingOrders.length}</span>
               </button>
+
+              {/* TradingView 5-Indicator Menu Popover */}
+              {showIndicatorsMenu && (
+                <div
+                  className={`absolute top-9 left-0 z-40 w-[290px] sm:w-[315px] border rounded-2xl p-3 shadow-2xl space-y-2.5 bg-white text-slate-900 ${
+                    isGoldMode ? 'border-amber-200' : 'border-cyan-200'
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10.5px] font-black uppercase tracking-wide flex items-center gap-1.5">
+                      <SlidersHorizontal className={`w-3.5 h-3.5 ${isGoldMode ? 'text-amber-600' : 'text-cyan-600'}`} />
+                      <span>Indicators ({activeIndicators.length}/5)</span>
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setIndicatorPreset(['ema', 'bb', 'vwap', 'rsi', 'macd'])}
+                        className="px-2 py-0.5 rounded bg-cyan-50 text-cyan-800 text-[9.5px] font-black hover:bg-cyan-100"
+                      >
+                        All 5 On
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setIndicatorPreset([])}
+                        className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[9.5px] font-black hover:bg-slate-200"
+                      >
+                        Clear
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowIndicatorsMenu(false)}
+                        className="p-0.5 text-slate-400 hover:text-slate-600"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    {TRADINGVIEW_INDICATORS.map((ind) => {
+                      const enabled = activeIndicators.includes(ind.id);
+                      const lat = tvIndicators.latest;
+                      let liveReadout = '';
+                      let signalTag = 'NEUTRAL';
+                      let signalCls = 'bg-slate-100 text-slate-600';
+                      const dec = Math.min(4, activeSpec.decimals);
+                      if (ind.id === 'ema') {
+                        liveReadout = `${lat.ema9.toFixed(dec)} / ${lat.ema21.toFixed(dec)}`;
+                        signalTag = lat.emaBias;
+                        signalCls = lat.emaBias === 'BULL' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700';
+                      } else if (ind.id === 'bb') {
+                        liveReadout = `M:${lat.bbMid.toFixed(dec)}`;
+                        signalTag = lat.bbZone;
+                        signalCls = lat.bbZone === 'UPPER' ? 'bg-emerald-100 text-emerald-700' : lat.bbZone === 'LOWER' ? 'bg-rose-100 text-rose-700' : 'bg-sky-100 text-sky-700';
+                      } else if (ind.id === 'vwap') {
+                        liveReadout = lat.vwap.toFixed(dec);
+                        signalTag = lat.vwapBias;
+                        signalCls = lat.vwapBias === 'ABOVE' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700';
+                      } else if (ind.id === 'rsi') {
+                        liveReadout = lat.rsi14.toFixed(1);
+                        signalTag = lat.rsiZone;
+                        signalCls = lat.rsiZone === 'OVERBOUGHT' || lat.rsiZone === 'BEAR' ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700';
+                      } else if (ind.id === 'macd') {
+                        liveReadout = lat.macd.toFixed(activeSpec.decimals >= 4 ? 5 : 2);
+                        signalTag = lat.macdBias;
+                        signalCls = lat.macdBias === 'BULL' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700';
+                      }
+                      return (
+                        <button
+                          key={ind.id}
+                          type="button"
+                          onClick={() => toggleIndicator(ind.id)}
+                          className={`w-full p-2 rounded-xl border text-left transition-all flex items-center justify-between gap-2 ${
+                            enabled
+                              ? isGoldMode
+                                ? 'bg-amber-50/75 border-amber-300'
+                                : 'bg-cyan-50/60 border-cyan-300'
+                              : 'bg-slate-50/60 border-slate-200 hover:border-slate-300'
+                          }`}
+                        >
+                          <div className="min-w-0 flex items-center gap-2">
+                            <span
+                              className="w-2.5 h-2.5 rounded-full flex-shrink-0"
+                              style={{ backgroundColor: ind.primaryColor }}
+                            />
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-[11px] font-black text-slate-900 truncate">
+                                  {ind.tvTitle}
+                                </span>
+                                <span className={`px-1 py-0.5 rounded text-[8px] font-black ${signalCls}`}>
+                                  {signalTag}
+                                </span>
+                              </div>
+                              <div className="text-[9.5px] text-slate-500 truncate">
+                                {ind.paneType === 'oscillator' ? 'Sub-Pane' : 'Chart Overlay'} •{' '}
+                                <span className="font-mono font-bold text-slate-700">{liveReadout}</span>
+                              </div>
+                            </div>
+                          </div>
+                          <div
+                            className={`w-5 h-5 rounded-md flex items-center justify-center flex-shrink-0 border ${
+                              enabled
+                                ? isGoldMode
+                                  ? 'bg-amber-500 border-amber-500 text-white'
+                                  : 'bg-cyan-600 border-cyan-600 text-white'
+                                : 'bg-white border-slate-300 text-transparent'
+                            }`}
+                          >
+                            <Check className="w-3 h-3 stroke-[3]" />
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               {/* Chart Style Popover */}
               {showChartStyleMenu && (
@@ -2251,12 +2664,59 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
             </div>
           </div>
 
+          {/* TradingView Active Indicators Live Legend Strip */}
+          {activeIndicators.length > 0 && (
+            <div
+              className={`px-2.5 py-1 border-b flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[9.5px] font-mono ${
+                isGoldMode ? 'border-amber-100 bg-[#FFFDF7]' : 'border-slate-100 bg-white'
+              }`}
+            >
+              {TRADINGVIEW_INDICATORS.filter((ind) => activeIndicators.includes(ind.id)).map((ind) => {
+                const dec = Math.min(3, activeSpec.decimals);
+                const lat = tvIndicators.latest;
+                let text = '';
+                if (ind.id === 'ema') text = `EMA(9,21) ${lat.ema9.toFixed(dec)}/${lat.ema21.toFixed(dec)}`;
+                else if (ind.id === 'bb') text = `BB(20,2) ${lat.bbUpper.toFixed(dec)}/${lat.bbLower.toFixed(dec)}`;
+                else if (ind.id === 'vwap') text = `VWAP ${lat.vwap.toFixed(dec)}`;
+                else if (ind.id === 'rsi') text = `RSI(14) ${lat.rsi14.toFixed(1)}`;
+                else if (ind.id === 'macd') text = `MACD ${lat.macd.toFixed(activeSpec.decimals >= 4 ? 4 : 2)}`;
+                return (
+                  <span
+                    key={ind.id}
+                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-50 border border-slate-200/80 text-slate-700 flex-shrink-0"
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: ind.primaryColor }} />
+                    <span>{text}</span>
+                    <button
+                      type="button"
+                      onClick={() => toggleIndicator(ind.id)}
+                      aria-label={`Hide ${ind.shortLabel}`}
+                      className="text-slate-400 hover:text-rose-600 ml-0.5"
+                    >
+                      <X className="w-2.5 h-2.5" />
+                    </button>
+                  </span>
+                );
+              })}
+            </div>
+          )}
+
           {/* Interactive 60fps Quotex-Style Inertial Pan, Pinch-Zoom & Crosshair Canvas */}
           <div
             ref={chartBoxRef}
             style={{ touchAction: 'none' }}
-            className="w-full h-64 sm:h-72 relative touch-none select-none cursor-grab active:cursor-grabbing"
+            className={`w-full relative touch-none select-none cursor-grab active:cursor-grabbing ${
+              (() => {
+                const oscCnt = (activeIndicators.includes('rsi') ? 1 : 0) + (activeIndicators.includes('macd') ? 1 : 0);
+                if (oscCnt === 2) return 'h-[350px] sm:h-[384px]';
+                if (oscCnt === 1) return 'h-[304px] sm:h-[336px]';
+                return 'h-64 sm:h-72';
+              })()
+            }`}
             onPointerDown={(e) => {
+              if (showIndicatorsMenu) setShowIndicatorsMenu(false);
+              if (showCandleMenu) setShowCandleMenu(false);
+              if (showChartStyleMenu) setShowChartStyleMenu(false);
               try {
                 (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId);
               } catch {}

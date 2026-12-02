@@ -13,8 +13,42 @@ import CatCrash3dImg from '../assets/images/cat_crash_3d_1796035979716.jpg';
 import CatSlots3dImg from '../assets/images/cat_slots_3d_1796035979765.jpg';
 import CatWingo3dImg from '../assets/images/cat_wingo_3d_1796035980200.jpg';
 import CatCasino3dImg from '../assets/images/cat_casino_3d_1796035980488.jpg';
+import GameCaiShenFishingImg from '../assets/images/caishen_fishing_poster_1796207544667.jpg';
+import GameSuperAceImg from '../assets/images/super_ace_poster_1796207544916.jpg';
+import GamePubg1MinImg from '../assets/images/pubg_1min_poster_1796207546171.jpg';
+import GameChickenRoad2Img from '../assets/images/chicken_road_2_poster_1796207546548.jpg';
 
-export { CatCrash3dImg, CatSlots3dImg, CatWingo3dImg, CatCasino3dImg };
+export {
+  CatCrash3dImg,
+  CatSlots3dImg,
+  CatWingo3dImg,
+  CatCasino3dImg,
+  GameCaiShenFishingImg,
+  GameSuperAceImg,
+  GamePubg1MinImg,
+  GameChickenRoad2Img
+};
+
+export const SHOWCASE_GAME_IDS = [
+  'game_caishen_fishing',
+  'game_super_ace',
+  'game_pubg_1min',
+  'game_chicken_road_2'
+] as const;
+
+export const resolveGamePosterImage = (
+  gameId?: string,
+  slug?: string,
+  imageUrl?: string
+): string => {
+  const id = String(gameId || '').trim();
+  const s = String(slug || '').trim().toLowerCase();
+  if (id === 'game_caishen_fishing' || s === 'cai-shen-fishing') return GameCaiShenFishingImg;
+  if (id === 'game_super_ace' || s === 'super-ace') return GameSuperAceImg;
+  if (id === 'game_pubg_1min' || s === 'pubg-1min') return GamePubg1MinImg;
+  if (id === 'game_chicken_road_2' || s === 'chicken-road-2') return GameChickenRoad2Img;
+  return String(imageUrl || '').trim();
+};
 
 export const TileWingoIcon: React.FC<{ size?: number }> = () => (
   <img
@@ -76,15 +110,6 @@ export const TileLudoIcon: React.FC<{ size?: number }> = () => (
     alt="Deshi Ludo"
     referrerPolicy="no-referrer"
     className="w-full h-full rounded-xl object-cover select-none block bg-white"
-  />
-);
-
-export const TileCarromIcon: React.FC<{ size?: number }> = () => (
-  <img
-    src="/assets/media/image_e264b805.png"
-    alt="Deshi Carrom"
-    referrerPolicy="no-referrer"
-    className="w-full h-full rounded-xl object-cover object-center select-none block bg-amber-950"
   />
 );
 

@@ -1,15 +1,17 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { ArrowLeft, ArrowRight, Plus, ShieldCheck } from 'lucide-react';
 import { CustomerServiceLogo } from '../components/BrandLogos';
 import { EwiCoinBadgePair } from '../components/CoinFlipArtwork';
+import { GameMaintenanceModal } from '../components/GameMaintenanceModal';
+import { GameItem } from '../types';
 import luckyJetPilotCleanImg from '../assets/images/lucky_jet_pilot_clean_1795168517207.jpg';
 import aviatorRedPlaneCleanImg from '../assets/images/aviator_red_plane_clean_1795168517074.jpg';
-import minesGameIconImg from '../assets/images/game_icon_mines_3d_1794734301052.jpg';
 import slotsTileImg from '../assets/images/tile_slots_dragon_edited_1795168517735.jpg';
 
 export const SlotsLobby: React.FC = () => {
-  const { user, adminSettings, setActiveTab, showToast } = useApp();
+  const { user, adminSettings, setActiveTab } = useApp();
+  const [maintenanceGame, setMaintenanceGame] = useState<GameItem | null>(null);
 
   const isGameActive = (id: string) => {
     const games = adminSettings.games;
@@ -24,8 +26,22 @@ export const SlotsLobby: React.FC = () => {
   };
 
   const handleLaunch = (id: string, tab: string, title: string) => {
-    if (!isGameActive(id)) {
-      showToast(`${title} is currently offline for maintenance`);
+    const found = (adminSettings.games || []).find((g) => g.id === id);
+    if (found?.maintenance || !isGameActive(id)) {
+      setMaintenanceGame(
+        found || {
+          id,
+          slug: tab,
+          title,
+          imageUrl: '',
+          category: 'Slots',
+          sortOrder: 1,
+          active: false,
+          featured: true,
+          maintenance: true,
+          targetTab: tab
+        }
+      );
       return;
     }
     goTab(tab, `#/${tab}`);
@@ -167,8 +183,9 @@ export const SlotsLobby: React.FC = () => {
             >
               <div className="flex items-center gap-3 min-w-0">
                 <img
-                  src={minesGameIconImg}
+                  src="/assets/aistudio/image_9134a507.png"
                   alt="Mines 777"
+                  referrerPolicy="no-referrer"
                   className="w-14 h-14 rounded-2xl object-cover border border-emerald-200 flex-shrink-0"
                 />
                 <div className="min-w-0">
@@ -225,6 +242,11 @@ export const SlotsLobby: React.FC = () => {
             )}
         </div>
       </main>
+      <GameMaintenanceModal
+        game={maintenanceGame}
+        onClose={() => setMaintenanceGame(null)}
+        onOpenSupport={() => goTab('customer-service', '#/customer-service')}
+      />
     </div>
   );
 };

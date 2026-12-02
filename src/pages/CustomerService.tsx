@@ -443,7 +443,7 @@ export const CustomerService: React.FC = () => {
                   Privacy &amp; Risk Disclosure
                 </div>
                 <div className="text-[11px] text-slate-500 truncate">
-                  Official privacy terms &amp; financial risk policy (/privacy-&amp;-risk)
+                  Official privacy terms &amp; financial risk policy
                 </div>
               </div>
             </div>

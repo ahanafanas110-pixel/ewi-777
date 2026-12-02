@@ -125,22 +125,13 @@ export const ActivityAward: React.FC = () => {
           </div>
 
           {/* 3D Mystery Cube Illustration */}
-          <div className="w-24 h-24 flex-shrink-0 flex items-center justify-center">
-            <svg width="92" height="92" viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <ellipse cx="48" cy="52" rx="38" ry="18" transform="rotate(-18 48 52)" stroke="#CFFAFE" strokeWidth="2.5" strokeOpacity="0.65" />
-              <path d="M48 16L74 28V60L48 72L22 60V28L48 16Z" fill="url(#cubeCyan)" stroke="#ECFEFF" strokeWidth="2" />
-              <path d="M48 16L74 28L48 40L22 28L48 16Z" fill="#22D3EE" />
-              <path d="M48 40L74 28V60L48 72V40Z" fill="#0891B2" />
-              <text x="56" y="56" fill="white" fontSize="18" fontWeight="900">?</text>
-              <text x="30" y="56" fill="#ECFEFF" fontSize="18" fontWeight="900">?</text>
-              <circle cx="18" cy="24" r="5" fill="#67E8F9" />
-              <defs>
-                <linearGradient id="cubeCyan" x1="22" y1="16" x2="74" y2="72" gradientUnits="userSpaceOnUse">
-                  <stop stopColor="#67E8F9" />
-                  <stop offset="1" stopColor="#0E7490" />
-                </linearGradient>
-              </defs>
-            </svg>
+          <div className="w-24 h-24 flex-shrink-0 flex items-center justify-center rounded-2xl overflow-hidden bg-cyan-50/15 border border-cyan-200/35 shadow-sm">
+            <img
+              src="/assets/media/activity_mystery_cube.jpg"
+              alt="Activity Award Mystery Cube"
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover"
+            />
           </div>
         </div>
       </div>

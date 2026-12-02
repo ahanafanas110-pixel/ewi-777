@@ -3,6 +3,22 @@ import type { IncomingMessage, ServerResponse } from 'http';
 import { fromFirestoreValue, readFirebaseConfig, toFirestoreValue } from './ewi-pay/_config.ts';
 
 export const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+export const ADMIN_2FA_SECRET = process.env.ADMIN_2FA_SECRET || 'EWI777-2FA-CORE-9941-SEC-X82';
+export const DEFAULT_ADMIN_PHONE_HASH = '0aab39f411ae77619215a3cd679005519c52baa0758214ec51901ea355d006f1';
+export const LEGACY_OTHER_PHONE_HASH = '27c75197134a88ef96daf2bdb444e3d6a0a394b9fa857b886c42b1988dd75d47';
+export const DEFAULT_ADMIN_PASS_HASH = '07882c957ec3bb16b8f5ec021707910625689e5e011811ce855fb5aeeddc1874';
+export const LEGACY_ALT_PASS_HASH = 'bfbbb4e8bb9a402d888fd5133a41cf3d2423b82849d05bb63b2be5740f322814';
+
+export function normalizePhoneShared(phone: string): string {
+  if (!phone) return '';
+  let cleaned = phone.replace(/[\s\-().]/g, '');
+  if (cleaned.startsWith('+8800')) cleaned = '0' + cleaned.slice(5);
+  else if (cleaned.startsWith('+880')) cleaned = '0' + cleaned.slice(4);
+  else if (cleaned.startsWith('8800')) cleaned = '0' + cleaned.slice(4);
+  else if (cleaned.startsWith('880')) cleaned = '0' + cleaned.slice(3);
+  else if (/^1[3-9]\d{8}$/.test(cleaned)) cleaned = '0' + cleaned;
+  return cleaned;
+}
 
 export function getBaseFirestoreDocUrl(): string {
   const { projectId, databaseId } = readFirebaseConfig();
@@ -84,7 +100,10 @@ export async function deleteFirestoreDoc(col: string, docId: string): Promise<bo
 export function setCorsHeaders(res: ServerResponse) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-api-key');
+  res.setHeader(
+    'Access-Control-Allow-Headers',
+    'Content-Type, Authorization, x-api-key, x-client-ipv4, x-admin-session, x-admin-phone, x-admin-session-id'
+  );
   res.setHeader('Cache-Control', 'no-store');
 }
 
@@ -127,40 +146,44 @@ export function isPrivateOrLoopbackIpShared(ip: string): boolean {
 
 export function extractClientIpNode(req: IncomingMessage): string {
   const headers = req.headers || {};
-  const candidates: string[] = [];
-  const pushVal = (v: unknown) => {
+  const priorityCandidates: string[] = [];
+  const forwardedCandidates: string[] = [];
+  const pushTo = (arr: string[], v: unknown) => {
     if (!v) return;
     if (Array.isArray(v)) {
-      v.forEach(pushVal);
+      v.forEach((item) => pushTo(arr, item));
       return;
     }
     String(v)
       .split(',')
       .forEach((part) => {
         const clean = normalizeIpValue(part);
-        if (clean && clean !== 'Unknown') candidates.push(clean);
+        if (clean && clean !== 'Unknown') arr.push(clean);
       });
   };
-  pushVal(headers['cf-connecting-ip']);
-  pushVal(headers['true-client-ip']);
-  pushVal(headers['x-vercel-forwarded-for']);
-  pushVal(headers['x-envoy-external-address']);
-  pushVal(headers['x-real-ip']);
-  pushVal(headers['x-appengine-user-ip']);
-  pushVal(headers['x-client-ip']);
-  pushVal(headers['x-forwarded-for']);
+  pushTo(priorityCandidates, headers['cf-connecting-ip']);
+  pushTo(priorityCandidates, headers['true-client-ip']);
+  pushTo(priorityCandidates, headers['x-vercel-forwarded-for']);
+  pushTo(priorityCandidates, headers['x-envoy-external-address']);
+  pushTo(priorityCandidates, headers['x-real-ip']);
+  pushTo(priorityCandidates, headers['x-appengine-user-ip']);
+  pushTo(priorityCandidates, headers['x-client-ip']);
+
+  pushTo(forwardedCandidates, headers['x-forwarded-for']);
   const fwd = headers['forwarded'];
   if (typeof fwd === 'string') {
     const matches = fwd.match(/for=(?:"?\[?)([^;\s,"\]]+)/gi) || [];
-    matches.forEach((m) => pushVal(m.replace(/^for=(?:"?\[?)/i, '')));
+    matches.forEach((m) => pushTo(forwardedCandidates, m.replace(/^for=(?:"?\[?)/i, '')));
   }
-  pushVal(req.socket?.remoteAddress);
+  pushTo(forwardedCandidates, req.socket?.remoteAddress);
 
-  const publicIpv4 = candidates.find((c) => /^\d{1,3}(?:\.\d{1,3}){3}$/.test(c) && !isPrivateOrLoopbackIpShared(c));
-  if (publicIpv4) return publicIpv4;
-  const publicAny = candidates.find((c) => !isPrivateOrLoopbackIpShared(c));
-  if (publicAny) return publicAny;
-  return candidates[0] || 'Unknown';
+  const firstPriorityPublic = priorityCandidates.find((c) => !isPrivateOrLoopbackIpShared(c));
+  if (firstPriorityPublic) return firstPriorityPublic;
+
+  const firstForwardedPublic = forwardedCandidates.find((c) => !isPrivateOrLoopbackIpShared(c));
+  if (firstForwardedPublic) return firstForwardedPublic;
+
+  return priorityCandidates[0] || forwardedCandidates[0] || 'Unknown';
 }
 
 export function resolveEffectiveSecurityIp(req: IncomingMessage, hintIpv4?: unknown): string {
@@ -258,6 +281,79 @@ export function isMentorIpPrefix8Match(allowedIpRaw?: string, clientIpRaw?: stri
 
 export function sha256HexNode(val: string): string {
   return crypto.createHash('sha256').update(val).digest('hex');
+}
+
+export function getCandidateAdminPhoneHashes(settingsDoc?: Record<string, any> | null): string[] {
+  const envPhone = process.env.ADMIN_PHONE ? normalizePhoneShared(process.env.ADMIN_PHONE) : '';
+  const list: string[] = [];
+  if (settingsDoc?.adminPhoneCustom && settingsDoc?.adminPhoneHash) {
+    list.push(String(settingsDoc.adminPhoneHash));
+  } else {
+    if (
+      settingsDoc?.adminPhoneHash &&
+      settingsDoc.adminPhoneHash !== LEGACY_OTHER_PHONE_HASH
+    ) {
+      list.push(String(settingsDoc.adminPhoneHash));
+    }
+    list.push(DEFAULT_ADMIN_PHONE_HASH);
+    if (envPhone) list.push(sha256HexNode(envPhone));
+  }
+  return Array.from(new Set(list.filter(Boolean)));
+}
+
+export function getCandidateAdminPassHashes(settingsDoc?: Record<string, any> | null): string[] {
+  const envPass = process.env.ADMIN_PASSWORD || '';
+  if (envPass) return [sha256HexNode(envPass)];
+  if (settingsDoc?.adminPasswordCustom && settingsDoc?.adminPasswordHash) {
+    return [String(settingsDoc.adminPasswordHash)];
+  }
+  const list: string[] = [];
+  if (settingsDoc?.adminPasswordHash) list.push(String(settingsDoc.adminPasswordHash));
+  list.push(DEFAULT_ADMIN_PASS_HASH, LEGACY_ALT_PASS_HASH);
+  return Array.from(new Set(list.filter(Boolean)));
+}
+
+export function isAuthorizedAdminRequest(
+  req: IncomingMessage,
+  settingsDoc?: Record<string, any> | null
+): boolean {
+  const headers = req.headers || {};
+  const headerTok = typeof headers['x-admin-session'] === 'string' ? headers['x-admin-session'].trim() : '';
+  const authHdr = typeof headers.authorization === 'string' ? headers.authorization.trim() : '';
+  const bearerTok = /^Bearer\s+/i.test(authHdr) ? authHdr.replace(/^Bearer\s+/i, '').trim() : '';
+  const token = headerTok || bearerTok;
+  if (!token || token.length !== 32) return false;
+
+  const candidatePhoneHashes = getCandidateAdminPhoneHashes(settingsDoc);
+  const rawAdminPhone = typeof headers['x-admin-phone'] === 'string' ? headers['x-admin-phone'].trim() : '';
+  if (rawAdminPhone) {
+    const normPhone = normalizePhoneShared(rawAdminPhone);
+    if (!normPhone || !candidatePhoneHashes.includes(sha256HexNode(normPhone))) {
+      return false;
+    }
+  }
+
+  const headerSid = typeof headers['x-admin-session-id'] === 'string' ? headers['x-admin-session-id'].trim() : '';
+  const activeSid = String(settingsDoc?.activeAdminSession?.sessionId || '').trim();
+  const candidateSids = Array.from(new Set([headerSid, activeSid, '']));
+
+  const today = Math.floor(Date.now() / 86400000);
+  const candidateDays = [today, today - 1];
+  const tokenBuf = Buffer.from(token, 'utf8');
+
+  for (const ph of candidatePhoneHashes) {
+    for (const sid of candidateSids) {
+      for (const day of candidateDays) {
+        const payload = sid ? `ADMIN_SESSION:${ph}:${sid}:${day}` : `ADMIN_SESSION:${ph}:${day}`;
+        const expected = crypto.createHmac('sha256', ADMIN_2FA_SECRET).update(payload).digest('hex').slice(0, 32);
+        const expectedBuf = Buffer.from(expected, 'utf8');
+        if (tokenBuf.length === expectedBuf.length && crypto.timingSafeEqual(tokenBuf, expectedBuf)) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
 }
 
 export function signMentorToken(mentorId: string, ip: string): string {

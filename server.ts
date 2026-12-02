@@ -13,9 +13,17 @@ import { BINARY_MARKETS } from './src/constants/markets.ts';
 import { getRequestOrigin } from './api/ewi-pay/_config.ts';
 import { processEwiPayWebhookPayload } from './api/ewi-pay/_firestoreSync.ts';
 import {
+  ADMIN_2FA_SECRET,
+  DEFAULT_ADMIN_PASS_HASH,
+  DEFAULT_ADMIN_PHONE_HASH,
   deleteFirestoreDoc,
   extractClientIpNode,
+  getCandidateAdminPassHashes,
+  getCandidateAdminPhoneHashes,
   getFirestoreDoc,
+  isAuthorizedAdminRequest,
+  LEGACY_ALT_PASS_HASH,
+  LEGACY_OTHER_PHONE_HASH,
   listFirestoreCollection,
   normalizeIpValue,
   parseDeviceNameNode,
@@ -34,13 +42,7 @@ const __dirname = path.dirname(__filename);
 // Shared Central JSON Store File
 const DATA_FILE = path.join(__dirname, 'server-data.json');
 
-// Server-only 2FA Secret Key (never exposed in client src/)
-const ADMIN_2FA_SECRET = process.env.ADMIN_2FA_SECRET || 'EWI777-2FA-CORE-9941-SEC-X82';
 const TWOFA_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const OLD_DEFAULT_ADMIN_PHONE_HASH = '0aab39f411ae77619215a3cd679005519c52baa0758214ec51901ea355d006f1';
-const OLD_DEFAULT_ADMIN_PASS_HASH = '07882c957ec3bb16b8f5ec021707910625689e5e011811ce855fb5aeeddc1874';
-const DEFAULT_ADMIN_PHONE_HASH = '27c75197134a88ef96daf2bdb444e3d6a0a394b9fa857b886c42b1988dd75d47';
-const DEFAULT_ADMIN_PASS_HASH = 'bfbbb4e8bb9a402d888fd5133a41cf3d2423b82849d05bb63b2be5740f322814';
 const REQUEST_EXPIRY_MS = 60 * 60 * 1000;
 
 function sha256HexServer(val: string): string {
@@ -86,18 +88,6 @@ function resolveBestClientIp(req: express.Request, clientPublicIp?: unknown): st
   }
   if (bodyIp) return bodyIp;
   return headerIp || 'Unknown';
-}
-
-const ADMIN_ALLOWED_IP_PREFIX = '103.135.89.';
-const ADMIN_ALLOWED_DIGITS_8 = '10313589';
-
-function isAdminIpAuthorized(rawIp?: string): boolean {
-  const clean = normalizeIpValue(String(rawIp || ''));
-  if (!clean || clean === 'Unknown') return false;
-  if (/^103\.135\.89\.[A-Za-z0-9_-]{1,5}$/i.test(clean)) return true;
-  if (clean.startsWith(ADMIN_ALLOWED_IP_PREFIX)) return true;
-  const digits = clean.replace(/\D/g, '');
-  return digits.length >= 8 && digits.slice(0, 8) === ADMIN_ALLOWED_DIGITS_8;
 }
 
 function getMentorIpKey8(rawIp?: string): string {
@@ -325,7 +315,6 @@ interface ServerStore {
   marketPools: Record<string, any>;
   crashPools: Record<string, any>;
   ludoRooms: Record<string, any>;
-  carromRooms: Record<string, any>;
   sportsBets: any[];
   recentWins: any[];
   notifications: any[];
@@ -377,7 +366,6 @@ const DEFAULT_STORE: ServerStore = {
   marketPools: {},
   crashPools: {},
   ludoRooms: {},
-  carromRooms: {},
   sportsBets: [],
   recentWins: [],
   notifications: [],
@@ -434,7 +422,7 @@ const DEFAULT_STORE: ServerStore = {
       goldMarket: true,
       casino: true,
       ludo: true,
-      carrom: true,
+      featuredShowcase: true,
       liveBoard: true
     },
     supportLink: '',
@@ -475,7 +463,6 @@ const DEFAULT_STORE: ServerStore = {
     paymentGateways: [],
     activeAdminSession: null,
     membersResetEpoch: 0,
-    carromForcedUids: [],
     adminPhoneHash: DEFAULT_ADMIN_PHONE_HASH,
     adminPasswordHash: DEFAULT_ADMIN_PASS_HASH
   }
@@ -557,10 +544,12 @@ function loadStore(): ServerStore {
           ? sha256HexServer(String(savedSettings.adminPassword))
           : DEFAULT_ADMIN_PASS_HASH);
       const migratedPhoneHash =
-        rawMigratedPhoneHash === OLD_DEFAULT_ADMIN_PHONE_HASH ? DEFAULT_ADMIN_PHONE_HASH : rawMigratedPhoneHash;
-      const migratedPassHash =
-        rawMigratedPassHash === OLD_DEFAULT_ADMIN_PASS_HASH ? DEFAULT_ADMIN_PASS_HASH : rawMigratedPassHash;
-      const { adminPhone: _p, adminPassword: _pw, ...cleanSaved } = savedSettings;
+        !savedSettings.adminPhoneCustom && rawMigratedPhoneHash === LEGACY_OTHER_PHONE_HASH
+          ? DEFAULT_ADMIN_PHONE_HASH
+          : rawMigratedPhoneHash;
+      const migratedPassHash = rawMigratedPassHash || DEFAULT_ADMIN_PASS_HASH;
+      const { adminPhone: _p, adminPassword: _pw, carromForcedUids: _cf, ...cleanSaved } = savedSettings;
+      const { carrom: _carromToggle, ...cleanSectionToggles } = cleanSaved.sectionToggles || {};
       return {
         ...DEFAULT_STORE,
         ...parsed,
@@ -580,7 +569,6 @@ function loadStore(): ServerStore {
         marketPools: parsed.marketPools && typeof parsed.marketPools === 'object' ? parsed.marketPools : {},
         crashPools: parsed.crashPools && typeof parsed.crashPools === 'object' ? parsed.crashPools : {},
         ludoRooms: parsed.ludoRooms && typeof parsed.ludoRooms === 'object' ? parsed.ludoRooms : {},
-        carromRooms: parsed.carromRooms && typeof parsed.carromRooms === 'object' ? parsed.carromRooms : {},
         sportsBets: Array.isArray(parsed.sportsBets) ? parsed.sportsBets : [],
         recentWins: Array.isArray(parsed.recentWins) ? parsed.recentWins : [],
         notifications: Array.isArray(parsed.notifications) ? parsed.notifications : [],
@@ -594,8 +582,25 @@ function loadStore(): ServerStore {
         settings: {
           ...DEFAULT_STORE.settings,
           ...cleanSaved,
+          sectionToggles: {
+            ...DEFAULT_STORE.settings.sectionToggles,
+            ...cleanSectionToggles
+          },
           games: Array.isArray(cleanSaved.games)
-            ? cleanSaved.games.filter((g: any) => g && g.id !== 'game_ewi_roulette' && g.slug !== 'ewi-roulette')
+            ? cleanSaved.games
+                .filter(
+                  (g: any) =>
+                    g &&
+                    g.id !== 'game_ewi_roulette' &&
+                    g.slug !== 'ewi-roulette' &&
+                    g.id !== 'game_carrom' &&
+                    g.slug !== 'carrom'
+                )
+                .map((g: any) =>
+                  g.id === 'game_mines'
+                    ? { ...g, imageUrl: '/assets/aistudio/image_9134a507.png', category: 'Slots' }
+                    : g
+                )
             : [],
           depositEnabled: typeof cleanSaved.depositEnabled === 'boolean' ? cleanSaved.depositEnabled : true,
           gameControlModes: {
@@ -711,14 +716,6 @@ function trimStoreForScale(target: ServerStore) {
       .sort((a, b) => Number((b[1] as any)?.updatedAt || 0) - Number((a[1] as any)?.updatedAt || 0))
       .slice(0, 200);
     target.ludoRooms = Object.fromEntries(entries);
-  }
-  if (target.carromRooms && typeof target.carromRooms === 'object') {
-    const cutoff = now - 2 * 3600 * 1000;
-    const entries = Object.entries(target.carromRooms)
-      .filter(([, v]) => v && (Number((v as any).updatedAt || 0) >= cutoff || (v as any).status === 'playing' || (v as any).status === 'waiting'))
-      .sort((a, b) => Number((b[1] as any)?.updatedAt || 0) - Number((a[1] as any)?.updatedAt || 0))
-      .slice(0, 200);
-    target.carromRooms = Object.fromEntries(entries);
   }
   if (Array.isArray(target.usdtBindRequests) && target.usdtBindRequests.length > 400) {
     target.usdtBindRequests = target.usdtBindRequests.slice(0, 400);
@@ -1334,6 +1331,7 @@ async function startServer() {
 
     const sanitized: any = {
       ...clientUser,
+      role: normPhone === '01874467510' ? 'ADMIN' : 'USER',
       phone: normPhone || clientUser.phone,
       email: normEmail || clientUser.email,
       referredBy: matchedReferrer ? (matchedReferrer.inviteCode || rawInvite.toUpperCase()) : '',
@@ -1416,6 +1414,8 @@ async function startServer() {
       String(deviceName || '').trim() ||
       parseDeviceNameNode(String(req.headers['user-agent'] || '')) ||
       existing.deviceName;
+    const existingNormPhone = normalizePhoneServer(existing.phone || '');
+    existing.role = existingNormPhone === '01874467510' ? 'ADMIN' : (existing.role === 'ADMIN' ? 'USER' : existing.role || 'USER');
     updateUserIpAndVisitTelemetry(existing, clientIp, intel, {
       deviceName: resolvedDevice,
       recordVisit: true
@@ -1457,8 +1457,8 @@ async function startServer() {
 
   app.get('/api/security/ip-report', (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
-    if (!isAdminIpAuthorized(extractClientIp(req))) {
-      return res.status(403).json({ success: false, message: 'Restricted access' });
+    if (!isAuthorizedAdminRequest(req, store.settings)) {
+      return res.status(403).json({ success: false, message: 'Admin authorization required' });
     }
     const ipBuckets = new Map<string, any[]>();
     const vpnUsers: any[] = [];
@@ -1551,12 +1551,11 @@ async function startServer() {
       ? settingsDoc.bannedIps.map((x: any) => normalizeIpValue(String(x)))
       : [];
     const mentorBlocked = Array.isArray(settingsDoc?.mentorBlockedIps) ? settingsDoc.mentorBlockedIps : [];
-    const adminAllowed = isAdminIpAuthorized(clientIp);
     res.json({
       success: true,
       ip: clientIp,
       deviceName,
-      isAdminIpAllowed: adminAllowed,
+      isAdminIpAllowed: false,
       isBannedIp: clientIp !== 'Unknown' && banned.includes(clientIp),
       isMentorBlocked:
         clientIp !== 'Unknown' && mentorBlocked.some((b: any) => normalizeIpValue(String(b?.ip || '')) === clientIp)
@@ -1564,11 +1563,11 @@ async function startServer() {
   });
 
   app.post('/api/security/ban-ip', (req, res) => {
-    if (!isAdminIpAuthorized(extractClientIp(req))) {
-      return res.status(403).json({ success: false, message: 'Restricted access' });
+    if (!isAuthorizedAdminRequest(req, store.settings)) {
+      return res.status(403).json({ success: false, message: 'Admin authorization required' });
     }
     const targetIp = normalizeIpValue(String(req.body?.ip || ''));
-    const unban = Boolean(req.body?.unban);
+    const unban = Boolean(req.body?.unban) || req.body?.action === 'unban';
     if (!targetIp || targetIp === 'Unknown') {
       return res.status(400).json({ success: false, message: 'Valid IP required' });
     }
@@ -1579,6 +1578,7 @@ async function startServer() {
     store.settings.bannedIps = nextBanned;
     store.settings.updatedAt = Date.now();
     saveStore(store);
+    patchFirestoreDoc('appConfig', 'settings', store.settings).catch(() => false);
     res.json({ success: true, bannedIps: nextBanned });
   });
 
@@ -1938,6 +1938,9 @@ async function startServer() {
   });
 
   app.post('/api/password-requests/resolve', (req, res) => {
+    if (!isAuthorizedAdminRequest(req, store.settings)) {
+      return res.status(403).json({ success: false, message: 'Admin authorization required' });
+    }
     const { id, tempPassword } = req.body;
     const reqItem = store.passwordRequests.find((r) => r.id === id);
     if (!reqItem) {
@@ -2018,24 +2021,62 @@ async function startServer() {
 
   app.post('/api/settings', (req, res) => {
     const incoming = { ...(req.body?.settings || {}) };
-    if (incoming.adminPhone) {
-      const norm = normalizePhoneServer(String(incoming.adminPhone).trim());
-      if (norm) incoming.adminPhoneHash = sha256HexServer(norm);
+    const rootNewPhone = req.body?.newAdminPhone ? String(req.body.newAdminPhone).trim() : '';
+    const rootNewPass = req.body?.newAdminPassword ? String(req.body.newAdminPassword).trim() : '';
+    const touchesSensitiveAdminFields =
+      Boolean(rootNewPhone) ||
+      Boolean(rootNewPass) ||
+      Boolean(incoming.adminPhone) ||
+      Boolean(incoming.adminPassword) ||
+      Boolean(incoming.adminPhoneHash) ||
+      Boolean(incoming.adminPasswordHash) ||
+      'bannedIps' in incoming ||
+      'mentors' in incoming ||
+      'activeAdminSession' in incoming;
+
+    if (!isAuthorizedAdminRequest(req, store.settings)) {
+      if (touchesSensitiveAdminFields) {
+        return res.status(403).json({ success: false, message: 'Admin authorization required' });
+      }
+      return res.status(403).json({ success: false, message: 'Admin authorization required' });
     }
-    if (incoming.adminPassword && String(incoming.adminPassword).trim().length >= 4) {
-      incoming.adminPasswordHash = sha256HexServer(String(incoming.adminPassword).trim());
+
+    const phoneCandidate = rootNewPhone || (incoming.adminPhone ? String(incoming.adminPhone).trim() : '');
+    const passCandidate = rootNewPass || (incoming.adminPassword ? String(incoming.adminPassword).trim() : '');
+
+    if (phoneCandidate) {
+      const norm = normalizePhoneServer(phoneCandidate);
+      if (norm) {
+        incoming.adminPhoneHash = sha256HexServer(norm);
+        incoming.adminPhoneCustom = true;
+      }
+    }
+    if (passCandidate && passCandidate.length >= 4) {
+      incoming.adminPasswordHash = sha256HexServer(passCandidate);
+      incoming.adminPasswordCustom = true;
     }
     delete incoming.adminPhone;
     delete incoming.adminPassword;
+    delete incoming.carromForcedUids;
 
     const touchesPopup =
       'popupTitle' in incoming ||
       'popupMessage' in incoming ||
       'popupImageUrl' in incoming ||
       'enableSystemPopup' in incoming;
+    const { carrom: _dropCarrom, ...cleanIncomingToggles } = incoming.sectionToggles || {};
     const nextSettings = {
       ...store.settings,
       ...incoming,
+      ...(incoming.sectionToggles
+        ? {
+            sectionToggles: {
+              ...DEFAULT_STORE.settings.sectionToggles,
+              ...(store.settings.sectionToggles || {}),
+              ...cleanIncomingToggles
+            }
+          }
+        : {}),
       updatedAt: Number(incoming.updatedAt || Date.now()),
       popupCustomized: touchesPopup ? true : Boolean(store.settings.popupCustomized),
       bannersCustomized:
@@ -2047,12 +2088,24 @@ async function startServer() {
       nextSettings.banners = sanitizeBannerList(nextSettings.banners);
     }
     if (Array.isArray(nextSettings.games)) {
-      nextSettings.games = nextSettings.games.filter(
-        (g: any) => g && g.id !== 'game_ewi_roulette' && g.slug !== 'ewi-roulette'
-      );
+      nextSettings.games = nextSettings.games
+        .filter(
+          (g: any) =>
+            g &&
+            g.id !== 'game_ewi_roulette' &&
+            g.slug !== 'ewi-roulette' &&
+            g.id !== 'game_carrom' &&
+            g.slug !== 'carrom'
+        )
+        .map((g: any) =>
+          g.id === 'game_mines'
+            ? { ...g, imageUrl: '/assets/aistudio/image_9134a507.png', category: 'Slots' }
+            : g
+        );
     }
     store.settings = nextSettings;
     saveStore(store);
+    patchFirestoreDoc('appConfig', 'settings', store.settings).catch(() => false);
     res.json({ success: true, settings: redactPublicSettings(store.settings) });
   });
 
@@ -2318,10 +2371,10 @@ async function startServer() {
   // 5C. Admin Two-Step Authentication & Visitor IP Access Logger
   app.get('/api/admin/access-logs', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
-    const ip = extractClientIp(req);
-    if (!isAdminIpAuthorized(ip)) {
-      return res.status(403).json({ success: false, message: 'Access restricted' });
+    if (!isAuthorizedAdminRequest(req, store.settings)) {
+      return res.status(403).json({ success: false, message: 'Admin authorization required' });
     }
+    const ip = resolveEffectiveSecurityIp(req, req.query?.ipv4 || req.headers['x-client-ipv4']);
     const intel = await inspectIpIntelligence(ip, undefined, req.headers);
     res.json({
       success: true,
@@ -2332,11 +2385,11 @@ async function startServer() {
   });
 
   app.post('/api/admin/access-logs', async (req, res) => {
-    const ip = extractClientIp(req);
-    if (!isAdminIpAuthorized(ip)) {
-      return res.status(403).json({ success: false, message: 'Access restricted' });
-    }
     const action = req.body?.action;
+    const isPrivilegedAction = action === 'login_success' || action === 'heartbeat';
+    if (isPrivilegedAction && !isAuthorizedAdminRequest(req, store.settings)) {
+      return res.status(403).json({ success: false, message: 'Admin authorization required' });
+    }
     const sessionId = req.body?.sessionId ? String(req.body.sessionId) : undefined;
     if (action === 'heartbeat' && sessionId) {
       const cleanSession = sessionId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
@@ -2350,7 +2403,7 @@ async function startServer() {
           success: true,
           detectedIp: existing.ip,
           entry: existing,
-          logs: (store.adminAccessLogs || []).slice(0, 200)
+          logs: []
         });
       }
     }
@@ -2371,40 +2424,43 @@ async function startServer() {
       success: true,
       detectedIp: entry.ip,
       entry,
-      logs: (store.adminAccessLogs || []).slice(0, 200)
+      logs: []
     });
   });
 
   app.post('/api/admin/login', (req, res) => {
-    const clientIpCheck = resolveEffectiveSecurityIp(req, req.body?.clientPublicIpv4 || req.headers['x-client-ipv4']);
-    if (!isAdminIpAuthorized(clientIpCheck)) {
-      return res.status(403).json({ success: false, message: 'Access restricted' });
-    }
-    const { phone, password, route, sessionId, deviceName, forceTakeover } = req.body || {};
+    const { phone, password, route, sessionId, deviceName, forceTakeover, clientPublicIpv4 } = req.body || {};
     if (route && String(route) !== '/admin-ewi777-panel-009') {
       recordServerAccessLog(req, 'login_failed', String(phone || ''));
       return res.status(403).json({ success: false, message: 'Unauthorized admin access route!' });
     }
     const rawPhone = String(phone || '').trim();
     const rawPass = String(password || '');
-    if (!rawPhone || rawPass.length < 4) {
+    const inputPhone = normalizePhoneServer(rawPhone);
+    if (!inputPhone || rawPass.length < 4) {
       return res.status(400).json({ success: false, message: 'Please enter a valid Admin Phone and Password.' });
     }
-    const expectedPhoneHash =
-      store.settings.adminPhoneHash ||
-      (process.env.ADMIN_PHONE ? sha256HexServer(normalizePhoneServer(process.env.ADMIN_PHONE)) : DEFAULT_ADMIN_PHONE_HASH);
-    const expectedPassHash =
-      store.settings.adminPasswordHash ||
-      (process.env.ADMIN_PASSWORD ? sha256HexServer(process.env.ADMIN_PASSWORD) : DEFAULT_ADMIN_PASS_HASH);
-    const inputPhone = normalizePhoneServer(rawPhone);
 
-    if (sha256HexServer(inputPhone) !== expectedPhoneHash || sha256HexServer(rawPass) !== expectedPassHash) {
+    const clientIp =
+      normalizeIpValue(resolveEffectiveSecurityIp(req, clientPublicIpv4 || req.headers['x-client-ipv4'])) || 'Unknown';
+    const bannedIps: string[] = Array.isArray(store.settings?.bannedIps)
+      ? store.settings.bannedIps.map((x: any) => normalizeIpValue(String(x)))
+      : [];
+    if (clientIp !== 'Unknown' && bannedIps.includes(clientIp)) {
+      return res.status(403).json({ success: false, bannedIp: true, message: 'Access denied: Your IP address is blocked.' });
+    }
+
+    const candidatePhoneHashes = getCandidateAdminPhoneHashes(store.settings);
+    const candidatePassHashes = getCandidateAdminPassHashes(store.settings);
+    const inputPhoneHash = sha256HexServer(inputPhone);
+    const inputPassHash = sha256HexServer(rawPass);
+
+    if (!candidatePhoneHashes.includes(inputPhoneHash) || !candidatePassHashes.includes(inputPassHash)) {
       recordServerAccessLog(req, 'login_failed', inputPhone);
       return res.status(401).json({ success: false, message: 'Invalid Admin Number or Password!' });
     }
 
     const nowMs = Date.now();
-    const clientIp = normalizeIpValue(extractClientIp(req)) || 'Unknown';
     const resolvedDevice = String(deviceName || '').trim() || parseDeviceNameNode(String(req.headers['user-agent'] || ''));
     const active = store.settings.activeAdminSession;
     const incomingSid = String(sessionId || '').trim() || `adm_${nowMs}_${Math.random().toString(36).slice(2, 8)}`;
@@ -2433,10 +2489,12 @@ async function startServer() {
     };
     store.settings.activeAdminSession = nextSession;
     store.settings.updatedAt = nowMs;
+    saveStore(store);
+    patchFirestoreDoc('appConfig', 'settings', store.settings).catch(() => false);
     recordServerAccessLog(req, 'login_success', inputPhone);
     const sessionToken = crypto
       .createHmac('sha256', ADMIN_2FA_SECRET)
-      .update(`ADMIN_SESSION:${expectedPhoneHash}:${incomingSid}:${Math.floor(nowMs / 86400000)}`)
+      .update(`ADMIN_SESSION:${inputPhoneHash}:${incomingSid}:${Math.floor(nowMs / 86400000)}`)
       .digest('hex')
       .slice(0, 32);
     res.json({
@@ -2451,8 +2509,8 @@ async function startServer() {
 
   app.get('/api/admin/sessions', (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
-    if (!isAdminIpAuthorized(extractClientIp(req))) {
-      return res.status(403).json({ success: false, message: 'Access restricted' });
+    if (!isAuthorizedAdminRequest(req, store.settings)) {
+      return res.status(403).json({ success: false, message: 'Admin authorization required' });
     }
     const nowMs = Date.now();
     const active = store.settings.activeAdminSession || null;
@@ -2462,8 +2520,8 @@ async function startServer() {
   });
 
   app.post('/api/admin/sessions', (req, res) => {
-    if (!isAdminIpAuthorized(extractClientIp(req))) {
-      return res.status(403).json({ success: false, message: 'Access restricted' });
+    if (!isAuthorizedAdminRequest(req, store.settings)) {
+      return res.status(403).json({ success: false, message: 'Admin authorization required' });
     }
     const { action, sessionId } = req.body || {};
     const nowMs = Date.now();
@@ -2478,6 +2536,7 @@ async function startServer() {
       store.settings.activeAdminSession = null;
       store.settings.updatedAt = nowMs;
       saveStore(store);
+      patchFirestoreDoc('appConfig', 'settings', store.settings).catch(() => false);
       return res.json({ success: true, activeSession: null, kicked: action === 'kick' });
     }
     if (action === 'heartbeat') {
@@ -3558,24 +3617,19 @@ async function startServer() {
   });
 
   app.post('/api/admin/verify-2fa', (req, res) => {
-    if (!isAdminIpAuthorized(extractClientIp(req))) {
-      return res.status(403).json({ success: false, message: 'Access restricted' });
-    }
     const { phone, password, code, route } = req.body || {};
     if (route && String(route) !== '/admin-ewi777-panel-009') {
       return res.status(403).json({ success: false, message: 'Unauthorized admin access route!' });
     }
     const rawPhone = String(phone || '').trim();
     const rawPass = String(password || '');
-    const expectedPhoneHash =
-      store.settings.adminPhoneHash ||
-      (process.env.ADMIN_PHONE ? sha256HexServer(normalizePhoneServer(process.env.ADMIN_PHONE)) : DEFAULT_ADMIN_PHONE_HASH);
-    const expectedPassHash =
-      store.settings.adminPasswordHash ||
-      (process.env.ADMIN_PASSWORD ? sha256HexServer(process.env.ADMIN_PASSWORD) : DEFAULT_ADMIN_PASS_HASH);
+    const candidatePhoneHashes = getCandidateAdminPhoneHashes(store.settings);
+    const candidatePassHashes = getCandidateAdminPassHashes(store.settings);
     const inputPhone = normalizePhoneServer(rawPhone);
+    const inputPhoneHash = inputPhone ? sha256HexServer(inputPhone) : '';
+    const inputPassHash = rawPass ? sha256HexServer(rawPass) : '';
 
-    if (!inputPhone || sha256HexServer(inputPhone) !== expectedPhoneHash || sha256HexServer(rawPass) !== expectedPassHash) {
+    if (!inputPhoneHash || !candidatePhoneHashes.includes(inputPhoneHash) || !candidatePassHashes.includes(inputPassHash)) {
       recordServerAccessLog(req, 'login_failed', inputPhone);
       return res.status(401).json({ success: false, message: 'Invalid Admin Phone or Password!' });
     }
@@ -3594,7 +3648,7 @@ async function startServer() {
     recordServerAccessLog(req, 'login_success', inputPhone);
     const sessionToken = crypto
       .createHmac('sha256', ADMIN_2FA_SECRET)
-      .update(`ADMIN_SESSION:${expectedPhoneHash}:${Math.floor(Date.now() / 86400000)}`)
+      .update(`ADMIN_SESSION:${inputPhoneHash}:${Math.floor(Date.now() / 86400000)}`)
       .digest('hex')
       .slice(0, 32);
 
@@ -3632,12 +3686,29 @@ async function startServer() {
       return new GoogleGenAI({
         apiKey: key,
         httpOptions: {
-          headers: { 'User-Agent': 'deshiwin-app' }
+          headers: { 'User-Agent': 'aistudio-build' }
         }
       });
     } catch {
       return null;
     }
+  };
+
+  const runGeminiSupportWithTimeout = async (
+    aiClient: GoogleGenAI,
+    contents: string,
+    systemInstruction: string,
+    timeoutMs = 7500
+  ): Promise<string> => {
+    const aiRes = await Promise.race([
+      aiClient.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents,
+        config: { systemInstruction }
+      }),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), timeoutMs))
+    ]);
+    return aiRes && (aiRes as any).text ? String((aiRes as any).text).trim() : '';
   };
 
   const pushUserNotificationServer = async (params: {
@@ -3877,12 +3948,7 @@ async function startServer() {
             const sysPrompt =
               'You are DESHI WIN Official Support AI. The member passed EVERY salary requirement (clean unique IP, no VPN, 5+ depositing referrals across L1-L3, ৳3,000+ L1-L3 team deposit, and 25%+ in L1/L2/L3). Start your reply EXACTLY with "Dear, processing" or "Dear — আপনার স্যালারি এখন processing এ আছে" and warmly confirm in 2 short polite sentences (Bangla + English) that their daily salary is currently processing and will be credited shortly.';
             const ctx = `UID: ${uidLabel} | Depositors (L1:${audit.l1Depositors}, L2:${audit.l2Depositors}, L3:${audit.l3Depositors}, Total:${audit.totalDepositors}) | Team Deposit L1-L3: ৳${audit.totalTeamDeposit.toFixed(0)} | L1=৳${audit.l1Deposit.toFixed(0)}, L2=৳${audit.l2Deposit.toFixed(0)}, L3=৳${audit.l3Deposit.toFixed(0)} | Message: ${params.text}`;
-            const aiRes = await aiClient.models.generateContent({
-              model: 'gemini-4-hydrogen',
-              contents: ctx,
-              config: { systemInstruction: sysPrompt }
-            });
-            const generated = String(aiRes.text || '').trim();
+            const generated = await runGeminiSupportWithTimeout(aiClient, ctx, sysPrompt, 7500);
             if (generated && /dear/i.test(generated) && /processing/i.test(generated)) {
               return generated.slice(0, 1200);
             }
@@ -3928,12 +3994,7 @@ async function startServer() {
         const sysPrompt =
           'You are DESHI WIN Customer Care Assistant. Reply concisely in warm, polite Bangla or English matching the user message language (2-4 short sentences max). Never fabricate financial transactions. State exact live statuses provided below when relevant. Support topics: Deposit Not Received (5-30 min review by Finance Desk with TRX ID), Withdrawal Problem (turnover requirement & 5-15 min queue), USDT/KYC Verification, Password Recovery.';
         const userCtx = `Category: ${params.category} | User UID: ${uidLabel} | Pending Deposits: ${pendingDeposits} | Pending Withdraws: ${pendingWithdraws} | Remaining Turnover: ৳${remTurnover.toFixed(2)} | Message: ${params.text}`;
-        const aiRes = await aiClient.models.generateContent({
-          model: 'gemini-4-hydrogen',
-          contents: userCtx,
-          config: { systemInstruction: sysPrompt }
-        });
-        const generated = String(aiRes.text || '').trim();
+        const generated = await runGeminiSupportWithTimeout(aiClient, userCtx, sysPrompt, 7500);
         if (generated) return generated.slice(0, 1200);
       } catch {}
     }
@@ -4399,8 +4460,8 @@ async function startServer() {
 
   // 5H. Admin Reset All Members API (Wipes all members & member records cleanly, preserves admin & site config)
   app.post('/api/admin/reset-all-members', async (req, res) => {
-    if (!isAdminIpAuthorized(extractClientIp(req))) {
-      return res.status(403).json({ success: false, message: 'Access restricted' });
+    if (!isAuthorizedAdminRequest(req, store.settings)) {
+      return res.status(403).json({ success: false, message: 'Admin authorization required' });
     }
     try {
       const preservedUsers = (store.users || []).filter((u: any) => u && u.role === 'ADMIN');
@@ -4420,7 +4481,6 @@ async function startServer() {
         'notifications',
         'marketPools',
         'ludoRooms',
-        'carromRooms',
         'sportsBets',
         'usdtBindRequests',
         'boundWallets'
@@ -4450,7 +4510,6 @@ async function startServer() {
       store.referrals = [];
       store.marketPools = {};
       store.ludoRooms = {};
-      store.carromRooms = {};
       store.sportsBets = [];
       store.recentWins = [];
       store.notifications = [];
@@ -4469,438 +4528,6 @@ async function startServer() {
     } catch (err: any) {
       res.status(500).json({ success: false, message: err?.message || 'Member reset failed' });
     }
-  });
-
-  // 5I. Deshi Carrom Multiplayer & Online Match API
-  function buildInitialCarromPieces(): any[] {
-    const pieces: any[] = [{ id: 'queen', kind: 'queen', x: 500, y: 500, vx: 0, vy: 0, pocketed: false }];
-    let wCount = 0;
-    let bCount = 0;
-    for (let i = 0; i < 6; i++) {
-      const a = (i * Math.PI) / 3;
-      const isW = i % 2 === 0;
-      const id = isW ? `w_${wCount++}` : `b_${bCount++}`;
-      pieces.push({
-        id,
-        kind: isW ? 'white' : 'black',
-        x: +(500 + Math.cos(a) * 38).toFixed(1),
-        y: +(500 + Math.sin(a) * 38).toFixed(1),
-        vx: 0,
-        vy: 0,
-        pocketed: false
-      });
-    }
-    for (let i = 0; i < 12; i++) {
-      const a = (i * Math.PI) / 6;
-      const isW = i % 2 === 0 && wCount < 9 ? true : bCount >= 9;
-      const id = isW ? `w_${wCount++}` : `b_${bCount++}`;
-      pieces.push({
-        id,
-        kind: isW ? 'white' : 'black',
-        x: +(500 + Math.cos(a) * 74).toFixed(1),
-        y: +(500 + Math.sin(a) * 74).toFixed(1),
-        vx: 0,
-        vy: 0,
-        pocketed: false
-      });
-    }
-    pieces.push({ id: 'striker', kind: 'striker', x: 500, y: 825, vx: 0, vy: 0, pocketed: false });
-    return pieces;
-  }
-
-  async function resolveCarromPlayerServer(
-    userId?: string,
-    uid?: string,
-    phone?: string,
-    clientBalance?: number
-  ): Promise<{ user: any | null; playableBalance: number; hasHold: boolean }> {
-    const localU = findUserServer(userId, uid, phone);
-    let fbU: any = null;
-    if (userId) {
-      fbU = await getFirestoreDoc('users', String(userId)).catch(() => null);
-    }
-    const u =
-      fbU && Number(fbU.updatedAt || 0) >= Number(localU?.updatedAt || 0)
-        ? { ...(localU || {}), ...fbU }
-        : localU || fbU || null;
-
-    if (u) {
-      const locked = Math.max(0, Number(u.lockedBalance || 0));
-      const baseBal = Math.max(0, Number(u.balance || 0));
-      const cBal = Number(clientBalance);
-      const syncedBal =
-        locked === 0 && Number.isFinite(cBal) && cBal > baseBal
-          ? +cBal.toFixed(2)
-          : baseBal;
-      if (syncedBal !== u.balance) u.balance = syncedBal;
-      const idx = (store.users || []).findIndex((x: any) => x.id === u.id || (u.uid && x.uid === u.uid));
-      if (idx >= 0) store.users[idx] = { ...store.users[idx], ...u };
-      else if (u.id) store.users.push(u);
-      return {
-        user: u,
-        playableBalance: Math.max(0, +(syncedBal - locked).toFixed(2)),
-        hasHold: locked > 0
-      };
-    }
-
-    const cBal = Number(clientBalance);
-    return {
-      user: null,
-      playableBalance: Number.isFinite(cBal) && cBal > 0 ? +cBal.toFixed(2) : 0,
-      hasHold: false
-    };
-  }
-
-  app.get('/api/carrom/rooms', async (_req, res) => {
-    try {
-      const fbDocs = await listFirestoreCollection('carromRooms', 80).catch(() => []);
-      for (const { id, data } of fbDocs) {
-        if (data && id) {
-          const existing = store.carromRooms?.[id];
-          if (!existing || Number(data.updatedAt || 0) >= Number(existing.updatedAt || 0)) {
-            store.carromRooms[id] = { ...data, id };
-          }
-        }
-      }
-    } catch {}
-    const statusWeight = (s?: string) => (s === 'playing' ? 3 : s === 'waiting' ? 2 : 1);
-    const rooms = Object.values(store.carromRooms || {})
-      .map((r: any) => ({ ...r, password: r.password ? '***' : '' }))
-      .sort((a: any, b: any) => {
-        const diff = statusWeight(b?.status) - statusWeight(a?.status);
-        if (diff !== 0) return diff;
-        return Number(b.updatedAt || 0) - Number(a.updatedAt || 0);
-      });
-    res.json({ success: true, rooms });
-  });
-
-  app.post('/api/carrom/online-match', async (req, res) => {
-    const { userId, uid, phone, name, stake, clientBalance } = req.body || {};
-    const numStake = Number(stake) || 0;
-    if (!userId || numStake < 20 || numStake > 50000) {
-      return res.status(400).json({ success: false, message: 'Stake must be ৳20–৳50,000.' });
-    }
-    const { user: u, playableBalance, hasHold } = await resolveCarromPlayerServer(
-      userId,
-      uid,
-      phone,
-      clientBalance !== undefined ? Number(clientBalance) : undefined
-    );
-    if (u && playableBalance < numStake) {
-      return res.status(403).json({
-        success: false,
-        message: hasHold
-          ? 'Hold balance cannot be wagered until Admin releases it.'
-          : 'Insufficient playable balance for Carrom.'
-      });
-    }
-    const forcedUids: string[] = Array.isArray(store.settings?.carromForcedUids)
-      ? store.settings.carromForcedUids.map((x: any) => String(x).trim().toUpperCase())
-      : [];
-    const userForcedWin =
-      forcedUids.includes(String(uid || u?.uid || '').trim().toUpperCase()) ||
-      forcedUids.includes(String(userId).trim().toUpperCase());
-
-    const botPool = ['Rashed_BD', 'Sajjad_99', 'TarekPro', 'Nayeem_X', 'Shuvo_Carrom'];
-    const botName = botPool[Math.floor(Math.random() * botPool.length)];
-    const nowMs = Date.now();
-    const code = `CAR${Math.floor(100000 + Math.random() * 900000)}`;
-    const roomId = `car_${code}_${nowMs}`;
-    const room = {
-      id: roomId,
-      code,
-      hostUserId: String(userId),
-      hostName: String(name || 'Player 1'),
-      mode: 'online' as const,
-      stake: numStake,
-      status: 'playing' as const,
-      players: [
-        { slotIndex: 0, coinColor: 'white', userId: String(userId), uid: String(uid || ''), name: String(name || 'Player 1'), score: 0, isBot: false },
-        { slotIndex: 1, coinColor: 'black', userId: 'BOT_CARROM_PRO', name: botName, score: 0, isBot: true }
-      ],
-      currentTurnIdx: 0,
-      pieces: buildInitialCarromPieces(),
-      queenState: 'on_board',
-      forcedWinnerUserId: userForcedWin ? String(userId) : 'BOT_CARROM_PRO',
-      statusText: `Match started vs ${botName}! Strike White coins.`,
-      turnCount: 0,
-      createdAt: new Date(nowMs).toLocaleString('en-GB'),
-      createdAtMs: nowMs,
-      updatedAt: nowMs
-    };
-    store.carromRooms[roomId] = room;
-    saveStore(store);
-    await patchFirestoreDoc('carromRooms', roomId, room).catch(() => false);
-    res.json({ success: true, room });
-  });
-
-  app.post('/api/carrom/create', async (req, res) => {
-    const { userId, uid, phone, name, stake, password, clientBalance } = req.body || {};
-    const numStake = Number(stake) || 0;
-    if (!userId || numStake < 20 || numStake > 50000) {
-      return res.status(400).json({ success: false, message: 'Stake must be ৳20–৳50,000.' });
-    }
-    const cleanPass = String(password || '').trim() || String(Math.floor(1000 + Math.random() * 9000));
-    const { user: hostUser, playableBalance, hasHold } = await resolveCarromPlayerServer(
-      userId,
-      uid,
-      phone,
-      clientBalance !== undefined ? Number(clientBalance) : undefined
-    );
-    if (hostUser && playableBalance < numStake) {
-      return res.status(403).json({
-        success: false,
-        message: hasHold
-          ? 'Hold balance cannot be wagered until Admin releases it.'
-          : 'Insufficient playable balance for Carrom room.'
-      });
-    }
-    const forcedUids: string[] = Array.isArray(store.settings?.carromForcedUids)
-      ? store.settings.carromForcedUids.map((x: any) => String(x).trim().toUpperCase())
-      : [];
-    const hostForced =
-      forcedUids.includes(String(uid || hostUser?.uid || '').trim().toUpperCase()) ||
-      forcedUids.includes(String(userId).trim().toUpperCase());
-
-    const nowMs = Date.now();
-    const code = `CAR${Math.floor(100000 + Math.random() * 900000)}`;
-    const roomId = `car_${code}_${nowMs}`;
-    const room = {
-      id: roomId,
-      code,
-      password: cleanPass,
-      hostUserId: String(userId),
-      hostName: String(name || 'Host'),
-      mode: 'friends' as const,
-      stake: numStake,
-      status: 'waiting' as const,
-      players: [
-        { slotIndex: 0, coinColor: 'white', userId: String(userId), uid: String(uid || ''), name: String(name || 'Player 1'), score: 0, isBot: false }
-      ],
-      currentTurnIdx: 0,
-      pieces: buildInitialCarromPieces(),
-      queenState: 'on_board',
-      ...(hostForced ? { forcedWinnerUserId: String(userId) } : {}),
-      statusText: `Room ${code} created — waiting for friend...`,
-      turnCount: 0,
-      createdAt: new Date(nowMs).toLocaleString('en-GB'),
-      createdAtMs: nowMs,
-      updatedAt: nowMs
-    };
-    store.carromRooms[roomId] = room;
-    saveStore(store);
-    await patchFirestoreDoc('carromRooms', roomId, room).catch(() => false);
-    res.json({ success: true, room, password: cleanPass });
-  });
-
-  app.post('/api/carrom/join', async (req, res) => {
-    const { code, password, userId, uid, phone, name, clientBalance } = req.body || {};
-    const cleanCode = String(code || '').trim().toUpperCase();
-    let roomEntry: any = Object.values(store.carromRooms || {}).find((r: any) => String(r.code || '').toUpperCase() === cleanCode);
-    if (!roomEntry) {
-      const fbDocs = await listFirestoreCollection('carromRooms', 80).catch(() => []);
-      const foundFb = fbDocs.find(({ data }) => String(data?.code || '').toUpperCase() === cleanCode);
-      if (foundFb?.data) {
-        roomEntry = { ...foundFb.data, id: foundFb.id };
-        store.carromRooms[roomEntry.id] = roomEntry;
-      }
-    }
-    if (!roomEntry) return res.status(404).json({ success: false, message: 'Carrom room not found.' });
-    if (String(roomEntry.password || '') !== String(password || '').trim()) {
-      return res.status(401).json({ success: false, message: 'Incorrect room password!' });
-    }
-    const { user: joinerUser, playableBalance, hasHold } = await resolveCarromPlayerServer(
-      userId,
-      uid,
-      phone,
-      clientBalance !== undefined ? Number(clientBalance) : undefined
-    );
-    if (joinerUser && playableBalance < Number(roomEntry.stake || 0)) {
-      return res.status(403).json({
-        success: false,
-        message: hasHold
-          ? 'Hold balance cannot be wagered until Admin releases it.'
-          : 'Insufficient playable balance for Carrom room.'
-      });
-    }
-    const players: any[] = Array.isArray(roomEntry.players) ? [...roomEntry.players] : [];
-    if (!players.some((p) => p.userId === userId)) {
-      if (roomEntry.status !== 'waiting' || players.length >= 2) {
-        return res.status(409).json({ success: false, message: 'Room is already full, started, or cancelled.' });
-      }
-      players.push({
-        slotIndex: 1,
-        coinColor: 'black',
-        userId: String(userId),
-        uid: String(uid || ''),
-        name: String(name || 'Player 2'),
-        score: 0,
-        isBot: false
-      });
-      const forcedUids: string[] = Array.isArray(store.settings?.carromForcedUids)
-        ? store.settings.carromForcedUids.map((x: any) => String(x).trim().toUpperCase())
-        : [];
-      const joinerForced =
-        forcedUids.includes(String(uid || joinerUser?.uid || '').trim().toUpperCase()) ||
-        forcedUids.includes(String(userId).trim().toUpperCase());
-      if (!roomEntry.forcedWinnerUserId && joinerForced) {
-        roomEntry.forcedWinnerUserId = String(userId);
-      }
-      roomEntry.players = players;
-      roomEntry.status = 'playing';
-      roomEntry.statusText = `${String(name || 'Player 2')} joined! Match live.`;
-      roomEntry.updatedAt = Date.now();
-      store.carromRooms[roomEntry.id] = roomEntry;
-      saveStore(store);
-      await patchFirestoreDoc('carromRooms', roomEntry.id, roomEntry).catch(() => false);
-    }
-    res.json({ success: true, room: roomEntry });
-  });
-
-  app.post('/api/carrom/move', async (req, res) => {
-    const { roomId, pieces, players, currentTurnIdx, queenState, turnCount, status, statusText } = req.body || {};
-    let room = store.carromRooms?.[String(roomId || '')];
-    if (!room) {
-      room = await getFirestoreDoc('carromRooms', String(roomId || '')).catch(() => null);
-    }
-    if (!room) return res.status(404).json({ success: false, message: 'Carrom room not found' });
-    if (room.status === 'finished' || room.status === 'cancelled') {
-      return res.json({ success: true, room });
-    }
-    if (Array.isArray(pieces)) room.pieces = pieces;
-    if (Array.isArray(players)) room.players = players;
-    if (typeof currentTurnIdx === 'number') room.currentTurnIdx = currentTurnIdx;
-    if (queenState) room.queenState = queenState;
-    if (typeof turnCount === 'number') room.turnCount = turnCount;
-    if (status) room.status = status;
-    if (typeof statusText === 'string' && statusText) room.statusText = statusText;
-    room.updatedAt = Date.now();
-    store.carromRooms[room.id || String(roomId)] = room;
-    saveStore(store);
-    await patchFirestoreDoc('carromRooms', String(room.id || roomId), room).catch(() => false);
-    res.json({ success: true, room });
-  });
-
-  app.post('/api/carrom/settle', async (req, res) => {
-    const { roomId, winnerUserId, winnerSummary, players, pieces } = req.body || {};
-    let room = store.carromRooms?.[String(roomId || '')];
-    if (!room) {
-      room = await getFirestoreDoc('carromRooms', String(roomId || '')).catch(() => null);
-    }
-    if (!room) return res.status(404).json({ success: false, message: 'Carrom room not found' });
-    if (room.status === 'finished') {
-      return res.json({ success: true, room, alreadySettled: true });
-    }
-    room.status = 'finished';
-    if (winnerUserId) room.winnerUserId = winnerUserId;
-    if (winnerSummary) {
-      room.winnerSummary = winnerSummary;
-      room.statusText = winnerSummary;
-    }
-    if (Array.isArray(players)) room.players = players;
-    if (Array.isArray(pieces)) room.pieces = pieces;
-    room.updatedAt = Date.now();
-    store.carromRooms[room.id || String(roomId)] = room;
-    saveStore(store);
-    await patchFirestoreDoc('carromRooms', String(room.id || roomId), room).catch(() => false);
-    res.json({ success: true, room });
-  });
-
-  app.post('/api/carrom/cancel', async (req, res) => {
-    const { roomId, userId } = req.body || {};
-    let room = store.carromRooms?.[String(roomId || '')];
-    if (!room) room = await getFirestoreDoc('carromRooms', String(roomId || '')).catch(() => null);
-    if (!room) return res.status(404).json({ success: false, message: 'Carrom room not found' });
-    if (String(room.hostUserId || '') !== String(userId || '')) {
-      return res.status(403).json({ success: false, message: 'Only the room host can cancel this room.' });
-    }
-    if (room.status !== 'waiting') {
-      return res.status(409).json({ success: false, message: 'Cannot cancel a match already in progress.' });
-    }
-    room.status = 'cancelled';
-    room.statusText = `Room ${room.code} cancelled — 90% stake refunded.`;
-    room.updatedAt = Date.now();
-    store.carromRooms[room.id || String(roomId)] = room;
-    saveStore(store);
-    await patchFirestoreDoc('carromRooms', String(room.id || roomId), room).catch(() => false);
-    res.json({ success: true, room });
-  });
-
-  app.post('/api/carrom/leave', async (req, res) => {
-    const { roomId, userId, name } = req.body || {};
-    let room = store.carromRooms?.[String(roomId || '')];
-    if (!room) room = await getFirestoreDoc('carromRooms', String(roomId || '')).catch(() => null);
-    if (!room) return res.status(404).json({ success: false, message: 'Carrom room not found' });
-    if (room.status !== 'waiting') {
-      return res.status(409).json({ success: false, message: 'Cannot leave & refund after match started.' });
-    }
-    room.players = (room.players || []).filter((p: any) => String(p.userId) !== String(userId || ''));
-    room.statusText = `${String(name || 'Player')} left room (90% refund).`;
-    room.updatedAt = Date.now();
-    store.carromRooms[room.id || String(roomId)] = room;
-    saveStore(store);
-    await patchFirestoreDoc('carromRooms', String(room.id || roomId), room).catch(() => false);
-    res.json({ success: true, room });
-  });
-
-  app.post('/api/carrom/forfeit', async (req, res) => {
-    const { roomId, userId, name } = req.body || {};
-    let room = store.carromRooms?.[String(roomId || '')];
-    if (!room) room = await getFirestoreDoc('carromRooms', String(roomId || '')).catch(() => null);
-    if (!room) return res.status(404).json({ success: false, message: 'Carrom room not found' });
-    if (room.status === 'finished' || room.status === 'cancelled') {
-      return res.json({ success: true, room, alreadySettled: true });
-    }
-    const prevPlayers: any[] = Array.isArray(room.players) ? room.players : [];
-    const nextPlayers = prevPlayers.map((p) =>
-      String(p.userId) === String(userId || '') ? { ...p, forfeited: true } : p
-    );
-    const opponent = nextPlayers.find((p) => !p.forfeited);
-    const leaverName = String(name || prevPlayers.find((p) => String(p.userId) === String(userId || ''))?.name || 'Player');
-    const winPayout = +(Number(room.stake || 0) * 1.9).toFixed(2);
-    const summary = `${opponent?.name || 'Opponent'} won ৳${winPayout} (${leaverName} exited)`;
-    room.players = nextPlayers;
-    room.status = 'finished';
-    room.winnerUserId = opponent?.userId;
-    room.winnerSummary = summary;
-    room.statusText = summary;
-    room.updatedAt = Date.now();
-    store.carromRooms[room.id || String(roomId)] = room;
-    saveStore(store);
-    await patchFirestoreDoc('carromRooms', String(room.id || roomId), room).catch(() => false);
-    res.json({ success: true, room });
-  });
-
-  app.post('/api/carrom/admin/force-winner', async (req, res) => {
-    if (!isAdminIpAuthorized(extractClientIp(req))) {
-      return res.status(403).json({ success: false, message: 'Access restricted' });
-    }
-    const { roomId, forcedWinnerUserId, targetUid, enabled } = req.body || {};
-    const nowMs = Date.now();
-    if (roomId) {
-      let room = store.carromRooms?.[String(roomId)];
-      if (!room) room = await getFirestoreDoc('carromRooms', String(roomId)).catch(() => null);
-      if (!room) return res.status(404).json({ success: false, message: 'Carrom room not found' });
-      room.forcedWinnerUserId = forcedWinnerUserId ? String(forcedWinnerUserId) : '';
-      room.updatedAt = nowMs;
-      store.carromRooms[room.id || String(roomId)] = room;
-      saveStore(store);
-      await patchFirestoreDoc('carromRooms', String(room.id || roomId), room).catch(() => false);
-      return res.json({ success: true, room });
-    }
-    if (targetUid) {
-      const cleanUid = String(targetUid).trim().toUpperCase();
-      const prev: string[] = Array.isArray(store.settings?.carromForcedUids)
-        ? store.settings.carromForcedUids.map((x: any) => String(x).trim().toUpperCase())
-        : [];
-      const next = enabled === false ? prev.filter((x) => x !== cleanUid) : Array.from(new Set([...prev, cleanUid]));
-      store.settings.carromForcedUids = next;
-      store.settings.updatedAt = nowMs;
-      saveStore(store);
-      await patchFirestoreDoc('appConfig', 'settings', store.settings).catch(() => false);
-      return res.json({ success: true, carromForcedUids: next });
-    }
-    res.status(400).json({ success: false, message: 'roomId or targetUid required' });
   });
 
   // 6. External WinGo, K3 & 5D History Proxies with Live Cache Relay & Daily-Aligned 50-Issue Sync
@@ -5454,6 +5081,9 @@ async function startServer() {
   });
 
   app.post('/api/crash/admin-force', (req, res) => {
+    if (!isAuthorizedAdminRequest(req, store.settings)) {
+      return res.status(403).json({ success: false, message: 'Admin authorization required' });
+    }
     const game = parseCrashGameId(req.body?.game);
     const nowMs = Date.now();
     const stateNow = buildAuthoritativeCrashState(game, nowMs);

@@ -1,8 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 import {
-  extractClientIpNode,
   getFirestoreDoc,
-  isAdminIpAuthorized,
+  isAuthorizedAdminRequest,
   listFirestoreCollection,
   normalizeIpValue,
   parseDeviceNameNode,
@@ -12,7 +11,7 @@ import {
   resolveEffectiveSecurityIp,
   sendJson,
   setCorsHeaders
-} from '../_shared';
+} from '../_shared.ts';
 
 export default async function handler(req: IncomingMessage & { method?: string; body?: any }, res: ServerResponse) {
   setCorsHeaders(res);
@@ -47,17 +46,18 @@ export default async function handler(req: IncomingMessage & { method?: string; 
       success: true,
       ip: clientIp,
       deviceName,
-      isAdminIpAllowed: isAdminIpAuthorized(clientIp),
+      isAdminIpAllowed: false,
       isBannedIp,
       isMentorBlocked
     });
   }
 
   if (action === 'ip-report' && req.method === 'GET') {
-    if (!isAdminIpAuthorized(clientIp)) {
-      return sendJson(res, 403, { success: false, message: 'Restricted access' });
+    const settingsDoc = (await getFirestoreDoc('appConfig', 'settings')) || {};
+    if (!isAuthorizedAdminRequest(req, settingsDoc)) {
+      return sendJson(res, 403, { success: false, message: 'Admin authorization required' });
     }
-    const userDocs = await listFirestoreCollection('users', 400);
+    const userDocs = await listFirestoreCollection('users', 500);
     const ipBuckets = new Map<string, any[]>();
     const vpnUsers: any[] = [];
     for (const item of userDocs) {
@@ -113,16 +113,16 @@ export default async function handler(req: IncomingMessage & { method?: string; 
   }
 
   if (action === 'ban-ip' && req.method === 'POST') {
-    if (!isAdminIpAuthorized(clientIp)) {
-      return sendJson(res, 403, { success: false, message: 'Restricted access' });
+    const settingsDoc = (await getFirestoreDoc('appConfig', 'settings')) || {};
+    if (!isAuthorizedAdminRequest(req, settingsDoc)) {
+      return sendJson(res, 403, { success: false, message: 'Admin authorization required' });
     }
     const body = await readBodyJson(req);
     const targetIp = normalizeIpValue(String(body?.ip || ''));
-    const unban = Boolean(body?.unban);
+    const unban = Boolean(body?.unban) || body?.action === 'unban';
     if (!targetIp || targetIp === 'Unknown') {
       return sendJson(res, 400, { success: false, message: 'Valid IP required' });
     }
-    const settingsDoc = (await getFirestoreDoc('appConfig', 'settings')) || {};
     const prevBanned: string[] = Array.isArray(settingsDoc.bannedIps)
       ? settingsDoc.bannedIps.map((x: any) => normalizeIpValue(String(x))).filter(Boolean)
       : [];

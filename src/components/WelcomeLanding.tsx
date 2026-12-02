@@ -85,10 +85,6 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({ onOpenLanguage }
           </button>
         </div>
       </main>
-
-      <footer className="px-4 text-center text-[11px] font-semibold text-slate-400">
-        Instant bKash, Nagad &amp; USDT • 100% Light Experience
-      </footer>
     </div>
   );
 };

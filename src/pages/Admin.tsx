@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useApp, getLeastBetWinningNumber, normalizePhone, DEFAULT_BANNERS, sha256HexSync } from '../context/AppContext';
+import { useApp, getLeastBetWinningNumber, normalizePhone, DEFAULT_BANNERS, isAdminPhoneOwner } from '../context/AppContext';
 import {
   LayoutDashboard,
   Users,
@@ -54,9 +54,11 @@ import {
   Send,
   TicketCheck,
   PhoneCall,
-  Calendar
+  Calendar,
+  Wrench
 } from 'lucide-react';
 import { Ewi777Logo } from '../components/BrandLogos';
+import { resolveGamePosterImage } from '../components/DashboardArtwork';
 import { compressImageFileToDataUrl } from '../utils/imageCompress';
 import {
   getNextBinaryCandlePreview,
@@ -70,7 +72,6 @@ import {
 import { computeDailyIssueInfo } from '../utils/lotteryApi';
 import { apiUrl } from '../utils/phoneAndApi';
 import { BINARY_MARKET_MAP } from '../constants/markets';
-import { subscribeCarromRoomsInFirebase } from '../lib/firebase';
 
 function getDateKeyWithOffset(ms: number, offsetMinutes = 360): string {
   const d = new Date(ms + offsetMinutes * 60 * 1000);
@@ -81,7 +82,6 @@ function getDateKeyWithOffset(ms: number, offsetMinutes = 360): string {
 }
 import {
   ActiveAdminSession,
-  CarromRoom,
   D5Mode,
   EwiWingoMode,
   GameItem,
@@ -282,7 +282,12 @@ export const Admin: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // =================== ALL USERS STATE ===================
+  // =================== ALL USERS & TABLE PAGINATION STATE ===================
+  const ADMIN_PAGE_SIZE = 25;
+  const [usersPage, setUsersPage] = useState(1);
+  const [depositsPage, setDepositsPage] = useState(1);
+  const [withdrawsPage, setWithdrawsPage] = useState(1);
+  const [accessLogsPage, setAccessLogsPage] = useState(1);
   const [userSearch, setUserSearch] = useState('');
   const [userRoleFilter, setUserRoleFilter] = useState<'ALL' | 'USER' | 'VIP' | 'ADMIN' | 'BANNED' | 'MULTI_IP' | 'VPN'>('ALL');
   const [controlUser, setControlUser] = useState<User | null>(null);
@@ -416,9 +421,6 @@ export const Admin: React.FC = () => {
   const [zoomImageUrl, setZoomImageUrl] = useState<string | null>(null);
   const [usdtRejectModal, setUsdtRejectModal] = useState<UsdtBindRequest | null>(null);
   const [usdtRejectReason, setUsdtRejectReason] = useState('Document image unclear or USDT address mismatch — please resubmit');
-  const [carromRooms, setCarromRooms] = useState<CarromRoom[]>([]);
-  const [carromForceUidDraft, setCarromForceUidDraft] = useState('');
-  const [loadingCarromRooms, setLoadingCarromRooms] = useState(false);
   const [resetConfirmText, setResetConfirmText] = useState('');
   const [isResettingMembers, setIsResettingMembers] = useState(false);
 
@@ -579,19 +581,41 @@ export const Admin: React.FC = () => {
     if (!isAdminLoggedIn) return;
     const runHeartbeat = async () => {
       let sid = '';
+      let adminToken = '';
       try {
-        sid = sessionStorage.getItem('ewi777_admin_session_id') || '';
+        sid =
+          sessionStorage.getItem('ewi777_admin_session_id') ||
+          localStorage.getItem('ewi777_admin_session_id') ||
+          '';
+        adminToken =
+          sessionStorage.getItem('ewi777_admin_token') ||
+          localStorage.getItem('ewi777_admin_token') ||
+          '';
       } catch {}
       if (!sid) return;
       try {
+        const ipv4Hdr: Record<string, string> =
+          visitorIpInfo?.ip && /^\d{1,3}(?:\.\d{1,3}){3}$/.test(visitorIpInfo.ip)
+            ? { 'x-client-ipv4': visitorIpInfo.ip }
+            : {};
+        const hdrs: Record<string, string> = {
+          'Content-Type': 'application/json',
+          ...ipv4Hdr,
+          ...(adminToken ? { 'x-admin-session': adminToken, Authorization: `Bearer ${adminToken}` } : {}),
+          ...(sid ? { 'x-admin-session-id': sid } : {}),
+          ...(user?.phone ? { 'x-admin-phone': normalizePhone(user.phone) } : {})
+        };
         const res = await fetch(apiUrl('/api/admin/sessions'), {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: hdrs,
           body: JSON.stringify({ action: 'heartbeat', sessionId: sid })
         });
         const data = await res.json().catch(() => null);
         if (res.status === 409 || data?.kicked) {
           showToast('Admin session ended from another device.');
+          adminLogout();
+        } else if (res.status === 401 || res.status === 403) {
+          showToast('Admin session expired. Please log in again.');
           adminLogout();
         }
       } catch {}
@@ -950,7 +974,27 @@ export const Admin: React.FC = () => {
   const fetchIpSecurityReport = React.useCallback(async () => {
     setIsLoadingIpReport(true);
     try {
-      const res = await fetch(apiUrl('/api/security/ip-report'), { cache: 'no-store' });
+      let adminToken = '';
+      let sid = '';
+      try {
+        adminToken =
+          sessionStorage.getItem('ewi777_admin_token') ||
+          localStorage.getItem('ewi777_admin_token') ||
+          '';
+        sid =
+          sessionStorage.getItem('ewi777_admin_session_id') ||
+          localStorage.getItem('ewi777_admin_session_id') ||
+          '';
+      } catch {}
+      const hdrs: Record<string, string> = {
+        ...(visitorIpInfo?.ip && /^\d{1,3}(?:\.\d{1,3}){3}$/.test(visitorIpInfo.ip)
+          ? { 'x-client-ipv4': visitorIpInfo.ip }
+          : {}),
+        ...(adminToken ? { 'x-admin-session': adminToken, Authorization: `Bearer ${adminToken}` } : {}),
+        ...(sid ? { 'x-admin-session-id': sid } : {}),
+        ...(user?.phone ? { 'x-admin-phone': normalizePhone(user.phone) } : {})
+      };
+      const res = await fetch(apiUrl('/api/security/ip-report'), { cache: 'no-store', headers: hdrs });
       const ct = res.headers.get('content-type') || '';
       if (res.ok && ct.includes('application/json')) {
         const data = await res.json().catch(() => null);
@@ -967,20 +1011,7 @@ export const Admin: React.FC = () => {
     } finally {
       setIsLoadingIpReport(false);
     }
-  }, []);
-
-  const fetchCarromRooms = React.useCallback(async () => {
-    setLoadingCarromRooms(true);
-    try {
-      const res = await fetch(apiUrl('/api/carrom/rooms'), { cache: 'no-store' });
-      const data = await res.json().catch(() => null);
-      if (data?.success && Array.isArray(data.rooms)) {
-        setCarromRooms(data.rooms);
-      }
-    } catch {} finally {
-      setLoadingCarromRooms(false);
-    }
-  }, []);
+  }, [user?.phone, visitorIpInfo?.ip]);
 
   useEffect(() => {
     if (!isAdminLoggedIn) return;
@@ -988,40 +1019,26 @@ export const Admin: React.FC = () => {
   }, [isAdminLoggedIn, fetchIpSecurityReport]);
 
   useEffect(() => {
-    if (!isAdminLoggedIn || navTab !== 'games') return;
-    fetchCarromRooms();
-    const unsub = subscribeCarromRoomsInFirebase((rooms) => {
-      if (Array.isArray(rooms) && rooms.length > 0) {
-        setCarromRooms((prev) => {
-          const map = new Map<string, CarromRoom>();
-          [...prev, ...rooms].forEach((r) => {
-            if (!r?.id) return;
-            const cur = map.get(r.id);
-            if (!cur || Number(r.updatedAt || 0) >= Number(cur.updatedAt || 0)) {
-              map.set(r.id, r);
-            }
-          });
-          const statusWeight = (s?: string) => (s === 'playing' ? 3 : s === 'waiting' ? 2 : 1);
-          return Array.from(map.values()).sort(
-            (a, b) =>
-              statusWeight(b.status) - statusWeight(a.status) ||
-              Number(b.updatedAt || 0) - Number(a.updatedAt || 0)
-          );
-        });
-      }
-    });
-    const timer = window.setInterval(fetchCarromRooms, 3500);
-    return () => {
-      unsub();
-      window.clearInterval(timer);
-    };
-  }, [isAdminLoggedIn, navTab, fetchCarromRooms]);
-
-  useEffect(() => {
     if (isAdminLoggedIn && (navTab === 'access_logs' || navTab === 'users')) {
       fetchIpSecurityReport();
     }
   }, [isAdminLoggedIn, navTab, fetchIpSecurityReport]);
+
+  useEffect(() => {
+    setUsersPage(1);
+  }, [userSearch, userRoleFilter]);
+
+  useEffect(() => {
+    setDepositsPage(1);
+  }, [depSearch, depFilter, depChannelFilter]);
+
+  useEffect(() => {
+    setWithdrawsPage(1);
+  }, [wdFilter]);
+
+  useEffect(() => {
+    setAccessLogsPage(1);
+  }, [ipSearch]);
 
   useEffect(() => {
     if (!isAdminLoggedIn || navTab !== 'wingo') return;
@@ -1340,9 +1357,26 @@ export const Admin: React.FC = () => {
     if (isCrashForcing) return;
     setIsCrashForcing(true);
     try {
+      let adminToken = '';
+      let sid = '';
+      try {
+        adminToken =
+          sessionStorage.getItem('ewi777_admin_token') ||
+          localStorage.getItem('ewi777_admin_token') ||
+          '';
+        sid =
+          sessionStorage.getItem('ewi777_admin_session_id') ||
+          localStorage.getItem('ewi777_admin_session_id') ||
+          '';
+      } catch {}
       const res = await fetch(apiUrl('/api/crash/admin-force'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(adminToken ? { 'x-admin-session': adminToken, Authorization: `Bearer ${adminToken}` } : {}),
+          ...(sid ? { 'x-admin-session-id': sid } : {}),
+          ...(user?.phone ? { 'x-admin-phone': normalizePhone(user.phone) } : {})
+        },
         body: JSON.stringify({ game: crashControlGame })
       });
       const data = await res.json().catch(() => null);
@@ -1639,6 +1673,7 @@ export const Admin: React.FC = () => {
         sortOrder: Number(editGameModal.sortOrder) || existing.length + 1,
         active: editGameModal.active !== false,
         featured: Boolean(editGameModal.featured),
+        maintenance: Boolean(editGameModal.maintenance),
         targetTab: editGameModal.targetTab || 'wingo'
       };
       updateAdminSettings({ games: [...existing, created] });
@@ -1804,9 +1839,26 @@ export const Admin: React.FC = () => {
   const handleResolvePwTicket = async (id: string, matchedPassword: string | null) => {
     const newPass = tempPasswords[id] || matchedPassword || '123456';
     try {
+      let adminToken = '';
+      let sid = '';
+      try {
+        adminToken =
+          sessionStorage.getItem('ewi777_admin_token') ||
+          localStorage.getItem('ewi777_admin_token') ||
+          '';
+        sid =
+          sessionStorage.getItem('ewi777_admin_session_id') ||
+          localStorage.getItem('ewi777_admin_session_id') ||
+          '';
+      } catch {}
       await fetch(apiUrl('/api/password-requests/resolve'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(adminToken ? { 'x-admin-session': adminToken, Authorization: `Bearer ${adminToken}` } : {}),
+          ...(sid ? { 'x-admin-session-id': sid } : {}),
+          ...(user?.phone ? { 'x-admin-phone': normalizePhone(user.phone) } : {})
+        },
         body: JSON.stringify({ id, tempPassword: newPass })
       });
     } catch {}
@@ -1818,8 +1870,8 @@ export const Admin: React.FC = () => {
     showToast(`Password recovery resolved (${newPass})`);
   };
 
-  // =================== STRICT ADMIN IP LOCK ===================
-  if (!visitorIpInfo?.isAdminIpAllowed) {
+  // =================== STRICT PHONE-GATED ADMIN LOCK (01874467510) ===================
+  if (!isAdminPhoneOwner(user)) {
     return null;
   }
 
@@ -1839,7 +1891,9 @@ export const Admin: React.FC = () => {
             </button>
             <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200">
               <span className="w-2 h-2 rounded-full bg-emerald-600" />
-              <span className="text-[11px] font-bold text-emerald-700">Protected Route</span>
+              <span className="text-[11px] font-bold text-emerald-700 font-mono">
+                Owner Verified: {normalizePhone(user?.phone || '') || '01874467510'}
+              </span>
             </div>
           </div>
 
@@ -1901,14 +1955,38 @@ export const Admin: React.FC = () => {
             </div>
 
             {sessionConflict && (
-              <div className="p-3.5 rounded-xl bg-cyan-50 border border-cyan-300 text-xs text-slate-800 space-y-1">
+              <div className="p-3.5 rounded-xl bg-cyan-50 border border-cyan-300 text-xs text-slate-800 space-y-2">
                 <div className="font-black text-[#0891B2] uppercase">Active Session Locked On Another Device</div>
                 <div className="font-mono text-[11px]">
                   Device: <strong>{sessionConflict.deviceName}</strong> • IP: <strong>{sessionConflict.ip}</strong>
                 </div>
                 <div className="text-[10px] text-slate-500">
-                  Signed in: {sessionConflict.loggedInAt}. Sign out or kick the session from that device first.
+                  Signed in: {sessionConflict.loggedInAt}. Take over that session now to enter on this device.
                 </div>
+                <button
+                  type="button"
+                  disabled={isVerifyingLogin}
+                  onClick={async () => {
+                    if (isVerifyingLogin || !adminPhone.trim() || !adminPass.trim()) return;
+                    setIsVerifyingLogin(true);
+                    setLoginError(null);
+                    try {
+                      const res = await adminLogin(adminPhone.trim(), adminPass.trim(), true);
+                      if (!res.success) {
+                        setLoginError(res.message);
+                      } else {
+                        setSessionConflict(null);
+                        setAdminPhone('');
+                        setAdminPass('');
+                      }
+                    } finally {
+                      setIsVerifyingLogin(false);
+                    }
+                  }}
+                  className="w-full py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-black text-xs transition-all active:scale-98 disabled:opacity-60"
+                >
+                  {isVerifyingLogin ? 'Taking Over...' : 'Force Take Over & Login'}
+                </button>
               </div>
             )}
 
@@ -2697,7 +2775,9 @@ export const Admin: React.FC = () => {
                           </td>
                         </tr>
                       ) : (
-                        filteredUsers.map((u) => {
+                        filteredUsers
+                          .slice((usersPage - 1) * ADMIN_PAGE_SIZE, usersPage * ADMIN_PAGE_SIZE)
+                          .map((u) => {
                           const role = u.role || (u.vipLevel > 0 ? 'VIP' : 'USER');
                           const cluster = getUserIpClusterInfo(u);
                           const team = userTeamAuditMap.get(u.id);
@@ -2922,6 +3002,35 @@ export const Admin: React.FC = () => {
                     </tbody>
                   </table>
                 </div>
+                {filteredUsers.length > ADMIN_PAGE_SIZE && (() => {
+                  const totalPages = Math.max(1, Math.ceil(filteredUsers.length / ADMIN_PAGE_SIZE));
+                  const safePage = Math.min(usersPage, totalPages);
+                  return (
+                    <div className="flex items-center justify-between px-4 py-3 border-t border-slate-200 bg-slate-50/70 text-xs">
+                      <span className="text-slate-500 font-mono">
+                        Page {safePage} of {totalPages} ({filteredUsers.length} users)
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={safePage <= 1}
+                          onClick={() => setUsersPage((p) => Math.max(1, p - 1))}
+                          className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold disabled:opacity-40"
+                        >
+                          Previous
+                        </button>
+                        <button
+                          type="button"
+                          disabled={safePage >= totalPages}
+                          onClick={() => setUsersPage((p) => Math.min(totalPages, p + 1))}
+                          className="px-3 py-1.5 rounded-lg bg-cyan-600 text-white font-bold disabled:opacity-40"
+                        >
+                          Next
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
             </div>
           )}
@@ -2987,7 +3096,7 @@ export const Admin: React.FC = () => {
                     { key: 'slots' as const, label: 'Super Slots Lobby' },
                     { key: 'casino' as const, label: 'Casino & Crash' },
                     { key: 'ludo' as const, label: 'Deshi Ludo' },
-                    { key: 'carrom' as const, label: 'Deshi Carrom' },
+                    { key: 'featuredShowcase' as const, label: '4 Showcase Games' },
                     { key: 'liveBoard' as const, label: 'Winning & Chart' }
                   ]).map((sec) => {
                     const isOn = adminSettings.sectionToggles?.[sec.key] !== false;
@@ -3039,12 +3148,14 @@ export const Admin: React.FC = () => {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200">
-                      {filteredGames.map((g) => (
+                      {filteredGames.map((g) => {
+                        const thumbUrl = resolveGamePosterImage(g.id, g.slug, g.imageUrl);
+                        return (
                         <tr key={g.id} className="hover:bg-slate-50">
                           <td className="px-4 py-3">
                             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-50 to-teal-50 border border-slate-200 flex items-center justify-center overflow-hidden font-black text-xs text-slate-900">
-                              {g.imageUrl ? (
-                                <img src={g.imageUrl} alt={g.title} className="w-full h-full object-cover" />
+                              {thumbUrl ? (
+                                <img src={thumbUrl} alt={g.title} className="w-full h-full object-cover" />
                               ) : (
                                 g.title.slice(0, 2).toUpperCase()
                               )}
@@ -3055,20 +3166,27 @@ export const Admin: React.FC = () => {
                             <div className="text-[10px] text-slate-500 font-mono">/{g.slug}</div>
                           </td>
                           <td className="px-4 py-3">
-                            <span className="px-2.5 py-0.5 rounded-md bg-blue-500/20 text-blue-300 text-[10px] font-bold">
+                            <span className="px-2.5 py-0.5 rounded-md bg-blue-500/20 text-blue-700 text-[10px] font-bold">
                               {g.category}
                             </span>
                           </td>
                           <td className="px-4 py-3">
-                            <span
-                              className={`px-2.5 py-0.5 rounded-md text-[10px] font-black ${
-                                g.active
-                                  ? 'bg-emerald-50 border border-emerald-200 text-emerald-600'
-                                  : 'bg-rose-50 border border-rose-200 text-rose-600'
-                              }`}
-                            >
-                              {g.active ? 'LIVE' : 'OFFLINE'}
-                            </span>
+                            <div className="flex flex-wrap items-center gap-1">
+                              <span
+                                className={`px-2.5 py-0.5 rounded-md text-[10px] font-black ${
+                                  g.active
+                                    ? 'bg-emerald-50 border border-emerald-200 text-emerald-600'
+                                    : 'bg-rose-50 border border-rose-200 text-rose-600'
+                                }`}
+                              >
+                                {g.active ? 'LIVE' : 'OFFLINE'}
+                              </span>
+                              {g.maintenance && (
+                                <span className="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-black">
+                                  MAINT
+                                </span>
+                              )}
+                            </div>
                           </td>
                           <td className="px-4 py-3">
                             {g.featured ? (
@@ -3115,6 +3233,24 @@ export const Admin: React.FC = () => {
                               <button
                                 onClick={() => {
                                   const next = gamesList.map((item) =>
+                                    item.id === g.id ? { ...item, maintenance: !item.maintenance } : item
+                                  );
+                                  updateAdminSettings({ games: next });
+                                  showToast(!g.maintenance ? `${g.title} set to Maintenance` : `${g.title} Maintenance cleared`);
+                                }}
+                                className={`px-2.5 py-1.5 rounded-lg text-[10px] font-black flex items-center gap-1 ${
+                                  g.maintenance
+                                    ? 'bg-amber-500 text-white hover:bg-amber-600'
+                                    : 'bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200'
+                                }`}
+                                title="1-Click Toggle Maintenance"
+                              >
+                                <Wrench className="w-3.5 h-3.5" />
+                                <span>{g.maintenance ? 'Maint ON' : 'Maint OFF'}</span>
+                              </button>
+                              <button
+                                onClick={() => {
+                                  const next = gamesList.map((item) =>
                                     item.id === g.id ? { ...item, active: !item.active } : item
                                   );
                                   updateAdminSettings({ games: next });
@@ -3144,222 +3280,11 @@ export const Admin: React.FC = () => {
                             </div>
                           </td>
                         </tr>
-                      ))}
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
-              </div>
-              {/* Deshi Carrom Live Rooms & Stealth Force-Win Controller */}
-              <div className="bg-white border border-amber-200 rounded-2xl p-4 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h3 className="text-xs font-black text-amber-800 tracking-wider uppercase flex items-center gap-1.5">
-                      <Trophy className="w-4 h-4 text-amber-600" />
-                      <span>DESHI CARROM FORCE-WIN &amp; ROOM MONITOR</span>
-                    </h3>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
-                      Online matches lose by default unless a member UID is added below. Friend rooms can override winner stealthily.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={fetchCarromRooms}
-                    className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-black flex items-center gap-1"
-                  >
-                    <RefreshCw className={`w-3.5 h-3.5 ${loadingCarromRooms ? 'animate-spin' : ''}`} />
-                    <span>Refresh Carrom</span>
-                  </button>
-                </div>
-
-                {/* Online Match Force-Win UID List */}
-                <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2.5">
-                  <div className="text-[11px] font-black text-amber-900 uppercase">
-                    Online Match Force-Win UIDs (Allowed to Beat Bot)
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <input
-                      type="text"
-                      value={carromForceUidDraft}
-                      onChange={(e) => setCarromForceUidDraft(e.target.value)}
-                      placeholder="Enter User UID or ID to Force-Win Online..."
-                      className="flex-1 min-w-[200px] px-3 py-2 rounded-xl bg-white border border-amber-200 text-xs font-mono font-bold text-slate-900"
-                    />
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        const clean = carromForceUidDraft.trim().toUpperCase();
-                        if (!clean) {
-                          showToast('Enter a UID first');
-                          return;
-                        }
-                        const res = await fetch(apiUrl('/api/carrom/admin/force-winner'), {
-                          method: 'POST',
-                          headers: { 'Content-Type': 'application/json' },
-                          body: JSON.stringify({ targetUid: clean, enabled: true })
-                        });
-                        const data = await res.json().catch(() => null);
-                        if (data?.success) {
-                          updateAdminSettings({ carromForcedUids: data.carromForcedUids });
-                          setCarromForceUidDraft('');
-                          showToast(`Added UID ${clean} to Carrom Online Force-Win!`);
-                        }
-                      }}
-                      className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black"
-                    >
-                      Enable Force-Win
-                    </button>
-                  </div>
-                  {(adminSettings.carromForcedUids || []).length > 0 ? (
-                    <div className="flex flex-wrap gap-1.5">
-                      {(adminSettings.carromForcedUids || []).map((fUid) => (
-                        <span
-                          key={fUid}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-emerald-300 text-[11px] font-mono font-black text-emerald-800"
-                        >
-                          <span>{fUid}</span>
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              const res = await fetch(apiUrl('/api/carrom/admin/force-winner'), {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ targetUid: fUid, enabled: false })
-                              });
-                              const data = await res.json().catch(() => null);
-                              if (data?.success) {
-                                updateAdminSettings({ carromForcedUids: data.carromForcedUids });
-                                showToast(`Removed UID ${fUid} from Force-Win`);
-                              }
-                            }}
-                            className="text-rose-600 hover:text-rose-800"
-                          >
-                            <X className="w-3.5 h-3.5" />
-                          </button>
-                        </span>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="text-[11px] text-slate-500">
-                      No Force-Win UIDs set (all online matches currently lose to Bot cleanly).
-                    </div>
-                  )}
-                </div>
-
-                {/* Live / Running & Recent Carrom Rooms */}
-                {(() => {
-                  const statusWeight = (s?: string) => (s === 'playing' ? 3 : s === 'waiting' ? 2 : 1);
-                  const sortedRooms = carromRooms
-                    .slice()
-                    .sort(
-                      (a, b) =>
-                        statusWeight(b.status) - statusWeight(a.status) ||
-                        Number(b.updatedAt || 0) - Number(a.updatedAt || 0)
-                    );
-                  const runningCount = sortedRooms.filter((r) => r.status === 'playing' || r.status === 'waiting').length;
-                  return (
-                    <div className="space-y-2.5">
-                      <div className="flex items-center justify-between text-[11px] font-black text-slate-700">
-                        <span>LIVE &amp; RECENT ROOMS ({sortedRooms.length})</span>
-                        <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px]">
-                          {runningCount} RUNNING / ACTIVE
-                        </span>
-                      </div>
-                      <div className="space-y-2 max-h-80 overflow-y-auto">
-                        {sortedRooms.length === 0 ? (
-                          <div className="text-xs text-slate-400 text-center py-4">
-                            No active or recent Carrom rooms
-                          </div>
-                        ) : (
-                          sortedRooms.slice(0, 25).map((rm) => {
-                            const isRunning = rm.status === 'playing';
-                            const isWaiting = rm.status === 'waiting';
-                            return (
-                              <div
-                                key={rm.id}
-                                className={`p-3 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-xs ${
-                                  isRunning
-                                    ? 'bg-emerald-50/70 border-emerald-300 shadow-2xs'
-                                    : isWaiting
-                                    ? 'bg-sky-50/60 border-sky-200'
-                                    : 'bg-slate-50 border-slate-200'
-                                }`}
-                              >
-                                <div className="min-w-0 space-y-0.5">
-                                  <div className="flex items-center gap-1.5 flex-wrap">
-                                    <span
-                                      className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase ${
-                                        isRunning
-                                          ? 'bg-emerald-600 text-white animate-pulse'
-                                          : isWaiting
-                                          ? 'bg-sky-600 text-white'
-                                          : 'bg-slate-200 text-slate-700'
-                                      }`}
-                                    >
-                                      {isRunning ? 'LIVE PLAYING' : isWaiting ? 'WAITING FRIEND' : rm.status.toUpperCase()}
-                                    </span>
-                                    <span className="font-mono font-black text-slate-900">
-                                      {rm.code} • {rm.mode.toUpperCase()} • ৳{rm.stake}
-                                    </span>
-                                  </div>
-                                  <div className="text-[11px] text-slate-600">
-                                    {rm.players
-                                      .map(
-                                        (p) =>
-                                          `${p.name}${p.uid ? ` (${p.uid})` : ''} [${p.coinColor}${
-                                            typeof p.score === 'number' ? `: ${p.score}` : ''
-                                          }]`
-                                      )
-                                      .join(' vs ')}
-                                  </div>
-                                  {rm.winnerSummary && (
-                                    <div className="text-[10px] font-bold text-amber-800">{rm.winnerSummary}</div>
-                                  )}
-                                </div>
-                                <div className="flex flex-wrap items-center gap-1.5">
-                                  {rm.players.map((pl) => {
-                                    const isForced = rm.forcedWinnerUserId === pl.userId;
-                                    return (
-                                      <button
-                                        key={pl.userId}
-                                        type="button"
-                                        onClick={async () => {
-                                          const res = await fetch(apiUrl('/api/carrom/admin/force-winner'), {
-                                            method: 'POST',
-                                            headers: { 'Content-Type': 'application/json' },
-                                            body: JSON.stringify({
-                                              roomId: rm.id,
-                                              forcedWinnerUserId: isForced ? '' : pl.userId
-                                            })
-                                          });
-                                          const data = await res.json().catch(() => null);
-                                          if (data?.success && data.room) {
-                                            setCarromRooms((prev) => prev.map((x) => (x.id === rm.id ? data.room : x)));
-                                            showToast(
-                                              isForced
-                                                ? `Cleared forced winner for ${rm.code}`
-                                                : `Set ${pl.name} to Win ${rm.code}!`
-                                            );
-                                          }
-                                        }}
-                                        className={`px-2.5 py-1 rounded-lg text-[10px] font-black border ${
-                                          isForced
-                                            ? 'bg-emerald-600 border-emerald-600 text-white'
-                                            : 'bg-white border-slate-200 text-slate-700 hover:border-cyan-400'
-                                        }`}
-                                      >
-                                        {isForced ? `★ Forced: ${pl.name}` : `Force Win: ${pl.name}`}
-                                      </button>
-                                    );
-                                  })}
-                                </div>
-                              </div>
-                            );
-                          })
-                        )}
-                      </div>
-                    </div>
-                  );
-                })()}
               </div>
             </div>
           )}
@@ -5553,7 +5478,9 @@ export const Admin: React.FC = () => {
                           </td>
                         </tr>
                       ) : (
-                        filteredDeposits.map((d) => {
+                        filteredDeposits
+                          .slice((depositsPage - 1) * ADMIN_PAGE_SIZE, depositsPage * ADMIN_PAGE_SIZE)
+                          .map((d) => {
                           const depUser = allUsers.find((u) => u.id === d.userId || (d.userPhone && u.phone === d.userPhone));
                           return (
                             <tr key={d.id} className="hover:bg-slate-50">
@@ -5661,6 +5588,35 @@ export const Admin: React.FC = () => {
                     </tbody>
                   </table>
                 </div>
+                {filteredDeposits.length > ADMIN_PAGE_SIZE && (() => {
+                  const totalPages = Math.max(1, Math.ceil(filteredDeposits.length / ADMIN_PAGE_SIZE));
+                  const safePage = Math.min(depositsPage, totalPages);
+                  return (
+                    <div className="flex items-center justify-between px-4 py-3 border-t border-slate-200 bg-slate-50/70 text-xs">
+                      <span className="text-slate-500 font-mono">
+                        Page {safePage} of {totalPages} ({filteredDeposits.length} requests)
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={safePage <= 1}
+                          onClick={() => setDepositsPage((p) => Math.max(1, p - 1))}
+                          className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold disabled:opacity-40"
+                        >
+                          Previous
+                        </button>
+                        <button
+                          type="button"
+                          disabled={safePage >= totalPages}
+                          onClick={() => setDepositsPage((p) => Math.min(totalPages, p + 1))}
+                          className="px-3 py-1.5 rounded-lg bg-cyan-600 text-white font-bold disabled:opacity-40"
+                        >
+                          Next
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
             </div>
           )}
@@ -5771,7 +5727,9 @@ export const Admin: React.FC = () => {
                           </td>
                         </tr>
                       ) : (
-                        filteredWithdraws.map((w) => {
+                        filteredWithdraws
+                          .slice((withdrawsPage - 1) * ADMIN_PAGE_SIZE, withdrawsPage * ADMIN_PAGE_SIZE)
+                          .map((w) => {
                           const wdUser = allUsers.find((u) => u.id === w.userId || (w.userPhone && u.phone === w.userPhone));
                           return (
                             <tr key={w.id} className="hover:bg-slate-50">
@@ -5871,6 +5829,35 @@ export const Admin: React.FC = () => {
                     </tbody>
                   </table>
                 </div>
+                {filteredWithdraws.length > ADMIN_PAGE_SIZE && (() => {
+                  const totalPages = Math.max(1, Math.ceil(filteredWithdraws.length / ADMIN_PAGE_SIZE));
+                  const safePage = Math.min(withdrawsPage, totalPages);
+                  return (
+                    <div className="flex items-center justify-between px-4 py-3 border-t border-slate-200 bg-slate-50/70 text-xs">
+                      <span className="text-slate-500 font-mono">
+                        Page {safePage} of {totalPages} ({filteredWithdraws.length} requests)
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={safePage <= 1}
+                          onClick={() => setWithdrawsPage((p) => Math.max(1, p - 1))}
+                          className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold disabled:opacity-40"
+                        >
+                          Previous
+                        </button>
+                        <button
+                          type="button"
+                          disabled={safePage >= totalPages}
+                          onClick={() => setWithdrawsPage((p) => Math.min(totalPages, p + 1))}
+                          className="px-3 py-1.5 rounded-lg bg-cyan-600 text-white font-bold disabled:opacity-40"
+                        >
+                          Next
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
             </div>
           )}
@@ -6799,7 +6786,7 @@ export const Admin: React.FC = () => {
                 </div>
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={async () => {
                     const cleanPhone = normalizePhone(adminLoginPhoneDraft.trim()) || adminLoginPhoneDraft.trim();
                     const cleanPass = adminLoginPassDraft.trim();
                     if (!cleanPhone && !cleanPass) {
@@ -6814,12 +6801,43 @@ export const Admin: React.FC = () => {
                       showToast('Password must be at least 4 characters');
                       return;
                     }
-                    const patch: Record<string, string> = {};
-                    if (cleanPhone) patch.adminPhoneHash = sha256HexSync(cleanPhone);
-                    if (cleanPass) patch.adminPasswordHash = sha256HexSync(cleanPass);
-                    updateAdminSettings(patch);
-                    setAdminLoginPhoneDraft('');
-                    setAdminLoginPassDraft('');
+                    let adminToken = '';
+                    let sid = '';
+                    try {
+                      adminToken =
+                        sessionStorage.getItem('ewi777_admin_token') ||
+                        localStorage.getItem('ewi777_admin_token') ||
+                        '';
+                      sid =
+                        sessionStorage.getItem('ewi777_admin_session_id') ||
+                        localStorage.getItem('ewi777_admin_session_id') ||
+                        '';
+                    } catch {}
+                    try {
+                      const res = await fetch(apiUrl('/api/settings'), {
+                        method: 'POST',
+                        headers: {
+                          'Content-Type': 'application/json',
+                          ...(adminToken ? { 'x-admin-session': adminToken, Authorization: `Bearer ${adminToken}` } : {}),
+                          ...(sid ? { 'x-admin-session-id': sid } : {}),
+                          ...(user?.phone ? { 'x-admin-phone': normalizePhone(user.phone) } : {})
+                        },
+                        body: JSON.stringify({
+                          ...(cleanPhone ? { newAdminPhone: cleanPhone } : {}),
+                          ...(cleanPass ? { newAdminPassword: cleanPass } : {})
+                        })
+                      });
+                      const data = await res.json().catch(() => null);
+                      if (res.ok && data?.success) {
+                        setAdminLoginPhoneDraft('');
+                        setAdminLoginPassDraft('');
+                        showToast('Admin credentials updated on server');
+                      } else {
+                        showToast(data?.message || 'Unable to update admin credentials');
+                      }
+                    } catch {
+                      showToast('Network error updating admin credentials');
+                    }
                   }}
                   className="w-full py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-black text-xs"
                 >
@@ -7499,7 +7517,11 @@ export const Admin: React.FC = () => {
                             </tr>
                           );
                         }
-                        return filtered.map((log) => (
+                        const pagedLogs = filtered.slice(
+                          (accessLogsPage - 1) * ADMIN_PAGE_SIZE,
+                          accessLogsPage * ADMIN_PAGE_SIZE
+                        );
+                        return pagedLogs.map((log) => (
                           <tr key={log.id} className="hover:bg-slate-50">
                             <td className="px-4 py-3">
                               <div className="flex flex-wrap items-center gap-1.5">
@@ -7565,6 +7587,47 @@ export const Admin: React.FC = () => {
                     </tbody>
                   </table>
                 </div>
+                {(() => {
+                  const q = ipSearch.trim().toLowerCase();
+                  const filteredCount = adminAccessLogs.filter(
+                    (l) =>
+                      !q ||
+                      (l.ip || '').toLowerCase().includes(q) ||
+                      (l.action || '').toLowerCase().includes(q) ||
+                      (l.userAgent || '').toLowerCase().includes(q) ||
+                      (l.phoneAttempt || '').toLowerCase().includes(q) ||
+                      (l.isp || '').toLowerCase().includes(q) ||
+                      (l.country || '').toLowerCase().includes(q)
+                  ).length;
+                  if (filteredCount <= ADMIN_PAGE_SIZE) return null;
+                  const totalPages = Math.max(1, Math.ceil(filteredCount / ADMIN_PAGE_SIZE));
+                  const safePage = Math.min(accessLogsPage, totalPages);
+                  return (
+                    <div className="flex items-center justify-between px-4 py-3 border-t border-slate-200 bg-slate-50/70 text-xs">
+                      <span className="text-slate-500 font-mono">
+                        Page {safePage} of {totalPages} ({filteredCount} logs)
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={safePage <= 1}
+                          onClick={() => setAccessLogsPage((p) => Math.max(1, p - 1))}
+                          className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold disabled:opacity-40"
+                        >
+                          Previous
+                        </button>
+                        <button
+                          type="button"
+                          disabled={safePage >= totalPages}
+                          onClick={() => setAccessLogsPage((p) => Math.min(totalPages, p + 1))}
+                          className="px-3 py-1.5 rounded-lg bg-cyan-600 text-white font-bold disabled:opacity-40"
+                        >
+                          Next
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
             </div>
           )}
@@ -10337,6 +10400,14 @@ export const Admin: React.FC = () => {
                   onChange={(e) => setEditGameModal({ ...editGameModal, featured: e.target.checked })}
                 />
                 <span>Featured</span>
+              </label>
+              <label className="flex items-center gap-2 text-amber-700 font-bold">
+                <input
+                  type="checkbox"
+                  checked={Boolean(editGameModal.maintenance)}
+                  onChange={(e) => setEditGameModal({ ...editGameModal, maintenance: e.target.checked })}
+                />
+                <span>Maintenance</span>
               </label>
             </div>
             <button type="submit" className="w-full py-2.5 rounded-xl bg-cyan-600 text-white font-black">
