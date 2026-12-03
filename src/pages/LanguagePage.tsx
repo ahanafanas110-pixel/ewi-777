@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext';
 import { Header } from '../components/Header';
 import { Check, Globe } from 'lucide-react';
 import { getTranslation, LANGUAGE_OPTIONS } from '../utils/i18n';
+import { LanguageFlagBadge } from '../components/BrandLogos';
 import { Language } from '../types';
 
 export const LanguagePage: React.FC = () => {
@@ -42,10 +43,7 @@ export const LanguagePage: React.FC = () => {
           </div>
 
           <div className="space-y-3">
-            {LANGUAGE_OPTIONS.map((opt) => {
-              const isoCode =
-                opt.code === 'en' ? 'US' : opt.code === 'bn' ? 'BD' : opt.code === 'hi' ? 'IN' : 'PK';
-              return (
+            {LANGUAGE_OPTIONS.map((opt) => (
                 <button
                   key={opt.code}
                   type="button"
@@ -57,9 +55,7 @@ export const LanguagePage: React.FC = () => {
                   }`}
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <span className="w-8 text-center text-base font-black tracking-tight flex-shrink-0">
-                      {isoCode}
-                    </span>
+                    <LanguageFlagBadge code={opt.code} size="md" />
                     <div className="text-left min-w-0">
                       <div className="font-black text-sm truncate">{opt.nativeName}</div>
                       <div className="text-[11px] opacity-75 truncate">{opt.subtitle}</div>
@@ -71,8 +67,7 @@ export const LanguagePage: React.FC = () => {
                     </span>
                   )}
                 </button>
-              );
-            })}
+            ))}
           </div>
         </div>
       </div>

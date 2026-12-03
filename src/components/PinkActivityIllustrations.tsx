@@ -19,7 +19,7 @@ export const PinkAttendanceIllustration: React.FC<{ className?: string }> = ({
   return (
     <img
       src="/assets/media/image_8ac2ec5a.png"
-      alt="Daily Sign In Attendance Rewards"
+      alt="Attendence Bonus Rewards"
       className={`${className} object-cover object-center block select-none`}
       draggable={false}
     />

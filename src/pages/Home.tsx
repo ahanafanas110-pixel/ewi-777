@@ -8,10 +8,9 @@ import {
   Plus,
   Headphones,
   Megaphone,
-  ChevronRight,
-  Wrench
+  ChevronRight
 } from 'lucide-react';
-import { Ewi777Logo } from '../components/BrandLogos';
+import { Ewi777Logo, LanguageFlagBadge } from '../components/BrandLogos';
 import {
   TileWingoIcon,
   TileEwiWingoIcon,
@@ -427,7 +426,7 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
             onClick={onOpenLanguage}
             className="flex items-center gap-1 px-2 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-700 active:scale-95 transition-all whitespace-nowrap"
           >
-            <span>{langBadge.flag}</span>
+            <LanguageFlagBadge code={language} size="sm" />
             <span>{langBadge.short}</span>
           </button>
         </div>
@@ -722,23 +721,12 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
           </button>
         )}
 
-        {/* 4 Popular Showcase Games (Tap reveals Maintenance Modal cleanly) */}
+        {/* 4 Showcase Games (Tap opens Maintenance Modal) */}
         {sectionToggles.featuredShowcase !== false && showcaseGames.length > 0 && (
-          <div className="space-y-2.5 pt-0.5">
-            <div className="flex items-center justify-between px-1">
-              <h3 className="font-black text-slate-900 text-sm flex items-center gap-2 tracking-tight">
-                <Gamepad2 className="w-4 h-4 text-cyan-600" />
-                <span>Popular Arcade &amp; Fishing</span>
-              </h3>
-              <span className="text-[10.5px] font-bold text-slate-500 flex items-center gap-1">
-                <Wrench className="w-3 h-3 text-amber-600" />
-                <span>Upcoming</span>
-              </span>
-            </div>
+          <div className="pt-0.5">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {showcaseGames.map((g) => {
                 const posterSrc = resolveGamePosterImage(g.id, g.slug, g.imageUrl);
-                const underMaint = g.maintenance !== false;
                 return (
                   <button
                     key={g.id}
@@ -758,17 +746,10 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                         <Gamepad2 className="w-9 h-9" />
                       </div>
                     )}
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-transparent" />
-                    <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-lg bg-slate-950/75 backdrop-blur-xs border border-white/15 text-[9px] font-black uppercase tracking-wider text-amber-300 flex items-center gap-1">
-                      <Wrench className="w-2.5 h-2.5" />
-                      <span>{underMaint ? 'Maint' : 'Soon'}</span>
-                    </div>
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-slate-950/90 via-slate-950/40 to-transparent" />
                     <div className="absolute inset-x-3 bottom-2.5">
                       <div className="font-black text-xs text-white tracking-wide uppercase truncate drop-shadow">
                         {g.title}
-                      </div>
-                      <div className="text-[10px] font-bold text-cyan-200/90 truncate">
-                        Tap to view status
                       </div>
                     </div>
                   </button>

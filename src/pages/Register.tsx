@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useApp, PASSWORD_REGEX, PASSWORD_RULE_MSG } from '../context/AppContext';
 import { ArrowLeft, Smartphone, Lock, Eye, EyeOff, Gift, Check, AlertCircle } from 'lucide-react';
 import { getLanguageBadge, getTranslation } from '../utils/i18n';
-import { Ewi777Logo } from '../components/BrandLogos';
+import { Ewi777Logo, LanguageFlagBadge } from '../components/BrandLogos';
 import { SliderCaptchaModal } from '../components/SliderCaptchaModal';
 import {
   isValidBdLocalTenDigits,
@@ -125,7 +125,7 @@ export const Register: React.FC<RegisterProps> = ({ onOpenLanguage }) => {
             onClick={onOpenLanguage}
             className="relative z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/20 backdrop-blur-xs text-xs font-bold text-white hover:bg-white/30 active:scale-95 transition-all"
           >
-            <span>{langBadge.flag}</span>
+            <LanguageFlagBadge code={language} size="sm" />
             <span>{langBadge.short}</span>
           </button>
         </div>
@@ -172,8 +172,8 @@ export const Register: React.FC<RegisterProps> = ({ onOpenLanguage }) => {
                     }}
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-2.5 pr-6 py-3 text-xs font-bold text-slate-700 focus:outline-none focus:ring-1 focus:ring-cyan-500 appearance-none"
                   >
-                    <option value="+880">🇧🇩 BD +880</option>
-                    <option value="+92">🇵🇰 PK +92</option>
+                    <option value="+880">BD +880</option>
+                    <option value="+92">PK +92</option>
                   </select>
                   <div className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-slate-400 text-[10px]">
                     ▼

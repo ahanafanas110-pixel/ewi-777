@@ -916,7 +916,99 @@ function resolveListenPort(): number {
   return Number.isFinite(defaultPort) && defaultPort > 0 ? defaultPort : 3000;
 }
 
+async function hydrateStoreAndEnsureOwner() {
+  try {
+    const fbSettings = await getFirestoreDoc('appConfig', 'settings').catch(() => null);
+    if (fbSettings && typeof fbSettings === 'object') {
+      const { adminPhone: _ap, adminPassword: _apw, carromForcedUids: _cf, ...cleanFb } = fbSettings;
+      const localTs = Number(store.settings?.updatedAt || 0);
+      const fbTs = Number(cleanFb.updatedAt || 0);
+      if (fbTs >= localTs || localTs === 0) {
+        const mergedPhoneHash =
+          !cleanFb.adminPhoneCustom && cleanFb.adminPhoneHash === LEGACY_OTHER_PHONE_HASH
+            ? DEFAULT_ADMIN_PHONE_HASH
+            : String(cleanFb.adminPhoneHash || store.settings.adminPhoneHash || DEFAULT_ADMIN_PHONE_HASH);
+        const mergedPassHash = String(cleanFb.adminPasswordHash || store.settings.adminPasswordHash || DEFAULT_ADMIN_PASS_HASH);
+        store.settings = {
+          ...store.settings,
+          ...cleanFb,
+          adminPhoneHash: mergedPhoneHash,
+          adminPasswordHash: mergedPassHash
+        };
+      }
+    }
+
+    const fbUsers = await listFirestoreCollection('users', 400).catch(() => []);
+    if (fbUsers.length > 0) {
+      const seenIds = new Set(store.users.map((u: any) => String(u.id)));
+      const seenPhones = new Set(store.users.map((u: any) => normalizePhoneServer(u.phone || '')).filter(Boolean));
+      for (const item of fbUsers) {
+        const u: Record<string, any> = { ...item.data, id: String(item.data?.id || item.id) };
+        const normP = normalizePhoneServer(String(u.phone || ''));
+        if (!seenIds.has(u.id) && (!normP || !seenPhones.has(normP))) {
+          store.users.push(u);
+          seenIds.add(u.id);
+          if (normP) seenPhones.add(normP);
+        }
+      }
+    }
+
+    const ownerIdx = store.users.findIndex((u: any) => normalizePhoneServer(u.phone || '') === '01874467510');
+    if (ownerIdx >= 0) {
+      const owner = store.users[ownerIdx];
+      let touched = false;
+      if (owner.role !== 'ADMIN') {
+        owner.role = 'ADMIN';
+        touched = true;
+      }
+      if (owner.isBanned) {
+        owner.isBanned = false;
+        touched = true;
+      }
+      if (!owner.loginPassword && !owner.loginPasswordHash) {
+        owner.loginPasswordHash = DEFAULT_ADMIN_PASS_HASH;
+        touched = true;
+      }
+      if (touched) {
+        saveStore(store);
+        patchFirestoreDoc('users', String(owner.id), owner).catch(() => false);
+      }
+    } else {
+      const nowIso = new Date().toISOString();
+      const ownerUser = {
+        id: 'owner_01874467510',
+        uid: '1874467',
+        nickname: 'Deshi Win Owner',
+        phone: '01874467510',
+        email: '',
+        role: 'ADMIN',
+        inviteCode: '1874467',
+        referredBy: '',
+        avatar: '',
+        vipLevel: 0,
+        exp: 0,
+        balance: 0,
+        safeBalance: 0,
+        lockedBalance: 0,
+        totalDeposited: 0,
+        turnoverRequired: 0,
+        turnoverCompleted: 0,
+        minesRoundSeq: 0,
+        isBanned: false,
+        loginPasswordHash: DEFAULT_ADMIN_PASS_HASH,
+        createdAt: nowIso
+      };
+      store.users.unshift(ownerUser);
+      saveStore(store);
+      patchFirestoreDoc('users', String(ownerUser.id), ownerUser).catch(() => false);
+    }
+  } catch (err) {
+    console.error('Firestore boot hydration warning:', err);
+  }
+}
+
 async function startServer() {
+  await hydrateStoreAndEnsureOwner();
   const app = express();
   const PORT = resolveListenPort();
 
@@ -1188,6 +1280,11 @@ async function startServer() {
 
   // 2. Users & Strict Auth API (Centrally maintained, 1 account per phone)
   app.get('/api/users', (req, res) => {
+    const sanitizeOut = (u: any) => {
+      if (!u || typeof u !== 'object') return u;
+      const { loginPasswordHash: _lph, ...safe } = u;
+      return safe;
+    };
     const userIdFilter = String(req.query.userId || '').trim();
     const uidFilter = String(req.query.uid || '').trim();
     const phoneFilter = normalizePhoneServer(String(req.query.phone || ''));
@@ -1198,9 +1295,9 @@ async function startServer() {
           (uidFilter && u.uid === uidFilter) ||
           (phoneFilter && normalizePhoneServer(u.phone || '') === phoneFilter)
       );
-      return res.json({ success: true, users: matched });
+      return res.json({ success: true, users: matched.map(sanitizeOut) });
     }
-    res.json({ success: true, users: store.users });
+    res.json({ success: true, users: (store.users || []).map(sanitizeOut) });
   });
 
   function updateUserIpAndVisitTelemetry(
@@ -1379,11 +1476,23 @@ async function startServer() {
     const trimmed = String(identifier).trim();
     const normInput = trimmed.includes('@') ? trimmed.toLowerCase() : normalizePhoneServer(trimmed);
 
-    const existing = store.users.find((u) => {
+    const matchUserPred = (u: any) => {
       const uPhone = normalizePhoneServer(u.phone || '');
       const uEmail = (u.email || '').trim().toLowerCase();
       return (normInput && (uPhone === normInput || uEmail === normInput)) || u.uid === trimmed;
-    });
+    };
+
+    let existing = store.users.find(matchUserPred);
+    if (!existing) {
+      const fbUsers = await listFirestoreCollection('users', 400).catch(() => []);
+      for (const item of fbUsers) {
+        const candidate = { ...item.data, id: String(item.data?.id || item.id) };
+        if (!store.users.some((u: any) => u.id === candidate.id)) {
+          store.users.push(candidate);
+        }
+      }
+      existing = store.users.find(matchUserPred);
+    }
 
     if (!existing) {
       return res.status(404).json({
@@ -1401,7 +1510,10 @@ async function startServer() {
       });
     }
 
-    if (existing.loginPassword && existing.loginPassword !== password) {
+    const passStr = String(password);
+    const hasPlainMatch = existing.loginPassword ? existing.loginPassword === passStr : false;
+    const hasHashMatch = existing.loginPasswordHash ? sha256HexServer(passStr) === existing.loginPasswordHash : false;
+    if ((existing.loginPassword && !hasPlainMatch) || (!existing.loginPassword && existing.loginPasswordHash && !hasHashMatch)) {
       return res.status(401).json({
         success: false,
         message: 'Incorrect login password! Please try again.'
@@ -1423,7 +1535,8 @@ async function startServer() {
     saveStore(store);
     patchFirestoreDoc('users', String(existing.id), existing).catch(() => false);
 
-    res.json({ success: true, user: existing, intel });
+    const { loginPasswordHash: _lph, ...safeExisting } = existing;
+    res.json({ success: true, user: safeExisting, intel });
   });
 
   app.post('/api/users/ip-ping', async (req, res) => {

@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext';
 import { ArrowLeft, Check } from 'lucide-react';
 import { Language } from '../types';
 import { getTranslation, LANGUAGE_OPTIONS } from '../utils/i18n';
+import { LanguageFlagBadge } from './BrandLogos';
 
 interface LanguageModalProps {
   isOpen: boolean;
@@ -41,10 +42,7 @@ export const LanguageModal: React.FC<LanguageModalProps> = ({ isOpen, onClose })
 
       {/* Language List */}
       <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
-        {LANGUAGE_OPTIONS.map((opt) => {
-          const isoCode =
-            opt.code === 'en' ? 'US' : opt.code === 'bn' ? 'BD' : opt.code === 'hi' ? 'IN' : 'PK';
-          return (
+        {LANGUAGE_OPTIONS.map((opt) => (
             <button
               key={opt.code}
               type="button"
@@ -56,9 +54,7 @@ export const LanguageModal: React.FC<LanguageModalProps> = ({ isOpen, onClose })
               }`}
             >
               <div className="flex items-center gap-3.5 min-w-0">
-                <span className="w-8 text-center text-base font-black text-slate-800 tracking-tight flex-shrink-0">
-                  {isoCode}
-                </span>
+                <LanguageFlagBadge code={opt.code} size="md" />
                 <div className="text-left min-w-0">
                   <div className="font-bold text-slate-800 text-sm truncate">{opt.nativeName}</div>
                   <div className="text-[11px] text-slate-500 truncate">{opt.subtitle}</div>
@@ -74,8 +70,7 @@ export const LanguageModal: React.FC<LanguageModalProps> = ({ isOpen, onClose })
                 {language === opt.code && <Check className="w-4 h-4 stroke-[3]" />}
               </div>
             </button>
-          );
-        })}
+        ))}
       </div>
     </div>
   );

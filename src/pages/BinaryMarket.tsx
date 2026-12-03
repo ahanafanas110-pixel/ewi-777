@@ -473,6 +473,8 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
   const [customMinutesStr, setCustomMinutesStr] = useState<string>('1');
   const [tradeAmount, setTradeAmount] = useState<number>(100);
   const [customAmountStr, setCustomAmountStr] = useState<string>('100');
+  const [orderModalDirection, setOrderModalDirection] = useState<'UP' | 'DOWN' | null>(null);
+  const amountInputRef = useRef<HTMLInputElement | null>(null);
 
   // Timer & Pending Time scheduler popover
   const [timerModalOpen, setTimerModalOpen] = useState<boolean>(false);
@@ -608,8 +610,9 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
   const activeQuote =
     binaryMarkets[selectedAsset] ||
     (isGoldMode ? binaryMarkets['XAU/USD'] : binaryMarkets['BTC/USDT']);
-  const assetPrice = activeQuote?.price ?? activeSpec.basePrice;
+  const currentTickQuarter = Math.floor(nowTime / 250);
   const currentSecEpoch = Math.floor(nowTime / 1000);
+  const currentCandleBucket = Math.floor(nowTime / (Math.max(5, candleTimeframeSec) * 1000));
   const candleSecRemaining = Math.max(1, candleTimeframeSec - (currentSecEpoch % candleTimeframeSec));
   const candleCountdownLabel = formatCountdownClock(candleSecRemaining);
   const tradeExpiryLabel = formatDurationLabel(tradeDurationSec);
@@ -625,13 +628,14 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
         adminSettings.binaryNextCandleBias || 'AUTO',
         offsetMinutes,
         180,
-        assetPrice
+        candleTimeframeSec > 300 ? activeQuote?.price : undefined
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [activeSpec, candleTimeframeSec, currentSecEpoch, adminSettings.binaryNextCandleBias, offsetMinutes, assetPrice]
+    [activeSpec, candleTimeframeSec, currentCandleBucket, currentTickQuarter, adminSettings.binaryNextCandleBias, offsetMinutes, activeQuote?.price]
   );
 
   const latestCandle = assetCandles[assetCandles.length - 1];
+  const assetPrice = latestCandle?.close ?? activeQuote?.price ?? activeSpec.basePrice;
   const payoutPct = Math.round(activeSpec.payoutRate * 100);
 
   // Market Range & Bull/Bear Sentiment analytics derived deterministically from recent candles
@@ -1599,7 +1603,17 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
     return () => cancelAnimationFrame(rafId);
   }, []);
 
-  const handleTrade = (direction: 'UP' | 'DOWN') => {
+  const openOrderModal = (direction: 'UP' | 'DOWN') => {
+    setOrderModalDirection(direction);
+    setPendingDirection(direction);
+    setTimeout(() => {
+      amountInputRef.current?.focus();
+    }, 60);
+  };
+
+  const handleConfirmOrderFromModal = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!orderModalDirection) return;
     const amt = Number(customAmountStr) || tradeAmount;
     if (isNaN(amt) || amt < 10) {
       showToast('Minimum trade amount is ৳10');
@@ -1612,13 +1626,28 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
     }
 
     if (pendingTradeMode) {
-      setPendingDirection(direction);
-      setTimerModalTab('time');
-      setTimerModalOpen(true);
+      const triggerAtMs = parseClockToTriggerMs(pendingClockStr, serverClockOffsetMs);
+      const entry: ScheduledPendingTrade = {
+        id: `pend_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        asset: selectedAsset,
+        direction: orderModalDirection,
+        amount: amt,
+        durationSec: tradeDurationSec,
+        targetTimeLabel: pendingClockStr,
+        triggerAtMs,
+        createdAtMs: Date.now()
+      };
+      setPendingOrders((prev) => [entry, ...prev]);
+      setPendingTradeMode(false);
+      setOrderModalDirection(null);
+      showToast(`Pending ${orderModalDirection === 'UP' ? 'BUY' : 'SELL'} scheduled for ${pendingClockStr}`);
       return;
     }
 
-    placeBinaryTrade(selectedAsset, direction, amt, tradeDurationSec, assetPrice);
+    const res = placeBinaryTrade(selectedAsset, orderModalDirection, amt, tradeDurationSec, assetPrice);
+    if (res.success) {
+      setOrderModalDirection(null);
+    }
   };
 
   const handleConfirmPendingOrder = () => {
@@ -1654,10 +1683,11 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
   };
 
   const recentNotifications = notifications.slice(0, 5);
+  const playableBalance = Math.max(0, (user.balance || 0) - (user.lockedBalance || 0));
 
   return (
     <div
-      className={`min-h-screen pb-28 ${
+      className={`h-[100dvh] w-full max-w-md mx-auto flex flex-col overflow-hidden relative ${
         isGoldMode
           ? 'bg-[#FFFDF5] text-slate-900'
           : 'bg-[#F8FAFC] text-slate-900'
@@ -1907,189 +1937,86 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
         )}
       </div>
 
-      {/* Main Trading Workspace */}
-      <div className="p-3 space-y-2.5">
-        {/* GOLD MARKET LIGHT BULLION DESK vs BINARY MULTI-ASSET LIVE TICKER STRIP */}
-        {isGoldMode ? (
-          <div className="bg-gradient-to-r from-[#FFFBEB] via-white to-[#FEF3C7]/85 rounded-2xl px-3.5 py-2.5 border border-amber-300/80 shadow-xs flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-white flex items-center justify-center flex-shrink-0 shadow-2xs">
-                <Crown className="w-4 h-4" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-[11px] font-black uppercase tracking-wider text-amber-950 truncate">
-                  Deshi Win 24K Gold Bullion
-                </div>
-                <div className="text-[10px] font-semibold text-amber-700/90 truncate">
-                  Global Synced XAU/USD Spot • Identical Live Candles
-                </div>
-              </div>
-            </div>
-            <span className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-[10px] font-black text-emerald-700 whitespace-nowrap flex-shrink-0 flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              <span>SYNCED 24K</span>
-            </span>
-          </div>
-        ) : (
-          <div className="bg-white rounded-2xl border border-slate-200 p-2.5 shadow-2xs space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
-                {BINARY_ONLY_CATEGORIES.map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setSelectedCategory(cat)}
-                    className={`px-2.5 py-1 rounded-lg text-[10px] font-black flex-shrink-0 transition-all ${
-                      selectedCategory === cat
-                        ? 'bg-slate-900 text-white shadow-2xs'
-                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                    }`}
-                  >
-                    {cat}
-                  </button>
-                ))}
-              </div>
-              <span className="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[9.5px] font-black text-emerald-700 whitespace-nowrap flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                <span>Synced Feeds</span>
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-              {filteredMarkets.map((mkt) => {
-                const q = binaryMarkets[mkt.symbol];
-                const px = q?.price ?? mkt.basePrice;
-                const chg = q?.changePct ?? 0;
-                const active = mkt.symbol === selectedAsset;
-                const mv = getMarketVisual(mkt.symbol);
-                return (
-                  <button
-                    key={mkt.symbol}
-                    type="button"
-                    onClick={() => {
-                      setSelectedAsset(mkt.symbol);
-                      setPanOffset(0);
-                    }}
-                    className={`flex-shrink-0 w-[132px] p-2 rounded-xl border text-left transition-all ${
-                      active
-                        ? `${mv.chipBg} ${mv.chipBorder} ring-2 ring-offset-0 ring-cyan-500/60 shadow-xs`
-                        : 'bg-slate-50/90 border-slate-200 hover:border-cyan-300'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-1">
-                      <MarketAssetEmblem symbol={mkt.symbol} size="sm" />
-                      <span
-                        className={`px-1.5 py-0.5 rounded text-[8.5px] font-black ${
-                          chg >= 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'
-                        }`}
-                      >
-                        {chg >= 0 ? '+' : ''}
-                        {chg.toFixed(2)}%
-                      </span>
-                    </div>
-                    <div className="mt-1.5 flex items-center justify-between">
-                      <span className="text-[11px] font-black text-slate-900 truncate">{mkt.symbol}</span>
-                      <span className="text-[9px] font-black text-emerald-600">+{Math.round(mkt.payoutRate * 100)}%</span>
-                    </div>
-                    <div className="text-[11px] font-mono font-black text-slate-700 tabular-nums mt-0.5">
-                      {formatAssetPrice(px, mkt)}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* Active Asset Quote Card + High/Low Range + Bull/Bear Sentiment */}
+      {/* Main Full-Screen Trading Workspace */}
+      <div className="flex-1 min-h-0 flex flex-col px-2 pt-1.5 pb-1.5 gap-1.5 relative">
+        {/* Compact Ticker + Spot Quote Header Bar */}
         <div
-          className={`rounded-2xl border px-3.5 py-2.5 space-y-2 ${
-            isGoldMode
-              ? 'bg-white border-amber-200 shadow-xs'
-              : 'bg-white border-slate-200 shadow-2xs'
+          className={`shrink-0 rounded-2xl border px-3 py-2 flex items-center justify-between gap-2 bg-white ${
+            isGoldMode ? 'border-amber-200 shadow-2xs' : 'border-slate-200 shadow-2xs'
           }`}
         >
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <MarketAssetEmblem symbol={selectedAsset} size="md" />
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="font-black text-xs text-slate-900">
-                    {selectedAsset}
-                  </span>
-                  <span
-                    className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${
-                      isGoldMode
-                        ? 'bg-amber-50 text-amber-800 border border-amber-300'
-                        : `${activeVisual.chipBg} text-slate-800 border ${activeVisual.chipBorder}`
-                    }`}
-                  >
-                    {activeVisual.tag}
-                  </span>
-                  <span className="px-1.5 py-0.5 rounded text-[10px] font-black bg-emerald-50 text-emerald-700">
-                    +{payoutPct}%
-                  </span>
-                </div>
-                <div className="text-[10px] truncate mt-0.5 text-slate-500">
-                  {activeSpec.name} • {formatTimeWithOffset(nowTime, offsetMinutes)} ({formatOffsetLabel(offsetMinutes)})
-                </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (!isGoldMode) setShowAssetPicker((v) => !v);
+            }}
+            className="flex items-center gap-2 min-w-0 text-left"
+          >
+            <MarketAssetEmblem symbol={selectedAsset} size="sm" />
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="font-black text-xs text-slate-900 truncate">{selectedAsset}</span>
+                <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-emerald-50 text-emerald-700">
+                  +{payoutPct}%
+                </span>
+                {!isGoldMode && <ChevronDown className="w-3 h-3 text-slate-400" />}
+              </div>
+              <div className="flex items-center gap-2 text-[9.5px] text-slate-500 font-mono tabular-nums truncate">
+                <span className="inline-flex items-center gap-1 text-emerald-700 font-bold">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  {isGoldMode ? '24K SPOT' : 'LIVE'}
+                </span>
+                <span>•</span>
+                <span>BUY {marketStats.bullPct}%</span>
+                <span>•</span>
+                <span>{formatTimeWithOffset(nowTime, offsetMinutes)}</span>
               </div>
             </div>
+          </button>
 
-            <div className="text-right font-mono tabular-nums flex-shrink-0">
-              <div className={`text-sm font-black ${isGoldMode ? 'text-amber-700' : 'text-slate-900'}`}>
-                {formatAssetPrice(assetPrice, activeSpec)}
-              </div>
-              <div
-                className={`text-[10px] font-black ${
-                  (activeQuote?.changePct ?? 0) >= 0 ? 'text-emerald-600' : 'text-rose-600'
-                }`}
-              >
-                {(activeQuote?.changePct ?? 0) >= 0 ? '+' : ''}
-                {(activeQuote?.changePct ?? 0).toFixed(2)}%
-              </div>
+          <div className="text-right font-mono tabular-nums flex-shrink-0">
+            <div className={`text-sm font-black leading-tight ${isGoldMode ? 'text-amber-700' : 'text-slate-900'}`}>
+              {formatAssetPrice(assetPrice, activeSpec)}
             </div>
-          </div>
-
-          {/* Intraday High/Low Range + Bull vs Bear Market Sentiment */}
-          <div className="grid grid-cols-2 gap-2.5 pt-1 border-t border-dashed border-slate-200">
-            <div className="space-y-1">
-              <div className="flex items-center justify-between text-[9.5px] font-mono tabular-nums">
-                <span className="text-slate-500">
-                  L:{formatAssetPrice(marketStats.low, activeSpec)}
-                </span>
-                <span className={isGoldMode ? 'text-amber-800 font-bold' : 'text-slate-700 font-bold'}>
-                  H:{formatAssetPrice(marketStats.high, activeSpec)}
-                </span>
-              </div>
-              <div className={`h-1.5 rounded-full overflow-hidden ${isGoldMode ? 'bg-amber-100' : 'bg-slate-100'}`}>
-                <div
-                  className="h-full rounded-full transition-all duration-500"
-                  style={{
-                    width: `${marketStats.posPct}%`,
-                    backgroundColor: activeVisual.accentHex
-                  }}
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <div className="flex items-center justify-between text-[9.5px] font-black tabular-nums">
-                <span className="text-emerald-500 flex items-center gap-0.5">
-                  <BarChart2 className="w-2.5 h-2.5" />
-                  BUY {marketStats.bullPct}%
-                </span>
-                <span className="text-rose-500">SELL {100 - marketStats.bullPct}%</span>
-              </div>
-              <div className="h-1.5 rounded-full overflow-hidden bg-rose-500/80 flex">
-                <div
-                  className="h-full bg-emerald-500 transition-all duration-500"
-                  style={{ width: `${marketStats.bullPct}%` }}
-                />
-              </div>
+            <div
+              className={`text-[10px] font-black leading-tight ${
+                (activeQuote?.changePct ?? 0) >= 0 ? 'text-emerald-600' : 'text-rose-600'
+              }`}
+            >
+              {(activeQuote?.changePct ?? 0) >= 0 ? '+' : ''}
+              {(activeQuote?.changePct ?? 0).toFixed(2)}%
             </div>
           </div>
         </div>
+
+        {/* Binary Quick Market Horizontal Strip */}
+        {!isGoldMode && (
+          <div className="shrink-0 flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+            {filteredMarkets.map((mkt) => {
+              const active = mkt.symbol === selectedAsset;
+              const mv = getMarketVisual(mkt.symbol);
+              return (
+                <button
+                  key={mkt.symbol}
+                  type="button"
+                  onClick={() => {
+                    setSelectedAsset(mkt.symbol);
+                    setPanOffset(0);
+                  }}
+                  className={`flex-shrink-0 px-2.5 py-1 rounded-xl border text-[10.5px] font-black flex items-center gap-1.5 transition-all ${
+                    active
+                      ? `${mv.chipBg} ${mv.chipBorder} text-slate-900 ring-1 ring-cyan-500/60 shadow-2xs`
+                      : 'bg-white border-slate-200 text-slate-600 hover:border-cyan-300'
+                  }`}
+                >
+                  <MarketAssetEmblem symbol={mkt.symbol} size="sm" />
+                  <span>{mkt.symbol}</span>
+                  <span className="text-[9px] text-emerald-600">+{Math.round(mkt.payoutRate * 100)}%</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* Briefcase Trade History Popover */}
         {tradesPopover !== 'none' && (
@@ -2250,9 +2177,9 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
           </div>
         )}
 
-        {/* Candlestick Chart Card with Top-Left ••• Candle Selector & Briefcase */}
+        {/* Candlestick Chart Card — Flex-1 Full-Screen Height */}
         <div
-          className={`rounded-2xl border overflow-hidden relative bg-white ${
+          className={`flex-1 min-h-0 flex flex-col rounded-2xl border overflow-hidden relative bg-white ${
             isGoldMode
               ? 'border-amber-200 shadow-xs'
               : 'border-slate-200 shadow-xs'
@@ -2701,18 +2628,11 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
             </div>
           )}
 
-          {/* Interactive 60fps Quotex-Style Inertial Pan, Pinch-Zoom & Crosshair Canvas */}
+          {/* Interactive 60fps Quotex-Style Inertial Pan, Pinch-Zoom & Crosshair Canvas (Fills Full Screen) */}
           <div
             ref={chartBoxRef}
             style={{ touchAction: 'none' }}
-            className={`w-full relative touch-none select-none cursor-grab active:cursor-grabbing ${
-              (() => {
-                const oscCnt = (activeIndicators.includes('rsi') ? 1 : 0) + (activeIndicators.includes('macd') ? 1 : 0);
-                if (oscCnt === 2) return 'h-[350px] sm:h-[384px]';
-                if (oscCnt === 1) return 'h-[304px] sm:h-[336px]';
-                return 'h-64 sm:h-72';
-              })()
-            }`}
+            className="flex-1 min-h-[240px] w-full relative touch-none select-none cursor-grab active:cursor-grabbing"
             onPointerDown={(e) => {
               if (showIndicatorsMenu) setShowIndicatorsMenu(false);
               if (showCandleMenu) setShowCandleMenu(false);
@@ -2837,6 +2757,37 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
             }}
           >
             <canvas ref={canvasRef} className="w-full h-full block" />
+            {/* Compact Floating Live Candle Timer + Active Orders Pill */}
+            <div className="pointer-events-none absolute top-2 left-2 flex flex-wrap items-center gap-1.5 z-10">
+              <div
+                className={`px-2 py-0.5 rounded-lg text-[10px] font-mono font-black border shadow-2xs backdrop-blur-xs tabular-nums ${
+                  isGoldMode
+                    ? 'bg-white/90 border-amber-300 text-amber-900'
+                    : 'bg-white/90 border-cyan-200 text-slate-800'
+                }`}
+              >
+                {candleIntervalLabel} • {candleCountdownLabel}
+              </div>
+              {activeOrders.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setTradesPopover('open')}
+                  className="pointer-events-auto px-2 py-0.5 rounded-lg bg-emerald-600/95 text-white text-[10px] font-black shadow-2xs flex items-center gap-1"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                  <span>Open ({activeOrders.length})</span>
+                </button>
+              )}
+              {pendingOrders.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setTradesPopover('pending')}
+                  className="pointer-events-auto px-2 py-0.5 rounded-lg bg-amber-500/95 text-white text-[10px] font-black shadow-2xs"
+                >
+                  Pending ({pendingOrders.length})
+                </button>
+              )}
+            </div>
             {(Math.abs(panOffset) > 0.25 || Math.abs(pricePanRatio) > 0.02 || Math.round(visibleCount) !== 28) && (
               <button
                 type="button"
@@ -2852,206 +2803,301 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
             )}
           </div>
         </div>
+      </div>
 
-        {/* Active Live Orders Strip */}
-        {activeOrders.length > 0 && (
-          <div
-            className={`rounded-2xl border p-2.5 space-y-1.5 bg-white ${
+      {/* Bottom Sticky Full-Screen Action Bar */}
+      <div
+        className={`shrink-0 px-3 py-2 border-t bg-white/98 backdrop-blur-md space-y-1.5 z-20 ${
+          isGoldMode ? 'border-amber-200' : 'border-slate-200'
+        }`}
+      >
+        {/* Quick Status Row: Expiry | Quick Amount | Payout */}
+        <div className="flex items-center justify-between gap-2 text-[10.5px]">
+          <button
+            type="button"
+            onClick={() => setTimerModalOpen((v) => !v)}
+            className={`px-2.5 py-1 rounded-lg border font-black flex items-center gap-1 ${
               isGoldMode
-                ? 'border-amber-200 shadow-xs'
-                : 'border-cyan-200 shadow-2xs'
+                ? 'bg-amber-50 border-amber-200 text-amber-800'
+                : 'bg-slate-50 border-slate-200 text-slate-700'
             }`}
           >
-            <div className="flex items-center justify-between text-[11px] font-black">
-              <span className="text-slate-800">
-                Open Positions ({activeOrders.length})
-              </span>
-              <span className={isGoldMode ? 'text-amber-700' : 'text-cyan-700'}>Auto Settle</span>
-            </div>
-            {activeOrders.slice(0, 3).map((order) => {
-              const spec = BINARY_MARKET_MAP[order.asset] || activeSpec;
-              const livePx = binaryMarkets[order.asset]?.price ?? order.entryPrice;
-              const isCall = order.direction === 'UP';
-              const diff = livePx - order.entryPrice;
-              const inProfit = (isCall && diff > 0) || (!isCall && diff < 0);
-              const secLeft = Math.max(0, Math.ceil((order.endTime - nowTime) / 1000));
-              return (
-                <div
-                  key={order.id}
-                  className={`px-3 py-1.5 rounded-xl border flex items-center justify-between text-xs ${
-                    inProfit
-                      ? 'bg-emerald-50/70 border-emerald-200'
-                      : 'bg-rose-50/70 border-rose-200'
+            <Clock className="w-3 h-3" />
+            <span>{pendingTradeMode ? `Schedule ${pendingClockStr}` : `Expiry ${tradeExpiryLabel}`}</span>
+            <ChevronDown className="w-3 h-3 opacity-60" />
+          </button>
+
+          <div className="flex items-center gap-1.5 font-mono tabular-nums">
+            <span className="font-bold text-slate-500">
+              Amt: <strong className="text-slate-900">৳{Number(customAmountStr) || tradeAmount}</strong>
+            </span>
+            <span className="text-slate-300">|</span>
+            <span className="font-black text-emerald-600">
+              Win ৳{((Number(customAmountStr) || tradeAmount) * (1 + activeSpec.payoutRate)).toFixed(0)}
+            </span>
+          </div>
+        </div>
+
+        {/* Buy ↑ & Sell ↓ Buttons (Open Amount Modal & Place Trade Immediately) */}
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => openOrderModal('UP')}
+            className="flex-1 min-h-[48px] py-2.5 rounded-xl bg-[#10B981] hover:bg-emerald-600 text-white font-black text-sm shadow-sm active:scale-97 transition-all flex items-center justify-center gap-1.5"
+          >
+            <TrendingUp className="w-4 h-4 stroke-[3]" />
+            <span>Buy ↑</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openOrderModal('DOWN')}
+            className="flex-1 min-h-[48px] py-2.5 rounded-xl bg-[#EF4444] hover:bg-rose-600 text-white font-black text-sm shadow-sm active:scale-97 transition-all flex items-center justify-center gap-1.5"
+          >
+            <TrendingDown className="w-4 h-4 stroke-[3]" />
+            <span>Sell ↓</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Timer & Pending Scheduler Overlay Sheet */}
+      {timerModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-xs flex items-end justify-center max-w-md mx-auto"
+          onClick={() => setTimerModalOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full rounded-t-3xl p-4 space-y-3 shadow-2xl border-t bg-white text-slate-900 ${
+              isGoldMode ? 'border-amber-200' : 'border-cyan-200'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div
+                className={`grid grid-cols-2 gap-1 p-1 rounded-xl border flex-1 bg-slate-50 ${
+                  isGoldMode ? 'border-amber-200' : 'border-slate-200'
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => setTimerModalTab('timer')}
+                  className={`py-1.5 rounded-lg text-[11px] font-black transition-all ${
+                    timerModalTab === 'timer'
+                      ? isGoldMode
+                        ? 'bg-amber-500 text-white'
+                        : 'bg-cyan-600 text-white'
+                      : 'text-slate-600'
                   }`}
                 >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span
-                      className={`px-1.5 py-0.5 rounded font-black text-[10px] text-white ${
-                        isCall ? 'bg-emerald-500' : 'bg-rose-500'
-                      }`}
-                    >
-                      {isCall ? '▲ BUY' : '▼ SELL'}
-                    </span>
-                    <span className="font-black text-slate-900">{order.asset}</span>
-                    <span className="font-mono text-[10px] tabular-nums truncate text-slate-600">
-                      @{formatAssetPrice(order.entryPrice, spec)}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2 font-mono tabular-nums flex-shrink-0">
-                    <span className={`font-black text-[11px] ${inProfit ? 'text-emerald-600' : 'text-rose-600'}`}>
-                      {inProfit ? `+৳${(order.amount * order.payoutRate).toFixed(0)}` : `-৳${order.amount}`}
-                    </span>
-                    <span
-                      className={`px-2 py-0.5 rounded border font-black text-[11px] bg-white ${
-                        isGoldMode
-                          ? 'border-amber-200 text-amber-800'
-                          : 'border-cyan-200 text-cyan-800'
-                      }`}
-                    >
-                      {formatCountdownClock(secLeft)}
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {/* Scheduled Pending Trades Strip */}
-        {pendingOrders.length > 0 && (
-          <div className="rounded-2xl border p-2.5 space-y-1.5 bg-amber-50/80 border-amber-200">
-            <div className="flex items-center justify-between text-[11px] font-black text-amber-800">
-              <span>Scheduled Pending Trades ({pendingOrders.length})</span>
-              <span>Auto Executes at Target Clock</span>
-            </div>
-            {pendingOrders.slice(0, 3).map((p) => (
-              <div
-                key={p.id}
-                className="px-3 py-1.5 rounded-xl border flex items-center justify-between text-xs bg-white border-amber-200"
+                  TIMER (Expiry)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTimerModalTab('time')}
+                  className={`py-1.5 rounded-lg text-[11px] font-black transition-all ${
+                    timerModalTab === 'time' ? 'bg-amber-500 text-white' : 'text-slate-600'
+                  }`}
+                >
+                  TIME (Schedule)
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTimerModalOpen(false)}
+                className="p-2 rounded-xl border bg-white border-slate-200 text-slate-500"
               >
-                <div className="flex items-center gap-2">
-                  <span
-                    className={`px-1.5 py-0.5 rounded font-black text-[10px] text-white ${
-                      p.direction === 'UP' ? 'bg-emerald-500' : 'bg-rose-500'
-                    }`}
-                  >
-                    {p.direction === 'UP' ? 'BUY' : 'SELL'}
-                  </span>
-                  <span className="font-black text-slate-900">{p.asset}</span>
-                  <span className="font-mono text-[11px] text-slate-600">৳{p.amount}</span>
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {timerModalTab === 'timer' ? (
+              <div className="space-y-3 pb-2">
+                <div className="grid grid-cols-5 gap-1.5">
+                  {EXPIRY_PRESETS.map((tf) => (
+                    <button
+                      key={tf.sec}
+                      type="button"
+                      onClick={() => {
+                        setTradeDurationSec(tf.sec);
+                        setCustomMinutesStr(tf.sec >= 60 ? String(Math.round(tf.sec / 60)) : '1');
+                        setPendingTradeMode(false);
+                        setTimerModalOpen(false);
+                      }}
+                      className={`py-2 px-1 rounded-xl text-[11px] font-black tabular-nums transition-all ${
+                        tradeDurationSec === tf.sec
+                          ? isGoldMode
+                            ? 'bg-amber-500 text-white shadow-xs'
+                            : 'bg-cyan-600 text-white shadow-xs'
+                          : isGoldMode
+                          ? 'bg-amber-50 border border-amber-200 text-amber-900'
+                          : 'bg-slate-50 border border-slate-200 text-slate-700'
+                      }`}
+                    >
+                      {tf.label}
+                    </button>
+                  ))}
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-[11px] font-black text-amber-700">
-                    @ {p.targetTimeLabel}
-                  </span>
+                <div
+                  className={`flex items-center gap-2 border rounded-xl p-1.5 bg-slate-50 ${
+                    isGoldMode ? 'border-amber-200' : 'border-slate-200'
+                  }`}
+                >
                   <button
                     type="button"
-                    onClick={() => setPendingOrders((prev) => prev.filter((x) => x.id !== p.id))}
-                    className="text-rose-500 p-1"
-                    aria-label="Cancel pending"
+                    onClick={() => {
+                      const nextMin = Math.max(1, Math.round(tradeDurationSec / 60) - 1);
+                      setCustomMinutesStr(String(nextMin));
+                      setTradeDurationSec(nextMin * 60);
+                    }}
+                    className="w-9 h-9 rounded-lg flex items-center justify-center bg-white border border-slate-200 text-slate-700"
                   >
-                    <X className="w-3.5 h-3.5" />
+                    <Minus className="w-3.5 h-3.5" />
+                  </button>
+                  <div className="flex-1 flex items-center justify-center gap-1.5">
+                    <span className="text-[11px] font-bold text-slate-500">Custom:</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={43200}
+                      value={customMinutesStr}
+                      onChange={(e) => {
+                        setCustomMinutesStr(e.target.value);
+                        const parsed = Math.floor(Number(e.target.value));
+                        if (!isNaN(parsed) && parsed >= 1 && parsed <= 43200) {
+                          setTradeDurationSec(parsed * 60);
+                        }
+                      }}
+                      className="w-16 border rounded-lg py-1 text-center font-mono font-black text-xs bg-white border-slate-200 text-slate-900"
+                    />
+                    <span className="text-[11px] font-black text-slate-600">min</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextMin = Math.min(43200, Math.round(tradeDurationSec / 60) + 1);
+                      setCustomMinutesStr(String(nextMin));
+                      setTradeDurationSec(nextMin * 60);
+                    }}
+                    className="w-9 h-9 rounded-lg flex items-center justify-center bg-white border border-slate-200 text-slate-700"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>
-            ))}
-          </div>
-        )}
-
-        {/* Bottom Order Control Panel */}
-        <div
-          className={`rounded-2xl border p-3 space-y-3 relative bg-white ${
-            isGoldMode
-              ? 'border-amber-200 shadow-xs'
-              : 'border-slate-200 shadow-2xs'
-          }`}
-        >
-          {/* Asset Row + PENDING TRADE Toggle */}
-          <div className="flex items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                if (!isGoldMode) setShowAssetPicker(true);
-              }}
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-black ${
-                isGoldMode
-                  ? 'bg-amber-50/70 border-amber-200 text-slate-900 cursor-default'
-                  : 'bg-slate-50 border-slate-200 text-slate-900'
-              }`}
-            >
-              <MarketAssetEmblem symbol={selectedAsset} size="sm" />
-              <span>{selectedAsset}</span>
-              <span className="text-emerald-600">+{payoutPct}%</span>
-              {!isGoldMode && <ChevronDown className="w-3.5 h-3.5 text-slate-400" />}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                const next = !pendingTradeMode;
-                setPendingTradeMode(next);
-                if (next) {
-                  setTimerModalTab('time');
-                  setTimerModalOpen(true);
-                }
-              }}
-              className="flex items-center gap-2 text-xs font-bold"
-            >
-              <span className="uppercase tracking-wide text-[10px] font-black text-slate-600">
-                PENDING TRADE
-              </span>
-              <span
-                className={`w-9 h-5 rounded-full p-0.5 transition-colors flex items-center ${
-                  pendingTradeMode
-                    ? isGoldMode
-                      ? 'bg-amber-500 justify-end'
-                      : 'bg-cyan-600 justify-end'
-                    : 'bg-slate-200 justify-start'
-                }`}
-              >
-                <span className="w-4 h-4 rounded-full bg-white shadow-xs" />
-              </span>
-            </button>
-          </div>
-
-          {/* Two-Column Timer Box & Investment Stepper */}
-          <div className="grid grid-cols-2 gap-2.5">
-            {/* Timer Box -> Opens 2-Tab TIMER / TIME Popover */}
-            <button
-              type="button"
-              onClick={() => setTimerModalOpen((v) => !v)}
-              className={`p-2.5 rounded-xl border text-left flex flex-col justify-between transition-colors ${
-                isGoldMode
-                  ? 'bg-amber-50/50 border-amber-200 hover:border-amber-400'
-                  : 'bg-slate-50 border-slate-200 hover:border-cyan-400'
-              }`}
-            >
-              <div className="flex items-center justify-between text-[10px] font-bold text-slate-500">
-                <span>Timer</span>
-                <span className={`font-black ${isGoldMode ? 'text-amber-700' : 'text-cyan-700'}`}>
-                  {pendingTradeMode ? 'TIME' : 'EXPIRY'}
-                </span>
-              </div>
-              <div className="flex items-center justify-between mt-1">
-                <div className="flex items-center gap-1.5 font-mono font-black text-sm tabular-nums text-slate-900">
-                  <Clock className={`w-3.5 h-3.5 ${isGoldMode ? 'text-amber-600' : 'text-cyan-600'}`} />
-                  <span>{pendingTradeMode ? pendingClockStr : tradeExpiryLabel}</span>
+            ) : (
+              <div className="space-y-3 pb-2">
+                <div className="text-[11px] flex items-center gap-1.5 text-slate-600">
+                  <CalendarClock className="w-3.5 h-3.5 text-amber-500" />
+                  <span>Auto-execute at exact local clock time ({tradeExpiryLabel} expiry)</span>
                 </div>
-                <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-[10px] font-bold block mb-1 text-slate-500">Execution Time</label>
+                    <input
+                      type="time"
+                      value={pendingClockStr}
+                      onChange={(e) => setPendingClockStr(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border font-mono font-black text-xs bg-slate-50 border-slate-200 text-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-bold block mb-1 text-slate-500">Direction</label>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setPendingDirection('UP')}
+                        className={`py-2 rounded-xl text-xs font-black border ${
+                          pendingDirection === 'UP'
+                            ? 'bg-emerald-500 text-white border-emerald-500'
+                            : 'bg-white text-slate-700 border-slate-200'
+                        }`}
+                      >
+                        Buy ↑
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPendingDirection('DOWN')}
+                        className={`py-2 rounded-xl text-xs font-black border ${
+                          pendingDirection === 'DOWN'
+                            ? 'bg-rose-500 text-white border-rose-500'
+                            : 'bg-white text-slate-700 border-slate-200'
+                        }`}
+                      >
+                        Sell ↓
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleConfirmPendingOrder}
+                  className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 text-white text-xs font-black shadow-sm active:scale-98"
+                >
+                  Set Pending Trade ({pendingClockStr} • ৳{customAmountStr || tradeAmount})
+                </button>
               </div>
-            </button>
+            )}
+          </div>
+        </div>
+      )}
 
-            {/* Investment Box */}
-            <div
-              className={`p-2 rounded-xl border flex flex-col justify-between ${
-                isGoldMode ? 'bg-amber-50/50 border-amber-200' : 'bg-slate-50 border-slate-200'
-              }`}
-            >
-              <div className="flex items-center justify-between text-[10px] font-bold px-1 text-slate-500">
-                <span>Investment</span>
-                <span>Min ৳10</span>
+      {/* Interactive Buy ↑ / Sell ↓ Amount Modal Sheet */}
+      {orderModalDirection && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs flex items-end justify-center max-w-md mx-auto"
+          onClick={() => setOrderModalDirection(null)}
+        >
+          <form
+            onSubmit={handleConfirmOrderFromModal}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full bg-white rounded-t-3xl p-4 pb-5 shadow-2xl border-t border-slate-200 space-y-3.5"
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div
+                  className={`w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-xs flex-shrink-0 ${
+                    orderModalDirection === 'UP' ? 'bg-[#10B981]' : 'bg-[#EF4444]'
+                  }`}
+                >
+                  {orderModalDirection === 'UP' ? (
+                    <TrendingUp className="w-5 h-5 stroke-[2.6]" />
+                  ) : (
+                    <TrendingDown className="w-5 h-5 stroke-[2.6]" />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-black text-sm text-slate-900">
+                      {orderModalDirection === 'UP' ? 'BUY ↑ HIGHER' : 'SELL ↓ LOWER'}
+                    </span>
+                    <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-black">
+                      +{payoutPct}%
+                    </span>
+                  </div>
+                  <div className="text-[11px] font-mono text-slate-500 truncate">
+                    {selectedAsset} • Live {formatAssetPrice(assetPrice, activeSpec)}
+                  </div>
+                </div>
               </div>
-              <div className="flex items-center gap-1 mt-1">
+              <button
+                type="button"
+                onClick={() => setOrderModalDirection(null)}
+                className="p-2 rounded-xl bg-slate-100 text-slate-500 hover:bg-slate-200"
+                aria-label="Close Order Sheet"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Amount Input & Steppers */}
+            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2.5">
+              <div className="flex items-center justify-between text-[11px] font-bold text-slate-500">
+                <span>Enter Investment Amount (Min ৳10)</span>
+                <span className="font-mono text-slate-700">Bal: ৳{playableBalance.toFixed(0)}</span>
+              </div>
+
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => {
@@ -3059,289 +3105,130 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                     setTradeAmount(next);
                     setCustomAmountStr(String(next));
                   }}
-                  className={`w-7 h-7 rounded-lg border flex items-center justify-center active:scale-95 bg-white ${
-                    isGoldMode ? 'border-amber-200 text-amber-800' : 'border-slate-200 text-slate-700'
-                  }`}
+                  className="w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-700 active:scale-95"
                 >
-                  <Minus className="w-3 h-3" />
+                  <Minus className="w-4 h-4" />
                 </button>
-                <div className="flex-1 flex items-center justify-center font-mono font-black text-sm text-slate-900">
-                  <span className={`mr-0.5 ${isGoldMode ? 'text-amber-700' : 'text-cyan-700'}`}>৳</span>
+                <div className="flex-1 flex items-center bg-white border-2 border-cyan-500/70 rounded-xl px-3 h-11">
+                  <span className="font-mono font-black text-base text-cyan-700 mr-1">৳</span>
                   <input
+                    ref={amountInputRef}
                     type="number"
+                    inputMode="numeric"
                     min={10}
                     value={customAmountStr}
                     onChange={(e) => {
                       setCustomAmountStr(e.target.value);
                       setTradeAmount(Number(e.target.value) || 0);
                     }}
-                    className="w-full bg-transparent text-center font-mono font-black text-sm focus:outline-none tabular-nums text-slate-900"
+                    placeholder="Enter amount"
+                    className="w-full bg-transparent font-mono font-black text-base text-slate-900 focus:outline-none tabular-nums"
                   />
                 </div>
                 <button
                   type="button"
                   onClick={() => {
-                    const next = Math.min(50000, (Number(customAmountStr) || 10) + 10);
+                    const next = Math.min(50000, (Number(customAmountStr) || 0) + 10);
                     setTradeAmount(next);
                     setCustomAmountStr(String(next));
                   }}
-                  className={`w-7 h-7 rounded-lg border flex items-center justify-center active:scale-95 bg-white ${
-                    isGoldMode ? 'border-amber-200 text-amber-800' : 'border-slate-200 text-slate-700'
-                  }`}
+                  className="w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-700 active:scale-95"
                 >
-                  <Plus className="w-3 h-3" />
+                  <Plus className="w-4 h-4" />
                 </button>
               </div>
-            </div>
-          </div>
 
-          {/* Timer & Pending Scheduler 2-Tab Popover (TIMER | TIME) */}
-          {timerModalOpen && (
-            <div
-              className={`border rounded-2xl p-3 space-y-3 shadow-inner ${
-                isGoldMode
-                  ? 'bg-[#FFFBEB] border-amber-200'
-                  : 'bg-slate-50 border-cyan-200'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div
-                  className={`grid grid-cols-2 gap-1 p-1 rounded-xl border flex-1 bg-white ${
-                    isGoldMode ? 'border-amber-200' : 'border-slate-200'
-                  }`}
-                >
+              <div className="grid grid-cols-6 gap-1.5">
+                {QUICK_AMOUNTS.map((amt) => (
                   <button
+                    key={amt}
                     type="button"
-                    onClick={() => setTimerModalTab('timer')}
-                    className={`py-1.5 rounded-lg text-[11px] font-black transition-all ${
-                      timerModalTab === 'timer'
-                        ? isGoldMode
-                          ? 'bg-amber-500 text-white'
-                          : 'bg-cyan-600 text-white'
-                        : 'text-slate-600 hover:bg-slate-50'
+                    onClick={() => {
+                      setTradeAmount(amt);
+                      setCustomAmountStr(String(amt));
+                    }}
+                    className={`py-1.5 rounded-lg text-[10.5px] font-black border tabular-nums ${
+                      Number(customAmountStr) === amt
+                        ? 'bg-cyan-600 border-cyan-600 text-white'
+                        : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
                     }`}
                   >
-                    TIMER (Expiry)
+                    ৳{amt}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setTimerModalTab('time')}
-                    className={`py-1.5 rounded-lg text-[11px] font-black transition-all ${
-                      timerModalTab === 'time'
-                        ? 'bg-amber-500 text-white'
-                        : 'text-slate-600 hover:bg-slate-50'
-                    }`}
-                  >
-                    TIME (Schedule)
-                  </button>
-                </div>
+                ))}
                 <button
                   type="button"
-                  onClick={() => setTimerModalOpen(false)}
-                  className="p-1.5 rounded-lg border bg-white border-slate-200 text-slate-500"
+                  onClick={() => {
+                    const maxAmt = Math.max(10, Math.floor(playableBalance));
+                    setTradeAmount(maxAmt);
+                    setCustomAmountStr(String(maxAmt));
+                  }}
+                  className="py-1.5 rounded-lg text-[10.5px] font-black border bg-amber-50 border-amber-300 text-amber-800"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  MAX
                 </button>
               </div>
+            </div>
 
-              {timerModalTab === 'timer' ? (
-                <div className="space-y-2.5">
-                  <div className="grid grid-cols-5 gap-1.5">
-                    {EXPIRY_PRESETS.map((tf) => (
-                      <button
-                        key={tf.sec}
-                        type="button"
-                        onClick={() => {
-                          setTradeDurationSec(tf.sec);
-                          setCustomMinutesStr(tf.sec >= 60 ? String(Math.round(tf.sec / 60)) : '1');
-                          setTimerModalOpen(false);
-                        }}
-                        className={`py-2 px-1 rounded-xl text-[11px] font-black tabular-nums transition-all ${
-                          tradeDurationSec === tf.sec
-                            ? isGoldMode
-                              ? 'bg-amber-500 text-white shadow-xs'
-                              : 'bg-cyan-600 text-white shadow-xs'
-                            : isGoldMode
-                            ? 'bg-white border border-amber-200 text-amber-900 hover:border-amber-400'
-                            : 'bg-white border border-slate-200 text-slate-700 hover:border-cyan-400'
-                        }`}
-                      >
-                        {tf.label}
-                      </button>
-                    ))}
-                  </div>
-
-                  {/* Custom Minutes Stepper */}
-                  <div
-                    className={`flex items-center gap-2 border rounded-xl p-1.5 bg-white ${
-                      isGoldMode ? 'border-amber-200' : 'border-slate-200'
+            {/* Quick Expiry Selector */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-[11px] font-bold text-slate-500">
+                <span>Trade Expiry Time</span>
+                <span className="font-mono text-slate-800">{tradeExpiryLabel}</span>
+              </div>
+              <div className="grid grid-cols-5 gap-1.5">
+                {[30, 60, 180, 300, 900].map((sec) => (
+                  <button
+                    key={sec}
+                    type="button"
+                    onClick={() => {
+                      setTradeDurationSec(sec);
+                      setCustomMinutesStr(sec >= 60 ? String(Math.round(sec / 60)) : '1');
+                    }}
+                    className={`py-1.5 rounded-xl text-[11px] font-black border ${
+                      tradeDurationSec === sec
+                        ? isGoldMode
+                          ? 'bg-amber-500 border-amber-500 text-white'
+                          : 'bg-cyan-600 border-cyan-600 text-white'
+                        : 'bg-slate-50 border-slate-200 text-slate-700'
                     }`}
                   >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const nextMin = Math.max(1, Math.round(tradeDurationSec / 60) - 1);
-                        setCustomMinutesStr(String(nextMin));
-                        setTradeDurationSec(nextMin * 60);
-                      }}
-                      className="w-8 h-8 rounded-lg flex items-center justify-center bg-slate-100 text-slate-700"
-                    >
-                      <Minus className="w-3.5 h-3.5" />
-                    </button>
-                    <div className="flex-1 flex items-center justify-center gap-1.5">
-                      <span className="text-[11px] font-bold text-slate-500">
-                        Custom:
-                      </span>
-                      <input
-                        type="number"
-                        min={1}
-                        max={43200}
-                        value={customMinutesStr}
-                        onChange={(e) => {
-                          setCustomMinutesStr(e.target.value);
-                          const parsed = Math.floor(Number(e.target.value));
-                          if (!isNaN(parsed) && parsed >= 1 && parsed <= 43200) {
-                            setTradeDurationSec(parsed * 60);
-                          }
-                        }}
-                        className="w-16 border rounded-lg py-1 text-center font-mono font-black text-xs bg-slate-50 border-slate-200 text-slate-900"
-                      />
-                      <span className="text-[11px] font-black text-slate-600">
-                        min
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const nextMin = Math.min(43200, Math.round(tradeDurationSec / 60) + 1);
-                        setCustomMinutesStr(String(nextMin));
-                        setTradeDurationSec(nextMin * 60);
-                      }}
-                      className="w-8 h-8 rounded-lg flex items-center justify-center bg-slate-100 text-slate-700"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-2.5">
-                  <div className="text-[11px] flex items-center gap-1.5 text-slate-600">
-                    <CalendarClock className="w-3.5 h-3.5 text-amber-500" />
-                    <span>Auto-execute at exact local clock time ({tradeExpiryLabel} expiry)</span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="text-[10px] font-bold block mb-1 text-slate-500">
-                        Execution Time
-                      </label>
-                      <input
-                        type="time"
-                        value={pendingClockStr}
-                        onChange={(e) => setPendingClockStr(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl border font-mono font-black text-xs bg-white border-slate-200 text-slate-900"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[10px] font-bold block mb-1 text-slate-500">
-                        Direction
-                      </label>
-                      <div className="grid grid-cols-2 gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setPendingDirection('UP')}
-                          className={`py-2 rounded-xl text-xs font-black border ${
-                            pendingDirection === 'UP'
-                              ? 'bg-emerald-500 text-white border-emerald-500'
-                              : 'bg-white text-slate-700 border-slate-200'
-                          }`}
-                        >
-                          Buy ↑
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setPendingDirection('DOWN')}
-                          className={`py-2 rounded-xl text-xs font-black border ${
-                            pendingDirection === 'DOWN'
-                              ? 'bg-rose-500 text-white border-rose-500'
-                              : 'bg-white text-slate-700 border-slate-200'
-                          }`}
-                        >
-                          Sell ↓
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleConfirmPendingOrder}
-                    className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 text-white text-xs font-black shadow-sm active:scale-98"
-                  >
-                    Set Pending Trade ({pendingClockStr} • ৳{customAmountStr || tradeAmount})
+                    {sec < 60 ? `${sec}s` : `${Math.round(sec / 60)}m`}
                   </button>
-                </div>
-              )}
+                ))}
+              </div>
             </div>
-          )}
 
-          {/* Quick Investment Chips */}
-          <div className="grid grid-cols-5 gap-1.5">
-            {QUICK_AMOUNTS.map((amt) => (
-              <button
-                key={amt}
-                type="button"
-                onClick={() => {
-                  setTradeAmount(amt);
-                  setCustomAmountStr(String(amt));
-                }}
-                className={`py-1.5 rounded-lg text-[11px] font-black border transition-all tabular-nums ${
-                  Number(customAmountStr) === amt
-                    ? isGoldMode
-                      ? 'bg-amber-50 border-amber-500 text-amber-800'
-                      : 'bg-cyan-50 border-cyan-500 text-cyan-700'
-                    : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                ৳{amt}
-              </button>
-            ))}
-          </div>
+            {/* Projected Payout + Confirm Place Trade */}
+            <div className="flex items-center justify-between px-1 text-xs">
+              <span className="font-bold text-slate-500">Projected Return ({tradeExpiryLabel})</span>
+              <span className="font-mono font-black text-emerald-600 text-sm tabular-nums">
+                ৳{((Number(customAmountStr) || tradeAmount) * (1 + activeSpec.payoutRate)).toFixed(2)}
+              </span>
+            </div>
 
-          {/* Payout Readout Strip */}
-          <div className="flex items-center justify-between px-1 text-xs">
-            <span className="font-bold text-slate-500">
-              Payout ({candleIntervalLabel} chart • {tradeExpiryLabel} expiry)
-            </span>
-            <span className="font-mono font-black text-emerald-600 tabular-nums">
-              ৳{((Number(customAmountStr) || tradeAmount) * (1 + activeSpec.payoutRate)).toFixed(2)}
-            </span>
-          </div>
+            <button
+              type="submit"
+              className={`w-full min-h-[50px] py-3 rounded-2xl text-white font-black text-sm shadow-md active:scale-98 transition-all flex items-center justify-center gap-2 ${
+                orderModalDirection === 'UP'
+                  ? 'bg-[#10B981] hover:bg-emerald-600'
+                  : 'bg-[#EF4444] hover:bg-rose-600'
+              }`}
+            >
+              {orderModalDirection === 'UP' ? (
+                <TrendingUp className="w-4 h-4 stroke-[2.8]" />
+              ) : (
+                <TrendingDown className="w-4 h-4 stroke-[2.8]" />
+              )}
+              <span>
+                {pendingTradeMode
+                  ? `Schedule ${orderModalDirection === 'UP' ? 'Buy' : 'Sell'} (${pendingClockStr}) • ৳${Number(customAmountStr) || 0}`
+                  : `Place ${orderModalDirection === 'UP' ? 'Buy ↑' : 'Sell ↓'} Trade • ৳${Number(customAmountStr) || 0}`}
+              </span>
+            </button>
+          </form>
         </div>
-      </div>
-
-      {/* Bottom Sticky Dual Action Buttons */}
-      <div
-        className={`fixed bottom-0 left-0 right-0 max-w-md mx-auto backdrop-blur-md px-3.5 py-2.5 border-t shadow-2xl z-30 flex items-center gap-2.5 bg-white/95 ${
-          isGoldMode ? 'border-amber-200' : 'border-slate-200'
-        }`}
-      >
-        <button
-          type="button"
-          onClick={() => handleTrade('UP')}
-          className="flex-1 min-h-[46px] py-2.5 rounded-xl bg-[#10B981] hover:bg-emerald-600 text-white font-black text-xs shadow-sm active:scale-95 transition-all flex items-center justify-center gap-1.5"
-        >
-          <TrendingUp className="w-4 h-4 stroke-[3]" />
-          <span>{pendingTradeMode ? 'Schedule Buy ↑' : 'Buy ↑'}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => handleTrade('DOWN')}
-          className="flex-1 min-h-[46px] py-2.5 rounded-xl bg-[#EF4444] hover:bg-rose-600 text-white font-black text-xs shadow-sm active:scale-95 transition-all flex items-center justify-center gap-1.5"
-        >
-          <TrendingDown className="w-4 h-4 stroke-[3]" />
-          <span>{pendingTradeMode ? 'Schedule Sell ↓' : 'Sell ↓'}</span>
-        </button>
-      </div>
+      )}
     </div>
   );
 };

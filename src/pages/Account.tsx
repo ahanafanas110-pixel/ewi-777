@@ -35,7 +35,7 @@ import {
 } from '../components/AccountIcons';
 import { getVipBadgeImage } from '../constants/vipTiers';
 import { BeginnerGuideModal } from '../components/GuideAndPolicyModals';
-import { PinkSafePlateLogo } from '../components/BrandLogos';
+import { PinkSafePlateLogo, LanguageFlagBadge } from '../components/BrandLogos';
 
 interface AccountProps {
   onOpenLanguage?: () => void;
@@ -147,7 +147,8 @@ export const Account: React.FC<AccountProps> = () => {
       label: getTranslation(language, 'language'),
       icon: Globe,
       onClick: () => go('language'),
-      rightText: `${langBadge.flag} ${langBadge.nativeName}`
+      rightNode: <LanguageFlagBadge code={language} size="sm" />,
+      rightText: langBadge.nativeName
     },
     {
       id: 'safe',

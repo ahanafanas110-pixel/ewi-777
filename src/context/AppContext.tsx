@@ -4928,6 +4928,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (existing.loginPassword && existing.loginPassword !== pass) {
       return { success: false, message: 'Incorrect login password! Please try again.' };
     }
+    if (
+      !existing.loginPassword &&
+      (existing as { loginPasswordHash?: string }).loginPasswordHash &&
+      typeof window !== 'undefined' &&
+      window.crypto?.subtle
+    ) {
+      const digestBuf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(pass));
+      const digestHex = Array.from(new Uint8Array(digestBuf))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+      if (digestHex !== (existing as { loginPasswordHash?: string }).loginPasswordHash) {
+        return { success: false, message: 'Incorrect login password! Please try again.' };
+      }
+    }
 
     const baseLoggedUser: User = {
       ...INITIAL_USER,

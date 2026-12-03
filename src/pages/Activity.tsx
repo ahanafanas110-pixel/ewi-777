@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { Header } from '../components/Header';
-import { ChevronRight, X, Sparkles, MessageCircle } from 'lucide-react';
+import { ChevronRight, X, Award, MessageCircle } from 'lucide-react';
 import { getTranslation } from '../utils/i18n';
 import { PinkGiftIllustration, PinkAttendanceIllustration } from '../components/PinkActivityIllustrations';
 import {
@@ -237,7 +237,7 @@ export const Activity: React.FC = () => {
             <div className="flex items-center gap-2 min-w-0">
               <span className="text-lg leading-none" aria-hidden="true">💰</span>
               <span className="font-black text-sm text-slate-900 truncate group-hover:text-cyan-700 transition-colors">
-                Recharge and Get Daily Check-in Bonus
+                Recharge and Get Attendence Bonus
               </span>
             </div>
             <ChevronRight className="w-4 h-4 text-cyan-700 flex-shrink-0 group-hover:translate-x-0.5 transition-transform" />
@@ -303,7 +303,7 @@ export const Activity: React.FC = () => {
             <div className="p-4 overflow-y-auto space-y-3.5">
               <div className="flex items-center justify-between">
                 <h3 className="text-base font-black text-slate-900 flex items-center gap-1.5">
-                  <Sparkles className="w-4 h-4 text-cyan-600" />
+                  <Award className="w-4 h-4 text-cyan-600" />
                   <span>Aviator Multiplier Rewards</span>
                 </h3>
                 <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-cyan-50 text-cyan-700 border border-cyan-200">

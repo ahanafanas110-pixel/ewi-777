@@ -1,7 +1,7 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
 import { ArrowLeft, Mail, Download } from 'lucide-react';
-import { CustomerServiceLogo, Ewi777Logo } from './BrandLogos';
+import { CustomerServiceLogo, Ewi777Logo, LanguageFlagBadge } from './BrandLogos';
 import { getLanguageBadge, getTranslation } from '../utils/i18n';
 
 interface HeaderProps {
@@ -104,7 +104,7 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={onLanguageClick}
               className="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700 active:scale-95 transition-all whitespace-nowrap"
             >
-              <span className="text-xs">{langBadge.flag}</span>
+              <LanguageFlagBadge code={language} size="sm" />
               <span>{langBadge.short}</span>
             </button>
           )}

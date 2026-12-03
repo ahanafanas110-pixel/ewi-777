@@ -814,21 +814,39 @@ function getDeterministic5sDelta(
   return { delta, highJitter, lowJitter, vol };
 }
 
+const ANCHOR_EPOCH_5S = 2880; // 4 hours of 5s steps so candle boundaries never jump anchor slots
+const ANCHOR_TRAJ_CACHE = new Map<string, number>();
+
 function getSynced5sAnchorPrice(
   spec: Pick<BinaryMarketConfig, 'symbol' | 'basePrice' | 'decimals' | 'volatility'>,
-  s5Anchor: number
+  target5s: number,
+  reference5s?: number
 ): number {
   const dna = getMarketDna(spec.symbol);
-  const anchorSlot = Math.floor(s5Anchor / 140);
-  const anchorRng = createSeededRng(`bin5s_anchor_v2:${spec.symbol}:${anchorSlot}`);
-  const offsetSteps = ((s5Anchor % 140) + 140) % 140;
-  let cur = +(spec.basePrice + (anchorRng() - 0.5) * spec.volatility * 7 * dna.volBase).toFixed(spec.decimals);
-  cur = Math.max(spec.volatility * 5, cur);
-  const start = anchorSlot * 140;
-  for (let i = 0; i < offsetSteps; i++) {
-    const step = getDeterministic5sDelta(spec.symbol, spec.volatility, start + i, 'AUTO');
+  const ref = typeof reference5s === 'number' ? reference5s : target5s;
+  // Anchor to the previous 4h epoch so all visible bars (up to 4h+) advance continuously with zero boundary jumps
+  const baseEpochIdx = Math.floor(ref / ANCHOR_EPOCH_5S) - 1;
+  const epochStart5s = baseEpochIdx * ANCHOR_EPOCH_5S;
+  const cacheKey = `${spec.symbol}:${baseEpochIdx}`;
+  let baseCur = ANCHOR_TRAJ_CACHE.get(cacheKey);
+  if (baseCur === undefined) {
+    const anchorRng = createSeededRng(`bin5s_epoch_v3:${spec.symbol}:${baseEpochIdx}`);
+    baseCur = +(spec.basePrice + (anchorRng() - 0.5) * spec.volatility * 6 * dna.volBase).toFixed(spec.decimals);
+    baseCur = Math.max(spec.volatility * 5, baseCur);
+    if (ANCHOR_TRAJ_CACHE.size > 120) ANCHOR_TRAJ_CACHE.clear();
+    ANCHOR_TRAJ_CACHE.set(cacheKey, baseCur);
+  }
+
+  let cur = baseCur;
+  const steps = Math.max(0, target5s - epochStart5s);
+  for (let i = 0; i < steps; i++) {
+    const step = getDeterministic5sDelta(spec.symbol, spec.volatility, epochStart5s + i, 'AUTO');
     const nextRaw = Math.max(spec.volatility * 5, cur + step.delta);
-    const meanRev = ((spec.basePrice - nextRaw) / Math.max(spec.basePrice * 0.025, spec.volatility * 9)) * spec.volatility * dna.meanRev * 2.2;
+    const meanRev =
+      ((spec.basePrice - nextRaw) / Math.max(spec.basePrice * 0.025, spec.volatility * 9)) *
+      spec.volatility *
+      dna.meanRev *
+      2.2;
     cur = +(nextRaw + meanRev).toFixed(spec.decimals);
   }
   return cur;
@@ -847,7 +865,7 @@ export function getSyncedBinarySnapshot(
   const current8sBucket = Math.floor(nowMs / BINARY_CANDLE_MS);
   const candleSecRemaining = Math.max(1, 8 - Math.floor((nowMs % BINARY_CANDLE_MS) / 1000));
   const current5s = Math.floor(nowMs / BASE_5S_MS);
-  const sub5sProgress = Math.min(1, Math.max(0.15, ((nowMs % BASE_5S_MS) + 450) / BASE_5S_MS));
+  const sub5sProgress = Math.min(1, Math.max(0.06, (nowMs % BASE_5S_MS) / BASE_5S_MS));
   const lookback5s = 192; // 16 minutes of 5s steps
   const start5s = current5s - lookback5s;
 
@@ -855,14 +873,12 @@ export function getSyncedBinarySnapshot(
 
   for (const spec of specs) {
     const dna = getMarketDna(spec.symbol);
-    let cur = getSynced5sAnchorPrice(spec, start5s);
+    let cur = getSynced5sAnchorPrice(spec, start5s, current5s);
 
     // Aggregate 5s bars into 8s snapshot candles cleanly for mini-charts + exact live price
     const candleMap = new Map<number, Candle>();
     let liveOpen = cur;
     let liveTargetClose = cur;
-    let liveHi = cur;
-    let liveLo = cur;
 
     for (let s5 = start5s; s5 <= current5s; s5++) {
       const tMs = s5 * BASE_5S_MS;
@@ -877,20 +893,21 @@ export function getSyncedBinarySnapshot(
         dna.meanRev *
         2.2;
       const fullClose = +(nextRaw + meanRev).toFixed(spec.decimals);
+      const microWiggle = isLive
+        ? Math.sin((nowMs % BASE_5S_MS) * 0.0085) * spec.volatility * 0.14 * (1 - sub5sProgress * 0.5)
+        : 0;
       const close = isLive
-        ? +(open + (fullClose - open) * sub5sProgress).toFixed(spec.decimals)
+        ? +Math.max(spec.volatility * 4, open + (fullClose - open) * sub5sProgress + microWiggle).toFixed(spec.decimals)
         : fullClose;
-      const hi = +Math.max(open, close, Math.max(open, close) + step.highJitter * (isLive ? sub5sProgress : 1)).toFixed(spec.decimals);
+      const hi = +Math.max(open, close, Math.max(open, close) + step.highJitter * (isLive ? Math.max(0.25, sub5sProgress) : 1)).toFixed(spec.decimals);
       const lo = +Math.max(
         spec.volatility * 4,
-        Math.min(open, close, Math.min(open, close) - step.lowJitter * (isLive ? sub5sProgress : 1))
+        Math.min(open, close, Math.min(open, close) - step.lowJitter * (isLive ? Math.max(0.25, sub5sProgress) : 1))
       ).toFixed(spec.decimals);
 
       if (isLive) {
         liveOpen = open;
         liveTargetClose = close;
-        liveHi = hi;
-        liveLo = lo;
       }
       cur = close;
 
@@ -922,9 +939,6 @@ export function getSyncedBinarySnapshot(
 
     const latestPrice = visibleCandles[visibleCandles.length - 1]?.close ?? liveTargetClose ?? liveOpen;
     const refOpen = visibleCandles[Math.max(0, visibleCandles.length - 28)]?.open || visibleCandles[0]?.open || latestPrice;
-
-    void liveHi;
-    void liveLo;
 
     markets[spec.symbol] = {
       symbol: spec.symbol,
@@ -998,11 +1012,9 @@ export function formatCountdownClock(secRemaining: number): string {
 
 /**
  * Generates timeframe-consistent OHLC candlesticks for Binary & Gold Market.
- * - Uses non-periodic Market DNA regime switching (zero sine waves) so every
- *   asset displays distinct breakouts, consolidations, pullbacks, and wicks.
- * - For 5s .. 5m: exact aggregation of underlying 5s steps inside each bucket.
- * - For larger timeframes (15m .. 30d): multi-substep regime evolution anchored
- *   smoothly to the live price.
+ * - Uses non-periodic Market DNA regime switching anchored on a shared 4h epoch
+ *   so every interval (30s, 1m, 2m, 3m, 5m, 15m, 30m) spawns a crisp new candle
+ *   exactly on interval rollover without altering completed candles.
  */
 export function getSyncedBinaryCandlesForTimeframe(
   spec: Pick<BinaryMarketConfig, 'symbol' | 'basePrice' | 'decimals' | 'volatility'>,
@@ -1019,11 +1031,12 @@ export function getSyncedBinaryCandlesForTimeframe(
   const startBucket = currentBucket - (count - 1);
   const dna = getMarketDna(spec.symbol);
 
-  // Fine aggregation path for 5s .. 5m: exact sum of underlying 5s ticks
+  // Fine aggregation path for 5s .. 5m: exact sum of underlying 5s ticks + smooth intra-second live movement
   if (tfSec <= 300) {
     const start5s = Math.floor((startBucket * tfMs) / BASE_5S_MS);
     const current5s = Math.floor(nowMs / BASE_5S_MS);
-    let cur = getSynced5sAnchorPrice(spec, start5s);
+    const sub5sProgress = Math.min(1, Math.max(0.06, (nowMs % BASE_5S_MS) / BASE_5S_MS));
+    let cur = getSynced5sAnchorPrice(spec, start5s, current5s);
 
     const candleMap = new Map<number, Candle>();
     for (let s5 = start5s; s5 <= current5s; s5++) {
@@ -1038,11 +1051,17 @@ export function getSyncedBinaryCandlesForTimeframe(
         spec.volatility *
         dna.meanRev *
         2.2;
-      const close = +(nextRaw + meanRev).toFixed(spec.decimals);
-      const hi = +Math.max(open, close, Math.max(open, close) + step.highJitter).toFixed(spec.decimals);
+      const fullClose = +(nextRaw + meanRev).toFixed(spec.decimals);
+      const microWiggle = isLiveTick
+        ? Math.sin((nowMs % BASE_5S_MS) * 0.0085) * spec.volatility * 0.14 * (1 - sub5sProgress * 0.5)
+        : 0;
+      const close = isLiveTick
+        ? +Math.max(spec.volatility * 4, open + (fullClose - open) * sub5sProgress + microWiggle).toFixed(spec.decimals)
+        : fullClose;
+      const hi = +Math.max(open, close, Math.max(open, close) + step.highJitter * (isLiveTick ? Math.max(0.25, sub5sProgress) : 1)).toFixed(spec.decimals);
       const lo = +Math.max(
         spec.volatility * 4,
-        Math.min(open, close, Math.min(open, close) - step.lowJitter)
+        Math.min(open, close, Math.min(open, close) - step.lowJitter * (isLiveTick ? Math.max(0.25, sub5sProgress) : 1))
       ).toFixed(spec.decimals);
       cur = close;
 

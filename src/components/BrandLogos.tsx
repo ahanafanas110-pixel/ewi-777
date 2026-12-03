@@ -444,4 +444,85 @@ export const EwiWingoLogo: React.FC<{ size?: number; className?: string }> = ({
   );
 };
 
+/**
+ * Crisp inline vector flag badge (avoids Chromium Linux missing emoji glyph falling back to "BD")
+ */
+export const LanguageFlagBadge: React.FC<{
+  code: string;
+  size?: 'sm' | 'md';
+  className?: string;
+}> = ({ code, size = 'sm', className = '' }) => {
+  const dims = size === 'md' ? 'w-6 h-4 rounded-[3px]' : 'w-4 h-3 rounded-[2px]';
+  const normalized = String(code || 'en').toLowerCase();
+
+  if (normalized === 'bn' || normalized === 'bd') {
+    return (
+      <svg
+        viewBox="0 0 24 16"
+        className={`${dims} flex-shrink-0 shadow-2xs ring-1 ring-black/10 select-none ${className}`}
+        aria-hidden="true"
+      >
+        <rect width="24" height="16" fill="#006A4E" />
+        <circle cx="10.8" cy="8" r="4.4" fill="#F42A41" />
+      </svg>
+    );
+  }
+
+  if (normalized === 'hi' || normalized === 'in') {
+    return (
+      <svg
+        viewBox="0 0 24 16"
+        className={`${dims} flex-shrink-0 shadow-2xs ring-1 ring-black/10 select-none ${className}`}
+        aria-hidden="true"
+      >
+        <rect width="24" height="5.33" y="0" fill="#FF9933" />
+        <rect width="24" height="5.34" y="5.33" fill="#FFFFFF" />
+        <rect width="24" height="5.33" y="10.67" fill="#138808" />
+        <circle cx="12" cy="8" r="1.9" fill="none" stroke="#000080" strokeWidth="0.9" />
+      </svg>
+    );
+  }
+
+  if (normalized === 'ur' || normalized === 'pk') {
+    return (
+      <svg
+        viewBox="0 0 24 16"
+        className={`${dims} flex-shrink-0 shadow-2xs ring-1 ring-black/10 select-none ${className}`}
+        aria-hidden="true"
+      >
+        <rect width="24" height="16" fill="#01411C" />
+        <rect width="6.2" height="16" fill="#FFFFFF" />
+        <circle cx="15" cy="8" r="4" fill="#FFFFFF" />
+        <circle cx="16.2" cy="7.3" r="3.3" fill="#01411C" />
+        <circle cx="17.2" cy="5.9" r="0.9" fill="#FFFFFF" />
+      </svg>
+    );
+  }
+
+  // Default US flag
+  return (
+    <svg
+      viewBox="0 0 24 16"
+      className={`${dims} flex-shrink-0 shadow-2xs ring-1 ring-black/10 select-none ${className}`}
+      aria-hidden="true"
+    >
+      <rect width="24" height="16" fill="#FFFFFF" />
+      <rect y="0" width="24" height="2.3" fill="#B22234" />
+      <rect y="4.6" width="24" height="2.3" fill="#B22234" />
+      <rect y="9.2" width="24" height="2.3" fill="#B22234" />
+      <rect y="13.7" width="24" height="2.3" fill="#B22234" />
+      <rect width="11" height="9.2" fill="#3C3B6E" />
+      <circle cx="3" cy="2.6" r="0.7" fill="#FFFFFF" />
+      <circle cx="6" cy="2.6" r="0.7" fill="#FFFFFF" />
+      <circle cx="9" cy="2.6" r="0.7" fill="#FFFFFF" />
+      <circle cx="4.5" cy="4.8" r="0.7" fill="#FFFFFF" />
+      <circle cx="7.5" cy="4.8" r="0.7" fill="#FFFFFF" />
+      <circle cx="3" cy="7" r="0.7" fill="#FFFFFF" />
+      <circle cx="6" cy="7" r="0.7" fill="#FFFFFF" />
+      <circle cx="9" cy="7" r="0.7" fill="#FFFFFF" />
+    </svg>
+  );
+};
+
+
 

@@ -7927,7 +7927,7 @@ export const Admin: React.FC = () => {
                                   />
                                 </div>
                               </td>
-                              <td className="px-4 py-3 min-w-[205px]">
+                              <td className="px-4 py-3 min-w-[235px]">
                                 <div className="font-mono font-bold text-[#0891B2] mb-1">
                                   {m.allowedIp}
                                   <span className="ml-1.5 text-[10px] text-slate-500">
@@ -7941,8 +7941,39 @@ export const Admin: React.FC = () => {
                                     onChange={(e) =>
                                       setMentorIpEdits((p) => ({ ...p, [m.id]: e.target.value }))
                                     }
+                                    placeholder="e.g. 103.135.89.12"
                                     className="w-32 px-2 py-1 rounded bg-slate-50 border border-slate-200 font-mono text-[11px]"
                                   />
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const nextIp = String(draftIp || '')
+                                        .trim()
+                                        .replace(/^::ffff:/i, '')
+                                        .replace(/^::1$/, '127.0.0.1');
+                                      if (!nextIp) {
+                                        showToast('Please enter a valid Mentor IP address');
+                                        return;
+                                      }
+                                      const oldNorm = String(m.allowedIp || '')
+                                        .trim()
+                                        .replace(/^::ffff:/i, '');
+                                      setMentorIpEdits((p) => ({ ...p, [m.id]: nextIp }));
+                                      updateAdminSettings({
+                                        mentors: (adminSettings.mentors || []).map((x) =>
+                                          x.id === m.id ? { ...x, allowedIp: nextIp } : x
+                                        ),
+                                        mentorBlockedIps: (adminSettings.mentorBlockedIps || []).filter((b) => {
+                                          const bIp = String(b?.ip || '').trim().replace(/^::ffff:/i, '');
+                                          return bIp !== nextIp && bIp !== oldNorm;
+                                        })
+                                      });
+                                      showToast(`${m.name} IP updated to ${nextIp} (Auto-synced!)`);
+                                    }}
+                                    className="px-2 py-1 rounded bg-cyan-600 hover:bg-cyan-700 text-white text-[10px] font-black"
+                                  >
+                                    Save IP
+                                  </button>
                                   {visitorIpInfo?.ip && visitorIpInfo.ip !== 'Unknown' && (
                                     <button
                                       type="button"

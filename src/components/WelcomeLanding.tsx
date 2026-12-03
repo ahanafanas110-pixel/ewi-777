@@ -1,7 +1,7 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
-import { Globe, LogIn, UserPlus, ShieldCheck } from 'lucide-react';
-import { Ewi777Logo } from './BrandLogos';
+import { LogIn, UserPlus, ShieldCheck } from 'lucide-react';
+import { Ewi777Logo, LanguageFlagBadge } from './BrandLogos';
 import { getLanguageBadge, getTranslation } from '../utils/i18n';
 
 interface WelcomeLandingProps {
@@ -34,8 +34,8 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({ onOpenLanguage }
           onClick={onOpenLanguage}
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200 shadow-xs text-xs font-bold text-slate-700 active:scale-95 transition-transform"
         >
-          <Globe className="w-3.5 h-3.5 text-cyan-700" />
-          <span>{langBadge.flag} {langBadge.short}</span>
+          <LanguageFlagBadge code={language} size="sm" />
+          <span>{langBadge.short}</span>
         </button>
       </header>
 

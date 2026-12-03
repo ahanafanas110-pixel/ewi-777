@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useApp, getLocalDateStr } from '../context/AppContext';
-import { ArrowLeft, ShieldCheck, Coins, Sparkles, Clock } from 'lucide-react';
+import { ArrowLeft, ShieldCheck, Coins, Award, Clock } from 'lucide-react';
 
 type RebateCategory = 'All' | 'Lottery' | 'Casino' | 'Slots' | 'Trading';
 
@@ -175,7 +175,7 @@ export const BettingRebate: React.FC = () => {
           </div>
 
           <div className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/80 text-[11px] font-semibold text-slate-600 flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-cyan-600 flex-shrink-0" />
+            <Award className="w-3.5 h-3.5 text-cyan-600 flex-shrink-0" />
             <span>Upgrade VIP level to increase rebate rate</span>
           </div>
 

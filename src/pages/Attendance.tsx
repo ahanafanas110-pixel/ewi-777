@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { ATTENDANCE_TIERS } from '../context/AppContext';
-import { ArrowLeft, CalendarCheck, Check, ChevronRight, History, BookOpen } from 'lucide-react';
+import { ArrowLeft, Check, ChevronRight, History, BookOpen } from 'lucide-react';
+import { LanguageFlagBadge } from '../components/BrandLogos';
 import { getLanguageBadge } from '../utils/i18n';
 import { Language } from '../types';
 
@@ -110,8 +111,8 @@ export const Attendance: React.FC = () => {
     subView === 'rules'
       ? 'Game Rules'
       : subView === 'history'
-      ? 'Attendance history'
-      : 'Attendance';
+      ? 'Attendence History'
+      : 'Attendence Bonus';
 
   return (
     <div className="min-h-screen pb-24 bg-[#F8FAFC] text-slate-900">
@@ -142,7 +143,7 @@ export const Attendance: React.FC = () => {
           onClick={cycleLanguage}
           className="px-2.5 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1 bg-slate-50 border-slate-200 text-slate-800 hover:bg-slate-100"
         >
-          <span>{langBadge.flag}</span>
+          <LanguageFlagBadge code={language} size="sm" />
           <span>{langBadge.short}</span>
         </button>
       </div>
@@ -238,7 +239,7 @@ export const Attendance: React.FC = () => {
 
             <div className="relative z-10 flex items-start justify-between gap-3">
               <div className="space-y-1.5 flex-1">
-                <h2 className="text-xl font-black tracking-tight">Attendance bonus</h2>
+                <h2 className="text-xl font-black tracking-tight">Attendence Bonus</h2>
                 <p className="text-xs text-cyan-100/90 font-medium">
                   Get rewards based on consecutive login days
                 </p>
@@ -257,10 +258,14 @@ export const Attendance: React.FC = () => {
                 </div>
               </div>
 
-              {/* Right calendar emblem */}
-              <div className="w-24 h-24 rounded-3xl bg-white/10 border border-white/20 backdrop-blur-xs flex flex-col items-center justify-center flex-shrink-0 shadow-inner">
-                <CalendarCheck className="w-11 h-11 text-amber-300 stroke-[1.8]" />
-                <span className="text-[10px] font-black text-cyan-100 mt-1 uppercase tracking-wider">7-Day</span>
+              {/* Right transparent attendance trophy & calendar artwork */}
+              <div className="w-28 h-24 flex items-center justify-center flex-shrink-0 pointer-events-none select-none">
+                <img
+                  src="/assets/aistudio/image_b5280d5f.png"
+                  alt="Attendence Bonus"
+                  className="w-full h-full object-contain mix-blend-screen drop-shadow-[0_6px_16px_rgba(34,211,238,0.3)]"
+                  draggable={false}
+                />
               </div>
             </div>
 
