@@ -88,10 +88,16 @@ export const isAuthorizedMentorRoute = (): boolean => {
   return (
     p === MENTOR_ACCESS_ROUTE ||
     p.startsWith(`${MENTOR_ACCESS_ROUTE}/`) ||
+    p === '/mentor-ewi-panel-009' ||
+    p.startsWith('/mentor-ewi-panel-009/') ||
     h === MENTOR_ACCESS_ROUTE ||
     h === 'mentor-ewi777-panel' ||
     h.startsWith(`${MENTOR_ACCESS_ROUTE}/`) ||
-    h.startsWith('mentor-ewi777-panel/')
+    h.startsWith('mentor-ewi777-panel/') ||
+    h === '/mentor-ewi-panel-009' ||
+    h === 'mentor-ewi-panel-009' ||
+    h.startsWith('/mentor-ewi-panel-009/') ||
+    h.startsWith('mentor-ewi-panel-009/')
   );
 };
 
@@ -176,15 +182,15 @@ const MainApp: React.FC = () => {
     return () => window.removeEventListener('keydown', blockViewSource, true);
   }, []);
 
-  // Route /admin & #/admin-ewi777-panel-009 ONLY when logged into phone 01874467510; block everyone else
+  // Direct secret route #/admin-ewi777-panel-009 opens Admin Login & Panel directly; legacy /admin remains gated
   useEffect(() => {
-    const canOpenAdmin = isAdminPhoneOwner(user);
+    const canOpenLegacyAdmin = isAdminPhoneOwner(user);
     const validateAdminRoute = () => {
       if (isLegacyAdminPath()) {
         if (window.location.pathname.toLowerCase() === '/admin') {
           window.history.replaceState(null, '', '/');
         }
-        if (canOpenAdmin) {
+        if (canOpenLegacyAdmin) {
           window.location.hash = `#${ADMIN_ACCESS_ROUTE}`;
           setActiveTab('admin');
           return;
@@ -194,23 +200,17 @@ const MainApp: React.FC = () => {
         setActiveTab(targetTab);
         return;
       }
-      if (isAuthorizedAdminRoute() && !canOpenAdmin) {
-        const targetTab = user.isLoggedIn ? 'home' : 'login';
-        if (window.location.pathname.toLowerCase().includes('admin-ewi777-panel-009')) {
-          window.history.replaceState(null, '', '/');
-        }
-        window.location.hash = targetTab === 'home' ? '#/' : '#/login';
-        setActiveTab(targetTab);
-        return;
-      }
-      if (isAuthorizedAdminRoute() && canOpenAdmin) {
+      if (isAuthorizedAdminRoute()) {
         if (window.location.hash !== `#${ADMIN_ACCESS_ROUTE}`) {
           window.location.hash = `#${ADMIN_ACCESS_ROUTE}`;
         }
         setActiveTab('admin');
       }
-      if (isAuthorizedMentorRoute() && window.location.hash !== `#${MENTOR_ACCESS_ROUTE}`) {
-        window.location.hash = `#${MENTOR_ACCESS_ROUTE}`;
+      if (isAuthorizedMentorRoute()) {
+        const cleanH = window.location.hash.toLowerCase();
+        if (!cleanH.includes('mentor-ewi777-panel') && !cleanH.includes('mentor-ewi-panel-009')) {
+          window.location.hash = `#${MENTOR_ACCESS_ROUTE}`;
+        }
       }
     };
     validateAdminRoute();
@@ -321,7 +321,7 @@ const MainApp: React.FC = () => {
       case 'usdt-checkout':
         return <UsdtCheckout />;
       case 'admin':
-        return isAuthorizedAdminRoute() && isAdminPhoneOwner(user) ? (
+        return isAuthorizedAdminRoute() ? (
           <Admin />
         ) : user.isLoggedIn ? (
           <Home onOpenLanguage={() => setShowLanguageModal(true)} />
@@ -392,7 +392,7 @@ const MainApp: React.FC = () => {
     }
   };
 
-  if (activeTab === 'admin' && isAuthorizedAdminRoute() && isAdminPhoneOwner(user)) {
+  if (activeTab === 'admin' && isAuthorizedAdminRoute()) {
     return (
       <div className="min-h-screen w-full bg-[#F8FAFC] text-slate-900 selection:bg-cyan-500 selection:text-white">
         {isNavigating ? (
@@ -435,7 +435,7 @@ const MainApp: React.FC = () => {
       'account'
     ].includes(activeTab);
 
-  const isAdminAllowedAccess = isAuthorizedAdminRoute() && isAdminPhoneOwner(user);
+  const isAdminAllowedAccess = isAuthorizedAdminRoute();
   const isAdminBypass = isAdminPhoneOwner(user) || isAdminAllowedAccess;
   const isSiteOff = adminSettings.siteEnabled === false && !isAdminBypass;
   const isGlobalMaintenance = Boolean(adminSettings.maintenanceMode) && !isAdminBypass;

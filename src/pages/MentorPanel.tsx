@@ -105,6 +105,7 @@ interface MentorSupportMsg {
   userNickname?: string;
   userPhone?: string;
   sender: 'user' | 'admin';
+  channel?: 'support' | 'agent_line' | 'mentor_chat';
   repliedByRole?: 'admin' | 'mentor';
   repliedByName?: string;
   text: string;
@@ -137,7 +138,7 @@ function inferMentorSupportCat(m: { category?: SupportCategory; text?: string })
 const SESSION_KEY = 'ewi777_mentor_session';
 
 export const MentorPanel: React.FC = () => {
-  const { adminSettings, showToast, setActiveTab } = useApp();
+  const { user, adminSettings, showToast, setActiveTab } = useApp();
 
   const [mentorSession, setMentorSession] = useState<{
     mentorId: string;
@@ -197,6 +198,7 @@ export const MentorPanel: React.FC = () => {
   // 1. Support Chat State
   const [selectedChatUserId, setSelectedChatUserId] = useState('');
   const [supportCategoryFilter, setSupportCategoryFilter] = useState<'all' | SupportCategory>('all');
+  const [supportChannelFilter, setSupportChannelFilter] = useState<'all' | 'mentor_chat' | 'support'>('all');
   const [replyText, setReplyText] = useState('');
   const [isSendingPhoto, setIsSendingPhoto] = useState(false);
 
@@ -369,6 +371,8 @@ export const MentorPanel: React.FC = () => {
         lastTimestamp: number;
         hasUnanswered: boolean;
         category: SupportCategory;
+        latestChannel: 'support' | 'agent_line' | 'mentor_chat';
+        hasMentorChat: boolean;
       }
     >();
     supportMessages.forEach((m) => {
@@ -376,6 +380,12 @@ export const MentorPanel: React.FC = () => {
       const prev = map.get(m.userId);
       const isUserMsg = m.sender === 'user';
       const inferred = inferMentorSupportCat(m);
+      const msgCh: 'support' | 'agent_line' | 'mentor_chat' =
+        m.channel === 'mentor_chat'
+          ? 'mentor_chat'
+          : m.channel === 'agent_line'
+          ? 'agent_line'
+          : 'support';
       const cat: SupportCategory =
         isUserMsg && inferred !== 'general'
           ? inferred
@@ -391,10 +401,13 @@ export const MentorPanel: React.FC = () => {
           lastMessage: m.text || (m.imageUrl ? '[Image]' : ''),
           lastTimestamp: Number(m.timestamp || 0),
           hasUnanswered: isUserMsg,
-          category: cat
+          category: cat,
+          latestChannel: msgCh,
+          hasMentorChat: Boolean(prev?.hasMentorChat || msgCh === 'mentor_chat')
         });
-      } else if (isUserMsg && inferred !== 'general') {
-        prev.category = inferred;
+      } else {
+        if (isUserMsg && inferred !== 'general') prev.category = inferred;
+        if (msgCh === 'mentor_chat') prev.hasMentorChat = true;
       }
     });
     return Array.from(map.values()).sort((a, b) => b.lastTimestamp - a.lastTimestamp);
@@ -432,8 +445,11 @@ export const MentorPanel: React.FC = () => {
             <button
               type="button"
               onClick={() => {
-                setActiveTab('home');
-                window.location.hash = '#/';
+                if (user?.isLoggedIn) {
+                  setActiveTab('account', '#/account');
+                } else {
+                  setActiveTab('home', '#/');
+                }
               }}
               className="p-2 rounded-xl bg-slate-100 text-slate-600 hover:text-slate-900"
             >
@@ -604,15 +620,45 @@ export const MentorPanel: React.FC = () => {
 
         {/* 1. SUPPORT CHAT */}
         {activeTab === 'support' && (() => {
-          const filteredThreads =
-            supportCategoryFilter === 'all'
-              ? supportThreads
-              : supportThreads.filter((th) => th.category === supportCategoryFilter);
+          const filteredThreads = supportThreads.filter((th) => {
+            if (supportCategoryFilter !== 'all' && th.category !== supportCategoryFilter) return false;
+            if (supportChannelFilter === 'mentor_chat' && !th.hasMentorChat) return false;
+            if (supportChannelFilter === 'support' && th.latestChannel === 'mentor_chat') return false;
+            return true;
+          });
           return (
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
             <div className="md:col-span-4 bg-white border border-slate-200 rounded-2xl p-3 space-y-2 max-h-[580px] overflow-y-auto">
               <div className="text-xs font-black text-[#0891B2] px-2 pb-2 border-b border-slate-200">
                 USER THREADS ({filteredThreads.length})
+              </div>
+              <div className="flex flex-wrap gap-1 px-1">
+                {(
+                  [
+                    { id: 'all' as const, label: `All (${supportThreads.length})` },
+                    {
+                      id: 'mentor_chat' as const,
+                      label: `Mentor Chat (${supportThreads.filter((x) => x.hasMentorChat).length})`
+                    },
+                    {
+                      id: 'support' as const,
+                      label: `Live Chat (${supportThreads.filter((x) => x.latestChannel !== 'mentor_chat').length})`
+                    }
+                  ]
+                ).map((chBtn) => (
+                  <button
+                    key={chBtn.id}
+                    type="button"
+                    onClick={() => setSupportChannelFilter(chBtn.id)}
+                    className={`px-2 py-0.5 rounded-full text-[9px] font-black border transition-all ${
+                      supportChannelFilter === chBtn.id
+                        ? 'bg-teal-600 text-white border-teal-600'
+                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    {chBtn.label}
+                  </button>
+                ))}
               </div>
               <div className="flex flex-wrap gap-1 px-1 pb-1">
                 {(['all', 'salary', 'deposit_problem', 'withdraw_problem', 'usdt_kyc', 'account_password', 'general'] as const).map(
@@ -658,6 +704,11 @@ export const MentorPanel: React.FC = () => {
                       <div className="flex items-center justify-between gap-1.5">
                         <span className="text-xs font-black text-slate-900 truncate">{th.userNickname}</span>
                         <div className="flex items-center gap-1 flex-shrink-0">
+                          {th.hasMentorChat && (
+                            <span className="px-1.5 py-0.2 rounded-full border border-teal-200 bg-teal-50 text-teal-700 text-[8px] font-black uppercase">
+                              Mentor Chat
+                            </span>
+                          )}
                           <span className={`px-1.5 py-0.2 rounded-full border text-[8px] font-black uppercase ${badge.cls}`}>
                             {badge.label}
                           </span>
@@ -693,6 +744,12 @@ export const MentorPanel: React.FC = () => {
                     userUid: thread.userUid,
                     userNickname: thread.userNickname,
                     userPhone: thread.userPhone,
+                    channel:
+                      thread.latestChannel === 'support'
+                        ? 'support'
+                        : thread.latestChannel === 'agent_line'
+                        ? 'agent_line'
+                        : 'mentor_chat',
                     text: cleanText,
                     imageUrl
                   });
@@ -723,6 +780,11 @@ export const MentorPanel: React.FC = () => {
                           <span className={`px-2 py-0.5 rounded-full border text-[9px] font-black uppercase ${MENTOR_CAT_META[thread.category].cls}`}>
                             {MENTOR_CAT_META[thread.category].label}
                           </span>
+                          {thread.latestChannel === 'mentor_chat' && (
+                            <span className="px-2 py-0.5 rounded-full border border-teal-200 bg-teal-50 text-teal-700 text-[9px] font-black uppercase">
+                              Mentor Chat
+                            </span>
+                          )}
                         </div>
                         <div className="text-[10px] font-mono text-slate-500">
                           UID: {thread.userUid} • {thread.userPhone}

@@ -76,6 +76,9 @@
         "uid": { "type": "string", "maxLength": 64 },
         "phone": { "type": "string", "maxLength": 64 },
         "email": { "type": "string", "maxLength": 160 },
+        "verifiedEmail": { "type": "string", "maxLength": 160 },
+        "gmailVerified": { "type": "boolean" },
+        "gmailVerifiedAt": { "type": "string", "maxLength": 64 },
         "nickname": { "type": "string", "maxLength": 80 },
         "avatar": { "type": "string", "maxLength": 350000 },
         "balance": { "type": "number" },
@@ -128,7 +131,7 @@
         "id": { "type": "string", "minLength": 1, "maxLength": 128 },
         "userId": { "type": "string", "maxLength": 128 },
         "sender": { "type": "string", "enum": ["user", "admin"] },
-        "channel": { "type": "string", "enum": ["support", "agent_line"] },
+        "channel": { "type": "string", "enum": ["support", "agent_line", "mentor_chat"] },
         "text": { "type": "string", "maxLength": 4000 },
         "imageUrl": { "type": "string", "maxLength": 350000 },
         "timestamp": { "type": "number" }
@@ -339,6 +342,7 @@
         "orderId": { "type": "string", "maxLength": 128 },
         "amount": { "type": "string", "maxLength": 64 },
         "message": { "type": "string", "maxLength": 4000 },
+        "receiptImage": { "type": "string", "maxLength": 350000 },
         "status": { "type": "string", "enum": ["pending", "processing", "resolved"] },
         "adminReply": { "type": "string", "maxLength": 4000 },
         "createdAtMs": { "type": "number" }
@@ -362,6 +366,31 @@
         "createdAtMs": { "type": "number" }
       },
       "required": ["id", "userId", "gameId", "usdtAddress", "status", "createdAtMs"]
+    },
+    "EwalletModifyRequest": {
+      "title": "EwalletModifyRequest",
+      "description": "User-submitted E-Wallet modification request with old/new wallet details and document screenshots.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "uid": { "type": "string", "maxLength": 64 },
+        "modificationCategory": { "type": "string", "maxLength": 120 },
+        "oldWalletType": { "type": "string", "maxLength": 64 },
+        "oldBeneficiaryName": { "type": "string", "maxLength": 500 },
+        "oldWalletNo": { "type": "string", "maxLength": 64 },
+        "newWalletType": { "type": "string", "maxLength": 64 },
+        "newBeneficiaryName": { "type": "string", "maxLength": 500 },
+        "newWalletNo": { "type": "string", "maxLength": 64 },
+        "identityCardImage": { "type": "string", "maxLength": 350000 },
+        "oldWalletImg1": { "type": "string", "maxLength": 350000 },
+        "oldWalletImg2": { "type": "string", "maxLength": 350000 },
+        "newWalletImg": { "type": "string", "maxLength": 350000 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "rejectionReason": { "type": "string", "maxLength": 500 },
+        "createdAtMs": { "type": "number" }
+      },
+      "required": ["id", "userId", "modificationCategory", "oldWalletNo", "newWalletNo", "status", "createdAtMs"]
     }
   },
   "firestore": {
@@ -448,6 +477,10 @@
     "/usdtBindRequests/{reqId}": {
       "schema": { "$ref": "#/entities/UsdtBindRequest" },
       "description": "User USDT address verification requests reviewed by Admin."
+    },
+    "/ewalletModifyRequests/{reqId}": {
+      "schema": { "$ref": "#/entities/EwalletModifyRequest" },
+      "description": "User E-Wallet modification requests reviewed by Admin."
     }
   }
 }

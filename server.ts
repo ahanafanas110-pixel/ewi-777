@@ -310,6 +310,7 @@ interface ServerStore {
   supportMessages: any[];
   supportTickets: any[];
   usdtBindRequests: any[];
+  ewalletModifyRequests: any[];
   adminAccessLogs: any[];
   referrals: any[];
   marketPools: Record<string, any>;
@@ -361,6 +362,7 @@ const DEFAULT_STORE: ServerStore = {
   supportMessages: [],
   supportTickets: [],
   usdtBindRequests: [],
+  ewalletModifyRequests: [],
   adminAccessLogs: [],
   referrals: [],
   marketPools: {},
@@ -564,6 +566,7 @@ function loadStore(): ServerStore {
         supportMessages: Array.isArray(parsed.supportMessages) ? parsed.supportMessages : [],
         supportTickets: Array.isArray(parsed.supportTickets) ? parsed.supportTickets : [],
         usdtBindRequests: Array.isArray(parsed.usdtBindRequests) ? parsed.usdtBindRequests : [],
+        ewalletModifyRequests: Array.isArray(parsed.ewalletModifyRequests) ? parsed.ewalletModifyRequests : [],
         adminAccessLogs: Array.isArray(parsed.adminAccessLogs) ? parsed.adminAccessLogs : [],
         referrals: Array.isArray(parsed.referrals) ? parsed.referrals : [],
         marketPools: parsed.marketPools && typeof parsed.marketPools === 'object' ? parsed.marketPools : {},
@@ -719,6 +722,9 @@ function trimStoreForScale(target: ServerStore) {
   }
   if (Array.isArray(target.usdtBindRequests) && target.usdtBindRequests.length > 400) {
     target.usdtBindRequests = target.usdtBindRequests.slice(0, 400);
+  }
+  if (Array.isArray(target.ewalletModifyRequests) && target.ewalletModifyRequests.length > 400) {
+    target.ewalletModifyRequests = target.ewalletModifyRequests.slice(0, 400);
   }
 }
 
@@ -1405,19 +1411,33 @@ async function startServer() {
     }
 
     const rawInvite = String(clientUser.referredBy || '').trim();
-    let matchedReferrer: any = null;
-    if (rawInvite) {
-      matchedReferrer = store.users.find(
-        (u) =>
-          String(u.inviteCode || '').trim().toUpperCase() === rawInvite.toUpperCase() ||
-          String(u.uid || '').trim().toUpperCase() === rawInvite.toUpperCase()
-      );
-      if (!matchedReferrer) {
-        return res.status(400).json({
-          success: false,
-          message: 'Refer Code is not Valid'
-        });
-      }
+    if (!rawInvite) {
+      return res.status(400).json({
+        success: false,
+        message: 'Refer Code is not Valid'
+      });
+    }
+    let matchedReferrer: any = store.users.find(
+      (u) =>
+        String(u.inviteCode || '').trim().toUpperCase() === rawInvite.toUpperCase() ||
+        String(u.uid || '').trim().toUpperCase() === rawInvite.toUpperCase()
+    );
+    if (!matchedReferrer) {
+      try {
+        const fbUsers = await listFirestoreCollection('users', 400).catch(() => []);
+        const foundDoc = fbUsers.find(({ data: u }) =>
+          u &&
+          (String(u.inviteCode || '').trim().toUpperCase() === rawInvite.toUpperCase() ||
+            String(u.uid || '').trim().toUpperCase() === rawInvite.toUpperCase())
+        );
+        if (foundDoc?.data) matchedReferrer = foundDoc.data;
+      } catch {}
+    }
+    if (!matchedReferrer) {
+      return res.status(400).json({
+        success: false,
+        message: 'Refer Code is not Valid'
+      });
     }
 
     const clientIp = resolveBestClientIp(req, clientPublicIp || clientIpIntel?.publicIp);
@@ -1870,6 +1890,43 @@ async function startServer() {
       saveStore(store);
     }
     res.json({ success: true, user: idx >= 0 ? store.users[idx] : null });
+  });
+
+  app.post('/api/users/verify-gmail', async (req, res) => {
+    const { userId, uid, userPhone, gmail } = req.body || {};
+    const cleanEmail = String(gmail || '').trim().toLowerCase();
+    if (!cleanEmail || !/^[^\s@]+@gmail\.com$/.test(cleanEmail)) {
+      return res.status(400).json({ success: false, message: 'Please connect a valid @gmail.com address.' });
+    }
+    const normPhone = normalizePhoneServer(String(userPhone || ''));
+    let idx = store.users.findIndex(
+      (u) =>
+        (userId && (u.id === userId || u.uid === userId)) ||
+        (uid && u.uid === uid) ||
+        (normPhone && normalizePhoneServer(u.phone || '') === normPhone)
+    );
+    let targetUser = idx >= 0 ? store.users[idx] : null;
+    if (!targetUser && userId) {
+      const fbDoc = await getFirestoreDoc('users', String(userId)).catch(() => null);
+      if (fbDoc) targetUser = { ...fbDoc, id: String(userId) };
+    }
+    if (!targetUser) {
+      return res.status(404).json({ success: false, message: 'User account not found.' });
+    }
+    const nowMs = Date.now();
+    const verifiedAt = new Date(nowMs).toISOString();
+    const updatedUser = {
+      ...targetUser,
+      gmailVerified: true,
+      verifiedEmail: cleanEmail,
+      gmailVerifiedAt: verifiedAt,
+      updatedAt: nowMs
+    };
+    if (idx >= 0) store.users[idx] = updatedUser;
+    else store.users.push(updatedUser);
+    saveStore(store);
+    await patchFirestoreDoc('users', String(updatedUser.id), updatedUser).catch(() => false);
+    res.json({ success: true, user: updatedUser });
   });
 
   // 2B. Withdraws API
@@ -3042,10 +3099,20 @@ async function startServer() {
     };
 
     if (op === 'support_reply') {
-      const { userId, userUid, userNickname, userPhone, text, imageUrl } = req.body;
+      const { userId, userUid, userNickname, userPhone, text, imageUrl, channel } = req.body;
       if (!userId || (!String(text || '').trim() && !imageUrl)) {
         return res.status(400).json({ success: false, message: 'Message or image required' });
       }
+      const latestUserMsg = [...(store.supportMessages || [])]
+        .reverse()
+        .find((m: any) => m && m.userId === String(userId));
+      const requestedChannel = channel || latestUserMsg?.channel || 'mentor_chat';
+      const resolvedChannel: 'support' | 'agent_line' | 'mentor_chat' =
+        requestedChannel === 'agent_line'
+          ? 'agent_line'
+          : requestedChannel === 'support'
+          ? 'support'
+          : 'mentor_chat';
       const msg = {
         id: `cs_${nowMs}_${Math.random().toString(36).slice(2, 7)}`,
         userId: String(userId),
@@ -3053,6 +3120,7 @@ async function startServer() {
         userNickname: String(userNickname || 'Member'),
         userPhone: String(userPhone || ''),
         sender: 'admin',
+        channel: resolvedChannel,
         repliedByRole: 'mentor',
         repliedByName: mentor.name,
         text: String(text || '').trim().slice(0, 4000),
@@ -4037,7 +4105,7 @@ async function startServer() {
     userUid?: string;
     userPhone?: string;
     text: string;
-    channel: 'support' | 'agent_line';
+    channel: 'support' | 'agent_line' | 'mentor_chat';
     category: SupportCat;
   }): Promise<string> => {
     const matchedUser = findUserServer(params.userId, params.userUid, params.userPhone);
@@ -4105,8 +4173,10 @@ async function startServer() {
     if (aiClient) {
       try {
         const sysPrompt =
-          'You are DESHI WIN Customer Care Assistant. Reply concisely in warm, polite Bangla or English matching the user message language (2-4 short sentences max). Never fabricate financial transactions. State exact live statuses provided below when relevant. Support topics: Deposit Not Received (5-30 min review by Finance Desk with TRX ID), Withdrawal Problem (turnover requirement & 5-15 min queue), USDT/KYC Verification, Password Recovery.';
-        const userCtx = `Category: ${params.category} | User UID: ${uidLabel} | Pending Deposits: ${pendingDeposits} | Pending Withdraws: ${pendingWithdraws} | Remaining Turnover: ৳${remTurnover.toFixed(2)} | Message: ${params.text}`;
+          params.channel === 'mentor_chat'
+            ? 'You are DESHI WIN Official Mentor AI Assistant. Reply concisely in warm, polite Bangla or English matching the user message language (2-4 short sentences max). Help with team guidance, daily salary, gift codes, withdrawals, deposits, and direct Mentor support—let them know a live Mentor can also see this chat and reply directly.'
+            : 'You are DESHI WIN Customer Care Assistant. Reply concisely in warm, polite Bangla or English matching the user message language (2-4 short sentences max). Never fabricate financial transactions. State exact live statuses provided below when relevant. Support topics: Deposit Not Received (5-30 min review by Finance Desk with TRX ID), Withdrawal Problem (turnover requirement & 5-15 min queue), USDT/KYC Verification, Password Recovery.';
+        const userCtx = `Channel: ${params.channel} | Category: ${params.category} | User UID: ${uidLabel} | Pending Deposits: ${pendingDeposits} | Pending Withdraws: ${pendingWithdraws} | Remaining Turnover: ৳${remTurnover.toFixed(2)} | Message: ${params.text}`;
         const generated = await runGeminiSupportWithTimeout(aiClient, userCtx, sysPrompt, 7500);
         if (generated) return generated.slice(0, 1200);
       } catch {}
@@ -4216,7 +4286,12 @@ async function startServer() {
       return res.status(400).json({ success: false, message: 'Message text or image is required' });
     }
 
-    const resolvedChannel: 'support' | 'agent_line' = channel === 'agent_line' ? 'agent_line' : 'support';
+    const resolvedChannel: 'support' | 'agent_line' | 'mentor_chat' =
+      channel === 'agent_line'
+        ? 'agent_line'
+        : channel === 'mentor_chat'
+        ? 'mentor_chat'
+        : 'support';
     const resolvedCategory = classifySupportCategory(String(text || ''), resolvedChannel, category);
 
     const msg = {
@@ -4266,7 +4341,12 @@ async function startServer() {
     if (!userId || !String(text || '').trim()) {
       return res.status(400).json({ success: false, message: 'userId and text are required' });
     }
-    const resolvedChannel: 'support' | 'agent_line' = channel === 'agent_line' ? 'agent_line' : 'support';
+    const resolvedChannel: 'support' | 'agent_line' | 'mentor_chat' =
+      channel === 'agent_line'
+        ? 'agent_line'
+        : channel === 'mentor_chat'
+        ? 'mentor_chat'
+        : 'support';
     const resolvedCategory = classifySupportCategory(String(text || ''), resolvedChannel, category);
     const replyText = await generateSmartSupportAutoReply({
       userId: String(userId),
@@ -4286,8 +4366,8 @@ async function startServer() {
       sender: 'admin' as const,
       channel: resolvedChannel,
       category: resolvedCategory,
-      repliedByRole: 'admin' as const,
-      repliedByName: 'Deshi Win AI Assistant',
+      repliedByRole: resolvedChannel === 'mentor_chat' ? ('mentor' as const) : ('admin' as const),
+      repliedByName: resolvedChannel === 'mentor_chat' ? 'Mentor AI Assistant' : 'Deshi Win AI Assistant',
       text: replyText,
       time: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false }),
       timestamp: Date.now()
@@ -4313,7 +4393,7 @@ async function startServer() {
   });
 
   app.post('/api/support-tickets', (req, res) => {
-    const { id, userId, uid, userPhone, userNickname, topic, trxId, orderId, amount, message, createdAtMs } = req.body || {};
+    const { id, userId, uid, userPhone, userNickname, topic, trxId, orderId, amount, message, receiptImage, createdAtMs } = req.body || {};
     if (!userId || userId === 'guest' || !uid) {
       return res.status(401).json({ success: false, message: 'Login and valid UID required to submit support ticket' });
     }
@@ -4334,6 +4414,9 @@ async function startServer() {
       ...(trxId ? { trxId: String(trxId).trim().toUpperCase() } : {}),
       ...(orderId ? { orderId: String(orderId).trim() } : {}),
       ...(amount !== undefined && String(amount).trim() ? { amount: String(amount).trim() } : {}),
+      ...(typeof receiptImage === 'string' && receiptImage.startsWith('data:image/')
+        ? { receiptImage: receiptImage.slice(0, 340000) }
+        : {}),
       message: cleanMsg.slice(0, 4000),
       status: 'pending',
       createdAtMs: nowMs,
@@ -4345,6 +4428,7 @@ async function startServer() {
       ...(store.supportTickets || []).filter((x: any) => x.id !== ticket.id)
     ].slice(0, 400);
     saveStore(store);
+    patchFirestoreDoc('supportTickets', ticket.id, ticket).catch(() => false);
     res.json({ success: true, ticket });
   });
 
@@ -4571,6 +4655,203 @@ async function startServer() {
     res.json({ success: true, request: record });
   });
 
+  // 5G-2. Modify E-Wallet Information Requests & Review
+  app.get('/api/ewallet-modify/list', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    try {
+      const fbReqs = await listFirestoreCollection('ewalletModifyRequests', 250).catch(() => []);
+      if (fbReqs.length > 0) {
+        const byId = new Map<string, any>();
+        (store.ewalletModifyRequests || []).forEach((r: any) => {
+          if (r?.id) byId.set(String(r.id), r);
+        });
+        fbReqs.forEach(({ id, data }) => {
+          if (data && id) {
+            const cur = byId.get(id);
+            if (!cur || Number(data.reviewedAtMs || data.createdAtMs || 0) >= Number(cur.reviewedAtMs || cur.createdAtMs || 0)) {
+              byId.set(id, { ...data, id });
+            }
+          }
+        });
+        store.ewalletModifyRequests = Array.from(byId.values()).sort(
+          (a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0)
+        );
+      }
+    } catch {}
+    const userIdFilter = String(req.query.userId || '').trim();
+    const list = userIdFilter
+      ? (store.ewalletModifyRequests || []).filter((r: any) => r.userId === userIdFilter)
+      : (store.ewalletModifyRequests || []);
+    res.json({ success: true, requests: list.slice(0, 300) });
+  });
+
+  app.post('/api/ewallet-modify/submit', async (req, res) => {
+    const {
+      id,
+      userId,
+      uid,
+      userPhone,
+      userNickname,
+      modificationCategory,
+      oldWalletType,
+      oldBeneficiaryName,
+      oldWalletNo,
+      newWalletType,
+      newBeneficiaryName,
+      newWalletNo,
+      identityCardImage,
+      oldWalletImg1,
+      oldWalletImg2,
+      newWalletImg
+    } = req.body || {};
+
+    if (!userId || userId === 'guest') {
+      return res.status(401).json({ success: false, message: 'Please log in first to modify E-Wallet information.' });
+    }
+    const cat = String(modificationCategory || '').trim();
+    const oldType = String(oldWalletType || '').trim();
+    const oldName = String(oldBeneficiaryName || '').trim();
+    const oldNo = String(oldWalletNo || '').trim();
+    const newType = String(newWalletType || '').trim();
+    const newName = String(newBeneficiaryName || '').trim();
+    const newNo = String(newWalletNo || '').trim();
+
+    if (!cat || !oldType || !oldName || !oldNo || !newType || !newName || !newNo) {
+      return res.status(400).json({ success: false, message: 'All required E-Wallet modification fields must be filled.' });
+    }
+    if (!identityCardImage || !oldWalletImg1 || !newWalletImg) {
+      return res.status(400).json({
+        success: false,
+        message: 'Identity Card, OLD E-Wallet 1, and NEW E-Wallet photos are required.'
+      });
+    }
+
+    const nowMs = Date.now();
+    const reqId = String(id || `ewmod_${nowMs}_${Math.random().toString(36).slice(2, 7)}`).replace(/[^a-zA-Z0-9_-]/g, '_');
+    const record = {
+      id: reqId,
+      userId: String(userId),
+      uid: String(uid || ''),
+      userPhone: String(userPhone || ''),
+      userNickname: String(userNickname || 'Member'),
+      modificationCategory: cat.slice(0, 120),
+      oldWalletType: oldType.slice(0, 40),
+      oldBeneficiaryName: oldName.slice(0, 500),
+      oldWalletNo: oldNo.slice(0, 64),
+      newWalletType: newType.slice(0, 40),
+      newBeneficiaryName: newName.slice(0, 500),
+      newWalletNo: newNo.slice(0, 64),
+      identityCardImage: String(identityCardImage).slice(0, 340000),
+      oldWalletImg1: String(oldWalletImg1).slice(0, 340000),
+      ...(typeof oldWalletImg2 === 'string' && oldWalletImg2 ? { oldWalletImg2: String(oldWalletImg2).slice(0, 340000) } : {}),
+      newWalletImg: String(newWalletImg).slice(0, 340000),
+      status: 'pending' as const,
+      time: new Date(nowMs).toLocaleString(),
+      createdAtMs: nowMs
+    };
+
+    store.ewalletModifyRequests = [
+      record,
+      ...(store.ewalletModifyRequests || []).filter((x: any) => x.id !== reqId)
+    ].slice(0, 400);
+    saveStore(store);
+    await patchFirestoreDoc('ewalletModifyRequests', reqId, record).catch(() => false);
+    res.json({ success: true, request: record });
+  });
+
+  app.post('/api/ewallet-modify/review', async (req, res) => {
+    const { id, action, rejectionReason } = req.body || {};
+    if (!id || (action !== 'approve' && action !== 'reject')) {
+      return res.status(400).json({ success: false, message: 'id and action (approve/reject) required.' });
+    }
+    let record = (store.ewalletModifyRequests || []).find((r: any) => r.id === id);
+    if (!record) {
+      const fbDoc = await getFirestoreDoc('ewalletModifyRequests', String(id)).catch(() => null);
+      if (fbDoc) record = { ...fbDoc, id: String(id) };
+    }
+    if (!record) {
+      return res.status(404).json({ success: false, message: 'E-Wallet modification request not found.' });
+    }
+
+    const nowMs = Date.now();
+    if (action === 'approve') {
+      record.status = 'approved';
+      record.reviewedAtMs = nowMs;
+      record.adminNote = 'E-Wallet modification approved by Admin';
+
+      const normNewNo = normalizePhoneServer(record.newWalletNo) || String(record.newWalletNo).trim();
+      const normOldNo = normalizePhoneServer(record.oldWalletNo) || String(record.oldWalletNo).trim();
+      const mappedType = /nagad/i.test(record.newWalletType)
+        ? 'Nagad'
+        : /rocket/i.test(record.newWalletType)
+        ? 'Rocket'
+        : /upay/i.test(record.newWalletType)
+        ? 'Upay'
+        : 'bKash';
+
+      const uIdx = store.users.findIndex((u: any) => u.id === record.userId || (record.uid && u.uid === record.uid));
+      const fbUser = uIdx < 0 ? await getFirestoreDoc('users', String(record.userId)).catch(() => null) : null;
+      const targetUser = uIdx >= 0 ? store.users[uIdx] : fbUser;
+      if (targetUser) {
+        const curWallets = Array.isArray(targetUser.boundWallets) ? [...targetUser.boundWallets] : [];
+        const matchIdx = curWallets.findIndex(
+          (w: any) =>
+            w &&
+            (normalizePhoneServer(String(w.number || '')) === normOldNo ||
+              String(w.number || '').trim() === String(record.oldWalletNo).trim())
+        );
+        const nextEntry = {
+          id: matchIdx >= 0 ? curWallets[matchIdx].id : `bw_${nowMs}`,
+          type: mappedType,
+          number: normNewNo,
+          accountName: record.newBeneficiaryName,
+          addedAt: new Date(nowMs).toLocaleDateString()
+        };
+        if (matchIdx >= 0) curWallets[matchIdx] = nextEntry;
+        else curWallets.push(nextEntry);
+
+        const nextPatch: any = {
+          ...targetUser,
+          boundWallets: curWallets,
+          ...(mappedType === 'bKash' ? { boundBkash: normNewNo } : {}),
+          ...(mappedType === 'Nagad' ? { boundNagad: normNewNo } : {}),
+          updatedAt: nowMs
+        };
+        if (uIdx >= 0) store.users[uIdx] = nextPatch;
+        await patchFirestoreDoc('users', String(nextPatch.id || record.userId), nextPatch).catch(() => false);
+      }
+
+      await pushUserNotificationServer({
+        userId: String(record.userId),
+        title: 'E-Wallet Modification Approved',
+        message: `Your E-Wallet update (${record.newWalletType}: ${record.newWalletNo}) has been approved by Admin.`,
+        type: 'system'
+      }).catch(() => {});
+    } else {
+      const reason = String(rejectionReason || '').trim() || 'Rejected by Admin — please check your E-Wallet photos & details.';
+      record.status = 'rejected';
+      record.rejectionReason = reason.slice(0, 500);
+      record.adminNote = reason.slice(0, 500);
+      record.reviewedAtMs = nowMs;
+
+      await pushUserNotificationServer({
+        userId: String(record.userId),
+        title: 'E-Wallet Modification Rejected',
+        message: reason.slice(0, 500),
+        reason: reason.slice(0, 500),
+        type: 'system'
+      }).catch(() => {});
+    }
+
+    store.ewalletModifyRequests = [
+      record,
+      ...(store.ewalletModifyRequests || []).filter((x: any) => x.id !== record.id)
+    ].slice(0, 400);
+    saveStore(store);
+    await patchFirestoreDoc('ewalletModifyRequests', String(record.id), record).catch(() => false);
+    res.json({ success: true, request: record });
+  });
+
   // 5H. Admin Reset All Members API (Wipes all members & member records cleanly, preserves admin & site config)
   app.post('/api/admin/reset-all-members', async (req, res) => {
     if (!isAuthorizedAdminRequest(req, store.settings)) {
@@ -4596,6 +4877,7 @@ async function startServer() {
         'ludoRooms',
         'sportsBets',
         'usdtBindRequests',
+        'ewalletModifyRequests',
         'boundWallets'
       ];
 
@@ -4620,6 +4902,7 @@ async function startServer() {
       store.supportMessages = [];
       store.supportTickets = [];
       store.usdtBindRequests = [];
+      store.ewalletModifyRequests = [];
       store.referrals = [];
       store.marketPools = {};
       store.ludoRooms = {};

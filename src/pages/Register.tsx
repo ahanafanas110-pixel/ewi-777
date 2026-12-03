@@ -78,6 +78,25 @@ export const Register: React.FC<RegisterProps> = ({ onOpenLanguage }) => {
       return;
     }
 
+    const codeUp = inviteCode.trim().toUpperCase();
+    if (!codeUp) {
+      setInviteError('Refer Code is not Valid');
+      showToast('Refer Code is not Valid');
+      return;
+    }
+    if (allUsers.length > 0) {
+      const matched = allUsers.some(
+        (u) =>
+          (u.inviteCode && u.inviteCode.toUpperCase() === codeUp) ||
+          (u.uid && u.uid.toUpperCase() === codeUp)
+      );
+      if (!matched) {
+        setInviteError('Refer Code is not Valid');
+        showToast('Refer Code is not Valid');
+        return;
+      }
+    }
+
     setCaptchaOpen(true);
   };
 
@@ -294,28 +313,30 @@ export const Register: React.FC<RegisterProps> = ({ onOpenLanguage }) => {
                   <span>{inviteError}</span>
                 </div>
               )}
-              {inviteCode && !inviteError && (() => {
+              {inviteCode.trim() && !inviteError && (() => {
                 const codeUp = inviteCode.trim().toUpperCase();
                 const inviter = allUsers.find(
                   (u) =>
                     (u.inviteCode && u.inviteCode.toUpperCase() === codeUp) ||
                     (u.uid && u.uid.toUpperCase() === codeUp)
                 );
-                return (
-                  <div className="mt-1.5 p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-700 font-semibold space-y-0.5">
-                    <div className="flex items-center gap-1 font-bold">
-                      <Check className="w-3 h-3 stroke-[3] flex-shrink-0" />
-                      <span>
-                        {inviter
-                          ? `Invited by ${inviter.nickname} (UID ${inviter.uid}) • Level 1 Direct`
-                          : `Invite Code: ${inviteCode} • Level 1 Direct`}
-                      </span>
+                if (inviter) {
+                  return (
+                    <div className="mt-1.5 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-700 font-extrabold flex items-center gap-1.5">
+                      <Check className="w-3.5 h-3.5 stroke-[3] flex-shrink-0" />
+                      <span>Invite Code Valid</span>
                     </div>
-                    <div className="text-[10px] text-emerald-600/90 pl-4">
-                      {getTranslation(language, 'threeLevelTracking')}: Level 1 → Level 2 → Level 3
+                  );
+                }
+                if (allUsers.length > 0) {
+                  return (
+                    <div className="mt-1.5 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-600 font-extrabold flex items-center gap-1.5">
+                      <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                      <span>Refer Code is not Valid</span>
                     </div>
-                  </div>
-                );
+                  );
+                }
+                return null;
               })()}
             </div>
 

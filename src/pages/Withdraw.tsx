@@ -91,7 +91,7 @@ export const Withdraw: React.FC = () => {
         .forEach((w) =>
           addUnique({
             id: w.id,
-            type: w.type,
+            type: w.type as EWalletBrand,
             number: w.number,
             accountName: w.accountName || ''
           })

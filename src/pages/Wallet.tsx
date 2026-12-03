@@ -249,8 +249,8 @@ export const Wallet: React.FC = () => {
                       </div>
                     </div>
                   </div>
-                  <span className="text-[10px] text-emerald-700 font-extrabold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                    {getTranslation(language, 'verified')}
+                  <span className="text-[10px] text-cyan-700 font-extrabold bg-cyan-50 px-2 py-0.5 rounded-full border border-cyan-200">
+                    Bound
                   </span>
                 </div>
               ))
@@ -262,7 +262,7 @@ export const Wallet: React.FC = () => {
                     <div className="font-mono text-xs font-black text-slate-900">
                       {user.boundBkash}
                     </div>
-                    <span className="text-[9px] text-emerald-600 font-bold block">Verified</span>
+                    <span className="text-[9px] text-cyan-700 font-bold block">Bound</span>
                   </div>
                 )}
                 {user.boundNagad && (
@@ -271,7 +271,7 @@ export const Wallet: React.FC = () => {
                     <div className="font-mono text-xs font-black text-slate-900">
                       {user.boundNagad}
                     </div>
-                    <span className="text-[9px] text-emerald-600 font-bold block">Verified</span>
+                    <span className="text-[9px] text-cyan-700 font-bold block">Bound</span>
                   </div>
                 )}
               </div>

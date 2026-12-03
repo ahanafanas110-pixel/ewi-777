@@ -77,7 +77,7 @@ service cloud.firestore {
         && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
         && data.sender in ['user', 'admin']
         && data.timestamp is number
-        && (!('channel' in data) || data.channel in ['support', 'agent_line'])
+        && (!('channel' in data) || data.channel in ['support', 'agent_line', 'mentor_chat'])
         && (!('repliedByRole' in data) || data.repliedByRole in ['admin', 'mentor'])
         && (!('repliedByName' in data) || (data.repliedByName is string && data.repliedByName.size() <= 80))
         && (!('text' in data) || (data.text is string && data.text.size() <= 4000))
@@ -87,7 +87,7 @@ service cloud.firestore {
     function isValidSupportTicket(data, ticketId) {
       return data is map
         && data.keys().hasAll(['id', 'userId', 'uid', 'topic', 'message', 'status', 'createdAtMs'])
-        && data.keys().size() <= 20
+        && data.keys().size() <= 22
         && data.id is string && data.id == ticketId
         && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
         && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 64
@@ -95,6 +95,7 @@ service cloud.firestore {
         && data.message is string && data.message.size() >= 1 && data.message.size() <= 4000
         && data.status in ['pending', 'processing', 'resolved']
         && data.createdAtMs is number
+        && (!('receiptImage' in data) || (data.receiptImage is string && data.receiptImage.size() <= 350000))
         && (!('adminReply' in data) || (data.adminReply is string && data.adminReply.size() <= 4000));
     }
 
@@ -143,6 +144,28 @@ service cloud.firestore {
         && (!('usdtScreenshot' in data) || (data.usdtScreenshot is string && data.usdtScreenshot.size() <= 350000))
         && (!('idFrontImage' in data) || (data.idFrontImage is string && data.idFrontImage.size() <= 350000))
         && (!('idBackImage' in data) || (data.idBackImage is string && data.idBackImage.size() <= 350000))
+        && (!('rejectionReason' in data) || (data.rejectionReason is string && data.rejectionReason.size() <= 500));
+    }
+
+    function isValidEwalletModifyRequest(data, reqId) {
+      return data is map
+        && data.keys().hasAll(['id', 'userId', 'modificationCategory', 'oldWalletNo', 'newWalletNo', 'status', 'createdAtMs'])
+        && data.keys().size() <= 26
+        && data.id is string && data.id == reqId
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.modificationCategory is string && data.modificationCategory.size() >= 1 && data.modificationCategory.size() <= 120
+        && data.oldWalletNo is string && data.oldWalletNo.size() >= 1 && data.oldWalletNo.size() <= 64
+        && data.newWalletNo is string && data.newWalletNo.size() >= 1 && data.newWalletNo.size() <= 64
+        && data.status in ['pending', 'approved', 'rejected']
+        && data.createdAtMs is number
+        && (!('oldWalletType' in data) || (data.oldWalletType is string && data.oldWalletType.size() <= 64))
+        && (!('oldBeneficiaryName' in data) || (data.oldBeneficiaryName is string && data.oldBeneficiaryName.size() <= 500))
+        && (!('newWalletType' in data) || (data.newWalletType is string && data.newWalletType.size() <= 64))
+        && (!('newBeneficiaryName' in data) || (data.newBeneficiaryName is string && data.newBeneficiaryName.size() <= 500))
+        && (!('identityCardImage' in data) || (data.identityCardImage is string && data.identityCardImage.size() <= 350000))
+        && (!('oldWalletImg1' in data) || (data.oldWalletImg1 is string && data.oldWalletImg1.size() <= 350000))
+        && (!('oldWalletImg2' in data) || (data.oldWalletImg2 is string && data.oldWalletImg2.size() <= 350000))
+        && (!('newWalletImg' in data) || (data.newWalletImg is string && data.newWalletImg.size() <= 350000))
         && (!('rejectionReason' in data) || (data.rejectionReason is string && data.rejectionReason.size() <= 500));
     }
 
@@ -391,6 +414,13 @@ service cloud.firestore {
     match /usdtBindRequests/{reqId} {
       allow get, list: if true;
       allow create, update: if isValidId(reqId) && isValidUsdtBindRequest(request.resource.data, reqId);
+      allow delete: if isValidId(reqId);
+    }
+
+    // User E-Wallet Modification Requests (Admin Verification)
+    match /ewalletModifyRequests/{reqId} {
+      allow get, list: if true;
+      allow create, update: if isValidId(reqId) && isValidEwalletModifyRequest(request.resource.data, reqId);
       allow delete: if isValidId(reqId);
     }
 

@@ -94,6 +94,7 @@ import {
   SupportCategory,
   SupportMessage,
   UsdtBindRequest,
+  EwalletModifyRequest,
   User,
   WinGoBet,
   WinGoMode
@@ -224,6 +225,8 @@ export const Admin: React.FC = () => {
     sportsBets,
     usdtBindRequests,
     reviewUsdtBindRequest,
+    ewalletModifyRequests,
+    reviewEwalletModifyRequest,
     resetAllMembers
   } = useApp();
 
@@ -410,9 +413,9 @@ export const Admin: React.FC = () => {
     'Payment verification failed — invalid TrxID or amount mismatch'
   );
 
-  // =================== SUPPORT & LIVE CHAT + USDT BIND ADMIN STATE ===================
-  const [supportSubTab, setSupportSubTab] = useState<'tickets' | 'chat' | 'password' | 'usdt_bind'>('tickets');
-  const [supportChannelFilter, setSupportChannelFilter] = useState<'all' | 'support' | 'agent_line'>('all');
+  // =================== SUPPORT & LIVE CHAT + USDT BIND + E-WALLET ADMIN STATE ===================
+  const [supportSubTab, setSupportSubTab] = useState<'tickets' | 'chat' | 'password' | 'usdt_bind' | 'ewallet_modify'>('tickets');
+  const [supportChannelFilter, setSupportChannelFilter] = useState<'all' | 'support' | 'mentor_chat' | 'agent_line'>('all');
   const [supportCategoryFilter, setSupportCategoryFilter] = useState<'all' | SupportCategory>('all');
   const [ticketReplyDrafts, setTicketReplyDrafts] = useState<Record<string, string>>({});
   const [activeChatUserId, setActiveChatUserId] = useState<string>('');
@@ -421,6 +424,8 @@ export const Admin: React.FC = () => {
   const [zoomImageUrl, setZoomImageUrl] = useState<string | null>(null);
   const [usdtRejectModal, setUsdtRejectModal] = useState<UsdtBindRequest | null>(null);
   const [usdtRejectReason, setUsdtRejectReason] = useState('Document image unclear or USDT address mismatch — please resubmit');
+  const [ewalletRejectModal, setEwalletRejectModal] = useState<EwalletModifyRequest | null>(null);
+  const [ewalletRejectReason, setEwalletRejectReason] = useState('Submitted E-Wallet details or photos do not match — please resubmit');
   const [resetConfirmText, setResetConfirmText] = useState('');
   const [isResettingMembers, setIsResettingMembers] = useState(false);
 
@@ -757,14 +762,20 @@ export const Admin: React.FC = () => {
         messages: SupportMessage[];
         lastTs: number;
         hasAgentLine: boolean;
+        hasMentorChat: boolean;
         hasSupport: boolean;
-        latestChannel: 'support' | 'agent_line';
+        latestChannel: 'support' | 'agent_line' | 'mentor_chat';
         category: SupportCategory;
       }
     >();
     supportMessages.forEach((m) => {
       const key = m.userId || 'unknown';
-      const ch: 'support' | 'agent_line' = m.channel === 'agent_line' ? 'agent_line' : 'support';
+      const ch: 'support' | 'agent_line' | 'mentor_chat' =
+        m.channel === 'agent_line'
+          ? 'agent_line'
+          : m.channel === 'mentor_chat'
+          ? 'mentor_chat'
+          : 'support';
       const inferred = inferAdminSupportCategory({ category: m.category, text: m.text });
       const existing = map.get(key) || {
         userId: key,
@@ -774,12 +785,14 @@ export const Admin: React.FC = () => {
         messages: [],
         lastTs: 0,
         hasAgentLine: false,
+        hasMentorChat: false,
         hasSupport: false,
         latestChannel: ch,
         category: inferred
       };
       existing.messages.push(m);
       if (ch === 'agent_line') existing.hasAgentLine = true;
+      else if (ch === 'mentor_chat') existing.hasMentorChat = true;
       else existing.hasSupport = true;
       if (m.sender === 'user' && inferred !== 'general') {
         existing.category = inferred;
@@ -800,7 +813,11 @@ export const Admin: React.FC = () => {
     () => (usdtBindRequests || []).filter((r) => r.status === 'pending').length,
     [usdtBindRequests]
   );
-  const openSupportCount = openTicketsCount + pendingUsdtBindCount;
+  const pendingEwalletModifyCount = useMemo(
+    () => (ewalletModifyRequests || []).filter((r) => r.status === 'pending').length,
+    [ewalletModifyRequests]
+  );
+  const openSupportCount = openTicketsCount + pendingUsdtBindCount + pendingEwalletModifyCount;
 
   const tzOffsetMin =
     typeof adminSettings.timezoneOffsetMinutes === 'number' ? adminSettings.timezoneOffsetMinutes : 360;
@@ -1870,11 +1887,6 @@ export const Admin: React.FC = () => {
     showToast(`Password recovery resolved (${newPass})`);
   };
 
-  // =================== STRICT PHONE-GATED ADMIN LOCK (01874467510) ===================
-  if (!isAdminPhoneOwner(user)) {
-    return null;
-  }
-
   // =================== LOGIN VIEW ===================
   if (!isAdminLoggedIn) {
     return (
@@ -1883,16 +1895,16 @@ export const Admin: React.FC = () => {
           <div className="flex items-center justify-between">
             <button
               type="button"
-              onClick={() => setActiveTab(user.isLoggedIn ? 'home' : 'login')}
+              onClick={() => setActiveTab(user.isLoggedIn ? 'home' : 'login', user.isLoggedIn ? '#/' : '#/login')}
               className="p-2 rounded-xl bg-slate-100 text-slate-600 hover:text-slate-900 active:scale-95"
               title="Back"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200">
-              <span className="w-2 h-2 rounded-full bg-emerald-600" />
-              <span className="text-[11px] font-bold text-emerald-700 font-mono">
-                Owner Verified: {normalizePhone(user?.phone || '') || '01874467510'}
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-50 border border-cyan-200">
+              <span className="w-2 h-2 rounded-full bg-cyan-600" />
+              <span className="text-[11px] font-bold text-cyan-800">
+                Restricted Admin Portal
               </span>
             </div>
           </div>
@@ -8206,6 +8218,23 @@ export const Admin: React.FC = () => {
                       </span>
                     )}
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setSupportSubTab('ewallet_modify')}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 border transition-all ${
+                      supportSubTab === 'ewallet_modify'
+                        ? 'bg-cyan-50 border-cyan-500 text-cyan-800'
+                        : 'bg-slate-50 border-slate-200 text-slate-600'
+                    }`}
+                  >
+                    <CreditCard className="w-3.5 h-3.5" />
+                    <span>E-Wallet Modify ({ewalletModifyRequests.length})</span>
+                    {pendingEwalletModifyCount > 0 && (
+                      <span className="px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[9px] font-black">
+                        {pendingEwalletModifyCount}
+                      </span>
+                    )}
+                  </button>
                 </div>
                 <button
                   type="button"
@@ -8216,6 +8245,118 @@ export const Admin: React.FC = () => {
                   <span>Sync Support</span>
                 </button>
               </div>
+
+              {supportSubTab === 'ewallet_modify' && (
+                <div className="space-y-3">
+                  {ewalletModifyRequests.length === 0 ? (
+                    <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center text-xs text-slate-500">
+                      No Modify E-Wallet Information requests submitted yet.
+                    </div>
+                  ) : (
+                    ewalletModifyRequests.map((req) => (
+                      <div key={req.id} className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 text-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="px-2.5 py-0.5 rounded-md bg-cyan-50 border border-cyan-200 text-cyan-800 font-black font-mono">
+                              UID: {req.uid || req.userId}
+                            </span>
+                            <span className="font-bold text-slate-800">
+                              {req.userNickname || req.userPhone || req.userId}
+                            </span>
+                            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px]">
+                              {req.modificationCategory}
+                            </span>
+                            <span className="text-[11px] text-slate-500">{req.time}</span>
+                          </div>
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                              req.status === 'approved'
+                                ? 'bg-emerald-100 text-emerald-700'
+                                : req.status === 'rejected'
+                                ? 'bg-rose-100 text-rose-700'
+                                : 'bg-amber-100 text-amber-800'
+                            }`}
+                          >
+                            {req.status}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                          <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-0.5">
+                            <div className="text-[10px] font-black text-slate-500 uppercase">OLD E-Wallet</div>
+                            <div className="font-bold text-slate-800">{req.oldWalletType} • {req.oldBeneficiaryName}</div>
+                            <div className="font-mono font-black text-slate-900">{req.oldWalletNo}</div>
+                          </div>
+                          <div className="p-2.5 rounded-xl bg-cyan-50/70 border border-cyan-200 space-y-0.5">
+                            <div className="text-[10px] font-black text-cyan-700 uppercase">NEW E-Wallet</div>
+                            <div className="font-bold text-slate-900">{req.newWalletType} • {req.newBeneficiaryName}</div>
+                            <div className="font-mono font-black text-cyan-900">{req.newWalletNo}</div>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                          {[
+                            { label: 'IDENTITY CARD', src: req.identityCardImage },
+                            { label: 'OLD WALLET 1', src: req.oldWalletImg1 },
+                            { label: 'OLD WALLET 2', src: req.oldWalletImg2 },
+                            { label: 'NEW WALLET', src: req.newWalletImg }
+                          ].map((imgItem) => (
+                            <button
+                              key={imgItem.label}
+                              type="button"
+                              onClick={() => imgItem.src && setZoomImageUrl(imgItem.src)}
+                              className="group text-left bg-slate-50 border border-slate-200 rounded-xl p-1.5 hover:border-cyan-400 transition-all"
+                            >
+                              <div className="text-[9px] font-black text-slate-500 mb-1 truncate">
+                                {imgItem.label}
+                              </div>
+                              <div className="h-24 rounded-lg overflow-hidden bg-slate-100 flex items-center justify-center">
+                                {imgItem.src ? (
+                                  <img
+                                    src={imgItem.src}
+                                    alt={imgItem.label}
+                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                                  />
+                                ) : (
+                                  <span className="text-[10px] text-slate-400">Optional</span>
+                                )}
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+
+                        {req.status === 'rejected' && req.rejectionReason && (
+                          <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold">
+                            Rejection Reason: {req.rejectionReason}
+                          </div>
+                        )}
+
+                        {req.status === 'pending' && (
+                          <div className="flex flex-wrap gap-2 justify-end pt-1">
+                            <button
+                              type="button"
+                              onClick={() => reviewEwalletModifyRequest(req.id, 'approve')}
+                              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs"
+                            >
+                              APPROVE &amp; UPDATE WALLET
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEwalletRejectReason('Submitted E-Wallet details or photos do not match — please resubmit');
+                                setEwalletRejectModal(req);
+                              }}
+                              className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs"
+                            >
+                              REJECT WITH REASON
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
 
               {supportSubTab === 'usdt_bind' && (
                 <div className="space-y-3">
@@ -8413,6 +8554,23 @@ export const Admin: React.FC = () => {
                             {t.message}
                           </div>
 
+                          {t.receiptImage && (
+                            <button
+                              type="button"
+                              onClick={() => setZoomImageUrl(t.receiptImage!)}
+                              className="inline-flex items-center gap-2 p-2 rounded-xl bg-cyan-50 border border-cyan-200 hover:border-cyan-400"
+                            >
+                              <img
+                                src={t.receiptImage}
+                                alt="Deposit receipt"
+                                className="w-16 h-16 rounded-lg object-cover border border-slate-200"
+                              />
+                              <span className="text-[11px] font-black text-cyan-800">
+                                Tap to view Deposit Proof Receipt
+                              </span>
+                            </button>
+                          )}
+
                           <div className="flex flex-wrap items-center gap-2">
                             <input
                               type="text"
@@ -8449,6 +8607,7 @@ export const Admin: React.FC = () => {
               {supportSubTab === 'chat' && (() => {
                 const filteredThreads = supportThreads.filter((th) => {
                   if (supportChannelFilter === 'agent_line' && !th.hasAgentLine) return false;
+                  if (supportChannelFilter === 'mentor_chat' && !th.hasMentorChat) return false;
                   if (supportChannelFilter === 'support' && !th.hasSupport) return false;
                   if (supportCategoryFilter !== 'all' && th.category !== supportCategoryFilter) return false;
                   return true;
@@ -8458,13 +8617,16 @@ export const Admin: React.FC = () => {
                 const activeThreadMessages = activeThread
                   ? activeThread.messages.filter((m) => {
                       if (supportChannelFilter === 'agent_line') return m.channel === 'agent_line';
-                      if (supportChannelFilter === 'support') return m.channel !== 'agent_line';
+                      if (supportChannelFilter === 'mentor_chat') return m.channel === 'mentor_chat';
+                      if (supportChannelFilter === 'support') return m.channel !== 'agent_line' && m.channel !== 'mentor_chat';
                       return true;
                     })
                   : [];
-                const replyChannel: 'support' | 'agent_line' =
+                const replyChannel: 'support' | 'agent_line' | 'mentor_chat' =
                   supportChannelFilter === 'agent_line'
                     ? 'agent_line'
+                    : supportChannelFilter === 'mentor_chat'
+                    ? 'mentor_chat'
                     : supportChannelFilter === 'support'
                     ? 'support'
                     : activeThread?.latestChannel || 'support';
@@ -8478,12 +8640,16 @@ export const Admin: React.FC = () => {
                         Chat Threads ({filteredThreads.length})
                       </div>
                     </div>
-                    <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100">
+                    <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-100">
                       {[
                         { id: 'all' as const, label: `All (${supportThreads.length})` },
                         {
                           id: 'support' as const,
                           label: `Live (${supportThreads.filter((x) => x.hasSupport).length})`
+                        },
+                        {
+                          id: 'mentor_chat' as const,
+                          label: `Mentor (${supportThreads.filter((x) => x.hasMentorChat).length})`
                         },
                         {
                           id: 'agent_line' as const,
@@ -8562,6 +8728,11 @@ export const Admin: React.FC = () => {
                             </div>
                             <div className="flex items-center justify-between gap-1.5 text-[10px]">
                               <span className="font-mono text-slate-500 truncate">{th.userPhone}</span>
+                              {th.hasMentorChat && (
+                                <span className="px-1.5 py-0.2 rounded bg-emerald-600 text-white font-black text-[9px] flex items-center gap-0.5 flex-shrink-0">
+                                  <span>Mentor Chat</span>
+                                </span>
+                              )}
                               {th.hasAgentLine && (
                                 <span className="px-1.5 py-0.2 rounded bg-teal-600 text-white font-black text-[9px] flex items-center gap-0.5 flex-shrink-0">
                                   <PhoneCall className="w-2.5 h-2.5" />
@@ -8593,7 +8764,11 @@ export const Admin: React.FC = () => {
                                 {activeThread.userNickname} • {activeThread.userPhone}
                               </span>
                               <span className="text-[10px] font-bold text-teal-700">
-                                ({replyChannel === 'agent_line' ? 'Agent Line Desk' : 'Live Support Desk'})
+                                ({replyChannel === 'agent_line'
+                                  ? 'Agent Line Desk'
+                                  : replyChannel === 'mentor_chat'
+                                  ? 'Mentor Chat Desk'
+                                  : 'Live Support Desk'})
                               </span>
                             </div>
                             <div className="text-[10px] font-mono font-bold text-cyan-700">
@@ -8612,8 +8787,16 @@ export const Admin: React.FC = () => {
                               className={`flex flex-col ${m.sender === 'admin' ? 'items-end' : 'items-start'}`}
                             >
                               <span className="text-[10px] font-bold text-slate-500 mb-0.5 px-1">
-                                {m.sender === 'admin' ? 'DESHI WIN Agent' : `UID ${m.userUid || activeThread.userUid}`}
-                                {m.channel === 'agent_line' ? ' · Agent Line' : ' · Live Chat'}
+                                {m.sender === 'admin'
+                                  ? m.repliedByRole === 'mentor'
+                                    ? `Mentor (${m.repliedByName || 'Support'})`
+                                    : 'DESHI WIN Agent'
+                                  : `UID ${m.userUid || activeThread.userUid}`}
+                                {m.channel === 'agent_line'
+                                  ? ' · Agent Line'
+                                  : m.channel === 'mentor_chat'
+                                  ? ' · Mentor Chat'
+                                  : ' · Live Chat'}
                               </span>
                               <div
                                 className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-xs font-semibold space-y-1.5 ${
@@ -8648,8 +8831,13 @@ export const Admin: React.FC = () => {
                               userNickname: activeThread.userNickname,
                               userPhone: activeThread.userPhone,
                               sender: 'admin',
-                              repliedByRole: 'admin',
-                              repliedByName: replyChannel === 'agent_line' ? 'Agent Line Desk' : 'DESHI WIN Support',
+                              repliedByRole: replyChannel === 'mentor_chat' ? 'mentor' : 'admin',
+                              repliedByName:
+                                replyChannel === 'agent_line'
+                                  ? 'Agent Line Desk'
+                                  : replyChannel === 'mentor_chat'
+                                  ? 'Mentor Desk'
+                                  : 'DESHI WIN Support',
                               channel: replyChannel,
                               text: msg
                             });
@@ -8679,8 +8867,13 @@ export const Admin: React.FC = () => {
                                       userNickname: activeThread.userNickname,
                                       userPhone: activeThread.userPhone,
                                       sender: 'admin',
-                                      repliedByRole: 'admin',
-                                      repliedByName: replyChannel === 'agent_line' ? 'Agent Line Desk' : 'DESHI WIN Support',
+                                      repliedByRole: replyChannel === 'mentor_chat' ? 'mentor' : 'admin',
+                                      repliedByName:
+                                        replyChannel === 'agent_line'
+                                          ? 'Agent Line Desk'
+                                          : replyChannel === 'mentor_chat'
+                                          ? 'Mentor Desk'
+                                          : 'DESHI WIN Support',
                                       channel: replyChannel,
                                       text: '',
                                       imageUrl: url
@@ -8697,7 +8890,13 @@ export const Admin: React.FC = () => {
                             type="text"
                             value={adminChatDraft}
                             onChange={(e) => setAdminChatDraft(e.target.value)}
-                            placeholder={`Reply (${replyChannel === 'agent_line' ? 'Agent Line' : 'Live Chat'}) to UID ${activeThread.userUid}...`}
+                            placeholder={`Reply (${
+                              replyChannel === 'agent_line'
+                                ? 'Agent Line'
+                                : replyChannel === 'mentor_chat'
+                                ? 'Mentor Chat'
+                                : 'Live Chat'
+                            }) to UID ${activeThread.userUid}...`}
                             className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-900"
                           />
                           <button
@@ -11214,6 +11413,60 @@ export const Admin: React.FC = () => {
                     usdtRejectReason.trim() || 'Rejected by Administrator'
                   );
                   setUsdtRejectModal(null);
+                }}
+                className="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs"
+              >
+                Confirm Reject
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 16B. REJECT E-WALLET MODIFY REQUEST MODAL */}
+      {ewalletRejectModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
+          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-black text-rose-600">REJECT E-WALLET MODIFY REQUEST</h3>
+              <button
+                type="button"
+                onClick={() => setEwalletRejectModal(null)}
+                className="p-1.5 rounded-full bg-slate-100 text-slate-500"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="text-xs text-slate-700 space-y-1">
+              <div>UID: <strong className="font-mono">{ewalletRejectModal.uid || ewalletRejectModal.userId}</strong></div>
+              <div className="font-mono text-[11px] text-slate-600">
+                {ewalletRejectModal.oldWalletType} ({ewalletRejectModal.oldWalletNo}) → {ewalletRejectModal.newWalletType} ({ewalletRejectModal.newWalletNo})
+              </div>
+            </div>
+            <textarea
+              rows={3}
+              value={ewalletRejectReason}
+              onChange={(e) => setEwalletRejectReason(e.target.value)}
+              placeholder="Write rejection reason shown to user..."
+              className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setEwalletRejectModal(null)}
+                className="py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  await reviewEwalletModifyRequest(
+                    ewalletRejectModal.id,
+                    'reject',
+                    ewalletRejectReason.trim() || 'Rejected by Administrator'
+                  );
+                  setEwalletRejectModal(null);
                 }}
                 className="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs"
               >

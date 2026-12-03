@@ -244,7 +244,12 @@ export default async function handler(req: IncomingMessage & { method?: string; 
     if (!userId || (!String(text || '').trim() && !imageUrl)) {
       return sendJson(res, 400, { success: false, message: 'Message text or image is required' });
     }
-    const resolvedChannel: 'support' | 'agent_line' = channel === 'agent_line' ? 'agent_line' : 'support';
+    const resolvedChannel: 'support' | 'agent_line' | 'mentor_chat' =
+      channel === 'agent_line'
+        ? 'agent_line'
+        : channel === 'mentor_chat'
+        ? 'mentor_chat'
+        : 'support';
     const resolvedCategory = classifySupportCategory(String(text || ''), resolvedChannel, category);
     const msg = {
       id: `cs_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
@@ -291,7 +296,12 @@ export default async function handler(req: IncomingMessage & { method?: string; 
     if (!userId || !String(text || '').trim()) {
       return sendJson(res, 400, { success: false, message: 'userId and text are required' });
     }
-    const resolvedChannel: 'support' | 'agent_line' = channel === 'agent_line' ? 'agent_line' : 'support';
+    const resolvedChannel: 'support' | 'agent_line' | 'mentor_chat' =
+      channel === 'agent_line'
+        ? 'agent_line'
+        : channel === 'mentor_chat'
+        ? 'mentor_chat'
+        : 'support';
     const resolvedCategory = classifySupportCategory(String(text || ''), resolvedChannel, category);
     const cleanText = String(text || '').trim();
     const normPhone = normalizePhoneShared(String(userPhone || ''));
@@ -324,6 +334,7 @@ export default async function handler(req: IncomingMessage & { method?: string; 
       /(\bhello\s*mam\b|salary|বেতন|স্যালারি|commission|refer|team|level)/i.test(cleanText);
 
     let replyText = '';
+    const aiClient = getGeminiClientVercel();
 
     if (isSalaryIntent) {
       const audit = auditSalaryDownline(matchedUser, allUsers, allRefs, allDeps);
@@ -331,7 +342,6 @@ export default async function handler(req: IncomingMessage & { method?: string; 
         replyText =
           'প্রিয়, আমি আপনার এখানে একই আইপি অ্যাড্রেসে একাধিক আইডি পেয়েছি (অথবা আপনার রেফার টিমে VPN ব্যবহার করা হয়েছে), তাই আপনাকে আপনার আজকের স্যালারি দিতে পারতেছি না। আপনি প্লিজ ভালোভাবে রেফার করেন এর পর কালকে আবার স্যালারি নিবেন।';
       } else if (audit.eligible) {
-        const aiClient = getGeminiClientVercel();
         if (aiClient) {
           try {
             const sysPrompt =
@@ -375,12 +385,13 @@ export default async function handler(req: IncomingMessage & { method?: string; 
         ? Math.max(0, Number(matchedUser.turnoverRequired || 0) - Number(matchedUser.turnoverCompleted || 0))
         : 0;
 
-      const aiClient = getGeminiClientVercel();
       if (aiClient) {
         try {
           const sysPrompt =
-            'You are DESHI WIN Customer Care Assistant. Reply concisely in warm, polite Bangla or English matching the user message language (2-4 short sentences max). Never fabricate financial transactions. State exact live statuses provided below when relevant. Support topics: Deposit Not Received (5-30 min review by Finance Desk with TRX ID), Withdrawal Problem (turnover requirement & 5-15 min queue), USDT/KYC Verification, Password Recovery.';
-          const userCtx = `Category: ${resolvedCategory} | User UID: ${uidLabel} | Pending Deposits: ${pendingDeposits} | Pending Withdraws: ${pendingWithdraws} | Remaining Turnover: ৳${remTurnover.toFixed(2)} | Message: ${cleanText}`;
+            resolvedChannel === 'mentor_chat'
+              ? 'You are DESHI WIN Official Mentor AI Assistant. Reply concisely in warm, polite Bangla or English matching the user message language (2-4 short sentences max). Help with team guidance, daily salary, gift codes, withdrawals, deposits, and direct Mentor support—let them know a live Mentor can also see this chat and reply directly.'
+              : 'You are DESHI WIN Customer Care Assistant. Reply concisely in warm, polite Bangla or English matching the user message language (2-4 short sentences max). Never fabricate financial transactions. State exact live statuses provided below when relevant. Support topics: Deposit Not Received (5-30 min review by Finance Desk with TRX ID), Withdrawal Problem (turnover requirement & 5-15 min queue), USDT/KYC Verification, Password Recovery.';
+          const userCtx = `Channel: ${resolvedChannel} | Category: ${resolvedCategory} | User UID: ${uidLabel} | Pending Deposits: ${pendingDeposits} | Pending Withdraws: ${pendingWithdraws} | Remaining Turnover: ৳${remTurnover.toFixed(2)} | Message: ${cleanText}`;
           const generated = await generateWithTimeout(aiClient, userCtx, sysPrompt, 7500);
           if (generated) replyText = generated.slice(0, 1200);
         } catch {}
@@ -410,8 +421,8 @@ export default async function handler(req: IncomingMessage & { method?: string; 
       sender: 'admin' as const,
       channel: resolvedChannel,
       category: resolvedCategory,
-      repliedByRole: 'admin' as const,
-      repliedByName: 'Deshi Win AI Assistant',
+      repliedByRole: resolvedChannel === 'mentor_chat' ? ('mentor' as const) : ('admin' as const),
+      repliedByName: resolvedChannel === 'mentor_chat' ? 'Mentor AI Assistant' : 'Deshi Win AI Assistant',
       text: replyText,
       time: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false }),
       timestamp: Date.now()

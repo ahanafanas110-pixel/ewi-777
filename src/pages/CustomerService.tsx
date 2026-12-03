@@ -18,7 +18,12 @@ import {
   ShieldAlert,
   TicketCheck,
   LogIn,
-  Upload
+  Upload,
+  Headphones,
+  CheckCircle2,
+  FileImage,
+  ChevronDown,
+  AlertCircle
 } from 'lucide-react';
 import { CustomerServiceLogo } from '../components/BrandLogos';
 import { DepositPastelIcon, WithdrawPastelIcon } from '../components/AccountIcons';
@@ -44,6 +49,7 @@ export const CustomerService: React.FC = () => {
     depositRequests,
     withdrawRequests,
     usdtBindRequests,
+    ewalletModifyRequests,
     adminSettings,
     setActiveTab,
     goBack,
@@ -51,6 +57,7 @@ export const CustomerService: React.FC = () => {
     supportTickets,
     submitSupportTicket,
     submitUsdtBindRequest,
+    submitEwalletModifyRequest,
     sendSupportMessage
   } = useApp();
 
@@ -58,8 +65,11 @@ export const CustomerService: React.FC = () => {
   const [showGuideModal, setShowGuideModal] = useState(false);
 
   const [issueTrxId, setIssueTrxId] = useState('');
+  const [issueOrderNo, setIssueOrderNo] = useState('');
   const [issueAmount, setIssueAmount] = useState('');
   const [issueNote, setIssueNote] = useState('');
+  const [depositViewStep, setDepositViewStep] = useState<'list' | 'voucher'>('list');
+  const [depositReceiptImg, setDepositReceiptImg] = useState('');
 
   // Strict 5-field ADD USDT ADDRESS state (NO video field)
   const [usdtGameId, setUsdtGameId] = useState(user.uid || '');
@@ -68,6 +78,21 @@ export const CustomerService: React.FC = () => {
   const [idCardFront, setIdCardFront] = useState('');
   const [idCardBack, setIdCardBack] = useState('');
   const [isSubmittingUsdt, setIsSubmittingUsdt] = useState(false);
+
+  // Modify E-Wallet Information state
+  const [ewalletModCategory, setEwalletModCategory] = useState('');
+  const [showEwalletCategorySheet, setShowEwalletCategorySheet] = useState(false);
+  const [oldWalletType, setOldWalletType] = useState('bKash');
+  const [oldBeneficiaryName, setOldBeneficiaryName] = useState('');
+  const [oldWalletNo, setOldWalletNo] = useState('');
+  const [newWalletType, setNewWalletType] = useState('bKash');
+  const [newBeneficiaryName, setNewBeneficiaryName] = useState('');
+  const [newWalletNo, setNewWalletNo] = useState('');
+  const [ewalletIdCardImg, setEwalletIdCardImg] = useState('');
+  const [ewalletOldImg1, setEwalletOldImg1] = useState('');
+  const [ewalletOldImg2, setEwalletOldImg2] = useState('');
+  const [ewalletNewImg, setEwalletNewImg] = useState('');
+  const [isSubmittingEwallet, setIsSubmittingEwallet] = useState(false);
 
   const [isSubmittingTicket, setIsSubmittingTicket] = useState(false);
 
@@ -79,6 +104,10 @@ export const CustomerService: React.FC = () => {
       const t = params.get('topic');
       if (t === 'add_usdt') {
         setSelectedTopic('add_usdt');
+      } else if (t === 'ewallet_info') {
+        setSelectedTopic('ewallet_info');
+      } else if (t === 'deposit_not_received') {
+        setSelectedTopic('deposit_not_received');
       }
     };
     syncTopicFromUrl();
@@ -92,8 +121,8 @@ export const CustomerService: React.FC = () => {
     }
   }, [user.uid, usdtGameId]);
 
-  const openLiveChatPage = () => {
-    setActiveTab('live-chat', '#/live-chat');
+  const openLiveChatHub = () => {
+    setActiveTab('live-chat', '#/live-chat?view=hub');
   };
 
   if (!user.isLoggedIn) {
@@ -178,6 +207,19 @@ export const CustomerService: React.FC = () => {
     [usdtBindRequests, user.id, user.uid]
   );
 
+  const myEwalletMods = useMemo(
+    () =>
+      (ewalletModifyRequests || [])
+        .filter((r) => r.userId === user.id || (user.uid && r.uid === user.uid))
+        .sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0)),
+    [ewalletModifyRequests, user.id, user.uid]
+  );
+
+  const incompleteDeposits = useMemo(
+    () => myDeposits.filter((d) => d.status !== 'approved'),
+    [myDeposits]
+  );
+
   const compressUsdtDoc = async (file: File): Promise<string> => {
     const steps: Array<[number, number]> = [
       [780, 0.72],
@@ -231,7 +273,7 @@ export const CustomerService: React.FC = () => {
     {
       id: 'ewallet_info',
       title: 'E-Wallet Information',
-      subtitle: 'bKash & Nagad 1-account wallet binding guide',
+      subtitle: 'Modify bound bKash / Nagad / Rocket / Upay wallet info',
       icon: <Smartphone className="w-4 h-4 stroke-[2.5]" />
     },
     {
@@ -275,22 +317,31 @@ export const CustomerService: React.FC = () => {
     setIsSubmittingTicket(true);
     try {
       const cleanTrx = issueTrxId.trim();
+      const cleanOrder = issueOrderNo.trim() || cleanTrx;
       const cleanAmt = issueAmount.trim();
       const cleanNote = (overrideMsg || issueNote).trim();
-      const message = cleanNote || `${label}${cleanTrx ? ` (TRX: ${cleanTrx})` : ''}`;
+      const message =
+        cleanNote ||
+        `${label}${cleanTrx ? ` (TRX: ${cleanTrx})` : ''}${cleanOrder && cleanOrder !== cleanTrx ? ` (Order: ${cleanOrder})` : ''}`;
 
       const res = await submitSupportTicket({
         topic,
         trxId: cleanTrx || undefined,
-        orderId: cleanTrx || undefined,
+        orderId: cleanOrder || undefined,
         amount: cleanAmt || undefined,
-        message
+        message,
+        ...(topic === 'deposit_not_received' && depositReceiptImg
+          ? { receiptImage: depositReceiptImg }
+          : {})
       });
 
       if (res.success) {
         setIssueTrxId('');
+        setIssueOrderNo('');
         setIssueAmount('');
         setIssueNote('');
+        setDepositReceiptImg('');
+        setDepositViewStep('list');
         setSelectedTopic(null);
         showToast(`${label} submitted with UID ${user.uid}!`);
       } else {
@@ -333,33 +384,18 @@ export const CustomerService: React.FC = () => {
         </span>
       </div>
 
-      {/* Mode Switcher */}
-      <div className="px-4 pt-3">
-        <div className="bg-white rounded-2xl p-1 border border-slate-200 shadow-2xs grid grid-cols-2 gap-1">
-          <button
-            type="button"
-            onClick={() => setActiveTab('customer-service', '#/customer-service')}
-            className="py-2.5 rounded-xl text-xs font-black transition-all bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white shadow-xs"
-          >
-            Self-Service Center
-          </button>
-          <button
-            type="button"
-            onClick={openLiveChatPage}
-            className="py-2.5 rounded-xl text-xs font-black transition-all text-slate-600 hover:bg-cyan-50/50"
-          >
-            DESHI WIN Live Chat
-          </button>
-        </div>
-      </div>
-
       <div className="p-4 space-y-4">
         <div className="bg-white rounded-3xl shadow-xs border border-slate-200 divide-y divide-slate-100 overflow-hidden">
           {supportItems.map((item) => (
             <button
               key={item.id}
               type="button"
-              onClick={() => setSelectedTopic(item.id)}
+              onClick={() => {
+                if (item.id === 'deposit_not_received') {
+                  setDepositViewStep('list');
+                }
+                setSelectedTopic(item.id);
+              }}
               className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-cyan-50/40 active:bg-cyan-50 transition-colors"
             >
               <div className="flex items-center gap-3.5 min-w-0">
@@ -379,29 +415,26 @@ export const CustomerService: React.FC = () => {
             </button>
           ))}
 
-          {/* LIVE CHAT SUPPORT — Directly Below Join Telegram Channel */}
+          {/* Online service quick row */}
           <button
             type="button"
-            onClick={openLiveChatPage}
-            className="w-full px-4 py-3.5 flex items-center justify-between text-left bg-gradient-to-r from-cyan-50/80 via-white to-teal-50/70 hover:bg-cyan-50 transition-colors"
+            onClick={openLiveChatHub}
+            className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-cyan-50/40 active:bg-cyan-50 transition-colors"
           >
             <div className="flex items-center gap-3.5 min-w-0">
-              <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#2563EB] to-[#0891B2] text-white flex items-center justify-center flex-shrink-0 shadow-xs">
-                <MessageCircle className="w-4 h-4 stroke-[2.5]" />
+              <div className="w-9 h-9 rounded-full bg-rose-50 border border-rose-200 text-rose-500 flex items-center justify-center flex-shrink-0 shadow-2xs">
+                <Headphones className="w-4 h-4 stroke-[2.5]" />
               </div>
               <div className="min-w-0">
-                <div className="text-sm font-black text-slate-900 truncate flex items-center gap-1.5">
-                  <span>LIVE CHAT SUPPORT</span>
-                  <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[9px] font-black uppercase">
-                    24/7
-                  </span>
+                <div className="text-sm font-bold text-slate-900 truncate">
+                  Online service
                 </div>
-                <div className="text-[11px] text-cyan-800 font-semibold truncate">
-                  Open dedicated DESHI WIN Live Chat (/live-chat)
+                <div className="text-[11px] text-slate-500 truncate">
+                  24/7 LiveChat &amp; Mentor Chat Support Hub
                 </div>
               </div>
             </div>
-            <ChevronRight className="w-4 h-4 text-cyan-700 flex-shrink-0 ml-2" />
+            <ChevronRight className="w-4 h-4 text-slate-400 flex-shrink-0 ml-2" />
           </button>
 
           {/* Beginner's Guide quick access */}
@@ -451,18 +484,29 @@ export const CustomerService: React.FC = () => {
           </button>
         </div>
 
-        {/* 24/7 Support Banner Card */}
+        {/* Prominent LIVE CHAT SUPPORT CTA */}
         <button
           type="button"
-          onClick={openLiveChatPage}
-          className="w-full rounded-3xl overflow-hidden border border-cyan-200 shadow-xs bg-white block active:scale-99 transition-transform text-left"
+          onClick={openLiveChatHub}
+          className="w-full py-4 px-5 rounded-3xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white shadow-lg flex items-center justify-between active:scale-[0.99] transition-transform"
         >
-          <img
-            src="/assets/media/image_6065a046.png"
-            alt="24/7 Live Chat Support"
-            referrerPolicy="no-referrer"
-            className="w-full h-32 object-cover object-top block"
-          />
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center flex-shrink-0">
+              <MessageCircle className="w-6 h-6 text-white stroke-[2.4]" />
+            </div>
+            <div className="text-left">
+              <div className="text-base font-black tracking-wide flex items-center gap-2">
+                <span>LIVE CHAT SUPPORT</span>
+                <span className="px-2 py-0.5 rounded-full bg-white/25 text-[10px] font-black uppercase">
+                  24/7
+                </span>
+              </div>
+              <div className="text-xs text-cyan-50 font-semibold">
+                Tap here to open LiveChat &amp; Mentor Chat Support
+              </div>
+            </div>
+          </div>
+          <ChevronRight className="w-5 h-5 text-white flex-shrink-0" />
         </button>
 
         {/* Quick Account Diagnostics Card */}
@@ -576,63 +620,198 @@ export const CustomerService: React.FC = () => {
             <div className="p-5 overflow-y-auto space-y-4 text-xs">
               {selectedTopic === 'deposit_not_received' && (
                 <>
-                  <div className="p-3.5 rounded-2xl bg-cyan-50 border border-cyan-200 space-y-1.5 text-slate-700 leading-relaxed">
-                    <div className="font-black text-cyan-900">How to resolve Deposit Not Received:</div>
-                    <p>1. Verify your bKash/Nagad/Binance receipt has the exact <strong>TRX / Order ID</strong>.</p>
-                    <p>2. Standard deposit verification takes <strong>5 to 30 minutes</strong> during peak hours.</p>
-                    <p>3. Submit your details below to send this directly with your <strong>UID ({user.uid})</strong> to Admin Finance Desk.</p>
-                  </div>
+                  {depositViewStep === 'list' ? (
+                    <div className="space-y-3.5">
+                      <div className="p-3.5 rounded-2xl bg-cyan-50 border border-cyan-200 space-y-1 text-slate-700 leading-relaxed">
+                        <div className="font-black text-cyan-900">Incomplete Deposits</div>
+                        <p>
+                          Tap an incomplete deposit below to pre-fill your voucher, or tap <strong>Submit Deposit Voucher</strong> to upload your receipt directly.
+                        </p>
+                      </div>
 
-                  {myDeposits.length > 0 && (
-                    <div className="space-y-1.5">
-                      <div className="font-extrabold text-slate-700">Your Recent Deposits:</div>
-                      {myDeposits.slice(0, 3).map((d) => (
-                        <div key={d.id} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
-                          <div>
-                            <div className="font-bold text-slate-800">{d.method} · ৳{d.amount}</div>
-                            <div className="text-[10px] font-mono text-slate-500">TRX: {d.trxId}</div>
+                      {incompleteDeposits.length > 0 ? (
+                        <div className="space-y-2">
+                          <div className="font-extrabold text-slate-700">
+                            Incomplete Deposit Orders ({incompleteDeposits.length}):
                           </div>
-                          <span className={`font-black uppercase text-[10px] ${
-                            d.status === 'approved' ? 'text-emerald-600' : d.status === 'rejected' ? 'text-rose-600' : 'text-cyan-700'
-                          }`}>
-                            {d.status === 'approved' ? 'completed' : d.status}
-                          </span>
+                          {incompleteDeposits.slice(0, 8).map((d) => (
+                            <button
+                              key={d.id}
+                              type="button"
+                              onClick={() => {
+                                setIssueTrxId(d.trxId || '');
+                                setIssueOrderNo(d.id || d.trxId || '');
+                                setIssueAmount(String(d.amount || ''));
+                                setDepositViewStep('voucher');
+                              }}
+                              className="w-full p-3 rounded-2xl bg-slate-50 hover:bg-cyan-50 border border-slate-200 flex items-center justify-between text-left transition-colors"
+                            >
+                              <div className="min-w-0">
+                                <div className="font-black text-slate-900">
+                                  {d.method} · ৳{d.amount}
+                                </div>
+                                <div className="text-[10px] font-mono text-slate-500 truncate">
+                                  Order: {d.id} • TRX: {d.trxId || 'N/A'}
+                                </div>
+                                <div className="text-[10px] text-slate-400">{d.time}</div>
+                              </div>
+                              <span
+                                className={`px-2 py-0.5 rounded-full font-black uppercase text-[10px] flex-shrink-0 ${
+                                  d.status === 'rejected'
+                                    ? 'bg-rose-100 text-rose-700'
+                                    : 'bg-amber-100 text-amber-800'
+                                }`}
+                              >
+                                {d.status}
+                              </span>
+                            </button>
+                          ))}
                         </div>
-                      ))}
+                      ) : (
+                        <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 text-center space-y-1">
+                          <div className="font-black text-slate-700">No Incomplete Deposits</div>
+                          <p className="text-[11px] text-slate-500">
+                            If you sent money and it does not appear here, submit your Deposit Voucher below.
+                          </p>
+                        </div>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => setDepositViewStep('voucher')}
+                        className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs shadow-md active:scale-98"
+                      >
+                        Submit Deposit Voucher
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      <button
+                        type="button"
+                        onClick={() => setDepositViewStep('list')}
+                        className="inline-flex items-center gap-1 text-[11px] font-black text-cyan-700 hover:underline"
+                      >
+                        <ArrowLeft className="w-3.5 h-3.5" />
+                        <span>Back to Incomplete Deposits</span>
+                      </button>
+
+                      <div>
+                        <label className="block font-black text-slate-800 mb-1">
+                          Transaction ID / TRX ID<span className="text-rose-500">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={issueTrxId}
+                          onChange={(e) => setIssueTrxId(e.target.value)}
+                          placeholder="Enter TRX ID (e.g. BGD92A81X)"
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold uppercase text-slate-800 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block font-black text-slate-800 mb-1">
+                          Order Number<span className="text-rose-500">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={issueOrderNo}
+                          onChange={(e) => setIssueOrderNo(e.target.value)}
+                          placeholder="Enter Order Number"
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block font-black text-slate-800 mb-1">
+                          Order Amount<span className="text-rose-500">*</span>
+                        </label>
+                        <input
+                          type="number"
+                          value={issueAmount}
+                          onChange={(e) => setIssueAmount(e.target.value)}
+                          placeholder="Enter Deposit Amount (৳)"
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block font-black text-slate-800 mb-1">
+                          Deposit proof receipt detail<span className="text-rose-500">*</span>
+                        </label>
+                        <label className="flex flex-col items-center justify-center gap-2 p-4 rounded-2xl bg-slate-50 border-2 border-dashed border-cyan-300 cursor-pointer hover:bg-cyan-50/40 text-center">
+                          {depositReceiptImg ? (
+                            <div className="space-y-2 w-full">
+                              <img
+                                src={depositReceiptImg}
+                                alt="Deposit proof"
+                                className="max-h-40 mx-auto rounded-xl object-contain border border-slate-200"
+                              />
+                              <span className="inline-block text-[11px] font-bold text-cyan-700">
+                                Receipt uploaded ✓ (Tap to change)
+                              </span>
+                            </div>
+                          ) : (
+                            <>
+                              <Upload className="w-6 h-6 text-cyan-600" />
+                              <span className="text-xs font-bold text-slate-600">
+                                Upload Deposit Proof Receipt Photo
+                              </span>
+                            </>
+                          )}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              e.target.value = '';
+                              if (!file) return;
+                              const compressed = await compressUsdtDoc(file);
+                              if (!compressed) {
+                                showToast('Image too large, pick a smaller screenshot');
+                                return;
+                              }
+                              setDepositReceiptImg(compressed);
+                            }}
+                          />
+                        </label>
+                      </div>
+
+                      <div className="p-3 rounded-2xl bg-cyan-50/70 border border-cyan-200 space-y-1 text-[11px] text-slate-600">
+                        <div className="font-black text-cyan-900">Image Upload Guidelines</div>
+                        <p>• Upload a clear, full-screen screenshot of your payment receipt.</p>
+                        <p>• Transaction ID, Order Number, and Amount must be clearly readable.</p>
+                        <p>• Uncropped JPG/PNG screenshots speed up Admin approval.</p>
+                      </div>
+
+                      <textarea
+                        rows={2}
+                        value={issueNote}
+                        onChange={(e) => setIssueNote(e.target.value)}
+                        placeholder="Optional note about your deposit..."
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-medium text-slate-800"
+                      />
+
+                      <button
+                        type="button"
+                        disabled={isSubmittingTicket}
+                        onClick={() => {
+                          if (!issueTrxId.trim() || !issueOrderNo.trim() || !issueAmount.trim()) {
+                            showToast('Please enter Transaction ID, Order Number, and Order Amount');
+                            return;
+                          }
+                          if (!depositReceiptImg) {
+                            showToast('Please upload your Deposit proof receipt detail photo');
+                            return;
+                          }
+                          handleSubmitUrgentTicket('deposit_not_received', 'Deposit Not Received');
+                        }}
+                        className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs shadow-md disabled:opacity-60"
+                      >
+                        {isSubmittingTicket ? 'Confirming...' : 'Confirm'}
+                      </button>
                     </div>
                   )}
-
-                  <div className="space-y-2.5 pt-1">
-                    <input
-                      type="text"
-                      value={issueTrxId}
-                      onChange={(e) => setIssueTrxId(e.target.value)}
-                      placeholder="Enter TRX ID / Order ID"
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold uppercase text-slate-800"
-                    />
-                    <input
-                      type="number"
-                      value={issueAmount}
-                      onChange={(e) => setIssueAmount(e.target.value)}
-                      placeholder="Deposit Amount (৳)"
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-800"
-                    />
-                    <textarea
-                      rows={2}
-                      value={issueNote}
-                      onChange={(e) => setIssueNote(e.target.value)}
-                      placeholder="Write any additional details about your deposit..."
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium text-slate-800"
-                    />
-                    <button
-                      type="button"
-                      disabled={isSubmittingTicket}
-                      onClick={() => handleSubmitUrgentTicket('deposit_not_received', 'Deposit Not Received')}
-                      className="w-full py-3 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs shadow-md disabled:opacity-60"
-                    >
-                      {isSubmittingTicket ? 'Submitting...' : 'Submit Deposit Ticket to Admin'}
-                    </button>
-                  </div>
                 </>
               )}
 
@@ -714,7 +893,7 @@ export const CustomerService: React.FC = () => {
                         category: 'salary',
                         text: `Hello mam, আমি আজকের Daily Agent Salary আবেদন করতে চাই। আমার UID: ${user.uid}`
                       });
-                      openLiveChatPage();
+                      openLiveChatHub();
                     }}
                     className="w-full py-3 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-black text-xs shadow-md active:scale-98"
                   >
@@ -780,7 +959,7 @@ export const CustomerService: React.FC = () => {
                           sender: 'user',
                           text: 'Hello, I need help resetting or recovering my account password.'
                         });
-                        openLiveChatPage();
+                          openLiveChatHub();
                       }}
                       className="w-full py-3 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs shadow-md active:scale-98"
                     >
@@ -791,23 +970,267 @@ export const CustomerService: React.FC = () => {
               )}
 
               {selectedTopic === 'ewallet_info' && (
-                <>
-                  <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-1.5 text-slate-700 leading-relaxed">
-                    <div className="font-black text-emerald-900">E-Wallet Security &amp; Binding Rules:</div>
-                    <p>• Each bKash or Nagad wallet number can only be bound to <strong>one Deshi Win account</strong> globally.</p>
-                    <p>• Bound bKash: <strong className="font-mono">{user.boundBkash || 'Not bound yet'}</strong></p>
-                    <p>• Bound Nagad: <strong className="font-mono">{user.boundNagad || 'Not bound yet'}</strong></p>
+                <div className="space-y-3.5">
+                  <div className="p-3 rounded-2xl bg-cyan-50 border border-cyan-200 space-y-1 text-slate-700 leading-relaxed">
+                    <div className="font-black text-cyan-900">Modify E-Wallet Information</div>
+                    <p className="text-[11px]">
+                      Submit your OLD &amp; NEW wallet details along with verification photos. Admin will review and update your bound wallet.
+                    </p>
                   </div>
-                  <button
-                    onClick={() => {
-                      setSelectedTopic(null);
-                      setActiveTab('withdraw', '#/withdraw');
+
+                  {myEwalletMods.length > 0 && (
+                    <div className="space-y-1.5">
+                      <div className="font-extrabold text-slate-700">Your E-Wallet Requests:</div>
+                      {myEwalletMods.slice(0, 3).map((req) => (
+                        <div key={req.id} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-bold text-slate-800 truncate">{req.modificationCategory}</span>
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase ${
+                                req.status === 'approved'
+                                  ? 'bg-emerald-100 text-emerald-700'
+                                  : req.status === 'rejected'
+                                  ? 'bg-rose-100 text-rose-700'
+                                  : 'bg-amber-100 text-amber-800'
+                              }`}
+                            >
+                              {req.status}
+                            </span>
+                          </div>
+                          <div className="text-[10px] font-mono text-slate-500">
+                            {req.oldWalletType} ({req.oldWalletNo}) → {req.newWalletType} ({req.newWalletNo})
+                          </div>
+                          {req.status === 'rejected' && req.rejectionReason && (
+                            <div className="text-[11px] font-semibold text-rose-600">
+                              Reason: {req.rejectionReason}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (isSubmittingEwallet) return;
+                      if (!ewalletModCategory.trim()) {
+                        showToast('Please select a modification category');
+                        return;
+                      }
+                      if (
+                        !oldBeneficiaryName.trim() ||
+                        !oldWalletNo.trim() ||
+                        !newBeneficiaryName.trim() ||
+                        !newWalletNo.trim()
+                      ) {
+                        showToast('Please complete all required OLD & NEW E-Wallet fields');
+                        return;
+                      }
+                      if (!ewalletIdCardImg || !ewalletOldImg1 || !ewalletNewImg) {
+                        showToast('Please upload Identity Card, OLD E-Wallet 1, and NEW E-Wallet photos');
+                        return;
+                      }
+                      setIsSubmittingEwallet(true);
+                      try {
+                        const res = await submitEwalletModifyRequest({
+                          modificationCategory: ewalletModCategory.trim(),
+                          oldWalletType,
+                          oldBeneficiaryName: oldBeneficiaryName.trim(),
+                          oldWalletNo: oldWalletNo.trim(),
+                          newWalletType,
+                          newBeneficiaryName: newBeneficiaryName.trim(),
+                          newWalletNo: newWalletNo.trim(),
+                          identityCardImage: ewalletIdCardImg,
+                          oldWalletImg1: ewalletOldImg1,
+                          ...(ewalletOldImg2 ? { oldWalletImg2: ewalletOldImg2 } : {}),
+                          newWalletImg: ewalletNewImg
+                        });
+                        if (res.success) {
+                          setEwalletModCategory('');
+                          setOldBeneficiaryName('');
+                          setOldWalletNo('');
+                          setNewBeneficiaryName('');
+                          setNewWalletNo('');
+                          setEwalletIdCardImg('');
+                          setEwalletOldImg1('');
+                          setEwalletOldImg2('');
+                          setEwalletNewImg('');
+                        }
+                      } finally {
+                        setIsSubmittingEwallet(false);
+                      }
                     }}
-                    className="w-full py-3 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs shadow-md"
+                    className="space-y-3"
                   >
-                    Open Withdraw Wallet Manager →
-                  </button>
-                </>
+                    <div>
+                      <label className="block font-black text-slate-800 mb-1">
+                        Select modification :<span className="text-rose-500">*</span>
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setShowEwalletCategorySheet(true)}
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-left flex items-center justify-between text-slate-800"
+                      >
+                        <span className={ewalletModCategory ? 'text-slate-900' : 'text-slate-400'}>
+                          {ewalletModCategory || 'Choose modification category'}
+                        </span>
+                        <ChevronDown className="w-4 h-4 text-slate-400" />
+                      </button>
+                    </div>
+
+                    <div>
+                      <label className="block font-black text-slate-800 mb-1">
+                        OLD E-Wallet ( NAGAD, BKASH, ROCKET or UPAY )<span className="text-rose-500">*</span>
+                      </label>
+                      <select
+                        value={oldWalletType}
+                        onChange={(e) => setOldWalletType(e.target.value)}
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-900"
+                      >
+                        <option value="bKash">bKash</option>
+                        <option value="Nagad">Nagad</option>
+                        <option value="Rocket">Rocket</option>
+                        <option value="Upay">Upay</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="font-black text-slate-800">
+                          OLD Beneficiary Name <span className="text-rose-500">*</span>
+                        </label>
+                        <span className="text-[10px] font-mono text-slate-400">
+                          {oldBeneficiaryName.length}/500
+                        </span>
+                      </div>
+                      <textarea
+                        rows={2}
+                        maxLength={500}
+                        value={oldBeneficiaryName}
+                        onChange={(e) => setOldBeneficiaryName(e.target.value)}
+                        placeholder="Enter OLD Beneficiary Full Name"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-900"
+                        required
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block font-black text-slate-800 mb-1">
+                        OLD E-Wallet No<span className="text-rose-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={oldWalletNo}
+                        onChange={(e) => setOldWalletNo(e.target.value)}
+                        placeholder="01XXXXXXXXX"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-mono font-bold text-slate-900"
+                        required
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block font-black text-slate-800 mb-1">
+                        NEW E-Wallet ( NAGAD, BKASH, ROCKET or UPAY )<span className="text-rose-500">*</span>
+                      </label>
+                      <select
+                        value={newWalletType}
+                        onChange={(e) => setNewWalletType(e.target.value)}
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-900"
+                      >
+                        <option value="bKash">bKash</option>
+                        <option value="Nagad">Nagad</option>
+                        <option value="Rocket">Rocket</option>
+                        <option value="Upay">Upay</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="font-black text-slate-800">
+                          NEW Beneficiary Name<span className="text-rose-500">*</span>
+                        </label>
+                        <span className="text-[10px] font-mono text-slate-400">
+                          {newBeneficiaryName.length}/500
+                        </span>
+                      </div>
+                      <textarea
+                        rows={2}
+                        maxLength={500}
+                        value={newBeneficiaryName}
+                        onChange={(e) => setNewBeneficiaryName(e.target.value)}
+                        placeholder="Enter NEW Beneficiary Full Name"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-900"
+                        required
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block font-black text-slate-800 mb-1">
+                        NEW E-Wallet No<span className="text-rose-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={newWalletNo}
+                        onChange={(e) => setNewWalletNo(e.target.value)}
+                        placeholder="01XXXXXXXXX"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-mono font-bold text-slate-900"
+                        required
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5">
+                      {[
+                        { label: 'Identity Card*', value: ewalletIdCardImg, setter: setEwalletIdCardImg },
+                        { label: 'OLD E-Wallet 1*', value: ewalletOldImg1, setter: setEwalletOldImg1 },
+                        { label: 'OLD E-Wallet 2', value: ewalletOldImg2, setter: setEwalletOldImg2 },
+                        { label: 'NEW E-Wallet*', value: ewalletNewImg, setter: setEwalletNewImg }
+                      ].map((slot) => (
+                        <label
+                          key={slot.label}
+                          className="p-2.5 rounded-2xl bg-slate-50 border border-dashed border-cyan-300 cursor-pointer hover:bg-cyan-50/40 flex flex-col items-center justify-center gap-1.5 text-center min-h-[86px]"
+                        >
+                          {slot.value ? (
+                            <img
+                              src={slot.value}
+                              alt={slot.label}
+                              className="w-12 h-12 rounded-lg object-cover border border-slate-200"
+                            />
+                          ) : (
+                            <FileImage className="w-5 h-5 text-cyan-600" />
+                          )}
+                          <span className="text-[10px] font-black text-slate-700 leading-tight">
+                            {slot.label}
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              e.target.value = '';
+                              if (!file) return;
+                              const compressed = await compressUsdtDoc(file);
+                              if (!compressed) {
+                                showToast('Image too large, pick a smaller photo');
+                                return;
+                              }
+                              slot.setter(compressed);
+                            }}
+                          />
+                        </label>
+                      ))}
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={isSubmittingEwallet}
+                      className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs shadow-md disabled:opacity-60"
+                    >
+                      {isSubmittingEwallet ? 'Submitting...' : 'Confirm'}
+                    </button>
+                  </form>
+                </div>
               )}
 
               {selectedTopic === 'add_usdt' && (
@@ -1001,36 +1424,36 @@ export const CustomerService: React.FC = () => {
                           sender: 'user',
                           text: 'I need Deshi Win Agent Consultation with a Teacher'
                         });
-                        openLiveChatPage();
-                      }}
-                      className="py-3 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs"
-                    >
-                      Ask Teacher Live
-                    </button>
-                  </div>
-                </>
-              )}
+                        openLiveChatHub();
+                        }}
+                        className="py-3 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs"
+                      >
+                        Ask Teacher Live
+                      </button>
+                    </div>
+                  </>
+                )}
 
-              {selectedTopic === 'telegram_cs' && (
-                <>
-                  <div className="p-3.5 rounded-2xl bg-sky-50 border border-sky-200 space-y-1.5 text-slate-700 leading-relaxed">
-                    <div className="font-black text-sky-900">Official Telegram Customer Service:</div>
-                    <p>• Your UID: <strong className="font-mono">{user.uid}</strong></p>
-                    {adminSettings.supportPhone && (
-                      <p>• Support Line: <strong className="font-mono">{adminSettings.supportPhone}</strong></p>
-                    )}
-                    <p>• Deposit/Withdrawal screenshot &amp; TRX ID</p>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      onClick={() => {
-                        setSelectedTopic(null);
-                        openLiveChatPage();
-                      }}
-                      className="py-3 rounded-full bg-slate-100 text-slate-800 font-black text-xs flex items-center justify-center gap-1"
-                    >
-                      <span>Open Live Chat</span>
-                    </button>
+                {selectedTopic === 'telegram_cs' && (
+                  <>
+                    <div className="p-3.5 rounded-2xl bg-sky-50 border border-sky-200 space-y-1.5 text-slate-700 leading-relaxed">
+                      <div className="font-black text-sky-900">Official Telegram Customer Service:</div>
+                      <p>• Your UID: <strong className="font-mono">{user.uid}</strong></p>
+                      {adminSettings.supportPhone && (
+                        <p>• Support Line: <strong className="font-mono">{adminSettings.supportPhone}</strong></p>
+                      )}
+                      <p>• Deposit/Withdrawal screenshot &amp; TRX ID</p>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        onClick={() => {
+                          setSelectedTopic(null);
+                          openLiveChatHub();
+                        }}
+                        className="py-3 rounded-full bg-slate-100 text-slate-800 font-black text-xs flex items-center justify-center gap-1"
+                      >
+                        <span>Open Live Chat</span>
+                      </button>
                     <a
                       href={telegramAgentLink}
                       target="_blank"
@@ -1105,6 +1528,56 @@ export const CustomerService: React.FC = () => {
           setActiveTab('privacy-&-risk', '#/privacy-&-risk');
         }}
       />
+
+      {showEwalletCategorySheet && (
+        <div
+          onClick={() => setShowEwalletCategorySheet(false)}
+          className="fixed inset-0 z-[60] bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 border border-cyan-100 shadow-2xl space-y-3"
+          >
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+              <h4 className="text-sm font-black text-slate-900">Category Selection</h4>
+              <button
+                type="button"
+                onClick={() => setShowEwalletCategorySheet(false)}
+                className="p-1.5 rounded-full hover:bg-slate-100 text-slate-400"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="space-y-1.5">
+              {[
+                'Modify bKash Number',
+                'Modify Nagad Number',
+                'Modify Rocket Number',
+                'Modify Upay Number',
+                'Change Beneficiary Name',
+                'Switch E-Wallet Provider'
+              ].map((catOption) => (
+                <button
+                  key={catOption}
+                  type="button"
+                  onClick={() => {
+                    setEwalletModCategory(catOption);
+                    setShowEwalletCategorySheet(false);
+                  }}
+                  className={`w-full px-4 py-3 rounded-2xl border text-left text-xs font-extrabold flex items-center justify-between transition-all ${
+                    ewalletModCategory === catOption
+                      ? 'bg-cyan-50 border-cyan-400 text-cyan-800'
+                      : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-cyan-50/40'
+                  }`}
+                >
+                  <span>{catOption}</span>
+                  {ewalletModCategory === catOption && <CheckCircle2 className="w-4 h-4 text-cyan-600" />}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

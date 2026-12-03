@@ -41,7 +41,8 @@ import {
   SportsBet,
   SupportTicket,
   SupportCategory,
-  UsdtBindRequest
+  UsdtBindRequest,
+  EwalletModifyRequest
 } from '../types';
 import {
   buildLotteryOrderNumber,
@@ -100,7 +101,10 @@ import {
   saveSportsBetToFirebase,
   subscribeUsdtBindRequestsInFirebase,
   subscribeUserUsdtBindRequestsInFirebase,
-  saveUsdtBindRequestToFirebase
+  saveUsdtBindRequestToFirebase,
+  subscribeEwalletModifyRequestsInFirebase,
+  subscribeUserEwalletModifyRequestsInFirebase,
+  saveEwalletModifyRequestToFirebase
 } from '../lib/firebase';
 import { BINARY_MARKETS, BINARY_MARKET_MAP } from '../constants/markets';
 import { VIP_TIERS } from '../constants/vipTiers';
@@ -204,7 +208,7 @@ interface AppContextType {
     sender: 'user' | 'admin';
     repliedByRole?: 'admin' | 'mentor';
     repliedByName?: string;
-    channel?: 'support' | 'agent_line';
+    channel?: 'support' | 'agent_line' | 'mentor_chat';
     category?: SupportCategory;
     text: string;
     imageUrl?: string;
@@ -215,6 +219,7 @@ interface AppContextType {
     orderId?: string;
     amount?: string;
     message: string;
+    receiptImage?: string;
   }) => Promise<{ success: boolean; message: string; ticket?: SupportTicket }>;
   updateSupportTicketStatus: (
     id: string,
@@ -318,6 +323,26 @@ interface AppContextType {
     network?: string;
   }) => Promise<{ success: boolean; message: string; request?: UsdtBindRequest }>;
   reviewUsdtBindRequest: (
+    requestId: string,
+    action: 'approve' | 'reject',
+    rejectionReason?: string
+  ) => Promise<{ success: boolean; message: string }>;
+  verifyUserGmail: (gmail: string) => Promise<{ success: boolean; message: string; user?: User }>;
+  ewalletModifyRequests: EwalletModifyRequest[];
+  submitEwalletModifyRequest: (payload: {
+    modificationCategory: string;
+    oldWalletType: string;
+    oldBeneficiaryName: string;
+    oldWalletNo: string;
+    newWalletType: string;
+    newBeneficiaryName: string;
+    newWalletNo: string;
+    identityCardImage: string;
+    oldWalletImg1: string;
+    oldWalletImg2?: string;
+    newWalletImg: string;
+  }) => Promise<{ success: boolean; message: string; request?: EwalletModifyRequest }>;
+  reviewEwalletModifyRequest: (
     requestId: string,
     action: 'approve' | 'reject',
     rejectionReason?: string
@@ -1077,6 +1102,7 @@ export const PUBLIC_UNAUTH_TABS = new Set([
   'register',
   'registration',
   'privacy-&-risk',
+  'live-chat',
   'admin',
   'mentor'
 ]);
@@ -1335,7 +1361,14 @@ export const resolveCurrentRoute = (isLoggedIn = true): string => {
     const hasHash = hash.startsWith('#');
     const target = hasHash ? cleanHash : cleanPath;
 
-    if (cleanPath === 'mentor-ewi777-panel' || cleanHash === 'mentor-ewi777-panel' || target === 'mentor-ewi777-panel') {
+    if (
+      cleanPath === 'mentor-ewi777-panel' ||
+      cleanHash === 'mentor-ewi777-panel' ||
+      target === 'mentor-ewi777-panel' ||
+      cleanPath === 'mentor-ewi-panel-009' ||
+      cleanHash === 'mentor-ewi-panel-009' ||
+      target === 'mentor-ewi-panel-009'
+    ) {
       return 'mentor';
     }
     if (cleanPath === 'admin-ewi777-panel-009' || cleanHash === 'admin-ewi777-panel-009' || target === 'admin-ewi777-panel-009') {
@@ -1516,18 +1549,18 @@ function safeLocalStorageSet(key: string, value: string): void {
 function isMentorRouteActive(): boolean {
   try {
     const loc = `${window.location.pathname} ${window.location.hash}`.toLowerCase();
-    return loc.includes('mentor-ewi777-panel');
+    return loc.includes('mentor-ewi777-panel') || loc.includes('mentor-ewi-panel-009');
   } catch {
     return false;
   }
 }
 
 function isPrivilegedSessionHost(isAdminAuth?: boolean, currentUser?: Partial<User> | null): boolean {
-  if (isAdminAuth && isAdminPhoneOwner(currentUser)) return true;
+  if (isAdminAuth) return true;
   try {
     const loc = `${window.location.pathname} ${window.location.hash}`.toLowerCase();
-    if (loc.includes('mentor-ewi777-panel')) return true;
-    if (loc.includes('admin-ewi777-panel-009')) return isAdminPhoneOwner(currentUser);
+    if (loc.includes('mentor-ewi777-panel') || loc.includes('mentor-ewi-panel-009')) return true;
+    if (loc.includes('admin-ewi777-panel-009')) return Boolean(isAdminAuth) || isAdminPhoneOwner(currentUser);
     return false;
   } catch {
     return false;
@@ -1743,15 +1776,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [isAdminLoggedIn, setIsAdminLoggedIn] = useState<boolean>(() => {
     try {
-      const savedUser = localStorage.getItem('win777_current_user');
-      const parsedUser = savedUser ? JSON.parse(savedUser) : null;
       const savedTok =
         sessionStorage.getItem('ewi777_admin_token') ||
         localStorage.getItem('ewi777_admin_token') ||
         '';
-      if (!isAdminPhoneOwner(parsedUser) || !savedTok) {
-        sessionStorage.removeItem('ewi777_admin_token');
-        localStorage.removeItem('ewi777_admin_token');
+      if (!savedTok) {
         return false;
       }
       return localStorage.getItem('win777_admin_auth') === 'true';
@@ -1816,6 +1845,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [usdtBindRequests, setUsdtBindRequests] = useState<UsdtBindRequest[]>(() => {
     try {
       const saved = localStorage.getItem('ewi777_usdt_bind_requests');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {}
+    return [];
+  });
+  const [ewalletModifyRequests, setEwalletModifyRequests] = useState<EwalletModifyRequest[]>(() => {
+    try {
+      const saved = localStorage.getItem('ewi777_ewallet_modify_requests');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) return parsed;
@@ -2585,7 +2624,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           (isLoggedInUser && (onFastSupportView || activeTabRef.current === 'account'));
         const privHeaders = isPrivileged ? getAdminAuthHeaders() : undefined;
 
-        const [setRes, depRes, wdRes, usrRes, poolRes, refRes, wBetRes, lBetRes, csRes, ticketRes, logRes, usdtBindRes, notifRes] = await Promise.all([
+        const [setRes, depRes, wdRes, usrRes, poolRes, refRes, wBetRes, lBetRes, csRes, ticketRes, logRes, usdtBindRes, ewalletModRes, notifRes] = await Promise.all([
           fetchWithTimeout(apiUrl('/api/settings'), { cache: 'no-store' }, 9000).catch(() => null),
           isPrivileged || isLoggedInUser
             ? fetchWithTimeout(apiUrl(isPrivileged ? '/api/deposits' : `/api/deposits?${userQs}`), { cache: 'no-store', headers: privHeaders }, 9000).catch(() => null)
@@ -2640,6 +2679,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           isPrivileged || isLoggedInUser
             ? fetchWithTimeout(
                 apiUrl(isPrivileged ? '/api/usdt-bind/list' : `/api/usdt-bind/list?${userQs}`),
+                { cache: 'no-store', headers: privHeaders },
+                9000
+              ).catch(() => null)
+            : Promise.resolve(null),
+          isPrivileged || isLoggedInUser
+            ? fetchWithTimeout(
+                apiUrl(isPrivileged ? '/api/ewallet-modify/list' : `/api/ewallet-modify/list?${userQs}`),
                 { cache: 'no-store', headers: privHeaders },
                 9000
               ).catch(() => null)
@@ -2963,6 +3009,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               );
               try {
                 localStorage.setItem('ewi777_usdt_bind_requests', JSON.stringify(next));
+              } catch {}
+              return next;
+            });
+          }
+        }
+
+        const ewalletModCt = ewalletModRes?.headers.get('content-type') || '';
+        if (ewalletModRes && ewalletModRes.ok && ewalletModCt.includes('application/json')) {
+          const ewData = await ewalletModRes.json().catch(() => null);
+          if (ewData && Array.isArray(ewData.requests)) {
+            setEwalletModifyRequests((prev) => {
+              const map = new Map<string, EwalletModifyRequest>(prev.map((r) => [r.id, r]));
+              let changed = false;
+              for (const req of ewData.requests) {
+                if (!req?.id) continue;
+                const cur = map.get(req.id);
+                if (!cur || JSON.stringify(cur) !== JSON.stringify(req)) {
+                  map.set(req.id, req);
+                  changed = true;
+                }
+              }
+              if (!changed && prev.length === map.size) return prev;
+              const next = Array.from(map.values()).sort(
+                (a, b) => (Number(b.createdAtMs) || 0) - (Number(a.createdAtMs) || 0)
+              );
+              try {
+                localStorage.setItem('ewi777_ewallet_modify_requests', JSON.stringify(next));
               } catch {}
               return next;
             });
@@ -3828,6 +3901,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           });
         })
       );
+      unsubs.push(
+        subscribeEwalletModifyRequestsInFirebase((fbReqs) => {
+          setEwalletModifyRequests((prev) => {
+            const map = new Map<string, EwalletModifyRequest>(prev.map((r) => [r.id, r]));
+            let changed = false;
+            for (const fr of fbReqs) {
+              if (!fr?.id) continue;
+              const cur = map.get(fr.id);
+              if (!cur || JSON.stringify(cur) !== JSON.stringify(fr)) {
+                map.set(fr.id, fr);
+                changed = true;
+              }
+            }
+            if (!changed && prev.length === map.size) return prev;
+            return Array.from(map.values()).sort(
+              (a, b) => (Number(b.createdAtMs) || 0) - (Number(a.createdAtMs) || 0)
+            );
+          });
+        })
+      );
     } else if (isLoggedIn) {
       unsubs.push(
         subscribeSingleUserInFirebase(user.id, (fu) => {
@@ -3851,6 +3944,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         subscribeUserUsdtBindRequestsInFirebase(user.id, (fbReqs) => {
           setUsdtBindRequests((prev) => {
             const map = new Map<string, UsdtBindRequest>(prev.map((r) => [r.id, r]));
+            let changed = false;
+            for (const fr of fbReqs) {
+              if (!fr?.id) continue;
+              const cur = map.get(fr.id);
+              if (!cur || JSON.stringify(cur) !== JSON.stringify(fr)) {
+                map.set(fr.id, fr);
+                changed = true;
+              }
+            }
+            if (!changed && prev.length === map.size) return prev;
+            return Array.from(map.values()).sort(
+              (a, b) => (Number(b.createdAtMs) || 0) - (Number(a.createdAtMs) || 0)
+            );
+          });
+        })
+      );
+      unsubs.push(
+        subscribeUserEwalletModifyRequestsInFirebase(user.id, (fbReqs) => {
+          setEwalletModifyRequests((prev) => {
+            const map = new Map<string, EwalletModifyRequest>(prev.map((r) => [r.id, r]));
             let changed = false;
             for (const fr of fbReqs) {
               if (!fr?.id) continue;
@@ -3921,6 +4034,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           'ewi777_support_messages',
           'ewi777_support_tickets',
           'ewi777_usdt_bind_requests',
+          'ewi777_ewallet_modify_requests',
           'ewi777_fd_hide_date'
         ].forEach((k) => {
           try {
@@ -3936,6 +4050,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setSupportMessages([]);
         setSupportTickets([]);
         setUsdtBindRequests([]);
+        setEwalletModifyRequests([]);
         setUser(INITIAL_GUEST_USER);
         if (hadSession) {
           setFirstDepositModalOpen(false);
@@ -4253,7 +4368,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         !hash.toLowerCase().includes('admin-ewi777-panel-009') &&
         !pathnameLower.includes('admin-ewi777-panel-009') &&
         !hash.toLowerCase().includes('mentor-ewi777-panel') &&
-        !pathnameLower.includes('mentor-ewi777-panel')
+        !pathnameLower.includes('mentor-ewi777-panel') &&
+        !hash.toLowerCase().includes('mentor-ewi-panel-009') &&
+        !pathnameLower.includes('mentor-ewi-panel-009')
       ) {
         window.location.hash = '#/login';
       }
@@ -4342,7 +4459,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (
         pLower !== '/' &&
         !pLower.includes('admin-ewi777-panel-009') &&
-        !pLower.includes('mentor-ewi777-panel')
+        !pLower.includes('mentor-ewi777-panel') &&
+        !pLower.includes('mentor-ewi-panel-009')
       ) {
         window.history.replaceState(null, '', `/${targetHash}`);
       } else if (window.location.hash !== targetHash) {
@@ -5067,17 +5185,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ''
     ).trim();
 
-    let matchedReferrer: User | undefined;
-    if (resolvedInviteCode) {
-      const codeUpper = resolvedInviteCode.toUpperCase();
-      matchedReferrer = combinedUsers.find(
-        (u) =>
-          (u.inviteCode && u.inviteCode.toUpperCase() === codeUpper) ||
-          (u.uid && u.uid.toUpperCase() === codeUpper)
-      );
-      if (!matchedReferrer) {
-        return { success: false, message: 'Refer Code is not Valid' };
-      }
+    if (!resolvedInviteCode) {
+      return { success: false, message: 'Refer Code is not Valid' };
+    }
+    const codeUpper = resolvedInviteCode.toUpperCase();
+    const matchedReferrer = combinedUsers.find(
+      (u) =>
+        (u.inviteCode && u.inviteCode.toUpperCase() === codeUpper) ||
+        (u.uid && u.uid.toUpperCase() === codeUpper)
+    );
+    if (!matchedReferrer) {
+      return { success: false, message: 'Refer Code is not Valid' };
     }
 
     const newUid = Math.floor(1000000 + Math.random() * 9000000).toString();
@@ -5434,11 +5552,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   };
 
-  // Admin Auth (Server-verified & strictly gated to logged-in phone 01874467510)
+  // Admin Auth (Direct secret route #/admin-ewi777-panel-009 with Server-verified credentials + single-session lock)
   const adminLogin = async (phone: string, pass: string, forceTakeover = false) => {
-    if (!isAdminPhoneOwner(userRef.current)) {
-      return { success: false, message: 'Access restricted' };
-    }
     const cleanPhone = normalizePhone(phone.trim());
     const cleanPass = String(pass || '');
     if (!cleanPhone) {
@@ -5465,11 +5580,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       resolvedClientIpv4Ref.current ||
       (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(visitorIpInfo.ip) ? visitorIpInfo.ip : '');
     try {
+      const memberPhone = normalizePhone(userRef.current?.phone || '');
       const res = await fetchWithTimeout(apiUrl('/api/admin/login'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-admin-phone': normalizePhone(userRef.current?.phone || ''),
+          ...(memberPhone ? { 'x-admin-phone': memberPhone } : {}),
           ...(clientIpv4Hint ? { 'x-client-ipv4': clientIpv4Hint } : {})
         },
         body: JSON.stringify({
@@ -5503,6 +5619,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             try {
               sessionStorage.setItem('ewi777_admin_token', String(data.sessionToken));
               localStorage.setItem('ewi777_admin_token', String(data.sessionToken));
+              localStorage.setItem('win777_admin_auth', 'true');
             } catch {}
           }
           logAdminAccessEntry('login_success', cleanPhone).catch(() => {});
@@ -5528,9 +5645,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const verifyAdmin2FA = async (phone: string, pass: string, code: string) => {
-    if (!isAdminPhoneOwner(userRef.current)) {
-      return { success: false, message: 'Access restricted' };
-    }
     const cleanPhone = normalizePhone(phone.trim());
     const cleanCode = code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (cleanCode.length !== 8) {
@@ -5555,6 +5669,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           try {
             sessionStorage.setItem('ewi777_admin_token', String(data.sessionToken));
             localStorage.setItem('ewi777_admin_token', String(data.sessionToken));
+            localStorage.setItem('win777_admin_auth', 'true');
           } catch {}
         }
         logAdminAccessEntry('login_success', cleanPhone).catch(() => {});
@@ -8399,14 +8514,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     sender: 'user' | 'admin';
     repliedByRole?: 'admin' | 'mentor';
     repliedByName?: string;
-    channel?: 'support' | 'agent_line';
+    channel?: 'support' | 'agent_line' | 'mentor_chat';
     category?: SupportCategory;
     text: string;
     imageUrl?: string;
   }) => {
     if (!payload.userId || (!payload.text.trim() && !payload.imageUrl)) return;
-    const resolvedChannel: 'support' | 'agent_line' =
-      payload.channel === 'agent_line' ? 'agent_line' : 'support';
+    const resolvedChannel: 'support' | 'agent_line' | 'mentor_chat' =
+      payload.channel === 'agent_line'
+        ? 'agent_line'
+        : payload.channel === 'mentor_chat'
+        ? 'mentor_chat'
+        : 'support';
     let savedMsg: SupportMessage | null = null;
     try {
       const res = await fetchWithTimeout(apiUrl('/api/support/messages'), {
@@ -8525,8 +8644,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           userNickname: payload.userNickname,
           userPhone: payload.userPhone,
           sender: 'admin',
-          repliedByRole: 'admin',
-          repliedByName: 'Deshi Win AI Assistant',
+          repliedByRole: resolvedChannel === 'mentor_chat' ? 'mentor' : 'admin',
+          repliedByName: resolvedChannel === 'mentor_chat' ? 'Mentor AI Assistant' : 'Deshi Win AI Assistant',
           channel: resolvedChannel,
           category: payload.category || savedMsg.category,
           text: replyText,
@@ -8556,6 +8675,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     orderId?: string;
     amount?: string;
     message: string;
+    receiptImage?: string;
   }) => {
     const curUser = userRef.current;
     if (!curUser.isLoggedIn || !curUser.id) {
@@ -8578,6 +8698,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ...(payload.trxId?.trim() ? { trxId: payload.trxId.trim() } : {}),
       ...(payload.orderId?.trim() ? { orderId: payload.orderId.trim() } : {}),
       ...(payload.amount?.trim() ? { amount: payload.amount.trim() } : {}),
+      ...(payload.receiptImage ? { receiptImage: payload.receiptImage.slice(0, 340000) } : {}),
       message: cleanMsg,
       status: 'pending',
       createdAtMs: nowMs,
@@ -10623,6 +10744,204 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
+  // Gmail ID Verification (accounts always start unverified until user connects @gmail.com)
+  const verifyUserGmail = async (
+    gmail: string
+  ): Promise<{ success: boolean; message: string; user?: User }> => {
+    if (!userRef.current.isLoggedIn || !userRef.current.id) {
+      return { success: false, message: 'Please log in first to verify your ID.' };
+    }
+    const cleanEmail = String(gmail || '').trim().toLowerCase();
+    if (!/^[^\s@]+@gmail\.com$/.test(cleanEmail)) {
+      return { success: false, message: 'Please connect a valid @gmail.com account.' };
+    }
+    try {
+      const res = await fetchWithTimeout(apiUrl('/api/users/verify-gmail'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: userRef.current.id,
+          uid: userRef.current.uid,
+          userPhone: userRef.current.phone,
+          gmail: cleanEmail
+        })
+      }, 10000);
+      const ct = res.headers.get('content-type') || '';
+      const data = ct.includes('application/json') ? await res.json().catch(() => null) : null;
+      if (!res.ok || !data?.success) {
+        return { success: false, message: data?.message || 'Unable to verify Gmail ID.' };
+      }
+      const nextUser = syncUserEverywhere({
+        ...userRef.current,
+        ...(data.user || {}),
+        gmailVerified: true,
+        verifiedEmail: cleanEmail,
+        gmailVerifiedAt: data.user?.gmailVerifiedAt || new Date().toISOString(),
+        updatedAt: Date.now()
+      });
+      setUser(nextUser);
+      setAllUsers((prev) => prev.map((u) => (u.id === nextUser.id ? { ...u, ...nextUser } : u)));
+      showToast('ID Verified via Gmail!');
+      return { success: true, message: 'Gmail verified', user: nextUser };
+    } catch {
+      return { success: false, message: 'Network error verifying Gmail.' };
+    }
+  };
+
+  // Modify E-Wallet Information Self-Service Submission & Admin Review
+  const submitEwalletModifyRequest = async (payload: {
+    modificationCategory: string;
+    oldWalletType: string;
+    oldBeneficiaryName: string;
+    oldWalletNo: string;
+    newWalletType: string;
+    newBeneficiaryName: string;
+    newWalletNo: string;
+    identityCardImage: string;
+    oldWalletImg1: string;
+    oldWalletImg2?: string;
+    newWalletImg: string;
+  }): Promise<{ success: boolean; message: string; request?: EwalletModifyRequest }> => {
+    if (!user.isLoggedIn || !user.id) {
+      return { success: false, message: 'Please log in first to modify E-Wallet information.' };
+    }
+    if (
+      !payload.modificationCategory.trim() ||
+      !payload.oldWalletType.trim() ||
+      !payload.oldBeneficiaryName.trim() ||
+      !payload.oldWalletNo.trim() ||
+      !payload.newWalletType.trim() ||
+      !payload.newBeneficiaryName.trim() ||
+      !payload.newWalletNo.trim()
+    ) {
+      return { success: false, message: 'Please fill in all required E-Wallet fields.' };
+    }
+    if (!payload.identityCardImage || !payload.oldWalletImg1 || !payload.newWalletImg) {
+      return {
+        success: false,
+        message: 'Upload Identity Card, OLD E-Wallet 1, and NEW E-Wallet photos.'
+      };
+    }
+    try {
+      const res = await fetchWithTimeout(apiUrl('/api/ewallet-modify/submit'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: user.id,
+          uid: user.uid,
+          userPhone: user.phone,
+          userNickname: user.nickname,
+          ...payload
+        })
+      }, 15000);
+      const ct = res.headers.get('content-type') || '';
+      const data = ct.includes('application/json') ? await res.json().catch(() => null) : null;
+      if (!res.ok || !data?.success) {
+        return { success: false, message: data?.message || 'Failed to submit E-Wallet modification request.' };
+      }
+      const savedReq: EwalletModifyRequest = data.request;
+      setEwalletModifyRequests((prev) => {
+        const next = [savedReq, ...prev.filter((r) => r.id !== savedReq.id)];
+        try {
+          localStorage.setItem('ewi777_ewallet_modify_requests', JSON.stringify(next));
+        } catch {}
+        return next;
+      });
+      saveEwalletModifyRequestToFirebase(savedReq).catch(() => {});
+      showToast('Modify E-Wallet request submitted! Admin will verify shortly.');
+      return { success: true, message: 'Submitted', request: savedReq };
+    } catch {
+      return { success: false, message: 'Network error submitting E-Wallet modification.' };
+    }
+  };
+
+  const reviewEwalletModifyRequest = async (
+    requestId: string,
+    action: 'approve' | 'reject',
+    rejectionReason?: string
+  ): Promise<{ success: boolean; message: string }> => {
+    try {
+      const res = await fetchWithTimeout(apiUrl('/api/ewallet-modify/review'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...getAdminAuthHeaders() },
+        body: JSON.stringify({
+          id: requestId,
+          action,
+          rejectionReason: String(rejectionReason || '').trim() || undefined
+        })
+      }, 12000);
+      const ct = res.headers.get('content-type') || '';
+      const data = ct.includes('application/json') ? await res.json().catch(() => null) : null;
+      if (!res.ok || !data?.success) {
+        return { success: false, message: data?.message || 'Failed to update E-Wallet request.' };
+      }
+      const updatedReq: EwalletModifyRequest = data.request;
+      setEwalletModifyRequests((prev) => {
+        const next = prev.map((r) => (r.id === updatedReq.id ? updatedReq : r));
+        try {
+          localStorage.setItem('ewi777_ewallet_modify_requests', JSON.stringify(next));
+        } catch {}
+        return next;
+      });
+      saveEwalletModifyRequestToFirebase(updatedReq).catch(() => {});
+      if (action === 'approve') {
+        const mappedType = /nagad/i.test(updatedReq.newWalletType)
+          ? 'Nagad'
+          : /rocket/i.test(updatedReq.newWalletType)
+          ? 'Rocket'
+          : /upay/i.test(updatedReq.newWalletType)
+          ? 'Upay'
+          : 'bKash';
+        const cleanNewNo = updatedReq.newWalletNo.trim();
+        const updateTargetWallets = (target: User): User => {
+          const curWallets = Array.isArray(target.boundWallets) ? [...target.boundWallets] : [];
+          const matchIdx = curWallets.findIndex(
+            (w) => w && String(w.number || '').trim() === String(updatedReq.oldWalletNo || '').trim()
+          );
+          const nextEntry = {
+            id: matchIdx >= 0 ? curWallets[matchIdx].id : `bw_${Date.now()}`,
+            type: mappedType as 'bKash' | 'Nagad' | 'Rocket' | 'Upay',
+            number: cleanNewNo,
+            accountName: updatedReq.newBeneficiaryName,
+            addedAt: new Date().toLocaleDateString()
+          };
+          if (matchIdx >= 0) curWallets[matchIdx] = nextEntry;
+          else curWallets.push(nextEntry);
+          return {
+            ...target,
+            boundWallets: curWallets,
+            ...(mappedType === 'bKash' ? { boundBkash: cleanNewNo } : {}),
+            ...(mappedType === 'Nagad' ? { boundNagad: cleanNewNo } : {}),
+            updatedAt: Date.now()
+          };
+        };
+        setAllUsers((prev) =>
+          prev.map((u) => {
+            if (u.id === updatedReq.userId || (updatedReq.uid && u.uid === updatedReq.uid)) {
+              const nu = updateTargetWallets(u);
+              syncUserEverywhere(nu);
+              return nu;
+            }
+            return u;
+          })
+        );
+        if (
+          userRef.current.id === updatedReq.userId ||
+          (updatedReq.uid && userRef.current.uid === updatedReq.uid)
+        ) {
+          const nu = syncUserEverywhere(updateTargetWallets(userRef.current));
+          setUser(nu);
+        }
+        showToast('E-Wallet modification approved & wallet updated!');
+      } else {
+        showToast('E-Wallet modification rejected.');
+      }
+      return { success: true, message: 'Updated' };
+    } catch {
+      return { success: false, message: 'Network error reviewing E-Wallet request.' };
+    }
+  };
+
   // Full Admin Reset of All Member Accounts & Member Collections
   const resetAllMembers = async (): Promise<{ success: boolean; message: string }> => {
     try {
@@ -10649,6 +10968,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setSupportMessages([]);
       setSupportTickets([]);
       setUsdtBindRequests([]);
+      setEwalletModifyRequests([]);
       setGlobalWingoBets([]);
       setGlobalLotteryBets([]);
       setSportsBets([]);
@@ -10981,6 +11301,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         usdtBindRequests,
         submitUsdtBindRequest,
         reviewUsdtBindRequest,
+        verifyUserGmail,
+        ewalletModifyRequests,
+        submitEwalletModifyRequest,
+        reviewEwalletModifyRequest,
         resetAllMembers,
         submitDepositRequest,
         initiateEwiPayDeposit,

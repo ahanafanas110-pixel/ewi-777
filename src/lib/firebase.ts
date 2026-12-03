@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
+import { getAuth, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import {
   getFirestore,
   doc,
@@ -37,12 +37,24 @@ import type {
   LudoVoicePeer,
   LudoVoiceSignal,
   SportsBet,
-  UsdtBindRequest
+  UsdtBindRequest,
+  EwalletModifyRequest
 } from '../types';
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
+
+export async function connectGmailWithPopup(): Promise<{ email: string; uid: string }> {
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  const cred = await signInWithPopup(auth, provider);
+  const email = String(cred.user?.email || '').trim().toLowerCase();
+  if (!email || !email.endsWith('@gmail.com')) {
+    throw new Error('Please choose a valid @gmail.com Google account.');
+  }
+  return { email, uid: cred.user.uid };
+}
 
 export enum OperationType {
   CREATE = 'create',
@@ -690,6 +702,7 @@ export async function saveSupportTicketToFirebase(ticket: SupportTicket): Promis
       stripUndefinedDeep({
         ...ticket,
         id,
+        ...(ticket.receiptImage ? { receiptImage: String(ticket.receiptImage).slice(0, 340000) } : {}),
         message: String(ticket.message || '').slice(0, 4000)
       }),
       { merge: true }
@@ -1488,6 +1501,65 @@ export async function saveUsdtBindRequestToFirebase(req: UsdtBindRequest): Promi
   const path = `usdtBindRequests/${id}`;
   try {
     await setDoc(doc(db, 'usdtBindRequests', id), stripUndefinedDeep({ ...req, id }), { merge: true });
+  } catch (error) {
+    logFirestoreNonFatal(error, OperationType.WRITE, path);
+  }
+}
+
+// ================= REAL-TIME E-WALLET MODIFICATION REQUESTS =================
+
+export function subscribeEwalletModifyRequestsInFirebase(
+  onUpdate: (reqs: EwalletModifyRequest[]) => void
+): Unsubscribe {
+  const path = 'ewalletModifyRequests';
+  const q = query(collection(db, 'ewalletModifyRequests'), orderBy('createdAtMs', 'desc'), limit(150));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list: EwalletModifyRequest[] = [];
+      snap.forEach((d) => {
+        const data = d.data() as EwalletModifyRequest;
+        if (data && data.id) list.push(data);
+      });
+      onUpdate(list);
+    },
+    (error) => {
+      logFirestoreNonFatal(error, OperationType.LIST, path);
+    }
+  );
+}
+
+export function subscribeUserEwalletModifyRequestsInFirebase(
+  userId: string,
+  onUpdate: (reqs: EwalletModifyRequest[]) => void
+): Unsubscribe {
+  const uid = String(userId || '').trim();
+  if (!uid) return () => {};
+  const path = `ewalletModifyRequests?userId=${uid}`;
+  const q = query(collection(db, 'ewalletModifyRequests'), where('userId', '==', uid), limit(30));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list: EwalletModifyRequest[] = [];
+      snap.forEach((d) => {
+        const data = d.data() as EwalletModifyRequest;
+        if (data && data.id) list.push(data);
+      });
+      list.sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0));
+      onUpdate(list);
+    },
+    (error) => {
+      logFirestoreNonFatal(error, OperationType.LIST, path);
+    }
+  );
+}
+
+export async function saveEwalletModifyRequestToFirebase(req: EwalletModifyRequest): Promise<void> {
+  if (!req?.id) return;
+  const id = sanitizeFirestoreId(req.id);
+  const path = `ewalletModifyRequests/${id}`;
+  try {
+    await setDoc(doc(db, 'ewalletModifyRequests', id), stripUndefinedDeep({ ...req, id }), { merge: true });
   } catch (error) {
     logFirestoreNonFatal(error, OperationType.WRITE, path);
   }

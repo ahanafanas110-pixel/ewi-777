@@ -414,10 +414,12 @@ export default async function handler(req: IncomingMessage & { method?: string; 
 
     // 1. Live Customer Care Chat Reply
     if (op === 'support_reply') {
-      const { userId, userUid, userNickname, userPhone, text, imageUrl } = body;
+      const { userId, userUid, userNickname, userPhone, text, imageUrl, channel } = body;
       if (!userId || (!String(text || '').trim() && !imageUrl)) {
         return sendJson(res, 400, { success: false, message: 'Reply message or image required.' });
       }
+      const resolvedChannel: 'support' | 'agent_line' | 'mentor_chat' =
+        channel === 'agent_line' ? 'agent_line' : channel === 'support' ? 'support' : 'mentor_chat';
       const msgId = `cs_${nowMs}_${Math.random().toString(36).slice(2, 7)}`;
       const msg = {
         id: msgId,
@@ -426,6 +428,7 @@ export default async function handler(req: IncomingMessage & { method?: string; 
         userNickname: String(userNickname || 'Member'),
         userPhone: String(userPhone || ''),
         sender: 'admin',
+        channel: resolvedChannel,
         repliedByRole: 'mentor',
         repliedByName: mentor.name,
         text: String(text || '').trim().slice(0, 4000),

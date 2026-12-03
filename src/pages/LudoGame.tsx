@@ -572,6 +572,12 @@ export const LudoGame: React.FC = () => {
   const [stakeInput, setStakeInput] = useState<string>('20');
 
   // Online active match state
+  const [onlineSearching, setOnlineSearching] = useState<{
+    mode: 'online_2p' | 'online_4p';
+    stake: number;
+    step: number;
+    names: string[];
+  } | null>(null);
   const [onlineMatch, setOnlineMatch] = useState<{
     mode: 'online_2p' | 'online_4p';
     stake: number;
@@ -608,6 +614,8 @@ export const LudoGame: React.FC = () => {
 
   const onlineTimerRef = useRef<number | null>(null);
   const onlineTimer2Ref = useRef<number | null>(null);
+  const humanMoveTimerRef = useRef<number | null>(null);
+  const matchSearchTimersRef = useRef<number[]>([]);
   const onlineMatchRef = useRef(onlineMatch);
   onlineMatchRef.current = onlineMatch;
   const activeRoomRef = useRef(activeRoom);
@@ -1059,6 +1067,10 @@ export const LudoGame: React.FC = () => {
     }
     if (onlineTimerRef.current) window.clearTimeout(onlineTimerRef.current);
     if (onlineTimer2Ref.current) window.clearTimeout(onlineTimer2Ref.current);
+    if (humanMoveTimerRef.current) window.clearTimeout(humanMoveTimerRef.current);
+    matchSearchTimersRef.current.forEach((id) => window.clearTimeout(id));
+    matchSearchTimersRef.current = [];
+    setOnlineSearching(null);
     onlineSettledRef.current = true;
     settleLudoMatchRef.current(0, cur.mode, 'Exited match (Auto-Forfeit)', cur.stake);
     setOnlineMatch(null);
@@ -1136,15 +1148,23 @@ export const LudoGame: React.FC = () => {
       window.removeEventListener('beforeunload', triggerUnloadForfeit);
       if (onlineTimerRef.current) window.clearTimeout(onlineTimerRef.current);
       if (onlineTimer2Ref.current) window.clearTimeout(onlineTimer2Ref.current);
+      if (humanMoveTimerRef.current) window.clearTimeout(humanMoveTimerRef.current);
+      matchSearchTimersRef.current.forEach((id) => window.clearTimeout(id));
+      matchSearchTimersRef.current = [];
       triggerUnloadForfeit();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // =================== ONLINE MATCH ENGINE ===================
+  // =================== ONLINE MATCH ENGINE (REALISTIC MATCHMAKING & TURN DELAYS) ===================
   const startOnlineMatch = () => {
+    if (onlineSearching) return;
     if (onlineTimerRef.current) window.clearTimeout(onlineTimerRef.current);
     if (onlineTimer2Ref.current) window.clearTimeout(onlineTimer2Ref.current);
+    if (humanMoveTimerRef.current) window.clearTimeout(humanMoveTimerRef.current);
+    matchSearchTimersRef.current.forEach((id) => window.clearTimeout(id));
+    matchSearchTimersRef.current = [];
+
     const val = Math.floor(Number(stakeInput) || 0);
     if (val < 20 || val > 50000) {
       showToast('Enter a stake between ৳20 and ৳50,000');
@@ -1158,31 +1178,46 @@ export const LudoGame: React.FC = () => {
     const colors: LudoPlayer['color'][] =
       onlineSize === 2 ? ['red', 'yellow'] : ['red', 'green', 'yellow', 'blue'];
 
-    const players: LudoPlayer[] = colors.map((color, idx) => ({
-      slotIndex: idx,
-      color,
-      userId: idx === 0 ? user.id : `online_p_${idx}_${Date.now()}`,
-      name: idx === 0 ? user.nickname || 'You' : shuffled[idx % shuffled.length],
-      isBot: idx > 0,
-      tokens: [-1, -1, -1, -1]
-    }));
+    const opponentCount = colors.length - 1;
+    const pickedNames = shuffled.slice(0, opponentCount);
+    setOnlineSearching({ mode, stake: val, step: 0, names: pickedNames });
 
-    onlineSettledRef.current = false;
-    setOnlineMessages([]);
-    setOnlineMatch({
-      mode,
-      stake: val,
-      players,
-      turnIdx: 0,
-      turnSeq: 1,
-      diceValue: null,
-      rolling: false,
-      awaitingMove: false,
-      consecutiveSixes: 0,
-      statusText: `Your turn — Tap Roll Dice!`,
-      finished: false,
-      winnerIdx: null
-    });
+    const t1 = window.setTimeout(() => {
+      setOnlineSearching((prev) => (prev ? { ...prev, step: 1 } : prev));
+    }, 950);
+    const t2 = window.setTimeout(() => {
+      setOnlineSearching((prev) => (prev ? { ...prev, step: 2 } : prev));
+    }, 2050);
+    const t3 = window.setTimeout(() => {
+      setOnlineSearching(null);
+      const players: LudoPlayer[] = colors.map((color, idx) => ({
+        slotIndex: idx,
+        color,
+        userId: idx === 0 ? userRef.current.id : `online_p_${idx}_${Date.now()}`,
+        name: idx === 0 ? userRef.current.nickname || 'You' : pickedNames[(idx - 1) % pickedNames.length],
+        isBot: idx > 0,
+        tokens: [-1, -1, -1, -1]
+      }));
+
+      onlineSettledRef.current = false;
+      setOnlineMessages([]);
+      setOnlineMatch({
+        mode,
+        stake: val,
+        players,
+        turnIdx: 0,
+        turnSeq: 1,
+        diceValue: null,
+        rolling: false,
+        awaitingMove: false,
+        consecutiveSixes: 0,
+        statusText: `Match live! Your turn — Tap Roll Dice!`,
+        finished: false,
+        winnerIdx: null
+      });
+    }, 3050);
+
+    matchSearchTimersRef.current = [t1, t2, t3];
   };
 
   const applyTokenMoveOnBoard = (
@@ -1414,8 +1449,8 @@ export const LudoGame: React.FC = () => {
               }
             : prev
         );
-      }, 600);
-    }, 550);
+      }, 900);
+    }, 1150 + Math.floor(Math.random() * 350));
 
     return () => {
       if (onlineTimerRef.current) window.clearTimeout(onlineTimerRef.current);
@@ -1430,7 +1465,8 @@ export const LudoGame: React.FC = () => {
 
     playLudoSound('roll', soundEnabled);
     setOnlineMatch((prev) => (prev ? { ...prev, rolling: true, statusText: 'Rolling dice...' } : prev));
-    window.setTimeout(() => {
+    if (humanMoveTimerRef.current) window.clearTimeout(humanMoveTimerRef.current);
+    humanMoveTimerRef.current = window.setTimeout(() => {
       const snap = onlineMatchRef.current;
       if (!snap || snap.finished || snap.turnIdx !== 0) return;
       const roll = rollOnlineHumanDice(snap.players);
@@ -1471,17 +1507,61 @@ export const LudoGame: React.FC = () => {
         return;
       }
       if (valid.length === 1) {
-        const { nextPlayers, captured, reachedHome, wonGame, landedCoord } = applyTokenMoveOnBoard(
-          snap.players,
-          0,
-          valid[0],
-          roll
+        setOnlineMatch((prev) =>
+          prev
+            ? {
+                ...prev,
+                rolling: false,
+                diceValue: roll,
+                awaitingMove: false,
+                statusText: `Rolled ${roll}! Moving pawn...`
+              }
+            : prev
         );
-        if (wonGame) {
-          const prize =
-            snap.mode === 'online_2p'
-              ? +(snap.stake * 1.9).toFixed(2)
-              : +(snap.stake * 4 * 0.9).toFixed(2);
+        humanMoveTimerRef.current = window.setTimeout(() => {
+          const latestSnap = onlineMatchRef.current;
+          if (!latestSnap || latestSnap.finished || latestSnap.turnIdx !== 0) return;
+          const { nextPlayers, captured, reachedHome, wonGame, landedCoord } = applyTokenMoveOnBoard(
+            latestSnap.players,
+            0,
+            valid[0],
+            roll
+          );
+          if (wonGame) {
+            const prize =
+              latestSnap.mode === 'online_2p'
+                ? +(latestSnap.stake * 1.9).toFixed(2)
+                : +(latestSnap.stake * 4 * 0.9).toFixed(2);
+            setOnlineMatch((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    players: nextPlayers,
+                    rolling: false,
+                    diceValue: roll,
+                    finished: true,
+                    winnerIdx: 0,
+                    turnSeq: prev.turnSeq + 1,
+                    statusText: `You won ৳${prize.toFixed(2)}!`
+                  }
+                : prev
+            );
+            return;
+          }
+          if (captured) {
+            playLudoSound('capture', soundEnabledRef.current);
+            triggerBoardBurst('capture', landedCoord[0], landedCoord[1], '💥 CUT!');
+          } else if (reachedHome) {
+            playLudoSound('home', soundEnabledRef.current);
+            triggerBoardBurst('home', 7, 7, '👑 HOME!');
+          } else if (roll === 6) {
+            playLudoSound('six', soundEnabledRef.current);
+          } else {
+            playLudoSound('move', soundEnabledRef.current);
+          }
+
+          const bonus = roll === 6 || captured || reachedHome;
+          const nextTurn = bonus ? 0 : 1 % nextPlayers.length;
           setOnlineMatch((prev) =>
             prev
               ? {
@@ -1489,45 +1569,16 @@ export const LudoGame: React.FC = () => {
                   players: nextPlayers,
                   rolling: false,
                   diceValue: roll,
-                  finished: true,
-                  winnerIdx: 0,
+                  consecutiveSixes: bonus && roll === 6 ? nextSixes : 0,
+                  turnIdx: nextTurn,
                   turnSeq: prev.turnSeq + 1,
-                  statusText: `You won ৳${prize.toFixed(2)}!`
+                  statusText: bonus
+                    ? `Rolled ${roll}! Bonus roll yours!`
+                    : `Moved pawn. ${nextPlayers[nextTurn].name}'s turn`
                 }
               : prev
           );
-          return;
-        }
-        if (captured) {
-          playLudoSound('capture', soundEnabled);
-          triggerBoardBurst('capture', landedCoord[0], landedCoord[1], '💥 CUT!');
-        } else if (reachedHome) {
-          playLudoSound('home', soundEnabled);
-          triggerBoardBurst('home', 7, 7, '👑 HOME!');
-        } else if (roll === 6) {
-          playLudoSound('six', soundEnabled);
-        } else {
-          playLudoSound('move', soundEnabled);
-        }
-
-        const bonus = roll === 6 || captured || reachedHome;
-        const nextTurn = bonus ? 0 : 1 % nextPlayers.length;
-        setOnlineMatch((prev) =>
-          prev
-            ? {
-                ...prev,
-                players: nextPlayers,
-                rolling: false,
-                diceValue: roll,
-                consecutiveSixes: bonus && roll === 6 ? nextSixes : 0,
-                turnIdx: nextTurn,
-                turnSeq: prev.turnSeq + 1,
-                statusText: bonus
-                  ? `Rolled ${roll}! Bonus roll yours!`
-                  : `Moved token. ${nextPlayers[nextTurn].name}'s turn`
-              }
-            : prev
-        );
+        }, 650);
         return;
       }
       setOnlineMatch((prev) =>
@@ -1542,7 +1593,7 @@ export const LudoGame: React.FC = () => {
             }
           : prev
       );
-    }, 520);
+    }, 850);
   };
 
   // =================== PRIVATE FRIENDS ROOM HANDLERS ===================
@@ -2554,10 +2605,11 @@ export const LudoGame: React.FC = () => {
 
                 <button
                   type="button"
+                  disabled={Boolean(onlineSearching)}
                   onClick={startOnlineMatch}
-                  className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-sm shadow-md active:scale-98"
+                  className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-sm shadow-md active:scale-98 disabled:opacity-60"
                 >
-                  FIND MATCH &amp; PLAY • ৳{parsedStake}
+                  {onlineSearching ? 'MATCHING LIVE PLAYERS...' : `FIND MATCH & PLAY • ৳${parsedStake}`}
                 </button>
               </div>
             ) : (
@@ -3386,6 +3438,55 @@ export const LudoGame: React.FC = () => {
               {isJoiningRoom ? 'Entering Room...' : 'VERIFY PASSWORD & ENTER ROOM'}
             </button>
           </form>
+        </div>
+      )}
+
+      {/* Realistic Online Matchmaking Overlay */}
+      {onlineSearching && (
+        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-sm bg-white border border-cyan-100 rounded-3xl p-6 space-y-5 shadow-2xl text-center">
+            <div className="w-14 h-14 rounded-2xl bg-cyan-50 border border-cyan-200 flex items-center justify-center mx-auto">
+              <RefreshCw className="w-7 h-7 text-[#0891B2] animate-spin" />
+            </div>
+            <div className="space-y-1">
+              <h3 className="text-base font-black text-slate-900">
+                {onlineSearching.step === 0
+                  ? 'Searching for Online Players...'
+                  : onlineSearching.step === 1
+                  ? 'Connecting Opponent Table...'
+                  : 'Match Found! Starting Board...'}
+              </h3>
+              <p className="text-xs text-slate-500 font-medium">
+                {onlineSearching.mode === 'online_2p' ? '1v1 Battle' : '4-Player Classic'} • Stake ৳{onlineSearching.stake}
+              </p>
+            </div>
+            <div className="space-y-2 text-left">
+              <div className="px-3.5 py-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-xs font-black text-emerald-800">
+                <span>1. {user.nickname || 'You'}</span>
+                <span className="text-[10px] uppercase">Ready</span>
+              </div>
+              {onlineSearching.names.map((oppName, idx) => {
+                const joined = onlineSearching.step >= (idx === 0 ? 1 : 2);
+                return (
+                  <div
+                    key={oppName}
+                    className={`px-3.5 py-2.5 rounded-2xl border flex items-center justify-between text-xs font-bold transition-all ${
+                      joined
+                        ? 'bg-cyan-50 border-cyan-200 text-cyan-900'
+                        : 'bg-slate-50 border-slate-200 text-slate-400'
+                    }`}
+                  >
+                    <span>
+                      {idx + 2}. {joined ? oppName : 'Searching player...'}
+                    </span>
+                    <span className="text-[10px] font-black uppercase">
+                      {joined ? 'Joined ✓' : 'Waiting...'}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </div>
       )}
     </div>

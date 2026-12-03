@@ -1,16 +1,20 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import {
   ArrowLeft,
   Send,
   Image as ImageIcon,
   X,
-  ShieldCheck,
-  Headphones
+  Headphones,
+  Home,
+  ChevronRight,
+  Users,
+  MessageCircle
 } from 'lucide-react';
 import { CustomerServiceLogo } from '../components/BrandLogos';
 import { compressImageFileToDataUrl } from '../utils/imageCompress';
-import { SupportCategory } from '../types';
+import { SupportCategory, SupportMessage } from '../types';
+import { apiUrl } from '../utils/phoneAndApi';
 
 const QUICK_STARTERS: Array<{ label: string; text: string; category: SupportCategory }> = [
   {
@@ -20,7 +24,7 @@ const QUICK_STARTERS: Array<{ label: string; text: string; category: SupportCate
   },
   { label: 'Deposit not received yet', text: 'Deposit not received yet', category: 'deposit_problem' },
   { label: 'Withdrawal pending inquiry', text: 'Withdrawal pending inquiry', category: 'withdraw_problem' },
-  { label: 'USDT Binance Pay check', text: 'USDT Binance Pay check', category: 'usdt_kyc' },
+  { label: 'Forgot / Reset Password', text: 'I forgot my login password and need help recovering my account.', category: 'account_password' },
   { label: '50% Deposit Bonus inquiry', text: '50% Deposit Bonus inquiry', category: 'general' }
 ];
 
@@ -30,8 +34,32 @@ function inferClientSupportCategory(text: string): SupportCategory {
   if (/(deposit|trx|txid|bkash|nagad|রিচার্জ|ডিপোজিট)/i.test(s)) return 'deposit_problem';
   if (/(withdraw|payout|উইথড্র|টাকা আসে)/i.test(s)) return 'withdraw_problem';
   if (/(usdt|binance|trc20|kyc|nid)/i.test(s)) return 'usdt_kyc';
-  if (/(password|login|otp|পাসওয়ার্ড)/i.test(s)) return 'account_password';
+  if (/(password|login|otp|পাসওয়ার্ড|forgot|recover)/i.test(s)) return 'account_password';
   return 'general';
+}
+
+function getOrCreateGuestChatId(): string {
+  try {
+    const existing = localStorage.getItem('ewi777_guest_chat_id');
+    if (existing && existing.startsWith('guest_rec_')) return existing;
+    const fresh = `guest_rec_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+    localStorage.setItem('ewi777_guest_chat_id', fresh);
+    return fresh;
+  } catch {
+    return `guest_rec_${Date.now().toString(36)}`;
+  }
+}
+
+function readLiveChatRouteParams(): { isHub: boolean; channel: 'support' | 'mentor_chat' } {
+  const hash = window.location.hash || '';
+  const qIdx = hash.indexOf('?');
+  const params = new URLSearchParams(qIdx >= 0 ? hash.slice(qIdx) : window.location.search);
+  const view = (params.get('view') || '').toLowerCase();
+  const ch = (params.get('channel') || '').toLowerCase();
+  return {
+    isHub: view === 'hub',
+    channel: ch === 'mentor' || ch === 'mentor_chat' ? 'mentor_chat' : 'support'
+  };
 }
 
 export const LiveChat: React.FC = () => {
@@ -45,50 +73,102 @@ export const LiveChat: React.FC = () => {
     showToast
   } = useApp();
 
+  const initialRoute = readLiveChatRouteParams();
+  const [isHubView, setIsHubView] = useState<boolean>(initialRoute.isHub);
+  const [chatChannel, setChatChannel] = useState<'support' | 'mentor_chat'>(initialRoute.channel);
+  const [guestId] = useState<string>(() => getOrCreateGuestChatId());
+  const [guestMessages, setGuestMessages] = useState<SupportMessage[]>([]);
+
   const [inputMessage, setInputMessage] = useState('');
   const [isSendingPhoto, setIsSendingPhoto] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [zoomImageUrl, setZoomImageUrl] = useState<string | null>(null);
   const bottomAnchorRef = useRef<HTMLDivElement | null>(null);
 
+  const activeChatUserId = user.isLoggedIn && user.id ? user.id : guestId;
+  const activeChatUid = user.isLoggedIn && user.uid ? user.uid : guestId;
+
   useEffect(() => {
-    if (!user.isLoggedIn || !user.id) {
-      setActiveTab('login');
+    const syncParams = () => {
+      const next = readLiveChatRouteParams();
+      setIsHubView(next.isHub);
+      setChatChannel(next.channel);
+    };
+    window.addEventListener('hashchange', syncParams);
+    window.addEventListener('popstate', syncParams);
+    return () => {
+      window.removeEventListener('hashchange', syncParams);
+      window.removeEventListener('popstate', syncParams);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (user.isLoggedIn && user.id) {
+      syncServerDataNow().catch(() => {});
       return;
     }
-    syncServerDataNow().catch(() => {});
-  }, [user.isLoggedIn, user.id, setActiveTab, syncServerDataNow]);
+    const fetchGuestMessages = async () => {
+      try {
+        const res = await fetch(
+          apiUrl(`/api/support/messages?userId=${encodeURIComponent(activeChatUserId)}`),
+          { cache: 'no-store' }
+        );
+        const data = await res.json().catch(() => null);
+        if (res.ok && data?.success && Array.isArray(data.messages)) {
+          setGuestMessages(data.messages);
+        }
+      } catch {}
+    };
+    fetchGuestMessages();
+    const iv = window.setInterval(fetchGuestMessages, 4000);
+    return () => clearInterval(iv);
+  }, [user.isLoggedIn, user.id, activeChatUserId, syncServerDataNow]);
 
-  const myMessages =
-    user.isLoggedIn && user.id
-      ? supportMessages.filter((m) => m.userId === user.id && m.channel !== 'agent_line')
-      : [];
+  const myMessages = useMemo(() => {
+    const combinedMap = new Map<string, SupportMessage>();
+    [...supportMessages, ...guestMessages].forEach((m) => {
+      if (m?.id) combinedMap.set(m.id, m);
+    });
+    return Array.from(combinedMap.values())
+      .filter((m) => {
+        if (m.userId !== activeChatUserId) return false;
+        if (chatChannel === 'mentor_chat') {
+          return m.channel === 'mentor_chat';
+        }
+        return m.channel !== 'agent_line' && m.channel !== 'mentor_chat';
+      })
+      .sort((a, b) => Number(a.timestamp || 0) - Number(b.timestamp || 0));
+  }, [supportMessages, guestMessages, activeChatUserId, chatChannel]);
 
   useEffect(() => {
-    bottomAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [myMessages.length]);
+    if (!isHubView) {
+      bottomAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    }
+  }, [myMessages.length, isHubView]);
+
+  const openChatChannel = (channel: 'support' | 'mentor_chat') => {
+    setChatChannel(channel);
+    setIsHubView(false);
+    window.location.hash = channel === 'mentor_chat' ? '#/live-chat?channel=mentor' : '#/live-chat';
+  };
 
   const handleSend = async (
     overrideText?: string,
     imageUrl?: string,
     explicitCategory?: SupportCategory
   ) => {
-    if (!user.isLoggedIn || !user.id) {
-      showToast('Please log in first!');
-      setActiveTab('login');
-      return;
-    }
     const text = (overrideText ?? inputMessage).trim();
     if (!text && !imageUrl) return;
     if (!overrideText) setInputMessage('');
     setIsSending(true);
     try {
       await sendSupportMessage({
-        userId: user.id,
-        userUid: user.uid || user.id,
-        userNickname: user.nickname || user.phone || 'Member',
-        userPhone: user.phone || user.email || '',
+        userId: activeChatUserId,
+        userUid: activeChatUid,
+        userNickname: user.isLoggedIn ? user.nickname || user.phone || 'Member' : 'Guest Recovery',
+        userPhone: user.isLoggedIn ? user.phone || user.email || '' : 'Guest',
         sender: 'user',
+        channel: chatChannel,
         text,
         imageUrl,
         category: explicitCategory || inferClientSupportCategory(text)
@@ -118,7 +198,7 @@ export const LiveChat: React.FC = () => {
         return;
       }
       await handleSend('', dataUrl);
-      showToast('Screenshot sent to Live Support!');
+      showToast('Screenshot sent!');
     } catch {
       showToast('Failed to send photo');
     } finally {
@@ -127,13 +207,100 @@ export const LiveChat: React.FC = () => {
     }
   };
 
+  // ================= CUSTOMER SERVICE HUB VIEW =================
+  if (isHubView) {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col">
+        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-cyan-100 px-4 py-3 flex items-center justify-between shadow-2xs">
+          <button
+            type="button"
+            onClick={() => goBack(user.isLoggedIn ? 'customer-service' : 'login')}
+            className="p-2 -ml-1.5 min-w-[40px] min-h-[40px] rounded-full flex items-center justify-center text-slate-700 hover:bg-cyan-50 active:scale-95 transition-all"
+            aria-label="Back"
+          >
+            <ArrowLeft className="w-5 h-5 stroke-[2.5]" />
+          </button>
+
+          <h1 className="text-base font-black tracking-tight text-slate-900">
+            Customer Service
+          </h1>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab(user.isLoggedIn ? 'home' : 'login', user.isLoggedIn ? '#/' : '#/login')}
+            className="p-2 -mr-1.5 min-w-[40px] min-h-[40px] rounded-full flex items-center justify-center text-cyan-700 hover:bg-cyan-50 active:scale-95 transition-all"
+            aria-label="Home"
+          >
+            <Home className="w-5 h-5 stroke-[2.3]" />
+          </button>
+        </header>
+
+        <div className="max-w-md w-full mx-auto p-4 space-y-4">
+          <div className="rounded-3xl overflow-hidden border border-cyan-200 shadow-sm bg-white">
+            <img
+              src="/assets/media/image_6065a046.png"
+              alt="DESHI WIN 24/7 Customer Support"
+              referrerPolicy="no-referrer"
+              className="w-full h-44 object-cover object-top block"
+            />
+          </div>
+
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-xs divide-y divide-slate-100 overflow-hidden">
+            <button
+              type="button"
+              onClick={() => openChatChannel('support')}
+              className="w-full px-4 py-4 flex items-center justify-between text-left hover:bg-cyan-50/50 active:bg-cyan-50 transition-colors"
+            >
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#0891B2] to-[#0D9488] text-white flex items-center justify-center flex-shrink-0 shadow-xs">
+                  <MessageCircle className="w-5 h-5 stroke-[2.4]" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-black text-slate-900">LiveChat</div>
+                  <div className="text-[11px] text-slate-500 font-medium">
+                    24/7 Official Support &amp; Account Recovery
+                  </div>
+                </div>
+              </div>
+              <ChevronRight className="w-5 h-5 text-cyan-700 flex-shrink-0" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => openChatChannel('mentor_chat')}
+              className="w-full px-4 py-4 flex items-center justify-between text-left hover:bg-cyan-50/50 active:bg-cyan-50 transition-colors"
+            >
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-600 text-white flex items-center justify-center flex-shrink-0 shadow-xs">
+                  <Users className="w-5 h-5 stroke-[2.4]" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-black text-slate-900">Mentor Chat</div>
+                  <div className="text-[11px] text-slate-500 font-medium">
+                    Direct Mentor Guidance, Team Salary &amp; VIP Assistance
+                  </div>
+                </div>
+              </div>
+              <ChevronRight className="w-5 h-5 text-teal-700 flex-shrink-0" />
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ================= FULL-SCREEN ACTIVE CHAT INTERFACE (NO BANNER / NO LOGGED-IN BAR) =================
+  const isMentor = chatChannel === 'mentor_chat';
+
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col">
-      {/* Top Navbar */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-cyan-100 px-4 py-3 flex items-center justify-between shadow-2xs">
+    <div className="h-screen bg-[#F8FAFC] text-slate-900 flex flex-col">
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-cyan-100 px-4 py-3 flex items-center justify-between shadow-2xs flex-shrink-0">
         <button
           type="button"
-          onClick={() => goBack('customer-service')}
+          onClick={() => {
+            setIsHubView(true);
+            window.location.hash = '#/live-chat?view=hub';
+          }}
           className="p-2 -ml-1.5 min-w-[40px] min-h-[40px] rounded-full flex items-center justify-center text-slate-700 hover:bg-cyan-50 active:scale-95 transition-all"
           aria-label="Back"
         >
@@ -144,181 +311,161 @@ export const LiveChat: React.FC = () => {
           <CustomerServiceLogo size={28} />
           <div className="min-w-0">
             <h1 className="text-sm font-black tracking-tight text-slate-900 truncate">
-              DESHI WIN Live Chat Support
+              {isMentor ? 'DESHI WIN Mentor Chat' : 'DESHI WIN Live Chat'}
             </h1>
             <div className="text-[10px] font-bold text-emerald-600 flex items-center gap-1">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              <span>24/7 Instant Desk • UID {user.uid || user.id}</span>
+              <span>{isMentor ? 'Mentor Team Online' : '24/7 Support Desk Online'}</span>
             </div>
           </div>
         </div>
 
         <button
           type="button"
-          onClick={() => setActiveTab('customer-service')}
+          onClick={() => openChatChannel(isMentor ? 'support' : 'mentor_chat')}
           className="text-[10px] font-black text-cyan-700 bg-cyan-50 border border-cyan-200 px-2.5 py-1.5 rounded-full hover:bg-cyan-100 whitespace-nowrap"
         >
-          Tickets
+          {isMentor ? 'LiveChat' : 'Mentor'}
         </button>
       </header>
 
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col p-3 sm:p-4 max-w-md w-full mx-auto space-y-3">
-        {/* Official Support Banner */}
-        <div className="rounded-2xl overflow-hidden border border-cyan-200 shadow-2xs bg-white">
-          <img
-            src="/assets/media/image_6065a046.png"
-            alt="DESHI WIN 24/7 Live Support"
-            referrerPolicy="no-referrer"
-            className="w-full h-28 object-cover object-top block"
-          />
-        </div>
-
-        {/* Verified Session Badge */}
-        <div className="px-3.5 py-2 rounded-2xl bg-gradient-to-r from-[#0B2235] to-[#0891B2] text-white flex items-center justify-between text-[11px] shadow-xs">
-          <div className="flex items-center gap-1.5 font-bold">
-            <ShieldCheck className="w-4 h-4 text-cyan-200" />
-            <span>Logged-in ID:</span>
-            <span className="font-mono font-black text-cyan-200">{user.uid || user.id}</span>
-          </div>
-          <span className="text-[10px] text-cyan-100 font-semibold truncate max-w-[140px]">
-            {user.phone || user.nickname}
-          </span>
-        </div>
-
-        {/* Messages Box */}
-        <div className="flex-1 bg-white rounded-3xl border border-slate-200 shadow-xs flex flex-col min-h-[380px] max-h-[58vh] overflow-hidden">
-          <div className="flex-1 overflow-y-auto p-3.5 space-y-3">
-            {myMessages.length === 0 ? (
-              <div className="text-center py-8 px-3 space-y-3">
-                <div className="w-12 h-12 rounded-2xl bg-cyan-50 border border-cyan-100 flex items-center justify-center mx-auto">
+      <div className="flex-1 flex flex-col max-w-md w-full mx-auto overflow-hidden">
+        <div className="flex-1 overflow-y-auto p-3.5 space-y-3">
+          {myMessages.length === 0 ? (
+            <div className="text-center py-10 px-3 space-y-3">
+              <div className="w-12 h-12 rounded-2xl bg-cyan-50 border border-cyan-100 flex items-center justify-center mx-auto">
+                {isMentor ? (
+                  <Users className="w-6 h-6 text-teal-600" />
+                ) : (
                   <Headphones className="w-6 h-6 text-cyan-600" />
-                </div>
-                <div className="space-y-1">
-                  <div className="text-xs font-black text-slate-800">
-                    Welcome to DESHI WIN Live Chat
-                  </div>
-                  <p className="text-[11px] text-slate-500 leading-relaxed">
-                    Type your message or upload a payment screenshot below. Messages appear instantly on our Admin support desk.
-                  </p>
-                </div>
-                <div className="flex flex-wrap justify-center gap-1.5 pt-1">
-                  {QUICK_STARTERS.map((starter) => (
-                    <button
-                      key={starter.label}
-                      type="button"
-                      onClick={() => handleSend(starter.text, undefined, starter.category)}
-                      className="px-2.5 py-1.5 rounded-full bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 text-[10px] font-bold text-cyan-800 active:scale-95 transition-all"
-                    >
-                      {starter.label}
-                    </button>
-                  ))}
-                </div>
+                )}
               </div>
-            ) : (
-              myMessages.map((m) => (
-                <div
-                  key={m.id}
-                  className={`flex flex-col ${m.sender === 'user' ? 'items-end' : 'items-start'}`}
-                >
-                  {m.sender === 'admin' && (
-                    <span className="text-[10px] font-black text-cyan-700 mb-0.5 px-1">
-                      {m.repliedByRole === 'mentor'
-                        ? `Mentor • ${m.repliedByName || 'Support'}`
-                        : 'DESHI WIN Support'}
-                    </span>
-                  )}
-                  <div
-                    className={`max-w-[82%] rounded-2xl px-3.5 py-2.5 text-xs font-semibold leading-relaxed shadow-2xs space-y-2 ${
-                      m.sender === 'user'
-                        ? 'bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white rounded-tr-xs'
-                        : 'bg-slate-50 text-slate-800 border border-slate-200 rounded-tl-xs'
-                    }`}
-                  >
-                    {m.imageUrl && (
-                      <img
-                        src={m.imageUrl}
-                        alt="Support attachment"
-                        referrerPolicy="no-referrer"
-                        onClick={() => setZoomImageUrl(m.imageUrl!)}
-                        className="max-w-[200px] max-h-[200px] rounded-xl object-cover cursor-pointer border border-white/30"
-                      />
-                    )}
-                    {m.text && <div className="break-words whitespace-pre-line">{m.text}</div>}
-                  </div>
-                  <span className="text-[10px] text-slate-400 mt-0.5 px-1">
-                    {m.timestamp
-                      ? new Date(m.timestamp).toLocaleTimeString('en-US', {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                          hour12: false
-                        })
-                      : m.time}
-                  </span>
+              <div className="space-y-1">
+                <div className="text-xs font-black text-slate-800">
+                  {isMentor ? 'Welcome to Mentor Chat' : 'Welcome to DESHI WIN Live Chat'}
                 </div>
-              ))
-            )}
-            <div ref={bottomAnchorRef} />
-          </div>
-
-          {/* Always-Accessible Quick Actions */}
-          <div className="px-3 py-2 border-t border-slate-100 bg-white flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-            {QUICK_STARTERS.map((starter) => (
-              <button
-                key={starter.label}
-                type="button"
-                disabled={isSending}
-                onClick={() => handleSend(starter.text, undefined, starter.category)}
-                className={`flex-shrink-0 px-2.5 py-1 rounded-full border text-[10px] font-black transition-all active:scale-95 ${
-                  starter.category === 'salary'
-                    ? 'bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100'
-                    : 'bg-cyan-50 border-cyan-200 text-cyan-800 hover:bg-cyan-100'
-                }`}
+                <p className="text-[11px] text-slate-500 leading-relaxed">
+                  {isMentor
+                    ? 'Ask your Mentor directly about agent salary, referrals, or VIP help.'
+                    : 'Type your message or upload a screenshot below for instant support.'}
+                </p>
+              </div>
+              <div className="flex flex-wrap justify-center gap-1.5 pt-1">
+                {QUICK_STARTERS.map((starter) => (
+                  <button
+                    key={starter.label}
+                    type="button"
+                    onClick={() => handleSend(starter.text, undefined, starter.category)}
+                    className="px-2.5 py-1.5 rounded-full bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 text-[10px] font-bold text-cyan-800 active:scale-95 transition-all"
+                  >
+                    {starter.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            myMessages.map((m) => (
+              <div
+                key={m.id}
+                className={`flex flex-col ${m.sender === 'user' ? 'items-end' : 'items-start'}`}
               >
-                {starter.label}
-              </button>
-            ))}
-          </div>
+                {m.sender === 'admin' && (
+                  <span className="text-[10px] font-black text-cyan-700 mb-0.5 px-1">
+                    {m.repliedByRole === 'mentor' || isMentor
+                      ? `Mentor • ${m.repliedByName || 'Support'}`
+                      : 'DESHI WIN Support'}
+                  </span>
+                )}
+                <div
+                  className={`max-w-[82%] rounded-2xl px-3.5 py-2.5 text-xs font-semibold leading-relaxed shadow-2xs space-y-2 ${
+                    m.sender === 'user'
+                      ? 'bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white rounded-tr-xs'
+                      : 'bg-white text-slate-800 border border-slate-200 rounded-tl-xs'
+                  }`}
+                >
+                  {m.imageUrl && (
+                    <img
+                      src={m.imageUrl}
+                      alt="Support attachment"
+                      referrerPolicy="no-referrer"
+                      onClick={() => setZoomImageUrl(m.imageUrl!)}
+                      className="max-w-[200px] max-h-[200px] rounded-xl object-cover cursor-pointer border border-white/30"
+                    />
+                  )}
+                  {m.text && <div className="break-words whitespace-pre-line">{m.text}</div>}
+                </div>
+                <span className="text-[10px] text-slate-400 mt-0.5 px-1">
+                  {m.timestamp
+                    ? new Date(m.timestamp).toLocaleTimeString('en-US', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        hour12: false
+                      })
+                    : m.time}
+                </span>
+              </div>
+            ))
+          )}
+          <div ref={bottomAnchorRef} />
+        </div>
 
-          {/* Instant Composer */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleSend();
-            }}
-            className="p-3 border-t border-slate-100 bg-slate-50/70 flex items-center gap-2"
-          >
-            <label
-              title="Send photo from gallery"
-              className={`w-10 h-10 rounded-2xl bg-cyan-50 border border-cyan-200 text-cyan-700 flex items-center justify-center cursor-pointer hover:bg-cyan-100 active:scale-95 flex-shrink-0 ${
-                isSendingPhoto ? 'opacity-50 pointer-events-none' : ''
+        {/* Quick Starters */}
+        <div className="px-3 py-2 border-t border-slate-100 bg-white flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-shrink-0">
+          {QUICK_STARTERS.map((starter) => (
+            <button
+              key={starter.label}
+              type="button"
+              disabled={isSending}
+              onClick={() => handleSend(starter.text, undefined, starter.category)}
+              className={`flex-shrink-0 px-2.5 py-1 rounded-full border text-[10px] font-black transition-all active:scale-95 ${
+                starter.category === 'salary'
+                  ? 'bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100'
+                  : 'bg-cyan-50 border-cyan-200 text-cyan-800 hover:bg-cyan-100'
               }`}
             >
-              <ImageIcon className="w-4 h-4" />
-              <input
-                type="file"
-                accept="image/*"
-                onChange={handlePhotoUpload}
-                className="hidden"
-              />
-            </label>
-
-            <input
-              type="text"
-              value={inputMessage}
-              onChange={(e) => setInputMessage(e.target.value)}
-              placeholder="Write your message here..."
-              className="flex-1 bg-white border border-slate-200 rounded-2xl px-3.5 py-2.5 text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500"
-            />
-            <button
-              type="submit"
-              disabled={isSending || !inputMessage.trim()}
-              className="w-10 h-10 rounded-2xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white flex items-center justify-center shadow-xs active:scale-95 flex-shrink-0 disabled:opacity-50"
-            >
-              <Send className="w-4 h-4" />
+              {starter.label}
             </button>
-          </form>
+          ))}
         </div>
+
+        {/* Message Composer */}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSend();
+          }}
+          className="p-3 border-t border-slate-200 bg-white flex items-center gap-2 flex-shrink-0"
+        >
+          <label
+            title="Send photo from gallery"
+            className={`w-10 h-10 rounded-2xl bg-cyan-50 border border-cyan-200 text-cyan-700 flex items-center justify-center cursor-pointer hover:bg-cyan-100 active:scale-95 flex-shrink-0 ${
+              isSendingPhoto ? 'opacity-50 pointer-events-none' : ''
+            }`}
+          >
+            <ImageIcon className="w-4 h-4" />
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handlePhotoUpload}
+              className="hidden"
+            />
+          </label>
+
+          <input
+            type="text"
+            value={inputMessage}
+            onChange={(e) => setInputMessage(e.target.value)}
+            placeholder={isMentor ? 'Write a message to Mentor...' : 'Write your message here...'}
+            className="flex-1 bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+          />
+          <button
+            type="submit"
+            disabled={isSending || !inputMessage.trim()}
+            className="w-10 h-10 rounded-2xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white flex items-center justify-center shadow-xs active:scale-95 flex-shrink-0 disabled:opacity-50"
+          >
+            <Send className="w-4 h-4" />
+          </button>
+        </form>
       </div>
 
       {zoomImageUrl && (

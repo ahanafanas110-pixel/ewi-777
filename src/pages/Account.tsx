@@ -23,8 +23,13 @@ import {
   UserCog,
   KeyRound,
   BookOpen,
-  ShieldAlert
+  ShieldAlert,
+  Mail,
+  BadgeCheck,
+  Users,
+  X
 } from 'lucide-react';
+import { connectGmailWithPopup } from '../lib/firebase';
 import { getLanguageBadge, getTranslation } from '../utils/i18n';
 import { compressImageFileToDataUrl } from '../utils/imageCompress';
 import {
@@ -51,6 +56,7 @@ export const Account: React.FC<AccountProps> = () => {
     unreadNotificationsCount,
     setIsNotificationOpen,
     markNotificationsRead,
+    verifyUserGmail,
     language,
     showToast
   } = useApp();
@@ -62,6 +68,57 @@ export const Account: React.FC<AccountProps> = () => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [hideBalance, setHideBalance] = useState(false);
   const [showGuideModal, setShowGuideModal] = useState(false);
+  const [showGmailVerifyModal, setShowGmailVerifyModal] = useState(false);
+  const [gmailInput, setGmailInput] = useState('');
+  const [gmailPopupFallback, setGmailPopupFallback] = useState(false);
+  const [gmailBusy, setGmailBusy] = useState(false);
+  const [gmailError, setGmailError] = useState('');
+
+  const handleConnectGmailPopup = async () => {
+    if (gmailBusy) return;
+    setGmailBusy(true);
+    setGmailError('');
+    try {
+      const popupRes = await connectGmailWithPopup();
+      if (popupRes?.email) {
+        const verifyRes = await verifyUserGmail(popupRes.email);
+        if (verifyRes.success) {
+          setShowGmailVerifyModal(false);
+          setGmailInput('');
+          setGmailPopupFallback(false);
+        } else {
+          setGmailError(verifyRes.message);
+        }
+      } else {
+        setGmailPopupFallback(true);
+        setGmailError('Could not read Gmail from Google popup. Enter your @gmail.com below to verify.');
+      }
+    } catch (err: any) {
+      setGmailPopupFallback(true);
+      setGmailError(err?.message || 'Popup blocked in preview. Enter your @gmail.com below to verify.');
+    } finally {
+      setGmailBusy(false);
+    }
+  };
+
+  const handleManualGmailVerify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (gmailBusy) return;
+    setGmailBusy(true);
+    setGmailError('');
+    try {
+      const res = await verifyUserGmail(gmailInput);
+      if (res.success) {
+        setShowGmailVerifyModal(false);
+        setGmailInput('');
+        setGmailPopupFallback(false);
+      } else {
+        setGmailError(res.message);
+      }
+    } finally {
+      setGmailBusy(false);
+    }
+  };
 
   const copyUid = () => {
     navigator.clipboard?.writeText(user.uid).catch(() => {});
@@ -201,10 +258,24 @@ export const Account: React.FC<AccountProps> = () => {
       onClick: () => go('privacy-&-risk')
     },
     {
+      id: 'online-service',
+      label: 'Online service',
+      icon: Headphones,
+      onClick: () => setActiveTab('live-chat', '#/live-chat?view=hub'),
+      rightText: '24/7 Live'
+    },
+    {
       id: 'customer-service',
       label: getTranslation(language, 'customerService'),
       icon: Headphones,
       onClick: () => go('customer-service')
+    },
+    {
+      id: 'mentor-panel',
+      label: 'Mentor Panel',
+      icon: Users,
+      onClick: () => setActiveTab('mentor', '#/mentor-ewi777-panel'),
+      rightText: 'Team Portal'
     },
     ...(isAdminPhoneOwner
       ? [
@@ -289,6 +360,33 @@ export const Account: React.FC<AccountProps> = () => {
                     </button>
                   )}
                 </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!user.gmailVerified) {
+                      setGmailError('');
+                      setShowGmailVerifyModal(true);
+                    }
+                  }}
+                  className={`px-2.5 py-0.5 rounded-full border text-[11px] font-black flex items-center gap-1 transition-all ${
+                    user.gmailVerified
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                      : 'bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100 active:scale-95'
+                  }`}
+                >
+                  {user.gmailVerified ? (
+                    <>
+                      <BadgeCheck className="w-3.5 h-3.5" />
+                      <span>Verified</span>
+                    </>
+                  ) : (
+                    <>
+                      <ShieldAlert className="w-3.5 h-3.5" />
+                      <span>Unverified</span>
+                    </>
+                  )}
+                </button>
               </div>
             </div>
           </div>
@@ -375,6 +473,52 @@ export const Account: React.FC<AccountProps> = () => {
               <span>{getTranslation(language, 'withdraw') || 'Withdraw'}</span>
             </button>
           </div>
+        </div>
+
+        {/* Account Verification (Gmail) Card */}
+        <div className="bg-white rounded-3xl p-4 border border-cyan-100 shadow-xs flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              className={`w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0 ${
+                user.gmailVerified
+                  ? 'bg-emerald-50 text-emerald-600 border border-emerald-200'
+                  : 'bg-amber-50 text-amber-600 border border-amber-200'
+              }`}
+            >
+              {user.gmailVerified ? <BadgeCheck className="w-5 h-5" /> : <Mail className="w-5 h-5" />}
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs font-black text-slate-900">ID Verification</span>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                    user.gmailVerified
+                      ? 'bg-emerald-100 text-emerald-700'
+                      : 'bg-amber-100 text-amber-700'
+                  }`}
+                >
+                  {user.gmailVerified ? 'Verified' : 'Unverified'}
+                </span>
+              </div>
+              <div className="text-[11px] text-slate-500 font-medium truncate mt-0.5">
+                {user.gmailVerified && user.verifiedEmail
+                  ? user.verifiedEmail
+                  : 'Connect your @gmail.com account to verify your ID'}
+              </div>
+            </div>
+          </div>
+          {!user.gmailVerified && (
+            <button
+              type="button"
+              onClick={() => {
+                setGmailError('');
+                setShowGmailVerifyModal(true);
+              }}
+              className="px-3.5 py-2 rounded-full bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white text-[11px] font-black shadow-xs active:scale-95 whitespace-nowrap flex-shrink-0"
+            >
+              Verify Gmail
+            </button>
+          )}
         </div>
 
         {/* Standalone Safe Card (Positioned Directly Below Holding Assets) */}
@@ -531,6 +675,76 @@ export const Account: React.FC<AccountProps> = () => {
           go('privacy-&-risk');
         }}
       />
+
+      {showGmailVerifyModal && (
+        <div
+          onClick={() => !gmailBusy && setShowGmailVerifyModal(false)}
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm bg-white rounded-3xl p-5 border border-cyan-100 shadow-2xl space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center">
+                  <Mail className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-black text-slate-900">Gmail ID Verification</h3>
+                  <p className="text-[11px] text-slate-500">Connect @gmail.com to verify your ID</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => !gmailBusy && setShowGmailVerifyModal(false)}
+                className="p-1.5 rounded-full hover:bg-slate-100 text-slate-400"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleConnectGmailPopup}
+              disabled={gmailBusy}
+              className="w-full py-3 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs shadow-md active:scale-98 disabled:opacity-60 flex items-center justify-center gap-2"
+            >
+              <Mail className="w-4 h-4" />
+              <span>{gmailBusy ? 'Connecting Gmail...' : 'Connect Google (@gmail.com)'}</span>
+            </button>
+
+            {gmailError && (
+              <div className="p-2.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold">
+                {gmailError}
+              </div>
+            )}
+
+            {(gmailPopupFallback || true) && (
+              <form onSubmit={handleManualGmailVerify} className="space-y-2.5 pt-2 border-t border-slate-100">
+                <label className="block text-[11px] font-bold text-slate-600">
+                  Or enter your @gmail.com address to link:
+                </label>
+                <input
+                  type="email"
+                  value={gmailInput}
+                  onChange={(e) => setGmailInput(e.target.value)}
+                  placeholder="yourname@gmail.com"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                  required
+                />
+                <button
+                  type="submit"
+                  disabled={gmailBusy}
+                  className="w-full py-2.5 rounded-full border border-cyan-300 text-cyan-700 font-extrabold text-xs hover:bg-cyan-50 disabled:opacity-60"
+                >
+                  {gmailBusy ? 'Verifying...' : 'Confirm & Verify Gmail'}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

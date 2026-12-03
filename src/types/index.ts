@@ -8,6 +8,9 @@ export interface User {
   uid: string;
   phone?: string;
   email?: string;
+  verifiedEmail?: string;
+  gmailVerified?: boolean;
+  gmailVerifiedAt?: string;
   nickname: string;
   avatar: string;
   balance: number;
@@ -26,7 +29,7 @@ export interface User {
   boundNagad?: string;
   boundWallets?: Array<{
     id: string;
-    type: 'bKash' | 'Nagad';
+    type: 'bKash' | 'Nagad' | 'Rocket' | 'Upay';
     number: string;
     accountName?: string;
     addedAt: string;
@@ -110,7 +113,7 @@ export interface SupportMessage {
   userNickname?: string;
   userPhone?: string;
   sender: 'user' | 'admin';
-  channel?: 'support' | 'agent_line';
+  channel?: 'support' | 'agent_line' | 'mentor_chat';
   category?: SupportCategory;
   repliedByRole?: 'admin' | 'mentor';
   repliedByName?: string;
@@ -131,6 +134,7 @@ export interface SupportTicket {
   orderId?: string;
   amount?: string;
   message: string;
+  receiptImage?: string;
   status: 'pending' | 'processing' | 'resolved';
   adminReply?: string;
   repliedBy?: string;
@@ -989,6 +993,31 @@ export interface UsdtBindRequest {
   usdtScreenshot: string;
   idFrontImage: string;
   idBackImage: string;
+  status: 'pending' | 'approved' | 'rejected';
+  rejectionReason?: string;
+  adminNote?: string;
+  time: string;
+  createdAtMs: number;
+  reviewedAtMs?: number;
+}
+
+export interface EwalletModifyRequest {
+  id: string;
+  userId: string;
+  uid?: string;
+  userPhone?: string;
+  userNickname?: string;
+  modificationCategory: string;
+  oldWalletType: string;
+  oldBeneficiaryName: string;
+  oldWalletNo: string;
+  newWalletType: string;
+  newBeneficiaryName: string;
+  newWalletNo: string;
+  identityCardImage: string;
+  oldWalletImg1: string;
+  oldWalletImg2?: string;
+  newWalletImg: string;
   status: 'pending' | 'approved' | 'rejected';
   rejectionReason?: string;
   adminNote?: string;
