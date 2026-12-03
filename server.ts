@@ -2163,18 +2163,59 @@ async function startServer() {
     res.json({ success: true, bound: boundElsewhere });
   });
 
+  const getMergedUserWalletsServer = (u: any): Array<{ id: string; type: string; number: string; accountName?: string; addedAt?: string }> => {
+    const list: Array<{ id: string; type: string; number: string; accountName?: string; addedAt?: string }> = [];
+    const seen = new Set<string>();
+    const addUnique = (w: any) => {
+      const rawNum = String(w?.number || '').trim();
+      const cleanNum = normalizePhoneServer(rawNum) || rawNum.replace(/\D/g, '') || rawNum;
+      if (!cleanNum || seen.has(cleanNum)) return;
+      seen.add(cleanNum);
+      list.push({
+        id: String(w?.id || `w_${cleanNum}`),
+        type: String(w?.type || 'bKash'),
+        number: cleanNum,
+        ...(w?.accountName ? { accountName: String(w.accountName) } : {}),
+        ...(w?.addedAt ? { addedAt: String(w.addedAt) } : {})
+      });
+    };
+    if (Array.isArray(u?.boundWallets)) {
+      u.boundWallets.forEach(addUnique);
+    }
+    if (u?.boundBkash) {
+      addUnique({ id: `legacy_bkash_${u.boundBkash}`, type: 'bKash', number: u.boundBkash });
+    }
+    if (u?.boundNagad) {
+      addUnique({ id: `legacy_nagad_${u.boundNagad}`, type: 'Nagad', number: u.boundNagad });
+    }
+    return list;
+  };
+
   app.post('/api/bound-numbers', (req, res) => {
     const { number, userId } = req.body || {};
     if (!number) return res.status(400).json({ success: false, message: 'Number is required' });
-    const clean = normalizePhoneServer(String(number).trim());
+    const clean = normalizePhoneServer(String(number).trim()) || String(number).replace(/\D/g, '');
     if (isNumberBoundElsewhere(clean, userId)) {
       return res.status(409).json({
         success: false,
         message: 'This number is already registered/logged in on another account! Each bKash/Nagad number can only be linked once.'
       });
     }
+    if (userId) {
+      const targetUser = store.users.find((u: any) => u.id === userId || u.uid === userId);
+      if (targetUser) {
+        const existingWallets = getMergedUserWalletsServer(targetUser);
+        const alreadySame = existingWallets.some((w) => (normalizePhoneServer(w.number) || w.number) === clean);
+        if (!alreadySame && existingWallets.length >= 2) {
+          return res.status(400).json({
+            success: false,
+            message: 'Maximum 2 withdraw wallets allowed per account! Use Modify E-Wallet Information to change an existing wallet.'
+          });
+        }
+      }
+    }
     const alreadyExists = store.boundNumbers.some(
-      (item: any) => normalizePhoneServer(typeof item === 'string' ? item : item?.number || '') === clean
+      (item: any) => (normalizePhoneServer(typeof item === 'string' ? item : item?.number || '') || String(item || '').replace(/\D/g, '')) === clean
     );
     if (!alreadyExists) {
       store.boundNumbers.push(clean);
@@ -4774,13 +4815,14 @@ async function startServer() {
     }
 
     const nowMs = Date.now();
+    let updatedUserResponse: any = null;
     if (action === 'approve') {
       record.status = 'approved';
       record.reviewedAtMs = nowMs;
       record.adminNote = 'E-Wallet modification approved by Admin';
 
-      const normNewNo = normalizePhoneServer(record.newWalletNo) || String(record.newWalletNo).trim();
-      const normOldNo = normalizePhoneServer(record.oldWalletNo) || String(record.oldWalletNo).trim();
+      const normNewNo = normalizePhoneServer(record.newWalletNo) || String(record.newWalletNo).replace(/\D/g, '') || String(record.newWalletNo).trim();
+      const normOldNo = normalizePhoneServer(record.oldWalletNo) || String(record.oldWalletNo).replace(/\D/g, '') || String(record.oldWalletNo).trim();
       const mappedType = /nagad/i.test(record.newWalletType)
         ? 'Nagad'
         : /rocket/i.test(record.newWalletType)
@@ -4793,13 +4835,29 @@ async function startServer() {
       const fbUser = uIdx < 0 ? await getFirestoreDoc('users', String(record.userId)).catch(() => null) : null;
       const targetUser = uIdx >= 0 ? store.users[uIdx] : fbUser;
       if (targetUser) {
-        const curWallets = Array.isArray(targetUser.boundWallets) ? [...targetUser.boundWallets] : [];
-        const matchIdx = curWallets.findIndex(
+        const curWallets = getMergedUserWalletsServer(targetUser).map((w) => ({
+          ...w,
+          addedAt: w.addedAt || new Date(nowMs).toLocaleDateString()
+        }));
+        let matchIdx = curWallets.findIndex(
           (w: any) =>
             w &&
-            (normalizePhoneServer(String(w.number || '')) === normOldNo ||
+            ((normalizePhoneServer(String(w.number || '')) || String(w.number || '').replace(/\D/g, '')) === normOldNo ||
               String(w.number || '').trim() === String(record.oldWalletNo).trim())
         );
+        if (matchIdx < 0 && record.oldWalletType) {
+          const oldTypeLower = String(record.oldWalletType).trim().toLowerCase();
+          const typeMatches = curWallets
+            .map((w, idx) => ({ w, idx }))
+            .filter((x) => String(x.w.type || '').trim().toLowerCase() === oldTypeLower);
+          if (typeMatches.length === 1) {
+            matchIdx = typeMatches[0].idx;
+          }
+        }
+        const replacedOldNum =
+          matchIdx >= 0
+            ? normalizePhoneServer(curWallets[matchIdx].number) || curWallets[matchIdx].number
+            : normOldNo;
         const nextEntry = {
           id: matchIdx >= 0 ? curWallets[matchIdx].id : `bw_${nowMs}`,
           type: mappedType,
@@ -4807,18 +4865,59 @@ async function startServer() {
           accountName: record.newBeneficiaryName,
           addedAt: new Date(nowMs).toLocaleDateString()
         };
-        if (matchIdx >= 0) curWallets[matchIdx] = nextEntry;
-        else curWallets.push(nextEntry);
+        if (matchIdx >= 0) {
+          curWallets[matchIdx] = nextEntry;
+        } else if (curWallets.length < 2) {
+          curWallets.push(nextEntry);
+        } else {
+          curWallets[0] = nextEntry;
+        }
+
+        const dedupedWallets: typeof curWallets = [];
+        const seenW = new Set<string>();
+        for (const item of curWallets) {
+          const key = normalizePhoneServer(item.number) || item.number;
+          if (!key || seenW.has(key)) continue;
+          seenW.add(key);
+          dedupedWallets.push(item);
+        }
+        const finalWallets = dedupedWallets.slice(0, 2);
+        const firstBkash = finalWallets.find((w) => w.type === 'bKash')?.number || '';
+        const firstNagad = finalWallets.find((w) => w.type === 'Nagad')?.number || '';
 
         const nextPatch: any = {
           ...targetUser,
-          boundWallets: curWallets,
-          ...(mappedType === 'bKash' ? { boundBkash: normNewNo } : {}),
-          ...(mappedType === 'Nagad' ? { boundNagad: normNewNo } : {}),
+          boundWallets: finalWallets,
+          boundBkash: firstBkash,
+          boundNagad: firstNagad,
           updatedAt: nowMs
         };
+        updatedUserResponse = nextPatch;
         if (uIdx >= 0) store.users[uIdx] = nextPatch;
         await patchFirestoreDoc('users', String(nextPatch.id || record.userId), nextPatch).catch(() => false);
+
+        if (replacedOldNum && replacedOldNum !== normNewNo) {
+          store.boundNumbers = (store.boundNumbers || []).filter(
+            (item: any) => (normalizePhoneServer(typeof item === 'string' ? item : item?.number || '') || String(item || '').replace(/\D/g, '')) !== replacedOldNum
+          );
+          await deleteFirestoreDoc('boundWallets', replacedOldNum).catch(() => false);
+        }
+        if (
+          normNewNo &&
+          !(store.boundNumbers || []).some(
+            (item: any) => (normalizePhoneServer(typeof item === 'string' ? item : item?.number || '') || String(item || '').replace(/\D/g, '')) === normNewNo
+          )
+        ) {
+          store.boundNumbers.push(normNewNo);
+        }
+        await patchFirestoreDoc('boundWallets', normNewNo, {
+          number: normNewNo,
+          type: mappedType,
+          ...(record.newBeneficiaryName ? { accountName: String(record.newBeneficiaryName).slice(0, 120) } : {}),
+          userId: String(nextPatch.id || record.userId),
+          userPhone: String(nextPatch.phone || record.userPhone || ''),
+          createdAt: new Date(nowMs).toISOString()
+        }).catch(() => false);
       }
 
       await pushUserNotificationServer({
@@ -4849,7 +4948,7 @@ async function startServer() {
     ].slice(0, 400);
     saveStore(store);
     await patchFirestoreDoc('ewalletModifyRequests', String(record.id), record).catch(() => false);
-    res.json({ success: true, request: record });
+    res.json({ success: true, request: record, ...(updatedUserResponse ? { updatedUser: updatedUserResponse } : {}) });
   });
 
   // 5H. Admin Reset All Members API (Wipes all members & member records cleanly, preserves admin & site config)

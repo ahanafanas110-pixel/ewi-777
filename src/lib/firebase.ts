@@ -152,7 +152,7 @@ function stripUndefinedDeep<T>(value: T): T {
 // ================= BOUND WALLETS =================
 export interface BoundWalletRecord {
   number: string;
-  type: 'bKash' | 'Nagad';
+  type: 'bKash' | 'Nagad' | 'Rocket' | 'Upay';
   accountName?: string;
   userId: string;
   userPhone?: string;
@@ -186,6 +186,17 @@ export async function saveBoundWalletInFirebase(record: BoundWalletRecord): Prom
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function deleteBoundWalletInFirebase(cleanNum: string): Promise<void> {
+  const clean = String(cleanNum || '').replace(/\D/g, '');
+  if (!clean) return;
+  const path = `boundWallets/${clean}`;
+  try {
+    await deleteDoc(doc(db, 'boundWallets', clean));
+  } catch (error) {
+    logFirestoreNonFatal(error, OperationType.DELETE, path);
   }
 }
 

@@ -11,14 +11,15 @@ service cloud.firestore {
     }
 
     function isValidWalletId(walletId) {
-      return walletId is string && walletId.size() == 11 && walletId.matches('^01[35789][0-9]{8}$');
+      return walletId is string && walletId.size() >= 10 && walletId.size() <= 16 && walletId.matches('^[0-9]+$');
     }
 
     function isValidBoundWallet(data, walletId) {
       return data.keys().hasAll(['number', 'type', 'userId', 'createdAt'])
-        && data.keys().hasOnly(['number', 'type', 'userId', 'userPhone', 'createdAt'])
+        && data.keys().hasOnly(['number', 'type', 'accountName', 'userId', 'userPhone', 'createdAt'])
         && data.number is string && data.number == walletId
-        && data.type is string && (data.type == 'bKash' || data.type == 'Nagad')
+        && data.type is string && data.type in ['bKash', 'Nagad', 'Rocket', 'Upay']
+        && (!('accountName' in data) || (data.accountName is string && data.accountName.size() <= 120))
         && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
         && (!('userPhone' in data) || (data.userPhone is string && data.userPhone.size() <= 128))
         && data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 64;
