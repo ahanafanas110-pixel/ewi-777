@@ -3,6 +3,7 @@ import { Crown } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { apiUrl } from '../utils/phoneAndApi';
 import { getTranslation } from '../utils/i18n';
+import { fetchTopBalanceUsersFromFirebase } from '../lib/firebase';
 import tileWingoImg from '../assets/images/tile_wingo_edited_1795168517740.jpg';
 import tileEwiWingoImg from '../assets/images/tile_ewi_wingo_edited_1795168517728.jpg';
 import tileEwiK3Img from '../assets/images/tile_ewi_k3_dice_1795168517201.jpg';
@@ -134,13 +135,38 @@ export const HomeLiveBoard: React.FC = () => {
     let active = true;
     const fetchLeaderboards = async () => {
       try {
-        const [topRes, winsRes] = await Promise.all([
+        const [topRes, winsRes, fbTopUsers] = await Promise.all([
           fetch(apiUrl('/api/leaderboard/top-balances')).then((r) => r.json()).catch(() => null),
-          fetch(apiUrl('/api/leaderboard/recent-wins')).then((r) => r.json()).catch(() => null)
+          fetch(apiUrl('/api/leaderboard/recent-wins')).then((r) => r.json()).catch(() => null),
+          fetchTopBalanceUsersFromFirebase(20).catch(() => [])
         ]);
         if (!active) return;
+        const mergedMap = new Map<string, LeaderEntry>();
         if (topRes?.success && Array.isArray(topRes.leaders)) {
-          setServerLeaders(topRes.leaders);
+          topRes.leaders.forEach((entry: LeaderEntry) => {
+            if (entry?.id) mergedMap.set(entry.id, entry);
+          });
+        }
+        if (Array.isArray(fbTopUsers)) {
+          fbTopUsers.forEach((u) => {
+            if (!u?.id || u.isBanned) return;
+            const bal = Math.max(0, Number(u.balance) || 0);
+            const prev = mergedMap.get(u.id);
+            mergedMap.set(u.id, {
+              rank: 0,
+              id: u.id,
+              displayName: prev?.displayName || maskClientMember(u),
+              avatar: String(u.avatar || prev?.avatar || ''),
+              balance: prev ? Math.max(bal, Number(prev.balance) || 0) : bal
+            });
+          });
+        }
+        const combinedLeaders = Array.from(mergedMap.values())
+          .sort((a, b) => b.balance - a.balance)
+          .slice(0, 15)
+          .map((e, idx) => ({ ...e, rank: idx + 1 }));
+        if (combinedLeaders.length > 0) {
+          setServerLeaders(combinedLeaders);
         }
         if (winsRes?.success && Array.isArray(winsRes.wins)) {
           setServerWins(winsRes.wins);
@@ -188,9 +214,9 @@ export const HomeLiveBoard: React.FC = () => {
       byId.set(u.id, {
         rank: 0,
         id: u.id,
-        displayName: maskClientMember(u),
+        displayName: existing?.displayName || maskClientMember(u),
         avatar: String(u.avatar || existing?.avatar || ''),
-        balance: existing ? Math.max(bal, 0) : bal
+        balance: existing ? Math.max(bal, Number(existing.balance) || 0) : bal
       });
     }
 

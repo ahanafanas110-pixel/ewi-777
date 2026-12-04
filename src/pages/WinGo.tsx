@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import {
   ArrowLeft,
@@ -70,7 +70,14 @@ export const WinGo: React.FC = () => {
   const [expandedBetId, setExpandedBetId] = useState<string | null>(null);
   const [showRulesModal, setShowRulesModal] = useState(false);
   const [showBetSuccessOverlay, setShowBetSuccessOverlay] = useState(false);
+  const betSuccessTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tzOffset = adminSettings.timezoneOffsetMinutes ?? 360;
+
+  useEffect(() => {
+    return () => {
+      if (betSuccessTimerRef.current) clearTimeout(betSuccessTimerRef.current);
+    };
+  }, []);
 
   const seconds = timeRemaining % 60;
   const minutes = Math.floor(timeRemaining / 60);
@@ -106,7 +113,9 @@ export const WinGo: React.FC = () => {
       setBaseUnit(parsedBaseUnit);
       setBetModalOpen(false);
       setShowBetSuccessOverlay(true);
-      setTimeout(() => {
+      if (betSuccessTimerRef.current) clearTimeout(betSuccessTimerRef.current);
+      betSuccessTimerRef.current = setTimeout(() => {
+        betSuccessTimerRef.current = null;
         setShowBetSuccessOverlay(false);
       }, 1800);
     }

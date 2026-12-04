@@ -526,7 +526,7 @@ export interface WithdrawRequest {
   userPhone: string;
   amount: number;
   usdAmount?: number;
-  method: 'bKash' | 'Nagad' | 'USDT';
+  method: 'bKash' | 'Nagad' | 'Rocket' | 'Upay' | 'USDT';
   channel?: string;
   number: string;
   accountName?: string;

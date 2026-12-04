@@ -650,11 +650,24 @@ export const LudoGame: React.FC = () => {
   const [liveBubbles, setLiveBubbles] = useState<Record<string, string>>({});
   const [onlineMessages, setOnlineMessages] = useState<OnlineChatItem[]>([]);
   const bubbleTimersRef = useRef<Record<string, number>>({});
+  const boardBurstTimerRef = useRef<number | null>(null);
+  const roomRollTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (boardBurstTimerRef.current) window.clearTimeout(boardBurstTimerRef.current);
+      if (roomRollTimerRef.current) window.clearTimeout(roomRollTimerRef.current);
+      Object.values(bubbleTimersRef.current).forEach((t) => window.clearTimeout(t));
+      bubbleTimersRef.current = {};
+    };
+  }, []);
 
   const triggerBoardBurst = (kind: 'capture' | 'home', r: number, c: number, label: string) => {
     const id = Date.now() + Math.random();
     setBoardBurst({ id, kind, r, c, label });
-    window.setTimeout(() => {
+    if (boardBurstTimerRef.current) window.clearTimeout(boardBurstTimerRef.current);
+    boardBurstTimerRef.current = window.setTimeout(() => {
+      boardBurstTimerRef.current = null;
       setBoardBurst((cur) => (cur && cur.id === id ? null : cur));
     }, 1500);
   };
@@ -2049,7 +2062,9 @@ export const LudoGame: React.FC = () => {
 
     playLudoSound('roll', soundEnabled);
     setRoomDiceRolling(true);
-    window.setTimeout(async () => {
+    if (roomRollTimerRef.current) window.clearTimeout(roomRollTimerRef.current);
+    roomRollTimerRef.current = window.setTimeout(async () => {
+      roomRollTimerRef.current = null;
       const snapRoom = activeRoomRef.current;
       if (!snapRoom || snapRoom.status !== 'playing') {
         setRoomDiceRolling(false);

@@ -73,6 +73,7 @@ export const D5Game: React.FC = () => {
   const activePeriodRef = useRef<string>('');
   const lastLatestIssueRef = useRef<string>('');
   const prevRemRef = useRef<number>(periodInfo.rem);
+  const rollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const d5BetsRef = useRef(d5Bets);
   const marketPoolsRef = useRef(marketPools);
   const settleD5Ref = useRef(settleD5Round);
@@ -198,7 +199,10 @@ export const D5Game: React.FC = () => {
             mergedBets
           );
 
-        setTimeout(() => {
+        if (rollTimeoutRef.current) clearTimeout(rollTimeoutRef.current);
+        rollTimeoutRef.current = setTimeout(() => {
+          rollTimeoutRef.current = null;
+          if (cancelled) return;
           const sum = drawnDigits.reduce((a, b) => a + b, 0);
           const newRow: D5Result = {
             periodNumber: resolvingPeriod,
@@ -224,6 +228,10 @@ export const D5Game: React.FC = () => {
     return () => {
       cancelled = true;
       clearInterval(timer);
+      if (rollTimeoutRef.current) {
+        clearTimeout(rollTimeoutRef.current);
+        rollTimeoutRef.current = null;
+      }
     };
   }, [mode]);
 

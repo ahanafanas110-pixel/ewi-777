@@ -23,12 +23,14 @@ import {
   getFirestoreDoc,
   isAuthorizedAdminRequest,
   LEGACY_ALT_PASS_HASH,
+  LEGACY_DEFAULT_PASS_HASH,
   LEGACY_OTHER_PHONE_HASH,
   listFirestoreCollection,
   normalizeIpValue,
   parseDeviceNameNode,
   patchFirestoreDoc,
   resolveEffectiveSecurityIp,
+  runFirestoreQuery,
   SESSION_TTL_MS,
   signMentorToken
 } from './api/_shared.ts';
@@ -546,10 +548,17 @@ function loadStore(): ServerStore {
           ? sha256HexServer(String(savedSettings.adminPassword))
           : DEFAULT_ADMIN_PASS_HASH);
       const migratedPhoneHash =
-        !savedSettings.adminPhoneCustom && rawMigratedPhoneHash === LEGACY_OTHER_PHONE_HASH
+        !savedSettings.adminPhoneCustom || rawMigratedPhoneHash === LEGACY_OTHER_PHONE_HASH
           ? DEFAULT_ADMIN_PHONE_HASH
           : rawMigratedPhoneHash;
-      const migratedPassHash = rawMigratedPassHash || DEFAULT_ADMIN_PASS_HASH;
+      const isLegacyDefaultPass =
+        !rawMigratedPassHash ||
+        rawMigratedPassHash === LEGACY_DEFAULT_PASS_HASH ||
+        rawMigratedPassHash === LEGACY_ALT_PASS_HASH;
+      const migratedPassHash =
+        !savedSettings.adminPasswordCustom || isLegacyDefaultPass
+          ? DEFAULT_ADMIN_PASS_HASH
+          : rawMigratedPassHash;
       const { adminPhone: _p, adminPassword: _pw, carromForcedUids: _cf, ...cleanSaved } = savedSettings;
       const { carrom: _carromToggle, ...cleanSectionToggles } = cleanSaved.sectionToggles || {};
       return {
@@ -930,17 +939,28 @@ async function hydrateStoreAndEnsureOwner() {
       const localTs = Number(store.settings?.updatedAt || 0);
       const fbTs = Number(cleanFb.updatedAt || 0);
       if (fbTs >= localTs || localTs === 0) {
-        const mergedPhoneHash =
-          !cleanFb.adminPhoneCustom && cleanFb.adminPhoneHash === LEGACY_OTHER_PHONE_HASH
-            ? DEFAULT_ADMIN_PHONE_HASH
-            : String(cleanFb.adminPhoneHash || store.settings.adminPhoneHash || DEFAULT_ADMIN_PHONE_HASH);
-        const mergedPassHash = String(cleanFb.adminPasswordHash || store.settings.adminPasswordHash || DEFAULT_ADMIN_PASS_HASH);
+        const isLegacyPhone = !cleanFb.adminPhoneCustom || cleanFb.adminPhoneHash === LEGACY_OTHER_PHONE_HASH;
+        const mergedPhoneHash = isLegacyPhone
+          ? DEFAULT_ADMIN_PHONE_HASH
+          : String(cleanFb.adminPhoneHash || store.settings.adminPhoneHash || DEFAULT_ADMIN_PHONE_HASH);
+        const fbPassHash = String(cleanFb.adminPasswordHash || '');
+        const isLegacyPass =
+          !cleanFb.adminPasswordCustom ||
+          !fbPassHash ||
+          fbPassHash === LEGACY_DEFAULT_PASS_HASH ||
+          fbPassHash === LEGACY_ALT_PASS_HASH;
+        const mergedPassHash = isLegacyPass
+          ? DEFAULT_ADMIN_PASS_HASH
+          : fbPassHash;
         store.settings = {
           ...store.settings,
           ...cleanFb,
           adminPhoneHash: mergedPhoneHash,
           adminPasswordHash: mergedPassHash
         };
+        if (isLegacyPhone || isLegacyPass) {
+          patchFirestoreDoc('appConfig', 'settings', store.settings).catch(() => false);
+        }
       }
     }
 
@@ -959,7 +979,15 @@ async function hydrateStoreAndEnsureOwner() {
       }
     }
 
-    const ownerIdx = store.users.findIndex((u: any) => normalizePhoneServer(u.phone || '') === '01874467510');
+    // Demote previous owner phone if any stale ADMIN role remains on 01874467510
+    for (const u of store.users) {
+      if (u && normalizePhoneServer(u.phone || '') === '01874467510' && u.role === 'ADMIN') {
+        u.role = 'USER';
+        patchFirestoreDoc('users', String(u.id), u).catch(() => false);
+      }
+    }
+
+    const ownerIdx = store.users.findIndex((u: any) => normalizePhoneServer(u.phone || '') === '0199');
     if (ownerIdx >= 0) {
       const owner = store.users[ownerIdx];
       let touched = false;
@@ -982,10 +1010,10 @@ async function hydrateStoreAndEnsureOwner() {
     } else {
       const nowIso = new Date().toISOString();
       const ownerUser = {
-        id: 'owner_01874467510',
+        id: 'owner_0199',
         uid: '1874467',
         nickname: 'Deshi Win Owner',
-        phone: '01874467510',
+        phone: '0199',
         email: '',
         role: 'ADMIN',
         inviteCode: '1874467',
@@ -1424,13 +1452,50 @@ async function startServer() {
     );
     if (!matchedReferrer) {
       try {
-        const fbUsers = await listFirestoreCollection('users', 400).catch(() => []);
-        const foundDoc = fbUsers.find(({ data: u }) =>
-          u &&
-          (String(u.inviteCode || '').trim().toUpperCase() === rawInvite.toUpperCase() ||
-            String(u.uid || '').trim().toUpperCase() === rawInvite.toUpperCase())
-        );
-        if (foundDoc?.data) matchedReferrer = foundDoc.data;
+        const cleanCode = rawInvite.trim();
+        const upperCode = cleanCode.toUpperCase();
+        const codeCandidates = Array.from(new Set([cleanCode, upperCode]));
+        for (const c of codeCandidates) {
+          const byInvite = await runFirestoreQuery({
+            from: [{ collectionId: 'users' }],
+            where: {
+              fieldFilter: {
+                field: { fieldPath: 'inviteCode' },
+                op: 'EQUAL',
+                value: { stringValue: c }
+              }
+            },
+            limit: 1
+          }).catch(() => []);
+          if (byInvite[0]?.data) {
+            matchedReferrer = { ...byInvite[0].data, id: String(byInvite[0].data.id || byInvite[0].id) };
+            break;
+          }
+          const byUid = await runFirestoreQuery({
+            from: [{ collectionId: 'users' }],
+            where: {
+              fieldFilter: {
+                field: { fieldPath: 'uid' },
+                op: 'EQUAL',
+                value: { stringValue: c }
+              }
+            },
+            limit: 1
+          }).catch(() => []);
+          if (byUid[0]?.data) {
+            matchedReferrer = { ...byUid[0].data, id: String(byUid[0].data.id || byUid[0].id) };
+            break;
+          }
+        }
+        if (!matchedReferrer) {
+          const fbUsers = await listFirestoreCollection('users', 400).catch(() => []);
+          const foundDoc = fbUsers.find(({ data: u }) =>
+            u &&
+            (String(u.inviteCode || '').trim().toUpperCase() === upperCode ||
+              String(u.uid || '').trim().toUpperCase() === upperCode)
+          );
+          if (foundDoc?.data) matchedReferrer = { ...foundDoc.data, id: String(foundDoc.data.id || foundDoc.id) };
+        }
       } catch {}
     }
     if (!matchedReferrer) {
@@ -1448,7 +1513,7 @@ async function startServer() {
 
     const sanitized: any = {
       ...clientUser,
-      role: normPhone === '01874467510' ? 'ADMIN' : 'USER',
+      role: normPhone === '0199' ? 'ADMIN' : 'USER',
       phone: normPhone || clientUser.phone,
       email: normEmail || clientUser.email,
       referredBy: matchedReferrer ? (matchedReferrer.inviteCode || rawInvite.toUpperCase()) : '',
@@ -1547,7 +1612,7 @@ async function startServer() {
       parseDeviceNameNode(String(req.headers['user-agent'] || '')) ||
       existing.deviceName;
     const existingNormPhone = normalizePhoneServer(existing.phone || '');
-    existing.role = existingNormPhone === '01874467510' ? 'ADMIN' : (existing.role === 'ADMIN' ? 'USER' : existing.role || 'USER');
+    existing.role = existingNormPhone === '0199' ? 'ADMIN' : (existing.role === 'ADMIN' ? 'USER' : existing.role || 'USER');
     updateUserIpAndVisitTelemetry(existing, clientIp, intel, {
       deviceName: resolvedDevice,
       recordVisit: true
@@ -1893,22 +1958,49 @@ async function startServer() {
   });
 
   app.post('/api/users/verify-gmail', async (req, res) => {
-    const { userId, uid, userPhone, gmail } = req.body || {};
+    const { userId, uid, userPhone, gmail, fallbackUser } = req.body || {};
     const cleanEmail = String(gmail || '').trim().toLowerCase();
     if (!cleanEmail || !/^[^\s@]+@gmail\.com$/.test(cleanEmail)) {
       return res.status(400).json({ success: false, message: 'Please connect a valid @gmail.com address.' });
     }
-    const normPhone = normalizePhoneServer(String(userPhone || ''));
+    const cleanUid = String(uid || fallbackUser?.uid || '').trim();
+    const cleanUserId = String(userId || fallbackUser?.id || '').trim();
+    const normPhone = normalizePhoneServer(String(userPhone || fallbackUser?.phone || ''));
     let idx = store.users.findIndex(
       (u) =>
-        (userId && (u.id === userId || u.uid === userId)) ||
-        (uid && u.uid === uid) ||
+        (cleanUserId && (u.id === cleanUserId || u.uid === cleanUserId)) ||
+        (cleanUid && u.uid === cleanUid) ||
         (normPhone && normalizePhoneServer(u.phone || '') === normPhone)
     );
     let targetUser = idx >= 0 ? store.users[idx] : null;
-    if (!targetUser && userId) {
-      const fbDoc = await getFirestoreDoc('users', String(userId)).catch(() => null);
-      if (fbDoc) targetUser = { ...fbDoc, id: String(userId) };
+    if (!targetUser && cleanUserId) {
+      const sanitizedId = cleanUserId.replace(/[^a-zA-Z0-9_-]/g, '_');
+      const fbDoc =
+        (await getFirestoreDoc('users', cleanUserId).catch(() => null)) ||
+        (sanitizedId !== cleanUserId ? await getFirestoreDoc('users', sanitizedId).catch(() => null) : null);
+      if (fbDoc) targetUser = { ...fbDoc, id: String(fbDoc.id || cleanUserId) };
+    }
+    if (!targetUser && cleanUid) {
+      const byUid = await runFirestoreQuery({
+        from: [{ collectionId: 'users' }],
+        where: { fieldFilter: { field: { fieldPath: 'uid' }, op: 'EQUAL', value: { stringValue: cleanUid } } },
+        limit: 1
+      }).catch(() => []);
+      if (byUid[0]?.data) targetUser = { ...byUid[0].data, id: String(byUid[0].data.id || byUid[0].id) };
+    }
+    if (!targetUser && normPhone) {
+      const byPhone = await runFirestoreQuery({
+        from: [{ collectionId: 'users' }],
+        where: { fieldFilter: { field: { fieldPath: 'phone' }, op: 'EQUAL', value: { stringValue: normPhone } } },
+        limit: 1
+      }).catch(() => []);
+      if (byPhone[0]?.data) targetUser = { ...byPhone[0].data, id: String(byPhone[0].data.id || byPhone[0].id) };
+    }
+    if (!targetUser && fallbackUser && (fallbackUser.id || fallbackUser.phone || fallbackUser.email || fallbackUser.uid)) {
+      targetUser = {
+        ...fallbackUser,
+        id: String(fallbackUser.id || cleanUserId || `u_${Date.now()}`).replace(/[^a-zA-Z0-9_-]/g, '_')
+      };
     }
     if (!targetUser) {
       return res.status(404).json({ success: false, message: 'User account not found.' });
@@ -6836,7 +6928,73 @@ async function startServer() {
     res.status(200).json({ ok: true, success: true, received: evt || 'ok' });
   });
 
-  // 7C. Cross-Device Referrals API (supports full 3-level team query for Promotion pages)
+  // 7C. Cross-Device Referrals API (supports live invite code validation + full 3-level team query)
+  app.get('/api/referrals/validate', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const rawCode = String(req.query.code || req.query.inviteCode || '').trim();
+    const upperCode = rawCode.toUpperCase();
+    if (!rawCode) {
+      return res.json({ success: true, valid: false });
+    }
+    let matched: any = (store.users || []).find(
+      (u: any) =>
+        u &&
+        (String(u.inviteCode || '').trim().toUpperCase() === upperCode ||
+          String(u.uid || '').trim().toUpperCase() === upperCode)
+    );
+    if (!matched) {
+      try {
+        const candidates = Array.from(new Set([rawCode, upperCode]));
+        for (const c of candidates) {
+          const byInvite = await runFirestoreQuery({
+            from: [{ collectionId: 'users' }],
+            where: { fieldFilter: { field: { fieldPath: 'inviteCode' }, op: 'EQUAL', value: { stringValue: c } } },
+            limit: 1
+          }).catch(() => []);
+          if (byInvite[0]?.data) {
+            matched = { ...byInvite[0].data, id: String(byInvite[0].data.id || byInvite[0].id) };
+            break;
+          }
+          const byUid = await runFirestoreQuery({
+            from: [{ collectionId: 'users' }],
+            where: { fieldFilter: { field: { fieldPath: 'uid' }, op: 'EQUAL', value: { stringValue: c } } },
+            limit: 1
+          }).catch(() => []);
+          if (byUid[0]?.data) {
+            matched = { ...byUid[0].data, id: String(byUid[0].data.id || byUid[0].id) };
+            break;
+          }
+        }
+        if (!matched) {
+          const fbUsers = await listFirestoreCollection('users', 400).catch(() => []);
+          const found = fbUsers.find(({ data: u }) =>
+            u &&
+            (String(u.inviteCode || '').trim().toUpperCase() === upperCode ||
+              String(u.uid || '').trim().toUpperCase() === upperCode)
+          );
+          if (found?.data) matched = { ...found.data, id: String(found.data.id || found.id) };
+        }
+        if (matched && !store.users.some((u: any) => u.id === matched.id)) {
+          store.users.push(matched);
+          saveStore(store);
+        }
+      } catch {}
+    }
+    if (!matched) {
+      return res.json({ success: true, valid: false });
+    }
+    return res.json({
+      success: true,
+      valid: true,
+      referrer: {
+        id: String(matched.id || ''),
+        uid: String(matched.uid || ''),
+        inviteCode: String(matched.inviteCode || matched.uid || upperCode),
+        nickname: String(matched.nickname || 'Member')
+      }
+    });
+  });
+
   app.get('/api/referrals', (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     const inviteCode = String(req.query.inviteCode || '').trim().toUpperCase();
@@ -7148,11 +7306,50 @@ async function startServer() {
     return `${prefix}****${tail}`;
   };
 
-  app.get('/api/leaderboard/top-balances', (_req, res) => {
+  let topBalancesCache: { at: number; docs: any[] } = { at: 0, docs: [] };
+
+  app.get('/api/leaderboard/top-balances', async (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');
-    const eligible = (store.users || [])
+    const now = Date.now();
+    if (now - topBalancesCache.at > 10000) {
+      try {
+        const fbTop = await runFirestoreQuery({
+          from: [{ collectionId: 'users' }],
+          orderBy: [{ field: { fieldPath: 'balance' }, direction: 'DESCENDING' }],
+          limit: 30
+        }).catch(() => []);
+        if (fbTop.length > 0) {
+          topBalancesCache = {
+            at: now,
+            docs: fbTop.map((row) => ({ ...row.data, id: String(row.data?.id || row.id) }))
+          };
+        } else {
+          const fbList = await listFirestoreCollection('users', 200).catch(() => []);
+          topBalancesCache = {
+            at: now,
+            docs: fbList.map((row) => ({ ...row.data, id: String(row.data?.id || row.id) }))
+          };
+        }
+      } catch {
+        topBalancesCache.at = now;
+      }
+    }
+
+    const mergedByKey = new Map<string, any>();
+    const absorbUser = (u: any) => {
+      if (!u || u.isBanned || !Number.isFinite(Number(u.balance))) return;
+      const key = String(u.id || u.uid || u.phone || '');
+      if (!key) return;
+      const prev = mergedByKey.get(key);
+      if (!prev || (Number(u.balance) || 0) >= (Number(prev.balance) || 0)) {
+        mergedByKey.set(key, u);
+      }
+    };
+    (topBalancesCache.docs || []).forEach(absorbUser);
+    (store.users || []).forEach(absorbUser);
+
+    const eligible = Array.from(mergedByKey.values())
       .filter((u: any) => u && !u.isBanned && Number.isFinite(Number(u.balance)))
-      .slice()
       .sort((a: any, b: any) => (Number(b.balance) || 0) - (Number(a.balance) || 0))
       .slice(0, 10)
       .map((u: any, idx: number) => ({

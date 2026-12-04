@@ -631,7 +631,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
         candleTimeframeSec > 300 ? activeQuote?.price : undefined
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [activeSpec, candleTimeframeSec, currentCandleBucket, currentTickQuarter, adminSettings.binaryNextCandleBias, offsetMinutes, activeQuote?.price]
+    [activeSpec, candleTimeframeSec, currentCandleBucket, currentSecEpoch, adminSettings.binaryNextCandleBias, offsetMinutes, activeQuote?.price]
   );
 
   const latestCandle = assetCandles[assetCandles.length - 1];
@@ -1740,7 +1740,14 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
 
             <button
               type="button"
-              onClick={() => setShowNotifPopover((v) => !v)}
+              onClick={() => {
+                setShowAssetPicker(false);
+                setShowCandleMenu(false);
+                setShowChartStyleMenu(false);
+                setShowIndicatorsMenu(false);
+                setTradesPopover('none');
+                setShowNotifPopover((v) => !v);
+              }}
               className={`relative w-8 h-8 rounded-xl border flex items-center justify-center active:scale-95 flex-shrink-0 ${
                 isGoldMode
                   ? 'bg-amber-50/70 border-amber-200 text-amber-800 hover:border-amber-400'
@@ -1762,7 +1769,14 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
             {!isGoldMode ? (
               <button
                 type="button"
-                onClick={() => setShowAssetPicker((v) => !v)}
+                onClick={() => {
+                  setShowNotifPopover(false);
+                  setShowCandleMenu(false);
+                  setShowChartStyleMenu(false);
+                  setShowIndicatorsMenu(false);
+                  setTradesPopover('none');
+                  setShowAssetPicker((v) => !v);
+                }}
                 className="px-2.5 py-2 rounded-xl border font-black text-xs flex items-center gap-1 active:scale-95 bg-cyan-50 border-cyan-200 text-cyan-800"
               >
                 <Globe2 className="w-3.5 h-3.5" />
@@ -2198,6 +2212,9 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
               <button
                 type="button"
                 onClick={() => {
+                  setShowNotifPopover(false);
+                  setShowAssetPicker(false);
+                  setTradesPopover('none');
                   setShowChartStyleMenu(false);
                   setShowIndicatorsMenu(false);
                   setShowCandleMenu((v) => !v);
@@ -2221,6 +2238,9 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
               <button
                 type="button"
                 onClick={() => {
+                  setShowNotifPopover(false);
+                  setShowAssetPicker(false);
+                  setTradesPopover('none');
                   setShowCandleMenu(false);
                   setShowIndicatorsMenu(false);
                   setShowChartStyleMenu((v) => !v);
@@ -2244,6 +2264,9 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
               <button
                 type="button"
                 onClick={() => {
+                  setShowNotifPopover(false);
+                  setShowAssetPicker(false);
+                  setTradesPopover('none');
                   setShowCandleMenu(false);
                   setShowChartStyleMenu(false);
                   setShowIndicatorsMenu((v) => !v);
@@ -2277,7 +2300,14 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
               {/* Briefcase Open / Pending / Closed Trades */}
               <button
                 type="button"
-                onClick={() => setTradesPopover((p) => (p === 'none' ? 'open' : 'none'))}
+                onClick={() => {
+                  setShowNotifPopover(false);
+                  setShowAssetPicker(false);
+                  setShowCandleMenu(false);
+                  setShowChartStyleMenu(false);
+                  setShowIndicatorsMenu(false);
+                  setTradesPopover((p) => (p === 'none' ? 'open' : 'none'));
+                }}
                 className={`relative px-2 py-1 rounded-lg border text-xs font-black flex items-center gap-1 transition-colors ${
                   tradesPopover !== 'none'
                     ? isGoldMode
@@ -2637,6 +2667,9 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
               if (showIndicatorsMenu) setShowIndicatorsMenu(false);
               if (showCandleMenu) setShowCandleMenu(false);
               if (showChartStyleMenu) setShowChartStyleMenu(false);
+              if (showNotifPopover) setShowNotifPopover(false);
+              if (showAssetPicker) setShowAssetPicker(false);
+              if (tradesPopover !== 'none') setTradesPopover('none');
               try {
                 (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId);
               } catch {}
@@ -2734,6 +2767,9 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
               }
               if (activePointersRef.current.size === 0) {
                 isDraggingRef.current = false;
+                if (e.pointerType !== 'mouse') {
+                  pointerHoverRef.current.active = false;
+                }
                 if (performance.now() - lastDragTsRef.current > 80) {
                   panVelXRef.current = 0;
                   panVelYRef.current = 0;

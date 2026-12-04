@@ -15,7 +15,7 @@ import { useApp } from '../context/AppContext';
 import { BkashLogo, NagadLogo } from '../components/PaymentLogos';
 import { getLocalDateStr } from '../context/AppContext';
 
-type EWalletBrand = 'bKash' | 'Nagad';
+type EWalletBrand = 'bKash' | 'Nagad' | 'Rocket' | 'Upay';
 
 interface SavedEWallet {
   id: string;
@@ -26,7 +26,9 @@ interface SavedEWallet {
 
 const EWALLET_OPTIONS: Array<{ value: EWalletBrand; label: string }> = [
   { value: 'bKash', label: 'BKASH' },
-  { value: 'Nagad', label: 'NAGAD' }
+  { value: 'Nagad', label: 'NAGAD' },
+  { value: 'Rocket', label: 'ROCKET' },
+  { value: 'Upay', label: 'UPAY' }
 ];
 
 function maskAccountNumber(raw: string): string {
@@ -55,7 +57,12 @@ const TetherSvgIcon: React.FC<{ className?: string }> = ({ className = 'w-6 h-6'
 
 const EWalletBrandBadge: React.FC<{ type: EWalletBrand }> = ({ type }) => {
   if (type === 'bKash') return <BkashLogo size="sm" showText={false} />;
-  return <NagadLogo size="sm" showText={false} />;
+  if (type === 'Nagad') return <NagadLogo size="sm" showText={false} />;
+  return (
+    <span className="px-2 py-1 rounded-lg bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-black text-[10px] uppercase">
+      {type}
+    </span>
+  );
 };
 
 export const Withdraw: React.FC = () => {
@@ -75,19 +82,19 @@ export const Withdraw: React.FC = () => {
   const [methodTab, setMethodTab] = useState<'ewallet' | 'usdt'>('ewallet');
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  // Saved E-Wallets merged cleanly from boundWallets + legacy boundBkash/boundNagad
+  // Saved E-Wallets merged cleanly from boundWallets + legacy boundBkash/boundNagad (max 2 per user)
   const savedWallets: SavedEWallet[] = useMemo(() => {
     const list: SavedEWallet[] = [];
     const seen = new Set<string>();
     const addUnique = (w: SavedEWallet) => {
-      const key = `${w.type.toLowerCase()}:${w.number}`;
-      if (!w.number || seen.has(key)) return;
+      const key = w.number.replace(/\D/g, '');
+      if (!key || seen.has(key) || list.length >= 2) return;
       seen.add(key);
       list.push(w);
     };
     if (Array.isArray(user.boundWallets)) {
       user.boundWallets
-        .filter((w) => w.type === 'bKash' || w.type === 'Nagad')
+        .filter((w) => w.type === 'bKash' || w.type === 'Nagad' || w.type === 'Rocket' || w.type === 'Upay')
         .forEach((w) =>
           addUnique({
             id: w.id,
@@ -113,7 +120,7 @@ export const Withdraw: React.FC = () => {
         accountName: ''
       });
     }
-    return list;
+    return list.slice(0, 2);
   }, [user.boundWallets, user.boundBkash, user.boundNagad]);
 
   const [selectedWalletId, setSelectedWalletId] = useState<string>('');
@@ -435,22 +442,34 @@ export const Withdraw: React.FC = () => {
           )}
         </div>
 
-        {/* Sticky bottom Add payment method button */}
+        {/* Sticky bottom Add payment method / Max 2 Limit */}
         <div className="fixed bottom-0 left-0 right-0 z-40 p-3 bg-white/95 backdrop-blur-md border-t border-slate-200">
           <div className="max-w-3xl mx-auto">
-            <button
-              type="button"
-              onClick={() => {
-                setFullNameInput('');
-                setAccountInput('');
-                setNewType('');
-                setPickerDraft('bKash');
-                setView('add_ewallet');
-              }}
-              className="w-full h-12 rounded-xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-sm shadow-md hover:brightness-105 active:scale-[0.99] transition-all"
-            >
-              Add payment method
-            </button>
+            {savedWallets.length >= 2 ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('customer-service', '#/customer-service?topic=ewallet_info');
+                }}
+                className="w-full h-12 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-black text-xs shadow-md active:scale-[0.99] transition-all"
+              >
+                Max 2 Wallets Reached — Modify via Customer Service
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setFullNameInput('');
+                  setAccountInput('');
+                  setNewType('');
+                  setPickerDraft('bKash');
+                  setView('add_ewallet');
+                }}
+                className="w-full h-12 rounded-xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-sm shadow-md hover:brightness-105 active:scale-[0.99] transition-all"
+              >
+                Add payment method ({savedWallets.length}/2)
+              </button>
+            )}
           </div>
         </div>
       </div>

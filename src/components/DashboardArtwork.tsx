@@ -9,10 +9,10 @@ import tileBinaryImg from '../assets/images/binary_trading_emblem_1795251768060.
 import tileGoldImg from '../assets/images/gold_trading_emblem_1795251766450.jpg';
 import tileLudoImg from '../assets/images/ludo_realistic_icon_1795251767143.jpg';
 import aviatorRedPlaneCleanImg from '../assets/images/aviator_red_plane_clean_1795168517074.jpg';
-import CatCrash3dImg from '../assets/images/cat_crash_3d_1796035979716.jpg';
-import CatSlots3dImg from '../assets/images/cat_slots_3d_1796035979765.jpg';
-import CatWingo3dImg from '../assets/images/cat_wingo_3d_1796035980200.jpg';
-import CatCasino3dImg from '../assets/images/cat_casino_3d_1796035980488.jpg';
+import CatCrash3dImg from '../assets/images/cat_binary_unique_1796373653194.jpg';
+import CatSlots3dImg from '../assets/images/cat_slots_unique_1796373653951.jpg';
+import CatWingo3dImg from '../assets/images/cat_gold_unique_1796373653064.jpg';
+import CatCasino3dImg from '../assets/images/cat_casino_unique_1796373653606.jpg';
 import GameCaiShenFishingImg from '../assets/images/caishen_fishing_poster_1796207544667.jpg';
 import GameSuperAceImg from '../assets/images/super_ace_poster_1796207544916.jpg';
 import GamePubg1MinImg from '../assets/images/pubg_1min_poster_1796207546171.jpg';

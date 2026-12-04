@@ -59,6 +59,7 @@ export const CoinFlipGame: React.FC = () => {
 
   const activePeriodRef = useRef<string>(epoch.period);
   const prevRemRef = useRef<number>(epoch.rem);
+  const flipTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const coinFlipBetsRef = useRef(coinFlipBets);
   const marketPoolsRef = useRef(marketPools);
   const settleRef = useRef(settleCoinFlipRound);
@@ -102,7 +103,9 @@ export const CoinFlipGame: React.FC = () => {
         );
 
         setIsFlipping(true);
-        setTimeout(() => {
+        if (flipTimeoutRef.current) clearTimeout(flipTimeoutRef.current);
+        flipTimeoutRef.current = setTimeout(() => {
+          flipTimeoutRef.current = null;
           setLastOutcome(winnerSide);
           setIsFlipping(false);
           setHistory((prev) => [
@@ -118,7 +121,13 @@ export const CoinFlipGame: React.FC = () => {
       }
     }, 350);
 
-    return () => clearInterval(t);
+    return () => {
+      clearInterval(t);
+      if (flipTimeoutRef.current) {
+        clearTimeout(flipTimeoutRef.current);
+        flipTimeoutRef.current = null;
+      }
+    };
   }, []);
 
   const handlePlaceBet = () => {

@@ -208,19 +208,31 @@ export const Wallet: React.FC = () => {
           <div className="flex items-center justify-between">
             <h3 className="font-extrabold text-xs text-slate-800 flex items-center gap-1.5">
               <Smartphone className="w-4 h-4 text-cyan-600" />
-              <span>{getTranslation(language, 'withdrawalAccounts')}</span>
+              <span>{getTranslation(language, 'withdrawalAccounts')} ({Math.min(2, (user.boundWallets || []).length || ((user.boundBkash ? 1 : 0) + (user.boundNagad ? 1 : 0)))}/2)</span>
             </h3>
             <button
               type="button"
-              onClick={() => setShowBindModal(true)}
+              onClick={() => {
+                const count = (user.boundWallets || []).length || ((user.boundBkash ? 1 : 0) + (user.boundNagad ? 1 : 0));
+                if (count >= 2) {
+                  showToast('Maximum 2 wallets per ID! Use Customer Service -> Modify E-Wallet Information.');
+                  setActiveTab('customer-service', '#/customer-service?topic=ewallet_info');
+                  return;
+                }
+                setShowBindModal(true);
+              }}
               className="text-[11px] font-bold text-white bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] hover:brightness-105 px-3 py-1.5 rounded-full shadow-2xs active:scale-95 transition-all flex items-center gap-1"
             >
-              <span>{getTranslation(language, 'addAccount')}</span>
+              <span>
+                {((user.boundWallets || []).length || ((user.boundBkash ? 1 : 0) + (user.boundNagad ? 1 : 0))) >= 2
+                  ? 'Modify Wallet'
+                  : getTranslation(language, 'addAccount')}
+              </span>
             </button>
           </div>
 
           <p className="text-[10px] text-slate-500 leading-tight">
-            Security Rule: You can add bKash or Nagad accounts freely, but each number can only ever be registered <strong>once</strong> across the platform.
+            Security Rule: Each account can bind up to <strong>2 E-Wallets</strong>, and each number can only be linked <strong>once</strong> across the platform.
           </p>
 
           <div className="space-y-2">
@@ -540,7 +552,7 @@ export const Wallet: React.FC = () => {
               Link bKash / Nagad Wallet
             </h3>
             <p className="text-[11px] text-slate-500 leading-normal">
-              Platform rule: You can link accounts as desired, but each number can only ever be added <strong>once</strong> across the entire site. If this number was previously registered by any account, it will not be accepted.
+              Platform rule: Each account supports at most <strong>2 E-Wallets</strong>, and each number can only ever be added <strong>once</strong> across the entire site.
             </p>
 
             <div className="grid grid-cols-2 gap-2">

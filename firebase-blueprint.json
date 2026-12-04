@@ -2,20 +2,25 @@
   "entities": {
     "BoundWallet": {
       "title": "BoundWallet",
-      "description": "Globally unique bKash or Nagad wallet number bound to a single user account.",
+      "description": "Globally unique bKash, Nagad, Rocket, or Upay wallet number bound to a single user account.",
       "type": "object",
       "properties": {
         "number": {
           "type": "string",
-          "description": "Normalized 11-digit Bangladeshi mobile wallet number",
-          "minLength": 11,
-          "maxLength": 11,
-          "pattern": "^01[35789][0-9]{8}$"
+          "description": "Normalized 10-16 digit Bangladeshi mobile wallet number",
+          "minLength": 10,
+          "maxLength": 16,
+          "pattern": "^[0-9]{10,16}$"
         },
         "type": {
           "type": "string",
           "description": "Mobile financial service provider",
-          "enum": ["bKash", "Nagad"]
+          "enum": ["bKash", "Nagad", "Rocket", "Upay"]
+        },
+        "accountName": {
+          "type": "string",
+          "description": "Optional wallet beneficiary account name",
+          "maxLength": 120
         },
         "userId": {
           "type": "string",

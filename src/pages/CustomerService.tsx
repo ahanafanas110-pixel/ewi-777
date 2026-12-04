@@ -974,9 +974,39 @@ export const CustomerService: React.FC = () => {
                   <div className="p-3 rounded-2xl bg-cyan-50 border border-cyan-200 space-y-1 text-slate-700 leading-relaxed">
                     <div className="font-black text-cyan-900">Modify E-Wallet Information</div>
                     <p className="text-[11px]">
-                      Submit your OLD &amp; NEW wallet details along with verification photos. Admin will review and update your bound wallet.
+                      Submit your OLD &amp; NEW wallet details along with verification photos. Admin approval immediately replaces your bound withdraw wallet (max 2 wallets per ID).
                     </p>
                   </div>
+
+                  {((user.boundWallets && user.boundWallets.length > 0) || user.boundBkash || user.boundNagad) && (
+                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                      <div className="text-[10px] font-black text-slate-500 uppercase">
+                        Tap Current Bound Wallet to Auto-Fill OLD Wallet:
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {(user.boundWallets && user.boundWallets.length > 0
+                          ? user.boundWallets
+                          : [
+                              ...(user.boundBkash ? [{ id: 'old_bk', type: 'bKash', number: user.boundBkash, accountName: '' }] : []),
+                              ...(user.boundNagad ? [{ id: 'old_ng', type: 'Nagad', number: user.boundNagad, accountName: '' }] : [])
+                            ]
+                        ).map((bw) => (
+                          <button
+                            key={bw.id}
+                            type="button"
+                            onClick={() => {
+                              setOldWalletType(bw.type);
+                              setOldWalletNo(bw.number);
+                              if (bw.accountName) setOldBeneficiaryName(bw.accountName);
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-white border border-cyan-300 text-[11px] font-mono font-bold text-cyan-800 hover:bg-cyan-50"
+                          >
+                            {bw.type}: {bw.number}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   {myEwalletMods.length > 0 && (
                     <div className="space-y-1.5">

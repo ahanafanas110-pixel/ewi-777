@@ -53,6 +53,7 @@ import confetti from 'canvas-confetti';
 import {
   checkBoundWalletInFirebase,
   saveBoundWalletInFirebase,
+  deleteBoundWalletInFirebase,
   subscribeAppSettingsInFirebase,
   saveAppSettingsToFirebase,
   getAppSettingsFromFirebase,
@@ -62,6 +63,7 @@ import {
   updateUserInFirebase,
   deleteUserFromFirebase,
   fetchAllUsersFromFirebase,
+  findUserByInviteCodeInFirebase,
   subscribeDepositsInFirebase,
   subscribeUserDepositsInFirebase,
   saveDepositToFirebase,
@@ -307,7 +309,7 @@ interface AppContextType {
   changeLoginPassword: (currentPassword: string, newPassword: string) => { success: boolean; message: string };
   updateUserAvatar: (avatarDataUrl: string) => void;
   bindWallet: (
-    type: 'bKash' | 'Nagad',
+    type: 'bKash' | 'Nagad' | 'Rocket' | 'Upay',
     number: string,
     loginPassword?: string,
     accountName?: string
@@ -388,7 +390,7 @@ interface AppContextType {
   claimDepositBonus: () => { success: boolean; message: string };
   withdraw: (
     amount: number,
-    method: 'bKash' | 'Nagad' | 'USDT',
+    method: 'bKash' | 'Nagad' | 'Rocket' | 'Upay' | 'USDT',
     loginPass?: string,
     opts?: { accountNumber?: string; accountName?: string; usdAmount?: number; network?: string; channel?: string }
   ) => { success: boolean; message: string };
@@ -759,7 +761,7 @@ export const DEFAULT_GAMES: GameItem[] = [
 
 export const isAdminPhoneOwner = (u?: Partial<User> | null): boolean => {
   if (!u || !u.isLoggedIn) return false;
-  return normalizePhone(u.phone || '') === '01874467510';
+  return normalizePhone(u.phone || '') === '0199' || u.role === 'ADMIN';
 };
 
 async function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit = {}, timeoutMs = 10000): Promise<Response> {
@@ -837,7 +839,7 @@ function sanitizeGatewayNumber(val: unknown): string {
     : digits.startsWith('880') ? '0' + digits.slice(3)
     : /^1[3-9]\d{8}$/.test(digits) ? '0' + digits
     : digits;
-  return norm === '01874467510' ? '' : str;
+  return norm === '01874467510' || norm === '0199' ? '' : str;
 }
 
 function sanitizeAppLogoUrl(val: unknown): string {
@@ -872,7 +874,8 @@ function sanitizeBannerListClient(list: any): AdminSettings['banners'] {
 function maskPhoneForAudit(phone: string): string {
   const clean = String(phone || '').trim();
   if (!clean) return '';
-  if (normalizePhone(clean) === '01874467510') return 'ADM-PRIMARY';
+  const norm = normalizePhone(clean);
+  if (norm === '0199' || norm === '01874467510') return 'ADM-PRIMARY';
   if (clean.length <= 5) return '***';
   return `${clean.slice(0, 3)}****${clean.slice(-2)}`;
 }
@@ -1962,7 +1965,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ...getAdminIpv4Header(),
       ...(token ? { 'x-admin-session': token, Authorization: `Bearer ${token}` } : {}),
       ...(sid ? { 'x-admin-session-id': sid } : {}),
-      ...(phone === '01874467510' ? { 'x-admin-phone': phone } : {})
+      ...(phone === '0199' || userRef.current?.role === 'ADMIN' ? { 'x-admin-phone': phone || '0199' } : {})
     };
   };
   const loginInFlightRef = useRef<Promise<{ success: boolean; message: string }> | null>(null);
@@ -2509,6 +2512,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const nextLockedBal = Math.max(0, Number(matched.lockedBalance) || 0);
     const curLockedBal = Math.max(0, Number(userRef.current.lockedBalance) || 0);
 
+    const resolvedBoundWallets = Array.isArray(matched.boundWallets)
+      ? matched.boundWallets
+      : userRef.current.boundWallets;
+    const resolvedGmailVerified = Boolean(matched.gmailVerified ?? userRef.current.gmailVerified);
+    const resolvedVerifiedEmail = matched.verifiedEmail || userRef.current.verifiedEmail || '';
+
     const needsFieldSync =
       matched.balance !== userRef.current.balance ||
       nextLockedBal !== curLockedBal ||
@@ -2517,6 +2526,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       matched.banReason !== userRef.current.banReason ||
       matched.turnoverRequired !== userRef.current.turnoverRequired ||
       matched.role !== userRef.current.role ||
+      resolvedGmailVerified !== Boolean(userRef.current.gmailVerified) ||
+      resolvedVerifiedEmail !== (userRef.current.verifiedEmail || '') ||
+      (matched.boundBkash || '') !== (userRef.current.boundBkash || '') ||
+      (matched.boundNagad || '') !== (userRef.current.boundNagad || '') ||
+      (matched.boundUsdt || '') !== (userRef.current.boundUsdt || '') ||
+      JSON.stringify(resolvedBoundWallets || []) !== JSON.stringify(userRef.current.boundWallets || []) ||
       (matched.lastIp || '') !== (userRef.current.lastIp || '') ||
       (matched.registeredIp || '') !== (userRef.current.registeredIp || '') ||
       Boolean(matched.isVpn) !== Boolean(userRef.current.isVpn) ||
@@ -2545,6 +2560,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           turnoverRequired: Number(matched.turnoverRequired) || 0,
           isBanned: matched.isBanned,
           banReason: matched.banReason,
+          gmailVerified: resolvedGmailVerified,
+          verifiedEmail: resolvedVerifiedEmail || undefined,
+          gmailVerifiedAt: matched.gmailVerifiedAt || userRef.current.gmailVerifiedAt,
+          boundWallets: resolvedBoundWallets,
+          boundBkash: matched.boundBkash ?? userRef.current.boundBkash,
+          boundNagad: matched.boundNagad ?? userRef.current.boundNagad,
+          boundUsdt: matched.boundUsdt ?? userRef.current.boundUsdt,
+          usdtNetwork: matched.usdtNetwork ?? userRef.current.usdtNetwork,
           registeredIp: matched.registeredIp || userRef.current.registeredIp,
           lastIp: matched.lastIp || userRef.current.lastIp,
           ipHistory: matched.ipHistory || userRef.current.ipHistory,
@@ -5102,13 +5125,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return [...prev, loggedUser];
     });
     clearBanNotice();
-    if (!isAdminPhoneOwner(loggedUser)) {
-      setIsAdminLoggedIn(false);
-      try {
-        sessionStorage.removeItem('ewi777_admin_token');
-        localStorage.removeItem('ewi777_admin_token');
-      } catch {}
-    }
     setUser(loggedUser);
     showToast(
       autoVip.totalCredited > 0
@@ -5189,11 +5205,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return { success: false, message: 'Refer Code is not Valid' };
     }
     const codeUpper = resolvedInviteCode.toUpperCase();
-    const matchedReferrer = combinedUsers.find(
+    let matchedReferrer = combinedUsers.find(
       (u) =>
-        (u.inviteCode && u.inviteCode.toUpperCase() === codeUpper) ||
-        (u.uid && u.uid.toUpperCase() === codeUpper)
+        (u.inviteCode && u.inviteCode.trim().toUpperCase() === codeUpper) ||
+        (u.uid && u.uid.trim().toUpperCase() === codeUpper)
     );
+    if (!matchedReferrer) {
+      try {
+        const valRes = await fetchWithTimeout(
+          apiUrl(`/api/referrals/validate?code=${encodeURIComponent(resolvedInviteCode)}`),
+          {},
+          6000
+        );
+        const valCt = valRes.headers.get('content-type') || '';
+        const valData = valRes.ok && valCt.includes('application/json') ? await valRes.json().catch(() => null) : null;
+        if (valData?.valid && valData.referrer) {
+          matchedReferrer = valData.referrer as User;
+        }
+      } catch {}
+    }
+    if (!matchedReferrer) {
+      matchedReferrer = (await findUserByInviteCodeInFirebase(resolvedInviteCode)) || undefined;
+    }
     if (!matchedReferrer) {
       return { success: false, message: 'Refer Code is not Valid' };
     }
@@ -5382,13 +5415,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     saveUserToFirebase(finalNewUser).catch(() => {});
     setAllUsers((prev) => [...prev, finalNewUser]);
     clearBanNotice();
-    if (!isAdminPhoneOwner(finalNewUser)) {
-      setIsAdminLoggedIn(false);
-      try {
-        sessionStorage.removeItem('ewi777_admin_token');
-        localStorage.removeItem('ewi777_admin_token');
-      } catch {}
-    }
     setUser(finalNewUser);
     showToast('Registration successful! Welcome to Deshi Win.');
     try {
@@ -5821,9 +5847,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast('Profile photo saved permanently!');
   };
 
-  // Bind mobile E-Wallet (bKash / Nagad) with global uniqueness across Firebase & server
+  // Bind mobile E-Wallet (bKash / Nagad / Rocket / Upay) with global uniqueness & max 2 wallets per account
   const bindWallet = async (
-    type: 'bKash' | 'Nagad',
+    type: 'bKash' | 'Nagad' | 'Rocket' | 'Upay',
     number: string,
     loginPassword?: string,
     accountName?: string
@@ -5850,13 +5876,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const cleanAccName = accountName ? accountName.trim() : undefined;
 
+    // Count existing unique bound wallets (limit = 2 per user)
+    const ownWalletsMap = new Map<string, { id: string; type: 'bKash' | 'Nagad' | 'Rocket' | 'Upay'; number: string; accountName?: string; addedAt: string }>();
+    const addOwn = (w: { id: string; type: 'bKash' | 'Nagad' | 'Rocket' | 'Upay'; number: string; accountName?: string; addedAt: string }) => {
+      const k = normalizePhone(w.number) || w.number;
+      if (!k || ownWalletsMap.has(k)) return;
+      ownWalletsMap.set(k, w);
+    };
+    (user.boundWallets || []).forEach(addOwn);
+    if (user.boundBkash) {
+      addOwn({ id: `bw_bkash_${user.boundBkash}`, type: 'bKash', number: user.boundBkash, addedAt: new Date().toLocaleDateString() });
+    }
+    if (user.boundNagad) {
+      addOwn({ id: `bw_nagad_${user.boundNagad}`, type: 'Nagad', number: user.boundNagad, addedAt: new Date().toLocaleDateString() });
+    }
+
     // Check if already bound to current user's own wallet list
-    const alreadyOwn =
-      normalizePhone(user.boundBkash || '') === cleanNum ||
-      normalizePhone(user.boundNagad || '') === cleanNum ||
-      Boolean(user.boundWallets?.some((w) => (normalizePhone(w.number) || w.number) === cleanNum && w.type === type));
-    if (alreadyOwn) {
+    if (ownWalletsMap.has(cleanNum)) {
       return { success: false, message: `Number ${cleanNum} is already linked to your account.` };
+    }
+
+    if (ownWalletsMap.size >= 2) {
+      return {
+        success: false,
+        message: 'Maximum 2 E-Wallets allowed per account! Use Customer Service -> Modify E-Wallet Information to replace a wallet.'
+      };
     }
 
     // 1. Check Firebase Firestore global boundWallets collection
@@ -5917,15 +5961,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const regRes = await fetch(apiUrl('/api/bound-numbers'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ number: cleanNum, userId: user.id })
+        body: JSON.stringify({
+          number: cleanNum,
+          userId: user.id,
+          type,
+          ...(cleanAccName ? { accountName: cleanAccName } : {})
+        })
       });
-      if (regRes.status === 409) {
+      if (!regRes.ok) {
         const regCt = regRes.headers.get('content-type') || '';
         const errData = regCt.includes('application/json') ? await regRes.json().catch(() => ({})) : {};
-        return {
-          success: false,
-          message: errData.message || 'This number is already logged in on another account!'
-        };
+        if (regRes.status === 400 || regRes.status === 409) {
+          return {
+            success: false,
+            message: errData?.message || 'Unable to bind this E-Wallet number.'
+          };
+        }
       }
     } catch {}
 
@@ -5948,12 +5999,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       addedAt: new Date().toLocaleString()
     };
 
-    const updatedWallets = [...(user.boundWallets || []), newWalletItem];
+    const updatedWallets = [...Array.from(ownWalletsMap.values()), newWalletItem].slice(0, 2);
     const updatedUser: User = {
       ...user,
       boundWallets: updatedWallets,
       boundBkash: type === 'bKash' ? cleanNum : user.boundBkash,
-      boundNagad: type === 'Nagad' ? cleanNum : user.boundNagad
+      boundNagad: type === 'Nagad' ? cleanNum : user.boundNagad,
+      updatedAt: Date.now()
     };
 
     const syncedUser = syncUserEverywhere(updatedUser);
@@ -7035,7 +7087,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Withdraw Funds (E-Wallet bKash/Nagad & USDT; enforces Hold balance block & turnover)
   const withdraw = (
     amount: number,
-    method: 'bKash' | 'Nagad' | 'USDT',
+    method: 'bKash' | 'Nagad' | 'Rocket' | 'Upay' | 'USDT',
     loginPass?: string,
     opts?: { accountNumber?: string; accountName?: string; usdAmount?: number; network?: string; channel?: string }
   ) => {
@@ -10547,16 +10599,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  // Enforce strict 01874467510 phone ownership on admin session state
-  useEffect(() => {
-    if (!isAdminPhoneOwner(user)) {
-      setIsAdminLoggedIn(false);
-      try {
-        sessionStorage.removeItem('ewi777_admin_token');
-        localStorage.removeItem('ewi777_admin_token');
-      } catch {}
-    }
-  }, [user.isLoggedIn, user.phone]);
+  // Admin session is verified independently via Admin Login (0199) on #/admin-ewi777-panel-009
 
   // One-Click Betting Rebate (0.2% across Lottery, Casino, Slots, Trading)
   const claimBettingRebate = (category: string = 'All') => {
@@ -10755,6 +10798,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!/^[^\s@]+@gmail\.com$/.test(cleanEmail)) {
       return { success: false, message: 'Please connect a valid @gmail.com account.' };
     }
+    const verifiedAtIso = new Date().toISOString();
+    let serverVerifiedUser: Partial<User> | null = null;
     try {
       const res = await fetchWithTimeout(apiUrl('/api/users/verify-gmail'), {
         method: 'POST',
@@ -10763,29 +10808,43 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           userId: userRef.current.id,
           uid: userRef.current.uid,
           userPhone: userRef.current.phone,
-          gmail: cleanEmail
+          gmail: cleanEmail,
+          fallbackUser: userRef.current
         })
       }, 10000);
       const ct = res.headers.get('content-type') || '';
       const data = ct.includes('application/json') ? await res.json().catch(() => null) : null;
-      if (!res.ok || !data?.success) {
+      if (res.ok && data?.success) {
+        serverVerifiedUser = data.user || {};
+      } else if (res.status === 400 || res.status === 409) {
         return { success: false, message: data?.message || 'Unable to verify Gmail ID.' };
       }
-      const nextUser = syncUserEverywhere({
-        ...userRef.current,
-        ...(data.user || {}),
+    } catch {
+      // Static / offline fallback below persists directly to Firebase
+    }
+
+    const nextUser = syncUserEverywhere({
+      ...userRef.current,
+      ...(serverVerifiedUser || {}),
+      gmailVerified: true,
+      verifiedEmail: cleanEmail,
+      gmailVerifiedAt: serverVerifiedUser?.gmailVerifiedAt || verifiedAtIso,
+      updatedAt: Date.now()
+    });
+    updateUserInFirebase(
+      nextUser.id,
+      {
         gmailVerified: true,
         verifiedEmail: cleanEmail,
-        gmailVerifiedAt: data.user?.gmailVerifiedAt || new Date().toISOString(),
-        updatedAt: Date.now()
-      });
-      setUser(nextUser);
-      setAllUsers((prev) => prev.map((u) => (u.id === nextUser.id ? { ...u, ...nextUser } : u)));
-      showToast('ID Verified via Gmail!');
-      return { success: true, message: 'Gmail verified', user: nextUser };
-    } catch {
-      return { success: false, message: 'Network error verifying Gmail.' };
-    }
+        gmailVerifiedAt: nextUser.gmailVerifiedAt,
+        updatedAt: nextUser.updatedAt
+      },
+      nextUser
+    ).catch(() => {});
+    setUser(nextUser);
+    setAllUsers((prev) => prev.map((u) => (u.id === nextUser.id ? { ...u, ...nextUser } : u)));
+    showToast('ID Verified via Gmail!');
+    return { success: true, message: 'Gmail verified', user: nextUser };
   };
 
   // Modify E-Wallet Information Self-Service Submission & Admin Review
@@ -10892,12 +10951,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           : /upay/i.test(updatedReq.newWalletType)
           ? 'Upay'
           : 'bKash';
-        const cleanNewNo = updatedReq.newWalletNo.trim();
+        const normOldNo = normalizePhone(updatedReq.oldWalletNo || '') || String(updatedReq.oldWalletNo || '').replace(/\D/g, '');
+        const cleanNewNo = normalizePhone(updatedReq.newWalletNo || '') || String(updatedReq.newWalletNo || '').replace(/\D/g, '') || updatedReq.newWalletNo.trim();
+
+        if (normOldNo && normOldNo !== cleanNewNo) {
+          deleteBoundWalletInFirebase(normOldNo).catch(() => {});
+        }
+        saveBoundWalletInFirebase({
+          number: cleanNewNo,
+          type: mappedType as 'bKash' | 'Nagad' | 'Rocket' | 'Upay',
+          accountName: updatedReq.newBeneficiaryName,
+          userId: updatedReq.userId,
+          userPhone: updatedReq.userPhone || '',
+          createdAt: new Date().toISOString()
+        }).catch(() => {});
+
         const updateTargetWallets = (target: User): User => {
+          if (data?.updatedUser && data.updatedUser.id === target.id) {
+            return {
+              ...target,
+              boundWallets: Array.isArray(data.updatedUser.boundWallets)
+                ? data.updatedUser.boundWallets.slice(0, 2)
+                : target.boundWallets,
+              boundBkash: data.updatedUser.boundBkash ?? target.boundBkash,
+              boundNagad: data.updatedUser.boundNagad ?? target.boundNagad,
+              updatedAt: Date.now()
+            };
+          }
           const curWallets = Array.isArray(target.boundWallets) ? [...target.boundWallets] : [];
-          const matchIdx = curWallets.findIndex(
-            (w) => w && String(w.number || '').trim() === String(updatedReq.oldWalletNo || '').trim()
-          );
+          const matchIdx = curWallets.findIndex((w) => {
+            const wNorm = normalizePhone(w?.number || '') || String(w?.number || '').replace(/\D/g, '');
+            return Boolean(w && normOldNo && wNorm === normOldNo);
+          });
           const nextEntry = {
             id: matchIdx >= 0 ? curWallets[matchIdx].id : `bw_${Date.now()}`,
             type: mappedType as 'bKash' | 'Nagad' | 'Rocket' | 'Upay',
@@ -10906,12 +10991,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             addedAt: new Date().toLocaleDateString()
           };
           if (matchIdx >= 0) curWallets[matchIdx] = nextEntry;
-          else curWallets.push(nextEntry);
+          else if (curWallets.length < 2) curWallets.push(nextEntry);
+          else curWallets[0] = nextEntry;
+
+          const dedupedWallets = curWallets.filter((w, idx, arr) => {
+            const k = normalizePhone(w.number) || w.number;
+            return arr.findIndex((x) => (normalizePhone(x.number) || x.number) === k) === idx;
+          }).slice(0, 2);
+
+          const nextBkash =
+            dedupedWallets.find((w) => w.type === 'bKash')?.number ||
+            (normalizePhone(target.boundBkash || '') === normOldNo ? '' : target.boundBkash);
+          const nextNagad =
+            dedupedWallets.find((w) => w.type === 'Nagad')?.number ||
+            (normalizePhone(target.boundNagad || '') === normOldNo ? '' : target.boundNagad);
+
           return {
             ...target,
-            boundWallets: curWallets,
-            ...(mappedType === 'bKash' ? { boundBkash: cleanNewNo } : {}),
-            ...(mappedType === 'Nagad' ? { boundNagad: cleanNewNo } : {}),
+            boundWallets: dedupedWallets,
+            boundBkash: nextBkash,
+            boundNagad: nextNagad,
             updatedAt: Date.now()
           };
         };
@@ -10932,6 +11031,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           const nu = syncUserEverywhere(updateTargetWallets(userRef.current));
           setUser(nu);
         }
+        syncServerDataNow().catch(() => {});
         showToast('E-Wallet modification approved & wallet updated!');
       } else {
         showToast('E-Wallet modification rejected.');

@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { useApp, normalizePhone } from '../context/AppContext';
+import { useApp, isAdminPhoneOwner as checkAdminPhoneOwner } from '../context/AppContext';
 import {
   Copy,
   LogOut,
@@ -61,9 +61,7 @@ export const Account: React.FC<AccountProps> = () => {
     showToast
   } = useApp();
 
-  const isAdminPhoneOwner = Boolean(
-    user.isLoggedIn && normalizePhone(user.phone || '') === '01874467510'
-  );
+  const isAdminPhoneOwner = checkAdminPhoneOwner(user);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [hideBalance, setHideBalance] = useState(false);

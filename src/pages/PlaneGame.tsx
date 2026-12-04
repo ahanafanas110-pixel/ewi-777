@@ -186,6 +186,7 @@ export const PlaneGame: React.FC = () => {
   const autoCashLockRef = useRef<Record<SlotId, boolean>>({ 1: false, 2: false, 3: false });
   const forcedPoolRef = useRef(crashPoolStates.plane);
   forcedPoolRef.current = crashPoolStates.plane;
+  const winPopupTimersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
 
   const audioRef = useRef<{
     ctx: AudioContext | null;
@@ -286,9 +287,11 @@ export const PlaneGame: React.FC = () => {
   const pushWinToast = (sid: SlotId, win: number, mult: number) => {
     const id = `${Date.now()}_${sid}`;
     setWinPopups((prev) => [...prev.slice(-3), { id, sid, win, mult }]);
-    setTimeout(() => {
+    const t = setTimeout(() => {
+      winPopupTimersRef.current = winPopupTimersRef.current.filter((item) => item !== t);
       setWinPopups((prev) => prev.filter((p) => p.id !== id));
     }, 2400);
+    winPopupTimersRef.current.push(t);
   };
 
   const updateSlot = (slotId: SlotId, patch: Partial<PlaneSlotState>) => {
@@ -439,6 +442,8 @@ export const PlaneGame: React.FC = () => {
     return () => {
       mounted = false;
       clearInterval(poll);
+      winPopupTimersRef.current.forEach((t) => clearTimeout(t));
+      winPopupTimersRef.current = [];
     };
   }, []);
 

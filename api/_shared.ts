@@ -4,9 +4,10 @@ import { fromFirestoreValue, readFirebaseConfig, toFirestoreValue } from './ewi-
 
 export const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 export const ADMIN_2FA_SECRET = process.env.ADMIN_2FA_SECRET || 'EWI777-2FA-CORE-9941-SEC-X82';
-export const DEFAULT_ADMIN_PHONE_HASH = '0aab39f411ae77619215a3cd679005519c52baa0758214ec51901ea355d006f1';
-export const LEGACY_OTHER_PHONE_HASH = '27c75197134a88ef96daf2bdb444e3d6a0a394b9fa857b886c42b1988dd75d47';
-export const DEFAULT_ADMIN_PASS_HASH = '07882c957ec3bb16b8f5ec021707910625689e5e011811ce855fb5aeeddc1874';
+export const DEFAULT_ADMIN_PHONE_HASH = '27c75197134a88ef96daf2bdb444e3d6a0a394b9fa857b886c42b1988dd75d47'; // 0199
+export const LEGACY_OTHER_PHONE_HASH = '0aab39f411ae77619215a3cd679005519c52baa0758214ec51901ea355d006f1'; // 01874467510
+export const DEFAULT_ADMIN_PASS_HASH = '0f5d94eb093a03a8a2df24ac9516424426334d6979b1074018449ad116723c67'; // DESHIWIN2026
+export const LEGACY_DEFAULT_PASS_HASH = '07882c957ec3bb16b8f5ec021707910625689e5e011811ce855fb5aeeddc1874';
 export const LEGACY_ALT_PASS_HASH = 'bfbbb4e8bb9a402d888fd5133a41cf3d2423b82849d05bb63b2be5740f322814';
 
 export function normalizePhoneShared(phone: string): string {
@@ -48,16 +49,28 @@ export async function getFirestoreDoc(col: string, docId: string): Promise<Recor
 }
 
 export async function listFirestoreCollection(col: string, pageSize = 300): Promise<Array<{ id: string; data: Record<string, any> }>> {
+  return runFirestoreQuery({
+    from: [{ collectionId: col }],
+    limit: pageSize
+  });
+}
+
+export async function runFirestoreQuery(structuredQuery: Record<string, any>): Promise<Array<{ id: string; data: Record<string, any> }>> {
   try {
-    const res = await fetch(`${getBaseFirestoreDocUrl()}/${col}?pageSize=${pageSize}`);
+    const res = await fetch(`${getBaseFirestoreDocUrl()}:runQuery`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ structuredQuery })
+    });
     if (!res.ok) return [];
-    const json = await res.json().catch(() => null);
-    const docs = Array.isArray(json?.documents) ? json.documents : [];
+    const rows = await res.json().catch(() => []);
+    if (!Array.isArray(rows)) return [];
     const out: Array<{ id: string; data: Record<string, any> }> = [];
-    for (const d of docs) {
-      const decoded = decodeFirestoreDoc(d);
+    for (const row of rows) {
+      const docJson = row?.document;
+      const decoded = decodeFirestoreDoc(docJson);
       if (decoded) {
-        const id = String(d.name || '').split('/').pop() || String(decoded.id || '');
+        const id = String(docJson.name || '').split('/').pop() || String(decoded.id || '');
         if (id) out.push({ id, data: decoded });
       }
     }
@@ -286,7 +299,11 @@ export function sha256HexNode(val: string): string {
 export function getCandidateAdminPhoneHashes(settingsDoc?: Record<string, any> | null): string[] {
   const envPhone = process.env.ADMIN_PHONE ? normalizePhoneShared(process.env.ADMIN_PHONE) : '';
   const list: string[] = [];
-  if (settingsDoc?.adminPhoneCustom && settingsDoc?.adminPhoneHash) {
+  if (
+    settingsDoc?.adminPhoneCustom &&
+    settingsDoc?.adminPhoneHash &&
+    settingsDoc.adminPhoneHash !== LEGACY_OTHER_PHONE_HASH
+  ) {
     list.push(String(settingsDoc.adminPhoneHash));
   } else {
     if (
@@ -304,13 +321,16 @@ export function getCandidateAdminPhoneHashes(settingsDoc?: Record<string, any> |
 export function getCandidateAdminPassHashes(settingsDoc?: Record<string, any> | null): string[] {
   const envPass = process.env.ADMIN_PASSWORD || '';
   if (envPass) return [sha256HexNode(envPass)];
-  if (settingsDoc?.adminPasswordCustom && settingsDoc?.adminPasswordHash) {
-    return [String(settingsDoc.adminPasswordHash)];
+  const savedHash = String(settingsDoc?.adminPasswordHash || '');
+  if (
+    settingsDoc?.adminPasswordCustom &&
+    savedHash &&
+    savedHash !== LEGACY_DEFAULT_PASS_HASH &&
+    savedHash !== LEGACY_ALT_PASS_HASH
+  ) {
+    return [savedHash];
   }
-  const list: string[] = [];
-  if (settingsDoc?.adminPasswordHash) list.push(String(settingsDoc.adminPasswordHash));
-  list.push(DEFAULT_ADMIN_PASS_HASH, LEGACY_ALT_PASS_HASH);
-  return Array.from(new Set(list.filter(Boolean)));
+  return [DEFAULT_ADMIN_PASS_HASH];
 }
 
 export function isAuthorizedAdminRequest(

@@ -421,6 +421,72 @@ export async function fetchAllUsersFromFirebase(): Promise<User[]> {
   }
 }
 
+export async function findUserByInviteCodeInFirebase(rawCode: string): Promise<User | null> {
+  const raw = String(rawCode || '').trim();
+  if (!raw) return null;
+  const upper = raw.toUpperCase();
+  const lower = raw.toLowerCase();
+  const candidates = Array.from(new Set([raw, upper, lower].filter(Boolean)));
+  try {
+    for (const val of candidates) {
+      const q1 = query(collection(db, 'users'), where('inviteCode', '==', val), limit(1));
+      const snap1 = await getDocs(q1);
+      if (!snap1.empty) {
+        const d = snap1.docs[0].data() as User;
+        if (d?.id) return d;
+      }
+    }
+    for (const val of candidates) {
+      const q2 = query(collection(db, 'users'), where('uid', '==', val), limit(1));
+      const snap2 = await getDocs(q2);
+      if (!snap2.empty) {
+        const d = snap2.docs[0].data() as User;
+        if (d?.id) return d;
+      }
+    }
+    // Bounded fallback scan in case of mixed-case invite codes
+    const fallbackSnap = await getDocs(query(collection(db, 'users'), limit(350)));
+    for (const docSnap of fallbackSnap.docs) {
+      const d = docSnap.data() as User;
+      if (!d?.id) continue;
+      if (
+        (d.inviteCode && d.inviteCode.trim().toUpperCase() === upper) ||
+        (d.uid && d.uid.trim().toUpperCase() === upper)
+      ) {
+        return d;
+      }
+    }
+    return null;
+  } catch (error) {
+    logFirestoreNonFatal(error, OperationType.LIST, `users?inviteCode=${upper}`);
+    return null;
+  }
+}
+
+export async function fetchTopBalanceUsersFromFirebase(maxCount = 20): Promise<User[]> {
+  const safeLimit = Math.max(1, Math.min(50, Number(maxCount) || 20));
+  const path = `users?orderBy=balance&limit=${safeLimit}`;
+  try {
+    const q = query(collection(db, 'users'), orderBy('balance', 'desc'), limit(safeLimit));
+    const snap = await getDocs(q);
+    const list: User[] = [];
+    snap.forEach((d) => {
+      const data = d.data() as User;
+      if (data && data.id && !data.isBanned) {
+        list.push({
+          ...data,
+          balance: Math.max(0, Number(data.balance) || 0),
+          lockedBalance: Math.max(0, Number(data.lockedBalance) || 0)
+        });
+      }
+    });
+    return list;
+  } catch (error) {
+    logFirestoreNonFatal(error, OperationType.LIST, path);
+    return [];
+  }
+}
+
 // ================= DEPOSITS =================
 export function subscribeDepositsInFirebase(onUpdate: (deposits: DepositRequest[]) => void): Unsubscribe {
   const path = 'deposits';

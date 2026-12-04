@@ -292,7 +292,8 @@ export const Admin: React.FC = () => {
   const [withdrawsPage, setWithdrawsPage] = useState(1);
   const [accessLogsPage, setAccessLogsPage] = useState(1);
   const [userSearch, setUserSearch] = useState('');
-  const [userRoleFilter, setUserRoleFilter] = useState<'ALL' | 'USER' | 'VIP' | 'ADMIN' | 'BANNED' | 'MULTI_IP' | 'VPN'>('ALL');
+  const [userRoleFilter, setUserRoleFilter] = useState<'ALL' | 'USER' | 'VIP' | 'ADMIN' | 'BANNED' | 'MULTI_IP' | 'VPN' | 'HAS_WALLET'>('ALL');
+  const [reviewingEwalletId, setReviewingEwalletId] = useState<string | null>(null);
   const [controlUser, setControlUser] = useState<User | null>(null);
   const [controlModalTab, setControlModalTab] = useState<'controls' | 'logins' | 'wallets' | 'bonuses' | 'trades'>('controls');
   const [financeDateDraft, setFinanceDateDraft] = useState<string>(() =>
@@ -2024,12 +2025,20 @@ export const Admin: React.FC = () => {
   // =================== FILTERED LISTS ===================
   const filteredUsers = allUsers.filter((u) => {
     const q = userSearch.trim().toLowerCase();
+    const hasWallet = Boolean(
+      (u.boundWallets && u.boundWallets.length > 0) || u.boundBkash || u.boundNagad || u.boundUsdt
+    );
     const matchesSearch =
       !q ||
       (u.nickname || '').toLowerCase().includes(q) ||
       (u.phone || '').toLowerCase().includes(q) ||
       (u.email || '').toLowerCase().includes(q) ||
+      (u.verifiedEmail || '').toLowerCase().includes(q) ||
       (u.uid || '').toLowerCase().includes(q) ||
+      (u.boundBkash || '').toLowerCase().includes(q) ||
+      (u.boundNagad || '').toLowerCase().includes(q) ||
+      (u.boundUsdt || '').toLowerCase().includes(q) ||
+      Boolean(u.boundWallets?.some((w) => (w.number || '').toLowerCase().includes(q) || (w.accountName || '').toLowerCase().includes(q))) ||
       (u.lastIp || '').toLowerCase().includes(q) ||
       (u.registeredIp || '').toLowerCase().includes(q) ||
       (u.ipCountry || '').toLowerCase().includes(q) ||
@@ -2037,6 +2046,7 @@ export const Admin: React.FC = () => {
     if (!matchesSearch) return false;
     const role = u.role || (u.vipLevel > 0 ? 'VIP' : 'USER');
     if (userRoleFilter === 'ALL') return true;
+    if (userRoleFilter === 'HAS_WALLET') return hasWallet;
     if (userRoleFilter === 'BANNED') return Boolean(u.isBanned);
     if (userRoleFilter === 'MULTI_IP') return getUserIpClusterCount(u) >= 2;
     if (userRoleFilter === 'VPN') return Boolean(u.isVpn);
@@ -2709,7 +2719,7 @@ export const Admin: React.FC = () => {
                       type="text"
                       value={userSearch}
                       onChange={(e) => setUserSearch(e.target.value)}
-                      placeholder="Search user..."
+                      placeholder="Search name, phone, UID, wallet number..."
                       className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 outline-none focus:border-cyan-400"
                     />
                   </div>
@@ -2719,6 +2729,7 @@ export const Admin: React.FC = () => {
                     className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 outline-none"
                   >
                     <option value="ALL">All Users</option>
+                    <option value="HAS_WALLET">Has Withdraw Wallet</option>
                     <option value="USER">USER</option>
                     <option value="VIP">VIP</option>
                     <option value="ADMIN">ADMIN</option>
@@ -2726,6 +2737,17 @@ export const Admin: React.FC = () => {
                     <option value="VPN">VPN Users</option>
                     <option value="BANNED">BANNED</option>
                   </select>
+                  <button
+                    type="button"
+                    onClick={() => setUserRoleFilter((f) => (f === 'HAS_WALLET' ? 'ALL' : 'HAS_WALLET'))}
+                    className={`px-2.5 py-1.5 rounded-xl text-[11px] font-black border transition-all ${
+                      userRoleFilter === 'HAS_WALLET'
+                        ? 'bg-emerald-600 text-white border-emerald-600'
+                        : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                    }`}
+                  >
+                    Has Wallet: {allUsers.filter((u) => Boolean((u.boundWallets && u.boundWallets.length > 0) || u.boundBkash || u.boundNagad || u.boundUsdt)).length}
+                  </button>
                   <button
                     type="button"
                     onClick={() => setUserRoleFilter((f) => (f === 'MULTI_IP' ? 'ALL' : 'MULTI_IP'))}
@@ -2768,6 +2790,7 @@ export const Admin: React.FC = () => {
                       <tr>
                         <th className="px-4 py-3">USER</th>
                         <th className="px-4 py-3">UID</th>
+                        <th className="px-4 py-3">WITHDRAW WALLETS</th>
                         <th className="px-4 py-3">IP &amp; MULTI-ID</th>
                         <th className="px-4 py-3">L1 / L2 / L3 TEAM</th>
                         <th className="px-4 py-3">PASSWORD</th>
@@ -2782,7 +2805,7 @@ export const Admin: React.FC = () => {
                     <tbody className="divide-y divide-slate-200">
                       {filteredUsers.length === 0 ? (
                         <tr>
-                          <td colSpan={11} className="py-10 text-center text-slate-500">
+                          <td colSpan={12} className="py-10 text-center text-slate-500">
                             No users match your search.
                           </td>
                         </tr>
@@ -2821,6 +2844,55 @@ export const Admin: React.FC = () => {
                                 </div>
                               </td>
                               <td className="px-4 py-3 font-mono font-bold text-slate-700">{u.uid}</td>
+                              <td className="px-4 py-3 min-w-[170px]">
+                                {(() => {
+                                  const walletList: Array<{ type: string; number: string }> = [];
+                                  const seenW = new Set<string>();
+                                  const addW = (type: string, num?: string) => {
+                                    const clean = String(num || '').trim();
+                                    const k = normalizePhone(clean) || clean.replace(/\D/g, '');
+                                    if (!clean || !k || seenW.has(k)) return;
+                                    seenW.add(k);
+                                    walletList.push({ type, number: clean });
+                                  };
+                                  (u.boundWallets || []).forEach((w) => addW(w.type, w.number));
+                                  addW('bKash', u.boundBkash);
+                                  addW('Nagad', u.boundNagad);
+                                  if (walletList.length === 0 && !u.boundUsdt) {
+                                    return <span className="text-[11px] text-slate-400">Not bound</span>;
+                                  }
+                                  return (
+                                    <div className="space-y-1">
+                                      {walletList.map((w) => (
+                                        <button
+                                          key={`${u.id}_${w.type}_${w.number}`}
+                                          type="button"
+                                          onClick={() => copyTextSafely(w.number, `Copied ${w.type}: ${w.number}`)}
+                                          className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-slate-100 hover:bg-cyan-50 border border-slate-200 text-[10px] font-mono text-slate-800 w-fit"
+                                          title="Copy wallet number"
+                                        >
+                                          <span className={`font-black ${w.type === 'bKash' ? 'text-[#E2136E]' : w.type === 'Nagad' ? 'text-orange-600' : 'text-cyan-700'}`}>
+                                            {w.type}
+                                          </span>
+                                          <span className="font-bold">{w.number}</span>
+                                          <Copy className="w-2.5 h-2.5 text-slate-400" />
+                                        </button>
+                                      ))}
+                                      {u.boundUsdt && (
+                                        <button
+                                          type="button"
+                                          onClick={() => copyTextSafely(u.boundUsdt || '', 'Copied USDT address')}
+                                          className="flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[10px] font-mono text-emerald-800 max-w-[165px]"
+                                          title={u.boundUsdt}
+                                        >
+                                          <span className="font-black">USDT</span>
+                                          <span className="truncate">{u.boundUsdt}</span>
+                                        </button>
+                                      )}
+                                    </div>
+                                  );
+                                })()}
+                              </td>
                               <td className="px-4 py-3 min-w-[180px]">
                                 <div className="font-mono font-bold text-[11px] text-cyan-800">{displayIp}</div>
                                 {u.registeredIp && u.registeredIp !== displayIp && (
@@ -6805,8 +6877,8 @@ export const Admin: React.FC = () => {
                       showToast('Enter a new Admin Phone or Password to update');
                       return;
                     }
-                    if (cleanPhone && cleanPhone.length < 7) {
-                      showToast('Enter a valid Admin Phone number');
+                    if (cleanPhone && cleanPhone.length < 4) {
+                      showToast('Admin Phone must be at least 4 digits');
                       return;
                     }
                     if (cleanPass && cleanPass.length < 4) {
@@ -8335,18 +8407,29 @@ export const Admin: React.FC = () => {
                           <div className="flex flex-wrap gap-2 justify-end pt-1">
                             <button
                               type="button"
-                              onClick={() => reviewEwalletModifyRequest(req.id, 'approve')}
-                              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs"
+                              disabled={reviewingEwalletId === req.id}
+                              onClick={async () => {
+                                if (reviewingEwalletId === req.id) return;
+                                setReviewingEwalletId(req.id);
+                                try {
+                                  const res = await reviewEwalletModifyRequest(req.id, 'approve');
+                                  if (!res.success) showToast(res.message);
+                                } finally {
+                                  setReviewingEwalletId(null);
+                                }
+                              }}
+                              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs disabled:opacity-60"
                             >
-                              APPROVE &amp; UPDATE WALLET
+                              {reviewingEwalletId === req.id ? 'UPDATING WALLET...' : 'APPROVE & UPDATE WALLET'}
                             </button>
                             <button
                               type="button"
+                              disabled={reviewingEwalletId === req.id}
                               onClick={() => {
                                 setEwalletRejectReason('Submitted E-Wallet details or photos do not match — please resubmit');
                                 setEwalletRejectModal(req);
                               }}
-                              className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs"
+                              className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs disabled:opacity-60"
                             >
                               REJECT WITH REASON
                             </button>
@@ -8974,10 +9057,16 @@ export const Admin: React.FC = () => {
                   w.userId === liveUser.id ||
                   (liveUser.phone && normalizePhone(w.userPhone || '') === normalizePhone(liveUser.phone))
               );
-              const boundCount =
-                (liveUser.boundWallets?.length || 0) +
-                (liveUser.boundBkash && !liveUser.boundWallets?.length ? 1 : 0) +
-                (liveUser.boundNagad && !liveUser.boundWallets?.length ? 1 : 0);
+              const boundCount = (() => {
+                const seen = new Set<string>();
+                (liveUser.boundWallets || []).forEach((w) => {
+                  const k = normalizePhone(w.number || '') || String(w.number || '').replace(/\D/g, '');
+                  if (k) seen.add(k);
+                });
+                if (liveUser.boundBkash) seen.add(normalizePhone(liveUser.boundBkash) || liveUser.boundBkash);
+                if (liveUser.boundNagad) seen.add(normalizePhone(liveUser.boundNagad) || liveUser.boundNagad);
+                return seen.size;
+              })();
 
               const dailyCounts = liveUser.dailyLoginCounts || {};
               const dailyLoginEntries = Object.entries(dailyCounts).sort(([a], [b]) => (b > a ? 1 : -1));
@@ -10232,22 +10321,43 @@ export const Admin: React.FC = () => {
               </button>
             </div>
             <div className="space-y-2 text-xs">
-              {(cardsModalUser.boundWallets || []).length > 0 ? (
-                cardsModalUser.boundWallets!.map((w) => (
+              {(() => {
+                const merged: Array<{ id: string; type: string; number: string; accountName?: string }> = [];
+                const seen = new Set<string>();
+                const pushW = (id: string, type: string, number?: string, accountName?: string) => {
+                  const clean = String(number || '').trim();
+                  const k = normalizePhone(clean) || clean.replace(/\D/g, '');
+                  if (!clean || !k || seen.has(k)) return;
+                  seen.add(k);
+                  merged.push({ id, type, number: clean, accountName });
+                };
+                (cardsModalUser.boundWallets || []).forEach((w) => pushW(w.id, w.type, w.number, w.accountName));
+                pushW('bk_legacy', 'bKash', cardsModalUser.boundBkash);
+                pushW('ng_legacy', 'Nagad', cardsModalUser.boundNagad);
+                if (merged.length === 0) {
+                  return (
+                    <div className="text-slate-500 text-center py-4">
+                      No E-Wallet bound yet
+                    </div>
+                  );
+                }
+                return merged.map((w) => (
                   <div key={w.id} className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
                     <div>
-                      <span className={`font-black ${w.type === 'bKash' ? 'text-[#E2136E]' : 'text-cyan-700'}`}>{w.type}</span>
+                      <span className={`font-black ${w.type === 'bKash' ? 'text-[#E2136E]' : w.type === 'Nagad' ? 'text-orange-600' : 'text-cyan-700'}`}>{w.type}</span>
                       {w.accountName && <div className="text-[10px] text-slate-500">{w.accountName}</div>}
                     </div>
-                    <span className="font-mono text-slate-900">{w.number}</span>
+                    <button
+                      type="button"
+                      onClick={() => copyTextSafely(w.number, `Copied ${w.type}: ${w.number}`)}
+                      className="inline-flex items-center gap-1.5 font-mono text-slate-900 hover:text-cyan-700"
+                    >
+                      <span>{w.number}</span>
+                      <Copy className="w-3.5 h-3.5 text-slate-400" />
+                    </button>
                   </div>
-                ))
-              ) : (
-                <div className="text-slate-500 text-center py-4">
-                  bKash: {cardsModalUser.boundBkash || 'Not bound'} • Nagad:{' '}
-                  {cardsModalUser.boundNagad || 'Not bound'}
-                </div>
-              )}
+                ));
+              })()}
               {cardsModalUser.boundUsdt && (
                 <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2">
                   <span className="font-black text-emerald-700">USDT ({cardsModalUser.usdtNetwork || 'TRC20'})</span>

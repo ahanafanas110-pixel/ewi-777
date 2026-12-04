@@ -5,9 +5,11 @@ import { getLanguageBadge, getTranslation } from '../utils/i18n';
 import { Ewi777Logo, LanguageFlagBadge } from '../components/BrandLogos';
 import { SliderCaptchaModal } from '../components/SliderCaptchaModal';
 import {
+  apiUrl,
   isValidBdLocalTenDigits,
   normalizeBdDigitsInput
 } from '../utils/phoneAndApi';
+import { findUserByInviteCodeInFirebase } from '../lib/firebase';
 
 interface RegisterProps {
   onOpenLanguage?: () => void;
@@ -28,6 +30,7 @@ export const Register: React.FC<RegisterProps> = ({ onOpenLanguage }) => {
 
   const [passwordError, setPasswordError] = useState('');
   const [inviteError, setInviteError] = useState('');
+  const [remoteInviteState, setRemoteInviteState] = useState<'idle' | 'checking' | 'valid' | 'invalid'>('idle');
   const [captchaOpen, setCaptchaOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -41,7 +44,50 @@ export const Register: React.FC<RegisterProps> = ({ onOpenLanguage }) => {
     }
   }, [invitationParam]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    const codeUp = inviteCode.trim().toUpperCase();
+    if (!codeUp) {
+      setRemoteInviteState('idle');
+      return;
+    }
+    const localHit = allUsers.some(
+      (u) =>
+        (u.inviteCode && u.inviteCode.trim().toUpperCase() === codeUp) ||
+        (u.uid && u.uid.trim().toUpperCase() === codeUp)
+    );
+    if (localHit) {
+      setRemoteInviteState('valid');
+      return;
+    }
+
+    let cancelled = false;
+    setRemoteInviteState('checking');
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(apiUrl(`/api/referrals/validate?code=${encodeURIComponent(codeUp)}`));
+        const ct = res.headers.get('content-type') || '';
+        const data = res.ok && ct.includes('application/json') ? await res.json().catch(() => null) : null;
+        if (!cancelled && data?.valid) {
+          setRemoteInviteState('valid');
+          return;
+        }
+      } catch {}
+      try {
+        const fbMatch = await findUserByInviteCodeInFirebase(codeUp);
+        if (!cancelled) {
+          setRemoteInviteState(fbMatch ? 'valid' : 'invalid');
+        }
+      } catch {
+        if (!cancelled) setRemoteInviteState('invalid');
+      }
+    }, 260);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [inviteCode, allUsers]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
     setPasswordError('');
@@ -84,17 +130,34 @@ export const Register: React.FC<RegisterProps> = ({ onOpenLanguage }) => {
       showToast('Refer Code is not Valid');
       return;
     }
-    if (allUsers.length > 0) {
-      const matched = allUsers.some(
-        (u) =>
-          (u.inviteCode && u.inviteCode.toUpperCase() === codeUp) ||
-          (u.uid && u.uid.toUpperCase() === codeUp)
-      );
-      if (!matched) {
+    const localMatch = allUsers.some(
+      (u) =>
+        (u.inviteCode && u.inviteCode.trim().toUpperCase() === codeUp) ||
+        (u.uid && u.uid.trim().toUpperCase() === codeUp)
+    );
+    if (!localMatch && remoteInviteState !== 'valid') {
+      if (remoteInviteState === 'checking') {
+        showToast('Checking invite code...');
+        return;
+      }
+      // Last-chance direct lookup before rejecting
+      let serverValid = false;
+      try {
+        const r = await fetch(apiUrl(`/api/referrals/validate?code=${encodeURIComponent(codeUp)}`));
+        const d = await r.json().catch(() => null);
+        serverValid = Boolean(r.ok && d?.valid);
+      } catch {}
+      if (!serverValid) {
+        const fbMatch = await findUserByInviteCodeInFirebase(codeUp).catch(() => null);
+        serverValid = Boolean(fbMatch);
+      }
+      if (!serverValid) {
+        setRemoteInviteState('invalid');
         setInviteError('Refer Code is not Valid');
         showToast('Refer Code is not Valid');
         return;
       }
+      setRemoteInviteState('valid');
     }
 
     setCaptchaOpen(true);
@@ -317,10 +380,10 @@ export const Register: React.FC<RegisterProps> = ({ onOpenLanguage }) => {
                 const codeUp = inviteCode.trim().toUpperCase();
                 const inviter = allUsers.find(
                   (u) =>
-                    (u.inviteCode && u.inviteCode.toUpperCase() === codeUp) ||
-                    (u.uid && u.uid.toUpperCase() === codeUp)
+                    (u.inviteCode && u.inviteCode.trim().toUpperCase() === codeUp) ||
+                    (u.uid && u.uid.trim().toUpperCase() === codeUp)
                 );
-                if (inviter) {
+                if (inviter || remoteInviteState === 'valid') {
                   return (
                     <div className="mt-1.5 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-700 font-extrabold flex items-center gap-1.5">
                       <Check className="w-3.5 h-3.5 stroke-[3] flex-shrink-0" />
@@ -328,7 +391,14 @@ export const Register: React.FC<RegisterProps> = ({ onOpenLanguage }) => {
                     </div>
                   );
                 }
-                if (allUsers.length > 0) {
+                if (remoteInviteState === 'checking') {
+                  return (
+                    <div className="mt-1.5 p-2.5 rounded-xl bg-cyan-50 border border-cyan-200 text-xs text-cyan-700 font-bold">
+                      Checking Invite Code...
+                    </div>
+                  );
+                }
+                if (remoteInviteState === 'invalid') {
                   return (
                     <div className="mt-1.5 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-600 font-extrabold flex items-center gap-1.5">
                       <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />

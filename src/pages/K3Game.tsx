@@ -205,6 +205,7 @@ export const K3Game: React.FC = () => {
   const activePeriodRef = useRef<string>('');
   const lastLatestIssueRef = useRef<string>('');
   const prevRemRef = useRef<number>(periodInfo.rem);
+  const rollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const k3BetsRef = useRef(k3Bets);
   const marketPoolsRef = useRef(marketPools);
   const settleK3Ref = useRef(settleK3Round);
@@ -338,7 +339,10 @@ export const K3Game: React.FC = () => {
             mergedBets
           );
 
-        setTimeout(() => {
+        if (rollTimeoutRef.current) clearTimeout(rollTimeoutRef.current);
+        rollTimeoutRef.current = setTimeout(() => {
+          rollTimeoutRef.current = null;
+          if (cancelled) return;
           const sum = drawnDice[0] + drawnDice[1] + drawnDice[2];
           const uniq = new Set(drawnDice).size;
           const pattern =
@@ -368,6 +372,10 @@ export const K3Game: React.FC = () => {
     return () => {
       cancelled = true;
       clearInterval(timer);
+      if (rollTimeoutRef.current) {
+        clearTimeout(rollTimeoutRef.current);
+        rollTimeoutRef.current = null;
+      }
     };
   }, [mode]);
 
