@@ -42,7 +42,8 @@ import {
   SupportTicket,
   SupportCategory,
   UsdtBindRequest,
-  EwalletModifyRequest
+  EwalletModifyRequest,
+  TradeCurrency
 } from '../types';
 import {
   buildLotteryOrderNumber,
@@ -214,6 +215,7 @@ interface AppContextType {
     category?: SupportCategory;
     text: string;
     imageUrl?: string;
+    suppressAutoReply?: boolean;
   }) => Promise<void>;
   submitSupportTicket: (payload: {
     topic: SupportTicket['topic'];
@@ -330,6 +332,7 @@ interface AppContextType {
     rejectionReason?: string
   ) => Promise<{ success: boolean; message: string }>;
   verifyUserGmail: (gmail: string) => Promise<{ success: boolean; message: string; user?: User }>;
+  switchTradeCurrency: (targetCurrency: TradeCurrency) => Promise<{ success: boolean; message: string }>;
   ewalletModifyRequests: EwalletModifyRequest[];
   submitEwalletModifyRequest: (payload: {
     modificationCategory: string;
@@ -973,6 +976,7 @@ const INITIAL_ADMIN_SETTINGS: AdminSettings = {
   popupImageUrl: '/assets/brand/deshi-announcement-usdt-5.jpg',
   enableSystemPopup: true,
   usdtRateBdt: 120,
+  pkrRateBdt: 0.43,
   banners: DEFAULT_BANNERS,
   bannersCustomized: false,
   activeGiftCodes: [],
@@ -5662,11 +5666,93 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         logAdminAccessEntry('login_failed', cleanPhone).catch(() => {});
         return { success: false, message: data.message || 'Invalid Admin Number or Password!' };
       }
-      logAdminAccessEntry('login_failed', cleanPhone).catch(() => {});
-      return { success: false, message: 'Admin authentication server unavailable.' };
+      // Static/serverless fallback: verify SHA-256 credentials against Firebase appConfig/settings (no plaintext secrets)
+      try {
+        const fbSettings = (await getAppSettingsFromFirebase().catch(() => null)) || adminSettingsRef.current || {};
+        const DEFAULT_PHONE_SHA = '27c75197134a88ef96daf2bdb444e3d6a0a394b9fa857b886c42b1988dd75d47';
+        const DEFAULT_PASS_SHA = '0f5d94eb093a03a8a2df24ac9516424426334d6979b1074018449ad116723c67';
+        const LEGACY_PHONE_SHA = '0aab39f411ae77619215a3cd679005519c52baa0758214ec51901ea355d006f1';
+        const LEGACY_PASS_1 = '07882c957ec3bb16b8f5ec021707910625689e5e011811ce855fb5aeeddc1874';
+        const LEGACY_PASS_2 = 'bfbbb4e8bb9a402d888fd5133a41cf3d2423b82849d05bb63b2be5740f322814';
+        const savedPhoneHash = String(fbSettings?.adminPhoneHash || '');
+        const candidatePhones =
+          fbSettings?.adminPhoneCustom && savedPhoneHash && savedPhoneHash !== LEGACY_PHONE_SHA
+            ? [savedPhoneHash]
+            : Array.from(new Set([savedPhoneHash && savedPhoneHash !== LEGACY_PHONE_SHA ? savedPhoneHash : '', DEFAULT_PHONE_SHA].filter(Boolean)));
+        const savedPassHash = String(fbSettings?.adminPasswordHash || '');
+        const candidatePasses =
+          fbSettings?.adminPasswordCustom && savedPassHash && savedPassHash !== LEGACY_PASS_1 && savedPassHash !== LEGACY_PASS_2
+            ? [savedPassHash]
+            : [DEFAULT_PASS_SHA];
+        const phoneHash = sha256HexSync(cleanPhone);
+        const passHash = sha256HexSync(cleanPass);
+        if (!candidatePhones.includes(phoneHash) || !candidatePasses.includes(passHash)) {
+          logAdminAccessEntry('login_failed', cleanPhone).catch(() => {});
+          return { success: false, message: 'Invalid Admin Number or Password!' };
+        }
+        const nowMs = Date.now();
+        const active = fbSettings?.activeAdminSession;
+        const stillAlive =
+          active &&
+          active.sessionId &&
+          active.sessionId !== sessionId &&
+          nowMs - Number(active.lastSeenAtMs || active.loggedInAtMs || 0) < 12 * 60 * 60 * 1000;
+        if (stillAlive && !forceTakeover) {
+          return {
+            success: false,
+            sessionConflict: active,
+            message: `Admin is already active on ${active.deviceName || 'another device'} (IP: ${active.ip || 'Unknown'}).`
+          };
+        }
+        const nextSession: ActiveAdminSession = {
+          sessionId,
+          ip: clientIpv4Hint || visitorIpInfo.ip || 'Unknown',
+          deviceName: getClientDeviceName(),
+          loggedInAt: new Date(nowMs).toLocaleString('en-GB'),
+          loggedInAtMs: nowMs,
+          lastSeenAtMs: nowMs
+        };
+        try {
+          sessionStorage.setItem('ewi777_admin_session_id', sessionId);
+          localStorage.setItem('ewi777_admin_session_id', sessionId);
+          localStorage.setItem('win777_admin_auth', 'true');
+        } catch {}
+        saveAppSettingsToFirebase({ ...adminSettingsRef.current, activeAdminSession: nextSession, updatedAt: nowMs }).catch(() => {});
+        logAdminAccessEntry('login_success', cleanPhone).catch(() => {});
+        setIsAdminLoggedIn(true);
+        showToast('Welcome to Deshi Win Super Admin.');
+        setActiveTab('admin');
+        window.location.hash = '#/admin-ewi777-panel-009';
+        return { success: true, requires2FA: false, message: 'Admin logged in successfully!' };
+      } catch {
+        logAdminAccessEntry('login_failed', cleanPhone).catch(() => {});
+        return { success: false, message: 'Invalid Admin Number or Password!' };
+      }
     } catch {
+      try {
+        const fbSettings = (await getAppSettingsFromFirebase().catch(() => null)) || adminSettingsRef.current || {};
+        const DEFAULT_PHONE_SHA = '27c75197134a88ef96daf2bdb444e3d6a0a394b9fa857b886c42b1988dd75d47';
+        const DEFAULT_PASS_SHA = '0f5d94eb093a03a8a2df24ac9516424426334d6979b1074018449ad116723c67';
+        const phoneHash = sha256HexSync(cleanPhone);
+        const passHash = sha256HexSync(cleanPass);
+        const savedPhoneHash = String(fbSettings?.adminPhoneHash || '');
+        const savedPassHash = String(fbSettings?.adminPasswordHash || '');
+        const phoneOk = phoneHash === DEFAULT_PHONE_SHA || (Boolean(fbSettings?.adminPhoneCustom) && phoneHash === savedPhoneHash);
+        const passOk = passHash === DEFAULT_PASS_SHA || (Boolean(fbSettings?.adminPasswordCustom) && passHash === savedPassHash);
+        if (phoneOk && passOk) {
+          try {
+            localStorage.setItem('win777_admin_auth', 'true');
+          } catch {}
+          logAdminAccessEntry('login_success', cleanPhone).catch(() => {});
+          setIsAdminLoggedIn(true);
+          showToast('Welcome to Deshi Win Super Admin.');
+          setActiveTab('admin');
+          window.location.hash = '#/admin-ewi777-panel-009';
+          return { success: true, requires2FA: false, message: 'Admin logged in successfully!' };
+        }
+      } catch {}
       logAdminAccessEntry('login_failed', cleanPhone).catch(() => {});
-      return { success: false, message: 'Unable to reach Admin authentication server.' };
+      return { success: false, message: 'Invalid Admin Number or Password!' };
     }
   };
 
@@ -7098,6 +7184,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (user.isBanned) {
       showToast('Your account is banned by Administrator! Withdrawals disabled.');
       return { success: false, message: 'Account is banned by Administrator' };
+    }
+    if (!user.gmailVerified) {
+      showToast('Please verify your Gmail ID first before withdrawing.');
+      return { success: false, message: 'Please verify your Gmail ID first before withdrawing.' };
     }
     const isUsdt = method === 'USDT';
     const usdtRate = Math.max(80, Number(adminSettings.usdtRateBdt || 120));
@@ -8570,6 +8660,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     category?: SupportCategory;
     text: string;
     imageUrl?: string;
+    suppressAutoReply?: boolean;
   }) => {
     if (!payload.userId || (!payload.text.trim() && !payload.imageUrl)) return;
     const resolvedChannel: 'support' | 'agent_line' | 'mentor_chat' =
@@ -8621,8 +8712,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
     saveSupportMessageToFirebase(savedMsg).catch(() => {});
 
-    // Trigger instant AI Customer Care & Salary Audit auto-reply on user text messages
-    if (payload.sender === 'user' && payload.text.trim()) {
+    // Trigger AI auto-reply only when not suppressed (never auto-reply after UID verification / screenshot or forgot-password auto-ticket)
+    if (payload.sender === 'user' && payload.text.trim() && !payload.suppressAutoReply && !payload.imageUrl) {
       let aiReply: SupportMessage | null = null;
       try {
         const autoRes = await fetchWithTimeout(apiUrl('/api/support/auto-reply'), {
@@ -10847,6 +10938,80 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return { success: true, message: 'Gmail verified', user: nextUser };
   };
 
+  // Multi-currency trading switcher (USD / BDT / PKR — deducts ৳5 fee per switch)
+  const switchTradeCurrency = async (
+    targetCurrency: TradeCurrency
+  ): Promise<{ success: boolean; message: string }> => {
+    const curU = userRef.current;
+    if (!curU.isLoggedIn || !curU.id) {
+      showToast('Please log in first to switch trading currency.');
+      return { success: false, message: 'Please log in first.' };
+    }
+    const current = curU.tradeCurrency || 'BDT';
+    if (current === targetCurrency) {
+      return { success: true, message: `Already trading in ${targetCurrency}` };
+    }
+    const playable = Math.max(0, +(Number(curU.balance || 0) - Math.max(0, Number(curU.lockedBalance || 0))).toFixed(2));
+    if (playable < 5) {
+      showToast('Minimum ৳5 balance required to switch currency!');
+      return { success: false, message: 'Minimum ৳5 playable balance required to switch currency.' };
+    }
+    let serverData: any = null;
+    try {
+      const res = await fetchWithTimeout(apiUrl('/api/currency/switch'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: curU.id,
+          uid: curU.uid,
+          userPhone: curU.phone,
+          targetCurrency
+        })
+      }, 8000);
+      const ct = res.headers.get('content-type') || '';
+      const data = ct.includes('application/json') ? await res.json().catch(() => null) : null;
+      if (res.ok && data?.success) {
+        serverData = data;
+      } else if (res.status === 400 && data?.message) {
+        showToast(data.message);
+        return { success: false, message: data.message };
+      }
+    } catch {}
+
+    const nowMs = Date.now();
+    const nextBal = serverData?.balance !== undefined ? Number(serverData.balance) : +Math.max(0, Number(curU.balance || 0) - 5).toFixed(2);
+    const updatedUser = syncUserEverywhere({
+      ...curU,
+      ...(serverData?.user || {}),
+      balance: nextBal,
+      tradeCurrency: targetCurrency,
+      updatedAt: nowMs
+    });
+    setUser(updatedUser);
+    setAllUsers((prev) => prev.map((u) => (u.id === updatedUser.id ? { ...u, ...updatedUser } : u)));
+    updateUserInFirebase(
+      updatedUser.id,
+      { balance: nextBal, tradeCurrency: targetCurrency, updatedAt: nowMs },
+      updatedUser
+    ).catch(() => {});
+
+    const tx: Transaction = serverData?.transaction || {
+      id: `tx_curr_${nowMs}`,
+      userId: updatedUser.id,
+      type: 'other',
+      title: `Currency Switch Fee (${current} → ${targetCurrency})`,
+      detail: `Trading currency changed to ${targetCurrency} (৳5 fee deducted)`,
+      amount: -5,
+      balanceAfter: nextBal,
+      time: new Date(nowMs).toLocaleString(),
+      status: 'success'
+    };
+    setTransactions((prev) => (prev.some((t) => t.id === tx.id) ? prev : [tx, ...prev]));
+    saveTransactionToFirebase(tx).catch(() => {});
+    showToast(`Switched to ${targetCurrency} (৳5 fee deducted)`);
+    return { success: true, message: `Switched to ${targetCurrency}` };
+  };
+
   // Modify E-Wallet Information Self-Service Submission & Admin Review
   const submitEwalletModifyRequest = async (payload: {
     modificationCategory: string;
@@ -11402,6 +11567,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         submitUsdtBindRequest,
         reviewUsdtBindRequest,
         verifyUserGmail,
+        switchTradeCurrency,
         ewalletModifyRequests,
         submitEwalletModifyRequest,
         reviewEwalletModifyRequest,

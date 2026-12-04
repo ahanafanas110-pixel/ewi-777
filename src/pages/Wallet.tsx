@@ -7,7 +7,8 @@ import {
   ChevronRight,
   Lock,
   Smartphone,
-  AlertTriangle
+  AlertTriangle,
+  Mail
 } from 'lucide-react';
 import { BkashLogo, NagadLogo } from '../components/PaymentLogos';
 import { getTranslation } from '../utils/i18n';
@@ -438,6 +439,27 @@ export const Wallet: React.FC = () => {
           <div className="bg-white border border-slate-200 rounded-3xl p-5 w-full max-w-sm shadow-2xl space-y-4">
             <h3 className="font-black text-base text-slate-900">Withdraw Funds</h3>
 
+            {!user.gmailVerified && (
+              <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start justify-between gap-2">
+                <div className="flex items-start gap-2">
+                  <Mail className="w-4 h-4 flex-shrink-0 mt-0.5 text-amber-700" />
+                  <div>
+                    <strong>Gmail Verify Required:</strong> Verify your Gmail in Account before withdrawing. (Deposits remain open.)
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowWithdrawModal(false);
+                    setActiveTab('account', '#/account');
+                  }}
+                  className="px-2.5 py-1 rounded-full bg-cyan-600 text-white text-[10px] font-black whitespace-nowrap"
+                >
+                  Verify
+                </button>
+              </div>
+            )}
+
             {withdrawDisabled && (
               <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2">
                 <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
@@ -534,10 +556,10 @@ export const Wallet: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  disabled={remainingTurnover > 0 || withdrawDisabled}
+                  disabled={!user.gmailVerified || remainingTurnover > 0 || withdrawDisabled}
                   className="py-2.5 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-extrabold text-xs shadow-md disabled:opacity-50"
                 >
-                  {withdrawDisabled ? 'Paused' : 'Confirm Withdraw'}
+                  {withdrawDisabled ? 'Paused' : !user.gmailVerified ? 'Verify Gmail First' : 'Confirm Withdraw'}
                 </button>
               </div>
             </form>

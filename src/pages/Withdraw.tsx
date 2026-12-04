@@ -9,11 +9,14 @@ import {
   Headphones,
   Plus,
   RefreshCw,
-  Wallet as WalletIcon
+  Wallet as WalletIcon,
+  Mail,
+  ShieldCheck,
+  X
 } from 'lucide-react';
-import { useApp } from '../context/AppContext';
+import { useApp, getLocalDateStr } from '../context/AppContext';
 import { BkashLogo, NagadLogo } from '../components/PaymentLogos';
-import { getLocalDateStr } from '../context/AppContext';
+import { connectGmailWithPopup } from '../lib/firebase';
 
 type EWalletBrand = 'bKash' | 'Nagad' | 'Rocket' | 'Upay';
 
@@ -73,10 +76,16 @@ export const Withdraw: React.FC = () => {
     adminSettings,
     withdraw,
     bindWallet,
+    verifyUserGmail,
     goBack,
     setActiveTab,
     showToast
   } = useApp();
+
+  const [showGmailVerifyModal, setShowGmailVerifyModal] = useState(false);
+  const [gmailInput, setGmailInput] = useState('');
+  const [gmailBusy, setGmailBusy] = useState(false);
+  const [gmailError, setGmailError] = useState('');
 
   const [view, setView] = useState<'main' | 'methods' | 'add_ewallet'>('main');
   const [methodTab, setMethodTab] = useState<'ewallet' | 'usdt'>('ewallet');
@@ -226,6 +235,7 @@ export const Withdraw: React.FC = () => {
   ]);
 
   const canSubmit =
+    Boolean(user.gmailVerified) &&
     !withdrawDisabled &&
     remainingTurnover <= 0 &&
     parsedBdt >= rangeMin &&
@@ -274,7 +284,54 @@ export const Withdraw: React.FC = () => {
     setUsdtInput((capped / usdtRate).toFixed(2));
   };
 
+  const handleConnectGmailPopup = async () => {
+    if (gmailBusy) return;
+    setGmailBusy(true);
+    setGmailError('');
+    try {
+      const popupRes = await connectGmailWithPopup();
+      if (popupRes?.email) {
+        const res = await verifyUserGmail(popupRes.email);
+        if (res.success) {
+          setShowGmailVerifyModal(false);
+          setGmailInput('');
+        } else {
+          setGmailError(res.message);
+        }
+      } else {
+        setGmailError(popupRes?.message || 'Enter your @gmail.com address below to verify.');
+      }
+    } catch {
+      setGmailError('Enter your @gmail.com address below to verify.');
+    } finally {
+      setGmailBusy(false);
+    }
+  };
+
+  const handleManualGmailVerify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (gmailBusy) return;
+    setGmailBusy(true);
+    setGmailError('');
+    try {
+      const res = await verifyUserGmail(gmailInput);
+      if (res.success) {
+        setShowGmailVerifyModal(false);
+        setGmailInput('');
+      } else {
+        setGmailError(res.message);
+      }
+    } finally {
+      setGmailBusy(false);
+    }
+  };
+
   const handleWithdrawSubmit = () => {
+    if (!user.gmailVerified) {
+      showToast('ID Gmail verification is required before withdrawing!');
+      setShowGmailVerifyModal(true);
+      return;
+    }
     if (withdrawDisabled) {
       showToast('Withdrawals are currently paused by Administrator.');
       return;
@@ -665,6 +722,35 @@ export const Withdraw: React.FC = () => {
             •••• &nbsp; ••••
           </div>
         </div>
+
+        {/* Gmail ID Verification Required Notice for Withdraw */}
+        {!user.gmailVerified && (
+          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+            <div className="flex items-start gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center flex-shrink-0">
+                <Mail className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs font-black text-amber-900">
+                  Gmail Verification Required for Withdraw
+                </div>
+                <p className="text-[11px] text-amber-800 leading-snug">
+                  Deposits work anytime, but you must verify your Gmail before withdrawing funds.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setGmailError('');
+                setShowGmailVerifyModal(true);
+              }}
+              className="px-3 py-2 rounded-full bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white text-[11px] font-black shadow-xs whitespace-nowrap flex-shrink-0 active:scale-95"
+            >
+              Verify Gmail
+            </button>
+          </div>
+        )}
 
         {/* Method Selector Cards: E-Wallet & USDT */}
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -1073,6 +1159,88 @@ export const Withdraw: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* Gmail Verification Modal for Withdrawal Unlock */}
+      {showGmailVerifyModal && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => !gmailBusy && setShowGmailVerifyModal(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm bg-white rounded-3xl p-5 border border-cyan-100 shadow-2xl space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-2xl bg-cyan-50 border border-cyan-200 text-cyan-700 flex items-center justify-center">
+                  <ShieldCheck className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-black text-slate-900">Verify Gmail to Withdraw</h3>
+                  <p className="text-[11px] text-slate-500">
+                    Connect your @gmail.com to unlock withdrawals
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={gmailBusy}
+                onClick={() => setShowGmailVerifyModal(false)}
+                className="p-2 rounded-full hover:bg-slate-100 text-slate-400"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {gmailError && (
+              <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold">
+                {gmailError}
+              </div>
+            )}
+
+            <button
+              type="button"
+              disabled={gmailBusy}
+              onClick={handleConnectGmailPopup}
+              className="w-full py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-black flex items-center justify-center gap-2 shadow-2xs disabled:opacity-50"
+            >
+              <Mail className="w-4 h-4 text-rose-500" />
+              <span>{gmailBusy ? 'Connecting...' : 'Verify with Google Popup'}</span>
+            </button>
+
+            <div className="relative flex items-center justify-center">
+              <div className="border-t border-slate-200 w-full" />
+              <span className="bg-white px-2 text-[10px] font-bold text-slate-400 uppercase">
+                OR
+              </span>
+              <div className="border-t border-slate-200 w-full" />
+            </div>
+
+            <form onSubmit={handleManualGmailVerify} className="space-y-3">
+              <div>
+                <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                  Enter Gmail Address
+                </label>
+                <input
+                  type="email"
+                  value={gmailInput}
+                  onChange={(e) => setGmailInput(e.target.value)}
+                  placeholder="yourname@gmail.com"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                  required
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={gmailBusy}
+                className="w-full py-2.5 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white text-xs font-black shadow-md disabled:opacity-50"
+              >
+                {gmailBusy ? 'Verifying...' : 'Verify Gmail Address'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

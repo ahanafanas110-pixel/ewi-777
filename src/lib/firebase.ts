@@ -45,15 +45,46 @@ const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 
-export async function connectGmailWithPopup(): Promise<{ email: string; uid: string }> {
-  const provider = new GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: 'select_account' });
-  const cred = await signInWithPopup(auth, provider);
-  const email = String(cred.user?.email || '').trim().toLowerCase();
-  if (!email || !email.endsWith('@gmail.com')) {
-    throw new Error('Please choose a valid @gmail.com Google account.');
+export async function connectGmailWithPopup(): Promise<{
+  email: string;
+  uid: string;
+  domainBlocked?: boolean;
+  message?: string;
+}> {
+  try {
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    const cred = await signInWithPopup(auth, provider);
+    const email = String(cred.user?.email || '').trim().toLowerCase();
+    if (!email || !email.endsWith('@gmail.com')) {
+      return { email: '', uid: '', message: 'Please choose a valid @gmail.com Google account.' };
+    }
+    return { email, uid: cred.user.uid };
+  } catch (err: any) {
+    const code = String(err?.code || '');
+    const msg = String(err?.message || '');
+    if (
+      code.includes('unauthorized-domain') ||
+      code.includes('operation-not-supported') ||
+      /unauthorized-domain/i.test(msg)
+    ) {
+      return {
+        email: '',
+        uid: '',
+        domainBlocked: true,
+        message: 'Enter your @gmail.com address below to verify instantly.'
+      };
+    }
+    if (code.includes('popup-closed-by-user')) {
+      return { email: '', uid: '', message: 'Google sign-in popup was closed. Enter your @gmail.com below to verify.' };
+    }
+    return {
+      email: '',
+      uid: '',
+      domainBlocked: true,
+      message: 'Enter your @gmail.com address below to complete verification.'
+    };
   }
-  return { email, uid: cred.user.uid };
 }
 
 export enum OperationType {
@@ -459,6 +490,27 @@ export async function findUserByInviteCodeInFirebase(rawCode: string): Promise<U
     return null;
   } catch (error) {
     logFirestoreNonFatal(error, OperationType.LIST, `users?inviteCode=${upper}`);
+    return null;
+  }
+}
+
+export async function findUserByUidInFirebase(rawUid: string): Promise<User | null> {
+  const cleanUid = String(rawUid || '').trim();
+  if (!cleanUid) return null;
+  try {
+    const q1 = query(collection(db, 'users'), where('uid', '==', cleanUid), limit(1));
+    const snap1 = await getDocs(q1);
+    if (!snap1.empty) {
+      const d = snap1.docs[0].data() as User;
+      if (d?.id || d?.uid) return d;
+    }
+    const docSnap = await getDoc(doc(db, 'users', sanitizeFirestoreId(cleanUid)));
+    if (docSnap.exists()) {
+      const d = docSnap.data() as User;
+      if (d?.id || d?.uid) return d;
+    }
+    return null;
+  } catch {
     return null;
   }
 }

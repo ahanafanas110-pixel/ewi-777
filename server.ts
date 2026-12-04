@@ -455,6 +455,7 @@ const DEFAULT_STORE: ServerStore = {
     popupImageUrl: '/assets/brand/deshi-announcement-usdt-5.jpg',
     enableSystemPopup: true,
     usdtRateBdt: 120,
+    pkrRateBdt: 0.43,
     banners: DEFAULT_BANNERS,
     bannersCustomized: false,
     activeGiftCodes: [],
@@ -2021,6 +2022,65 @@ async function startServer() {
     res.json({ success: true, user: updatedUser });
   });
 
+  app.post('/api/currency/switch', async (req, res) => {
+    const { userId, uid, userPhone, targetCurrency } = req.body || {};
+    const nextCurrency = String(targetCurrency || '').trim().toUpperCase();
+    if (nextCurrency !== 'BDT' && nextCurrency !== 'USD' && nextCurrency !== 'PKR') {
+      return res.status(400).json({ success: false, message: 'Supported currencies: USD, BDT, PKR.' });
+    }
+    const cleanUserId = String(userId || '').trim();
+    const cleanUid = String(uid || '').trim();
+    const normPhone = normalizePhoneServer(String(userPhone || ''));
+    let idx = store.users.findIndex(
+      (u) =>
+        (cleanUserId && (u.id === cleanUserId || u.uid === cleanUserId)) ||
+        (cleanUid && u.uid === cleanUid) ||
+        (normPhone && normalizePhoneServer(u.phone || '') === normPhone)
+    );
+    let targetUser = idx >= 0 ? store.users[idx] : null;
+    if (!targetUser && cleanUserId) {
+      const fbDoc = await getFirestoreDoc('users', cleanUserId.replace(/[^a-zA-Z0-9_-]/g, '_')).catch(() => null);
+      if (fbDoc) targetUser = { ...fbDoc, id: String(fbDoc.id || cleanUserId) };
+    }
+    if (!targetUser) {
+      return res.status(404).json({ success: false, message: 'Please log in first to switch trading currency.' });
+    }
+    const currentCurrency = String(targetUser.tradeCurrency || 'BDT').toUpperCase();
+    if (currentCurrency === nextCurrency) {
+      return res.json({ success: true, tradeCurrency: nextCurrency, balance: targetUser.balance, feeDeducted: 0, user: targetUser });
+    }
+    const playable = getPlayableBalanceServer(targetUser);
+    if (playable < 5) {
+      return res.status(400).json({ success: false, message: 'Minimum ৳5 playable balance required to switch currency.' });
+    }
+    const nowMs = Date.now();
+    const nextBal = +Math.max(0, Number(targetUser.balance || 0) - 5).toFixed(2);
+    const updatedUser = {
+      ...targetUser,
+      balance: nextBal,
+      tradeCurrency: nextCurrency,
+      updatedAt: nowMs
+    };
+    if (idx >= 0) store.users[idx] = updatedUser;
+    else store.users.push(updatedUser);
+
+    const tx = {
+      id: `tx_curr_${nowMs}_${Math.random().toString(36).slice(2, 6)}`,
+      userId: String(updatedUser.id),
+      type: 'other',
+      title: `Currency Switch Fee (${currentCurrency} → ${nextCurrency})`,
+      detail: `Trading currency changed to ${nextCurrency} (৳5 conversion fee)`,
+      amount: -5,
+      balanceAfter: nextBal,
+      time: new Date(nowMs).toLocaleString(),
+      status: 'success'
+    };
+    saveStore(store);
+    await patchFirestoreDoc('users', String(updatedUser.id), updatedUser).catch(() => false);
+    await patchFirestoreDoc('transactions', tx.id, tx).catch(() => false);
+    res.json({ success: true, tradeCurrency: nextCurrency, balance: nextBal, feeDeducted: 5, user: updatedUser, transaction: tx });
+  });
+
   // 2B. Withdraws API
   app.get('/api/withdraws', (req, res) => {
     sweepExpiredRequests();
@@ -2077,6 +2137,13 @@ async function startServer() {
     const uIdx = store.users.findIndex((u) => u.id === userId || u.uid === userId);
     if (uIdx >= 0) {
       const targetUser = store.users[uIdx];
+      if (targetUser.gmailVerified !== true && req.body?.gmailVerified !== true) {
+        return res.status(403).json({
+          success: false,
+          requiresGmailVerify: true,
+          message: 'Please verify your Gmail ID first before withdrawing.'
+        });
+      }
       const playable = getPlayableBalanceServer(targetUser);
       if (playable < numAmt) {
         return res.status(403).json({
@@ -4469,8 +4536,39 @@ async function startServer() {
     res.json({ success: true, message: msg });
   });
 
+  app.post('/api/support/verify-uid', async (req, res) => {
+    const rawUid = String(req.body?.uid || '').trim();
+    const digitsOnly = rawUid.replace(/\D/g, '');
+    if (!rawUid || digitsOnly.length < 4) {
+      return res.json({ success: true, matched: false, uid: rawUid });
+    }
+    let matchedUser = (store.users || []).find(
+      (u: any) =>
+        String(u.uid || '').trim() === rawUid ||
+        (digitsOnly && String(u.uid || '').trim() === digitsOnly)
+    );
+    if (!matchedUser) {
+      const byUid = await runFirestoreQuery({
+        from: [{ collectionId: 'users' }],
+        where: { fieldFilter: { field: { fieldPath: 'uid' }, op: 'EQUAL', value: { stringValue: digitsOnly || rawUid } } },
+        limit: 1
+      }).catch(() => []);
+      if (byUid[0]?.data) {
+        matchedUser = byUid[0].data;
+      }
+    }
+    return res.json({
+      success: true,
+      matched: Boolean(matchedUser),
+      uid: matchedUser ? String(matchedUser.uid || rawUid) : rawUid
+    });
+  });
+
   app.post('/api/support/auto-reply', async (req, res) => {
-    const { userId, userUid, userNickname, userPhone, channel, category, text } = req.body || {};
+    const { userId, userUid, userNickname, userPhone, channel, category, text, suppressAutoReply } = req.body || {};
+    if (suppressAutoReply) {
+      return res.json({ success: true, suppressed: true, reply: null });
+    }
     if (!userId || !String(text || '').trim()) {
       return res.status(400).json({ success: false, message: 'userId and text are required' });
     }

@@ -5,7 +5,7 @@ import { Lock, Eye, EyeOff, ShieldCheck, AlertCircle } from 'lucide-react';
 import { getTranslation } from '../utils/i18n';
 
 export const ChangeLoginPassword: React.FC = () => {
-  const { changeLoginPassword, setActiveTab, language, showToast } = useApp();
+  const { user, changeLoginPassword, sendSupportMessage, setActiveTab, language, showToast } = useApp();
   const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -141,12 +141,25 @@ export const ChangeLoginPassword: React.FC = () => {
             <button
               type="button"
               onClick={() => {
-                setActiveTab('customer-service');
-                window.location.hash = '#/customer-service';
+                if (user.isLoggedIn && user.id) {
+                  sendSupportMessage({
+                    userId: user.id,
+                    userUid: user.uid,
+                    userNickname: user.nickname || user.phone || 'Member',
+                    userPhone: user.phone || user.email || '',
+                    sender: 'user',
+                    channel: 'mentor_chat',
+                    category: 'account_password',
+                    suppressAutoReply: true,
+                    text: `Forgot Password Request — UID: ${user.uid} (${user.phone || user.email || 'Member'}). Please help reset my login password.`
+                  }).catch(() => {});
+                  showToast('Forgot password request sent to Mentor!');
+                }
+                setActiveTab('live-chat', '#/live-chat?channel=mentor');
               }}
               className="text-xs font-bold text-cyan-700 hover:underline"
             >
-              Forgot your current password? Contact Customer Service →
+              Forgot your current password? Contact Mentor →
             </button>
           </div>
         </div>

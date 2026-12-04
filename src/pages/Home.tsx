@@ -20,9 +20,7 @@ import {
   CatCrash3dImg,
   CatSlots3dImg,
   CatWingo3dImg,
-  CatCasino3dImg,
-  SHOWCASE_GAME_IDS,
-  resolveGamePosterImage
+  CatCasino3dImg
 } from '../components/DashboardArtwork';
 import { GameMaintenanceModal } from '../components/GameMaintenanceModal';
 import { HomeLiveBoard } from '../components/HomeLiveBoard';
@@ -180,74 +178,6 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
 
   const sectionToggles = adminSettings.sectionToggles || {};
 
-  const FALLBACK_SHOWCASE_GAMES: GameItem[] = [
-    {
-      id: 'game_caishen_fishing',
-      slug: 'cai-shen-fishing',
-      title: 'CAI SHEN FISHING',
-      imageUrl: '',
-      category: 'Slots',
-      badge: 'MAINT',
-      price: '1000X',
-      sortOrder: 13,
-      active: true,
-      featured: true,
-      maintenance: true,
-      targetTab: 'caishen-fishing'
-    },
-    {
-      id: 'game_super_ace',
-      slug: 'super-ace',
-      title: 'SUPER ACE',
-      imageUrl: '',
-      category: 'Slots',
-      badge: 'MAINT',
-      price: '1500X',
-      sortOrder: 14,
-      active: true,
-      featured: true,
-      maintenance: true,
-      targetTab: 'super-ace'
-    },
-    {
-      id: 'game_pubg_1min',
-      slug: 'pubg-1min',
-      title: 'PUBG 1MIN',
-      imageUrl: '',
-      category: 'Slots',
-      badge: 'MAINT',
-      price: '1.95X',
-      sortOrder: 15,
-      active: true,
-      featured: true,
-      maintenance: true,
-      targetTab: 'pubg-1min'
-    },
-    {
-      id: 'game_chicken_road_2',
-      slug: 'chicken-road-2',
-      title: 'CHICKEN ROAD 2',
-      imageUrl: '',
-      category: 'Slots',
-      badge: 'MAINT',
-      price: '500X',
-      sortOrder: 16,
-      active: true,
-      featured: true,
-      maintenance: true,
-      targetTab: 'chicken-road-2'
-    }
-  ];
-
-  const showcaseGamesFromSettings = (adminSettings.games || []).filter((g) =>
-    (SHOWCASE_GAME_IDS as readonly string[]).includes(g.id)
-  );
-  const showcaseGames: GameItem[] = (
-    showcaseGamesFromSettings.length > 0 ? showcaseGamesFromSettings : FALLBACK_SHOWCASE_GAMES
-  )
-    .filter((g) => g.active !== false)
-    .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
-
   const customAdminGames = (adminSettings.games || [])
     .filter(
       (g) =>
@@ -269,7 +199,10 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
           'game_coinflip',
           'game_ludo',
           'game_sports',
-          ...SHOWCASE_GAME_IDS
+          'game_caishen_fishing',
+          'game_super_ace',
+          'game_pubg_1min',
+          'game_chicken_road_2'
         ].includes(g.id)
     )
     .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
@@ -304,7 +237,10 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
   };
 
   const handleCustomGameClick = (g: GameItem) => {
-    if (g.maintenance || (SHOWCASE_GAME_IDS as readonly string[]).includes(g.id)) {
+    if (
+      g.maintenance ||
+      ['game_caishen_fishing', 'game_super_ace', 'game_pubg_1min', 'game_chicken_road_2'].includes(g.id)
+    ) {
       if (g.maintenance !== false || (!g.url && (!g.htmlCode || g.htmlCode.includes('Showcase')))) {
         setMaintenanceGame(g);
         return;
@@ -719,44 +655,6 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
               <TileLudoIcon />
             </div>
           </button>
-        )}
-
-        {/* 4 Showcase Games (Tap opens Maintenance Modal) */}
-        {sectionToggles.featuredShowcase !== false && showcaseGames.length > 0 && (
-          <div className="pt-0.5">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {showcaseGames.map((g) => {
-                const posterSrc = resolveGamePosterImage(g.id, g.slug, g.imageUrl);
-                return (
-                  <button
-                    key={g.id}
-                    type="button"
-                    onClick={() => handleCustomGameClick(g)}
-                    className="group relative aspect-[3/4] w-full rounded-3xl overflow-hidden border border-cyan-200/80 bg-slate-900 shadow-[0_10px_24px_rgba(15,23,42,0.14)] text-left active:scale-[0.97] transition-transform"
-                  >
-                    {posterSrc ? (
-                      <img
-                        src={posterSrc}
-                        alt={g.title}
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-slate-800 text-cyan-400">
-                        <Gamepad2 className="w-9 h-9" />
-                      </div>
-                    )}
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-slate-950/90 via-slate-950/40 to-transparent" />
-                    <div className="absolute inset-x-3 bottom-2.5">
-                      <div className="font-black text-xs text-white tracking-wide uppercase truncate drop-shadow">
-                        {g.title}
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
         )}
 
         {/* Custom Admin-Added Games */}

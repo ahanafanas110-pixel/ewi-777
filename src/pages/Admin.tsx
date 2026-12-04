@@ -470,6 +470,8 @@ export const Admin: React.FC = () => {
   );
   const [minWd, setMinWd] = useState(String(Math.max(300, adminSettings.minWithdraw || 300)));
   const [referPct, setReferPct] = useState(String(adminSettings.referCommissionPercent ?? 10));
+  const [usdtRateDraft, setUsdtRateDraft] = useState(String(adminSettings.usdtRateBdt ?? 120));
+  const [pkrRateDraft, setPkrRateDraft] = useState(String(adminSettings.pkrRateBdt ?? 0.43));
   const [depositInstr, setDepositInstr] = useState(adminSettings.depositInstructions);
   const [isRefreshingFinance, setIsRefreshingFinance] = useState(false);
 
@@ -640,6 +642,8 @@ export const Admin: React.FC = () => {
     firstDepBonus: adminSettings.firstDepositBonusAmount,
     minWd: adminSettings.minWithdraw,
     refer: adminSettings.referCommissionPercent,
+    usdtRate: adminSettings.usdtRateBdt,
+    pkrRate: adminSettings.pkrRateBdt,
     instr: adminSettings.depositInstructions,
     appName: adminSettings.appName,
     logo: adminSettings.appLogoUrl,
@@ -672,6 +676,8 @@ export const Admin: React.FC = () => {
     setFirstDepBonusDraft(String(adminSettings.firstDepositBonusAmount ?? 50));
     setMinWd(String(Math.max(300, adminSettings.minWithdraw || 300)));
     setReferPct(String(adminSettings.referCommissionPercent ?? 10));
+    setUsdtRateDraft(String(adminSettings.usdtRateBdt ?? 120));
+    setPkrRateDraft(String(adminSettings.pkrRateBdt ?? 0.43));
     setDepositInstr(adminSettings.depositInstructions || '');
     setAppNameDraft(adminSettings.appName || 'Deshi Win');
     setAppLogoDraft(adminSettings.appLogoUrl || '');
@@ -6336,6 +6342,35 @@ export const Admin: React.FC = () => {
                         />
                       </div>
                     </div>
+                    <div className="grid grid-cols-2 gap-2.5 p-3 rounded-xl bg-cyan-50/70 border border-cyan-200">
+                      <div>
+                        <label className="text-[11px] font-bold text-cyan-800 block mb-1">
+                          USD Dollar Rate (1 USD = ৳ BDT)
+                        </label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          value={usdtRateDraft}
+                          onChange={(e) => setUsdtRateDraft(e.target.value)}
+                          className="w-full px-3 py-2 rounded-xl bg-white border border-cyan-200 font-mono font-bold text-slate-900"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-bold text-cyan-800 block mb-1">
+                          PKR Rupee Rate (1 PKR = ৳ BDT)
+                        </label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          value={pkrRateDraft}
+                          onChange={(e) => setPkrRateDraft(e.target.value)}
+                          className="w-full px-3 py-2 rounded-xl bg-white border border-cyan-200 font-mono font-bold text-slate-900"
+                        />
+                      </div>
+                      <p className="col-span-2 text-[10px] font-semibold text-cyan-700">
+                        Used across Binary Pro &amp; Gold Market (BDT / USD / PKR) + Deposit/Withdraw conversions. Users pay ৳5 per trade currency switch.
+                      </p>
+                    </div>
                     <div>
                       <label className="text-[11px] font-bold text-slate-500 block mb-1">
                         Deposit Instructions
@@ -6358,6 +6393,8 @@ export const Admin: React.FC = () => {
                           firstDepositBonusAmount: Math.max(0, Number(firstDepBonusDraft) || 0),
                           minWithdraw: Math.max(300, Number(minWd) || 300),
                           referCommissionPercent: Math.max(0, Number(referPct) || 0),
+                          usdtRateBdt: Math.max(80, Number(usdtRateDraft) || 120),
+                          pkrRateBdt: Math.max(0.1, Number(pkrRateDraft) || 0.43),
                           depositInstructions: depositInstr.trim()
                         })
                       }

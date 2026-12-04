@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useApp, PASSWORD_REGEX, PASSWORD_RULE_MSG } from '../context/AppContext';
-import { ArrowLeft, Smartphone, Lock, Eye, EyeOff, Gift, Check, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Smartphone, Lock, Eye, EyeOff, Gift, Check, AlertCircle, ChevronDown } from 'lucide-react';
 import { getLanguageBadge, getTranslation } from '../utils/i18n';
 import { Ewi777Logo, LanguageFlagBadge } from '../components/BrandLogos';
 import { SliderCaptchaModal } from '../components/SliderCaptchaModal';
@@ -27,6 +27,7 @@ export const Register: React.FC<RegisterProps> = ({ onOpenLanguage }) => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [agreePrivacy, setAgreePrivacy] = useState(true);
   const [countryCode, setCountryCode] = useState('+880');
+  const [showCountryMenu, setShowCountryMenu] = useState(false);
 
   const [passwordError, setPasswordError] = useState('');
   const [inviteError, setInviteError] = useState('');
@@ -245,21 +246,42 @@ export const Register: React.FC<RegisterProps> = ({ onOpenLanguage }) => {
                 <span>{getTranslation(language, 'phoneNumber')}</span>
               </label>
               <div className="flex gap-2">
-                <div className="relative min-w-[106px]">
-                  <select
-                    value={countryCode}
-                    onChange={(e) => {
-                      setCountryCode(e.target.value);
-                      setPhoneNumber('');
-                    }}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-2.5 pr-6 py-3 text-xs font-bold text-slate-700 focus:outline-none focus:ring-1 focus:ring-cyan-500 appearance-none"
+                <div className="relative min-w-[104px]">
+                  <button
+                    type="button"
+                    onClick={() => setShowCountryMenu((v) => !v)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2.5 text-xs font-bold text-slate-800 flex items-center justify-between gap-1.5 focus:outline-none focus:ring-1 focus:ring-cyan-500"
                   >
-                    <option value="+880">BD +880</option>
-                    <option value="+92">PK +92</option>
-                  </select>
-                  <div className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-slate-400 text-[10px]">
-                    ▼
-                  </div>
+                    <span className="flex items-center gap-1.5">
+                      <LanguageFlagBadge code={countryCode === '+880' ? 'bd' : 'pk'} />
+                      <span className="font-mono font-black">{countryCode}</span>
+                    </span>
+                    <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                  </button>
+                  {showCountryMenu && (
+                    <div className="absolute left-0 top-full mt-1 w-full bg-white border border-slate-200 rounded-xl shadow-lg z-20 overflow-hidden">
+                      {[
+                        { code: '+880', flag: 'bd' as const },
+                        { code: '+92', flag: 'pk' as const }
+                      ].map((opt) => (
+                        <button
+                          key={opt.code}
+                          type="button"
+                          onClick={() => {
+                            setCountryCode(opt.code);
+                            setPhoneNumber('');
+                            setShowCountryMenu(false);
+                          }}
+                          className={`w-full px-2.5 py-2 text-xs font-black flex items-center gap-2 hover:bg-cyan-50 ${
+                            countryCode === opt.code ? 'bg-cyan-50 text-cyan-800' : 'text-slate-700'
+                          }`}
+                        >
+                          <LanguageFlagBadge code={opt.flag} />
+                          <span className="font-mono">{opt.code}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <div className="relative flex-1">

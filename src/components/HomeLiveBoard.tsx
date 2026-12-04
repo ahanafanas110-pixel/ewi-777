@@ -464,11 +464,15 @@ export const HomeLiveBoard: React.FC = () => {
         </div>
       </section>
 
-      {/* 2. Today's earnings chart — 100% REAL Top 5 highest balance users */}
+      {/* 2. Today's earnings chart — 100% REAL Top 10 highest balance users */}
       <section className="space-y-3">
         <div className="flex items-center justify-between px-0.5">
           <div className="flex items-center gap-2">
-            <span aria-hidden="true" className="w-1 h-4 rounded-full bg-cyan-600 flex-shrink-0" />
+            <img
+              src="/assets/trophy_transparent.png"
+              alt="Earnings Champion Trophy"
+              className="w-8 h-8 object-contain drop-shadow-[0_4px_10px_rgba(249,115,22,0.38)] flex-shrink-0 -my-1"
+            />
             <h3 className="font-black text-slate-900 text-sm tracking-tight">
               {getTranslation(language, 'todaysEarningsChart')}
             </h3>

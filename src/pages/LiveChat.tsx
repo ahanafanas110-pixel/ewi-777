@@ -9,12 +9,14 @@ import {
   Home,
   ChevronRight,
   Users,
-  MessageCircle
+  MessageCircle,
+  CheckCircle2
 } from 'lucide-react';
 import { CustomerServiceLogo } from '../components/BrandLogos';
 import { compressImageFileToDataUrl } from '../utils/imageCompress';
 import { SupportCategory, SupportMessage } from '../types';
 import { apiUrl } from '../utils/phoneAndApi';
+import { findUserByUidInFirebase } from '../lib/firebase';
 
 const QUICK_STARTERS: Array<{ label: string; text: string; category: SupportCategory }> = [
   {
@@ -62,9 +64,23 @@ function readLiveChatRouteParams(): { isHub: boolean; channel: 'support' | 'ment
   };
 }
 
+function extractCandidateUid(text: string): string {
+  const trimmed = String(text || '').trim();
+  if (!trimmed) return '';
+  if (/^[a-zA-Z0-9_-]{4,24}$/.test(trimmed) && !/^(deposit|withdraw|forgot|reset|bonus|salary|hello|hi)$/i.test(trimmed)) {
+    return trimmed;
+  }
+  const explicitMatch = trimmed.match(/(?:uid|id)\s*[:=#-]?\s*([a-zA-Z0-9_-]{4,24})/i);
+  if (explicitMatch?.[1]) return explicitMatch[1].trim();
+  const numMatch = trimmed.match(/\b(\d{5,12})\b/);
+  if (numMatch?.[1]) return numMatch[1].trim();
+  return '';
+}
+
 export const LiveChat: React.FC = () => {
   const {
     user,
+    allUsers,
     supportMessages,
     sendSupportMessage,
     syncServerDataNow,
@@ -87,6 +103,23 @@ export const LiveChat: React.FC = () => {
 
   const activeChatUserId = user.isLoggedIn && user.id ? user.id : guestId;
   const activeChatUid = user.isLoggedIn && user.uid ? user.uid : guestId;
+  const storageVerifiedKey = `ewi777_support_verified_uid_${activeChatUserId}`;
+
+  const [verifiedSupportUid, setVerifiedSupportUid] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem(`ewi777_support_verified_uid_${activeChatUserId}`) || null;
+    } catch {
+      return null;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      setVerifiedSupportUid(localStorage.getItem(storageVerifiedKey) || null);
+    } catch {
+      setVerifiedSupportUid(null);
+    }
+  }, [storageVerifiedKey]);
 
   useEffect(() => {
     const syncParams = () => {
@@ -140,6 +173,35 @@ export const LiveChat: React.FC = () => {
       .sort((a, b) => Number(a.timestamp || 0) - Number(b.timestamp || 0));
   }, [supportMessages, guestMessages, activeChatUserId, chatChannel]);
 
+  // Recover verified UID status seamlessly from persisted thread messages
+  useEffect(() => {
+    if (chatChannel !== 'support') return;
+    if (myMessages.length === 0) {
+      if (verifiedSupportUid) {
+        setVerifiedSupportUid(null);
+        try {
+          localStorage.removeItem(storageVerifiedKey);
+        } catch {}
+      }
+      return;
+    }
+    const verifiedMsg = [...myMessages].reverse().find(
+      (m) =>
+        m.sender === 'admin' &&
+        (m.text?.includes('UID যাচাই সম্পন্ন') || m.text?.includes('UID matched') || m.text?.includes('UID ম্যাচ হয়েছে'))
+    );
+    if (verifiedMsg) {
+      const m = verifiedMsg.text.match(/UID[:\s]+([a-zA-Z0-9_-]{4,24})/i);
+      const foundUid = m?.[1] || verifiedSupportUid || activeChatUid;
+      if (foundUid && foundUid !== verifiedSupportUid) {
+        setVerifiedSupportUid(foundUid);
+        try {
+          localStorage.setItem(storageVerifiedKey, foundUid);
+        } catch {}
+      }
+    }
+  }, [chatChannel, myMessages, verifiedSupportUid, storageVerifiedKey, activeChatUid]);
+
   useEffect(() => {
     if (!isHubView) {
       bottomAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -152,6 +214,46 @@ export const LiveChat: React.FC = () => {
     window.location.hash = channel === 'mentor_chat' ? '#/live-chat?channel=mentor' : '#/live-chat';
   };
 
+  const verifyUidCandidate = async (candidate: string): Promise<{ matched: boolean; uid: string }> => {
+    const clean = String(candidate || '').trim();
+    if (!clean) return { matched: false, uid: '' };
+
+    if (user.isLoggedIn && user.uid && clean.toLowerCase() === String(user.uid).trim().toLowerCase()) {
+      return { matched: true, uid: String(user.uid).trim() };
+    }
+
+    const inLocalUsers = (allUsers || []).find(
+      (u) => String(u.uid || '').trim().toLowerCase() === clean.toLowerCase()
+    );
+    if (inLocalUsers?.uid) {
+      return { matched: true, uid: String(inLocalUsers.uid).trim() };
+    }
+
+    try {
+      const res = await fetch(apiUrl('/api/support/verify-uid'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ uid: clean })
+      });
+      const contentType = res.headers.get('content-type') || '';
+      if (res.ok && contentType.includes('application/json')) {
+        const data = await res.json().catch(() => null);
+        if (data?.matched) {
+          return { matched: true, uid: String(data.uid || clean).trim() };
+        }
+      }
+    } catch {}
+
+    try {
+      const fbFound = await findUserByUidInFirebase(clean);
+      if (fbFound?.uid) {
+        return { matched: true, uid: String(fbFound.uid).trim() };
+      }
+    } catch {}
+
+    return { matched: false, uid: '' };
+  };
+
   const handleSend = async (
     overrideText?: string,
     imageUrl?: string,
@@ -161,18 +263,61 @@ export const LiveChat: React.FC = () => {
     if (!text && !imageUrl) return;
     if (!overrideText) setInputMessage('');
     setIsSending(true);
+
     try {
+      const isSupportChannel = chatChannel === 'support';
+      const resolvedUidForMsg = verifiedSupportUid || activeChatUid;
+
       await sendSupportMessage({
         userId: activeChatUserId,
-        userUid: activeChatUid,
+        userUid: resolvedUidForMsg,
         userNickname: user.isLoggedIn ? user.nickname || user.phone || 'Member' : 'Guest Recovery',
         userPhone: user.isLoggedIn ? user.phone || user.email || '' : 'Guest',
         sender: 'user',
         channel: chatChannel,
         text,
         imageUrl,
-        category: explicitCategory || inferClientSupportCategory(text)
+        category: explicitCategory || inferClientSupportCategory(text),
+        // Customer Service channel NEVER triggers AI bot auto-replies once verified OR during UID check
+        suppressAutoReply: isSupportChannel || Boolean(imageUrl)
       });
+
+      if (isSupportChannel && !verifiedSupportUid && !imageUrl) {
+        const candidate = extractCandidateUid(text);
+        const check = candidate ? await verifyUidCandidate(candidate) : { matched: false, uid: '' };
+
+        if (check.matched) {
+          setVerifiedSupportUid(check.uid);
+          try {
+            localStorage.setItem(storageVerifiedKey, check.uid);
+          } catch {}
+          await sendSupportMessage({
+            userId: activeChatUserId,
+            userUid: check.uid,
+            userNickname: user.isLoggedIn ? user.nickname || user.phone || 'Member' : 'Guest Recovery',
+            userPhone: user.isLoggedIn ? user.phone || user.email || '' : 'Guest',
+            sender: 'admin',
+            channel: 'support',
+            repliedByRole: 'admin',
+            repliedByName: 'DESHI WIN Support',
+            suppressAutoReply: true,
+            text: `✅ UID ম্যাচ হয়েছে (UID: ${check.uid})!\nএখন আপনার সমস্যার কথা বলুন এবং পাশাপাশি একটি স্ক্রিনশট (Screenshot) দিন।\n\nস্ক্রিনশট ও বিস্তারিত পাঠানোর পর Admin / Mentor Panel থেকে সরাসরি উত্তর দেওয়া হবে।`
+          });
+        } else {
+          await sendSupportMessage({
+            userId: activeChatUserId,
+            userUid: activeChatUid,
+            userNickname: user.isLoggedIn ? user.nickname || user.phone || 'Member' : 'Guest Recovery',
+            userPhone: user.isLoggedIn ? user.phone || user.email || '' : 'Guest',
+            sender: 'admin',
+            channel: 'support',
+            repliedByRole: 'admin',
+            repliedByName: 'DESHI WIN Support',
+            suppressAutoReply: true,
+            text: '❌ দুঃখিত, UID ম্যাচ হয়নি।\nঅনুগ্রহ করে আপনার সঠিক রেজিস্টার্ড UID নম্বরটি লিখে পাঠান (যেমন: 100001)।'
+          });
+        }
+      }
     } finally {
       setIsSending(false);
     }
@@ -198,7 +343,7 @@ export const LiveChat: React.FC = () => {
         return;
       }
       await handleSend('', dataUrl);
-      showToast('Screenshot sent!');
+      showToast('Screenshot sent! Admin/Mentor will reply shortly.');
     } catch {
       showToast('Failed to send photo');
     } finally {
@@ -289,8 +434,14 @@ export const LiveChat: React.FC = () => {
     );
   }
 
-  // ================= FULL-SCREEN ACTIVE CHAT INTERFACE (NO BANNER / NO LOGGED-IN BAR) =================
+  // ================= FULL-SCREEN ACTIVE CHAT INTERFACE =================
   const isMentor = chatChannel === 'mentor_chat';
+  // Mentor Panel hides Deposit not received yet / Withdrawal pending inquiry chips
+  const visibleQuickStarters = isMentor
+    ? QUICK_STARTERS.filter(
+        (s) => s.category !== 'deposit_problem' && s.category !== 'withdraw_problem'
+      )
+    : QUICK_STARTERS;
 
   return (
     <div className="h-screen bg-[#F8FAFC] text-slate-900 flex flex-col">
@@ -330,9 +481,38 @@ export const LiveChat: React.FC = () => {
       </header>
 
       <div className="flex-1 flex flex-col max-w-md w-full mx-auto overflow-hidden">
+        {!isMentor && (
+          <div
+            className={`px-3.5 py-2 text-[11px] font-bold border-b flex items-center justify-between gap-2 flex-shrink-0 ${
+              verifiedSupportUid
+                ? 'bg-emerald-50/90 border-emerald-200 text-emerald-800'
+                : 'bg-cyan-50/90 border-cyan-100 text-cyan-900'
+            }`}
+          >
+            <div className="flex items-center gap-1.5 min-w-0 truncate">
+              <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />
+              <span className="truncate">
+                {verifiedSupportUid
+                  ? `UID Verified (${verifiedSupportUid}) • সমস্যা লিখে স্ক্রিনশট দিন`
+                  : 'Step 1: আপনার UID নম্বর দিয়ে যাচাই করুন'}
+              </span>
+            </div>
+            {!verifiedSupportUid && user.isLoggedIn && user.uid && (
+              <button
+                type="button"
+                disabled={isSending}
+                onClick={() => handleSend(user.uid)}
+                className="px-2.5 py-1 rounded-full bg-cyan-600 text-white text-[10px] font-black flex-shrink-0 hover:bg-cyan-700 active:scale-95"
+              >
+                Send UID: {user.uid}
+              </button>
+            )}
+          </div>
+        )}
+
         <div className="flex-1 overflow-y-auto p-3.5 space-y-3">
           {myMessages.length === 0 ? (
-            <div className="text-center py-10 px-3 space-y-3">
+            <div className="text-center py-8 px-3 space-y-3">
               <div className="w-12 h-12 rounded-2xl bg-cyan-50 border border-cyan-100 flex items-center justify-center mx-auto">
                 {isMentor ? (
                   <Users className="w-6 h-6 text-teal-600" />
@@ -340,28 +520,30 @@ export const LiveChat: React.FC = () => {
                   <Headphones className="w-6 h-6 text-cyan-600" />
                 )}
               </div>
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <div className="text-xs font-black text-slate-800">
-                  {isMentor ? 'Welcome to Mentor Chat' : 'Welcome to DESHI WIN Live Chat'}
+                  {isMentor ? 'Welcome to Mentor Chat' : 'DESHI WIN Customer Service'}
                 </div>
-                <p className="text-[11px] text-slate-500 leading-relaxed">
+                <p className="text-[11px] text-slate-600 leading-relaxed max-w-xs mx-auto">
                   {isMentor
                     ? 'Ask your Mentor directly about agent salary, referrals, or VIP help.'
-                    : 'Type your message or upload a screenshot below for instant support.'}
+                    : 'অনুগ্রহ করে প্রথমে আপনার রেজিস্টার্ড UID নম্বর দিন। UID ম্যাচ হলে সমস্যার কথা ও স্ক্রিনশট পাঠালে Admin / Mentor সরাসরি উত্তর দেবেন।'}
                 </p>
               </div>
-              <div className="flex flex-wrap justify-center gap-1.5 pt-1">
-                {QUICK_STARTERS.map((starter) => (
-                  <button
-                    key={starter.label}
-                    type="button"
-                    onClick={() => handleSend(starter.text, undefined, starter.category)}
-                    className="px-2.5 py-1.5 rounded-full bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 text-[10px] font-bold text-cyan-800 active:scale-95 transition-all"
-                  >
-                    {starter.label}
-                  </button>
-                ))}
-              </div>
+              {isMentor && (
+                <div className="flex flex-wrap justify-center gap-1.5 pt-1">
+                  {visibleQuickStarters.map((starter) => (
+                    <button
+                      key={starter.label}
+                      type="button"
+                      onClick={() => handleSend(starter.text, undefined, starter.category)}
+                      className="px-2.5 py-1.5 rounded-full bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 text-[10px] font-bold text-cyan-800 active:scale-95 transition-all"
+                    >
+                      {starter.label}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           ) : (
             myMessages.map((m) => (
@@ -409,24 +591,26 @@ export const LiveChat: React.FC = () => {
           <div ref={bottomAnchorRef} />
         </div>
 
-        {/* Quick Starters */}
-        <div className="px-3 py-2 border-t border-slate-100 bg-white flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-shrink-0">
-          {QUICK_STARTERS.map((starter) => (
-            <button
-              key={starter.label}
-              type="button"
-              disabled={isSending}
-              onClick={() => handleSend(starter.text, undefined, starter.category)}
-              className={`flex-shrink-0 px-2.5 py-1 rounded-full border text-[10px] font-black transition-all active:scale-95 ${
-                starter.category === 'salary'
-                  ? 'bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100'
-                  : 'bg-cyan-50 border-cyan-200 text-cyan-800 hover:bg-cyan-100'
-              }`}
-            >
-              {starter.label}
-            </button>
-          ))}
-        </div>
+        {/* Quick Starters (Only show in Mentor Chat or after Support UID is verified) */}
+        {(isMentor || verifiedSupportUid) && visibleQuickStarters.length > 0 && (
+          <div className="px-3 py-2 border-t border-slate-100 bg-white flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-shrink-0">
+            {visibleQuickStarters.map((starter) => (
+              <button
+                key={starter.label}
+                type="button"
+                disabled={isSending}
+                onClick={() => handleSend(starter.text, undefined, starter.category)}
+                className={`flex-shrink-0 px-2.5 py-1 rounded-full border text-[10px] font-black transition-all active:scale-95 ${
+                  starter.category === 'salary'
+                    ? 'bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100'
+                    : 'bg-cyan-50 border-cyan-200 text-cyan-800 hover:bg-cyan-100'
+                }`}
+              >
+                {starter.label}
+              </button>
+            ))}
+          </div>
+        )}
 
         {/* Message Composer */}
         <form
@@ -455,7 +639,13 @@ export const LiveChat: React.FC = () => {
             type="text"
             value={inputMessage}
             onChange={(e) => setInputMessage(e.target.value)}
-            placeholder={isMentor ? 'Write a message to Mentor...' : 'Write your message here...'}
+            placeholder={
+              isMentor
+                ? 'Write a message to Mentor...'
+                : verifiedSupportUid
+                ? 'সমস্যার কথা লিখুন এবং স্ক্রিনশট দিন...'
+                : 'আপনার UID নম্বর লিখুন (যেমন: 100001)...'
+            }
             className="flex-1 bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500"
           />
           <button

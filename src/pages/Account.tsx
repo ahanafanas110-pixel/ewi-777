@@ -72,6 +72,8 @@ export const Account: React.FC<AccountProps> = () => {
   const [gmailBusy, setGmailBusy] = useState(false);
   const [gmailError, setGmailError] = useState('');
 
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+
   const handleConnectGmailPopup = async () => {
     if (gmailBusy) return;
     setGmailBusy(true);
@@ -89,11 +91,11 @@ export const Account: React.FC<AccountProps> = () => {
         }
       } else {
         setGmailPopupFallback(true);
-        setGmailError('Could not read Gmail from Google popup. Enter your @gmail.com below to verify.');
+        setGmailError(popupRes?.message || 'Enter your @gmail.com address below to verify.');
       }
-    } catch (err: any) {
+    } catch {
       setGmailPopupFallback(true);
-      setGmailError(err?.message || 'Popup blocked in preview. Enter your @gmail.com below to verify.');
+      setGmailError('Enter your @gmail.com address below to verify.');
     } finally {
       setGmailBusy(false);
     }
@@ -657,13 +659,49 @@ export const Account: React.FC<AccountProps> = () => {
         {/* Log Out Button */}
         <button
           type="button"
-          onClick={logout}
+          onClick={() => setShowLogoutConfirm(true)}
           className="w-full py-3.5 rounded-full border border-rose-200 text-rose-600 bg-white font-extrabold text-xs shadow-xs hover:bg-rose-50 active:scale-98 transition-all flex items-center justify-center gap-2"
         >
           <LogOut className="w-4 h-4" />
           <span>{getTranslation(language, 'logout') || 'Log out'}</span>
         </button>
       </div>
+
+      {showLogoutConfirm && (
+        <div
+          onClick={() => setShowLogoutConfirm(false)}
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-5"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[300px] bg-white rounded-3xl p-6 shadow-2xl border border-slate-100 text-center space-y-5"
+          >
+            <div className="w-16 h-16 rounded-full bg-gradient-to-br from-rose-500 to-red-500 text-white flex items-center justify-center mx-auto shadow-md shadow-rose-200">
+              <span className="text-3xl font-black leading-none">!</span>
+            </div>
+            <h3 className="text-base font-black text-slate-900">Do you want to log out?</h3>
+            <div className="space-y-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowLogoutConfirm(false);
+                  logout();
+                }}
+                className="w-full py-3 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-sm shadow-md active:scale-98 transition-all"
+              >
+                Confirm
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowLogoutConfirm(false)}
+                className="w-full py-2.5 rounded-full border border-cyan-500 text-cyan-600 bg-white font-black text-sm hover:bg-cyan-50 active:scale-98 transition-all"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <BeginnerGuideModal
         isOpen={showGuideModal}

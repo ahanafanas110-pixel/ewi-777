@@ -19,7 +19,6 @@ import {
   TicketCheck,
   LogIn,
   Upload,
-  Headphones,
   CheckCircle2,
   FileImage,
   ChevronDown,
@@ -414,28 +413,6 @@ export const CustomerService: React.FC = () => {
               <ChevronRight className="w-4 h-4 text-slate-400 flex-shrink-0 ml-2" />
             </button>
           ))}
-
-          {/* Online service quick row */}
-          <button
-            type="button"
-            onClick={openLiveChatHub}
-            className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-cyan-50/40 active:bg-cyan-50 transition-colors"
-          >
-            <div className="flex items-center gap-3.5 min-w-0">
-              <div className="w-9 h-9 rounded-full bg-rose-50 border border-rose-200 text-rose-500 flex items-center justify-center flex-shrink-0 shadow-2xs">
-                <Headphones className="w-4 h-4 stroke-[2.5]" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-sm font-bold text-slate-900 truncate">
-                  Online service
-                </div>
-                <div className="text-[11px] text-slate-500 truncate">
-                  24/7 LiveChat &amp; Mentor Chat Support Hub
-                </div>
-              </div>
-            </div>
-            <ChevronRight className="w-4 h-4 text-slate-400 flex-shrink-0 ml-2" />
-          </button>
 
           {/* Beginner's Guide quick access */}
           <button

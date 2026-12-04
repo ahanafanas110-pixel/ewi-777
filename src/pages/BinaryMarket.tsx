@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import { GoldMarketLogo } from '../components/BrandLogos';
 import { BINARY_MARKETS, BINARY_MARKET_MAP } from '../constants/markets';
-import { BinaryMarketCategory, BinaryMarketConfig } from '../types';
+import { BinaryMarketCategory, BinaryMarketConfig, TradeCurrency } from '../types';
 import {
   formatTimeWithOffset,
   formatDateWithOffset,
@@ -421,10 +421,54 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
     adminSettings,
     unreadNotificationsCount,
     notifications,
-    serverClockOffsetMs
+    serverClockOffsetMs,
+    switchTradeCurrency
   } = useApp();
 
   const isGoldMode = initialMarketMode === 'gold';
+
+  // Multi-Currency Trading Support (BDT / USD / PKR) with Admin-Controlled Rates
+  const activeCurrency: TradeCurrency =
+    user.tradeCurrency === 'USD' || user.tradeCurrency === 'PKR' ? user.tradeCurrency : 'BDT';
+  const usdtRateBdt = Math.max(80, Number(adminSettings.usdtRateBdt) || 120);
+  const pkrRateBdt = Math.max(0.1, Number(adminSettings.pkrRateBdt) || 0.43);
+  const currencyRateBdt =
+    activeCurrency === 'USD' ? usdtRateBdt : activeCurrency === 'PKR' ? pkrRateBdt : 1;
+  const currencySymbol =
+    activeCurrency === 'USD' ? '$' : activeCurrency === 'PKR' ? 'Rs ' : '৳';
+  const currencyQuickAmounts =
+    activeCurrency === 'USD'
+      ? [0.1, 0.5, 1, 5, 10]
+      : activeCurrency === 'PKR'
+      ? [25, 100, 250, 1000, 2500]
+      : QUICK_AMOUNTS;
+  const minCurrStake =
+    activeCurrency === 'USD'
+      ? +Math.max(0.1, 10 / usdtRateBdt).toFixed(2)
+      : activeCurrency === 'PKR'
+      ? Math.ceil(10 / pkrRateBdt)
+      : 10;
+  const stepCurrStake = activeCurrency === 'USD' ? 0.5 : activeCurrency === 'PKR' ? 25 : 10;
+  const currDecimals = activeCurrency === 'USD' ? 2 : activeCurrency === 'PKR' ? 0 : 2;
+  const toDisplayCurr = (bdt: number) => bdt / currencyRateBdt;
+  const formatCurrAmount = (bdt: number, decimals = currDecimals) =>
+    `${currencySymbol}${toDisplayCurr(bdt).toFixed(decimals)}`;
+
+  const [pendingCurrencySwitch, setPendingCurrencySwitch] = useState<TradeCurrency | null>(null);
+  const [isSwitchingCurrency, setIsSwitchingCurrency] = useState(false);
+
+  const handleConfirmCurrencySwitch = async () => {
+    if (!pendingCurrencySwitch || isSwitchingCurrency) return;
+    setIsSwitchingCurrency(true);
+    try {
+      const res = await switchTradeCurrency(pendingCurrencySwitch);
+      if (res.success) {
+        setPendingCurrencySwitch(null);
+      }
+    } finally {
+      setIsSwitchingCurrency(false);
+    }
+  };
   const [selectedCategory, setSelectedCategory] = useState<'All' | BinaryMarketCategory>('All');
   const [selectedAsset, setSelectedAsset] = useState<string>(isGoldMode ? 'XAU/USD' : 'BTC/USDT');
   const [showAssetPicker, setShowAssetPicker] = useState<boolean>(false);
@@ -471,8 +515,17 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
 
   const [tradeDurationSec, setTradeDurationSec] = useState<number>(60);
   const [customMinutesStr, setCustomMinutesStr] = useState<string>('1');
-  const [tradeAmount, setTradeAmount] = useState<number>(100);
-  const [customAmountStr, setCustomAmountStr] = useState<string>('100');
+  const [tradeAmount, setTradeAmount] = useState<number>(() =>
+    activeCurrency === 'USD' ? 1 : activeCurrency === 'PKR' ? 250 : 100
+  );
+  const [customAmountStr, setCustomAmountStr] = useState<string>(() =>
+    activeCurrency === 'USD' ? '1' : activeCurrency === 'PKR' ? '250' : '100'
+  );
+  useEffect(() => {
+    const def = activeCurrency === 'USD' ? 1 : activeCurrency === 'PKR' ? 250 : 100;
+    setTradeAmount(def);
+    setCustomAmountStr(String(def));
+  }, [activeCurrency]);
   const [orderModalDirection, setOrderModalDirection] = useState<'UP' | 'DOWN' | null>(null);
   const amountInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -1614,13 +1667,14 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
   const handleConfirmOrderFromModal = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!orderModalDirection) return;
-    const amt = Number(customAmountStr) || tradeAmount;
-    if (isNaN(amt) || amt < 10) {
-      showToast('Minimum trade amount is ৳10');
+    const rawDispAmt = Number(customAmountStr) || tradeAmount;
+    const amtBdt = +(rawDispAmt * currencyRateBdt).toFixed(2);
+    if (isNaN(amtBdt) || amtBdt < 10) {
+      showToast(`Minimum trade amount is ${currencySymbol}${minCurrStake} (৳10)`);
       return;
     }
     const playableBal = Math.max(0, +(Number(user.balance || 0) - Math.max(0, Number(user.lockedBalance || 0))).toFixed(2));
-    if (playableBal < amt) {
+    if (playableBal < amtBdt) {
       showToast('Insufficient wallet balance!');
       return;
     }
@@ -1631,7 +1685,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
         id: `pend_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         asset: selectedAsset,
         direction: orderModalDirection,
-        amount: amt,
+        amount: amtBdt,
         durationSec: tradeDurationSec,
         targetTimeLabel: pendingClockStr,
         triggerAtMs,
@@ -1644,20 +1698,21 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
       return;
     }
 
-    const res = placeBinaryTrade(selectedAsset, orderModalDirection, amt, tradeDurationSec, assetPrice);
+    const res = placeBinaryTrade(selectedAsset, orderModalDirection, amtBdt, tradeDurationSec, assetPrice);
     if (res.success) {
       setOrderModalDirection(null);
     }
   };
 
   const handleConfirmPendingOrder = () => {
-    const amt = Number(customAmountStr) || tradeAmount;
-    if (isNaN(amt) || amt < 10) {
-      showToast('Minimum pending trade amount is ৳10');
+    const rawDispAmt = Number(customAmountStr) || tradeAmount;
+    const amtBdt = +(rawDispAmt * currencyRateBdt).toFixed(2);
+    if (isNaN(amtBdt) || amtBdt < 10) {
+      showToast(`Minimum pending trade amount is ${currencySymbol}${minCurrStake} (৳10)`);
       return;
     }
     const playableBal = Math.max(0, +(Number(user.balance || 0) - Math.max(0, Number(user.lockedBalance || 0))).toFixed(2));
-    if (playableBal < amt) {
+    if (playableBal < amtBdt) {
       showToast('Insufficient wallet balance!');
       return;
     }
@@ -1666,7 +1721,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
       id: `pend_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       asset: selectedAsset,
       direction: pendingDirection,
-      amount: amt,
+      amount: amtBdt,
       durationSec: tradeDurationSec,
       targetTimeLabel: pendingClockStr,
       triggerAtMs,
@@ -1718,7 +1773,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
             </button>
 
             <div
-              className={`px-2.5 py-1 rounded-xl border flex items-center gap-1.5 min-w-0 ${
+              className={`px-2 py-1 rounded-xl border flex items-center gap-1.5 min-w-0 ${
                 isGoldMode
                   ? 'bg-amber-50/75 border-amber-200'
                   : 'bg-slate-50 border-slate-200'
@@ -1734,8 +1789,32 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                 {isGoldMode ? 'GOLD' : 'REAL'}
               </span>
               <span className="text-xs font-black font-mono tabular-nums truncate text-slate-900">
-                ৳{Math.max(0, (user.balance || 0) - (user.lockedBalance || 0)).toFixed(2)}
+                {formatCurrAmount(Math.max(0, (user.balance || 0) - (user.lockedBalance || 0)), 2)}
               </span>
+            </div>
+
+            <div className="flex items-center rounded-xl border border-slate-200 bg-slate-50 p-0.5 flex-shrink-0">
+              {(['BDT', 'USD', 'PKR'] as TradeCurrency[]).map((curr) => {
+                const isSelected = activeCurrency === curr;
+                return (
+                  <button
+                    key={curr}
+                    type="button"
+                    onClick={() => {
+                      if (!isSelected) setPendingCurrencySwitch(curr);
+                    }}
+                    className={`px-1.5 py-1 rounded-lg text-[9.5px] font-black transition-all cursor-pointer ${
+                      isSelected
+                        ? isGoldMode
+                          ? 'bg-amber-500 text-white shadow-2xs'
+                          : 'bg-cyan-600 text-white shadow-2xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {curr}
+                  </button>
+                );
+              })}
             </div>
 
             <button
@@ -2095,7 +2174,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                             {t.direction === 'UP' ? '▲ BUY' : '▼ SELL'} {t.asset}
                           </div>
                           <div className="text-[10px] font-mono text-slate-500">
-                            @{formatAssetPrice(t.entryPrice, spec)} • ৳{t.amount}
+                            @{formatAssetPrice(t.entryPrice, spec)} • {formatCurrAmount(t.amount)}
                           </div>
                         </div>
                         <span
@@ -2126,7 +2205,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                     >
                       <div>
                         <div className="font-black text-slate-900">
-                          {p.direction === 'UP' ? '▲ BUY' : '▼ SELL'} {p.asset} • ৳{p.amount}
+                          {p.direction === 'UP' ? '▲ BUY' : '▼ SELL'} {p.asset} • {formatCurrAmount(p.amount)}
                         </div>
                         <div className="text-[10px] font-mono text-amber-700">
                           Executes at {p.targetTimeLabel} • Expiry {formatDurationLabel(p.durationSec)}
@@ -2180,7 +2259,9 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                             won ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-600'
                           }`}
                         >
-                          {won ? `+৳${(t.winAmount ?? t.amount * (1 + t.payoutRate)).toFixed(2)}` : `-৳${t.amount.toFixed(2)}`}
+                          {won
+                            ? `+${formatCurrAmount(t.winAmount ?? t.amount * (1 + t.payoutRate), 2)}`
+                            : `-${formatCurrAmount(t.amount, 2)}`}
                         </span>
                       </div>
                     );
@@ -2865,11 +2946,11 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
 
           <div className="flex items-center gap-1.5 font-mono tabular-nums">
             <span className="font-bold text-slate-500">
-              Amt: <strong className="text-slate-900">৳{Number(customAmountStr) || tradeAmount}</strong>
+              Amt: <strong className="text-slate-900">{currencySymbol}{Number(customAmountStr) || tradeAmount}</strong>
             </span>
             <span className="text-slate-300">|</span>
             <span className="font-black text-emerald-600">
-              Win ৳{((Number(customAmountStr) || tradeAmount) * (1 + activeSpec.payoutRate)).toFixed(0)}
+              Win {currencySymbol}{((Number(customAmountStr) || tradeAmount) * (1 + activeSpec.payoutRate)).toFixed(activeCurrency === 'USD' ? 2 : 0)}
             </span>
           </div>
         </div>
@@ -3069,7 +3150,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                   onClick={handleConfirmPendingOrder}
                   className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 text-white text-xs font-black shadow-sm active:scale-98"
                 >
-                  Set Pending Trade ({pendingClockStr} • ৳{customAmountStr || tradeAmount})
+                  Set Pending Trade ({pendingClockStr} • {currencySymbol}{customAmountStr || tradeAmount})
                 </button>
               </div>
             )}
@@ -3129,15 +3210,17 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
             {/* Amount Input & Steppers */}
             <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2.5">
               <div className="flex items-center justify-between text-[11px] font-bold text-slate-500">
-                <span>Enter Investment Amount (Min ৳10)</span>
-                <span className="font-mono text-slate-700">Bal: ৳{playableBalance.toFixed(0)}</span>
+                <span>Enter Investment ({activeCurrency}, Min {currencySymbol}{minCurrStake})</span>
+                <span className="font-mono text-slate-700">
+                  Bal: {formatCurrAmount(playableBalance, activeCurrency === 'USD' ? 2 : 0)}
+                </span>
               </div>
 
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => {
-                    const next = Math.max(10, (Number(customAmountStr) || 20) - 10);
+                    const next = Math.max(minCurrStake, +((Number(customAmountStr) || minCurrStake) - stepCurrStake).toFixed(2));
                     setTradeAmount(next);
                     setCustomAmountStr(String(next));
                   }}
@@ -3146,12 +3229,13 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                   <Minus className="w-4 h-4" />
                 </button>
                 <div className="flex-1 flex items-center bg-white border-2 border-cyan-500/70 rounded-xl px-3 h-11">
-                  <span className="font-mono font-black text-base text-cyan-700 mr-1">৳</span>
+                  <span className="font-mono font-black text-base text-cyan-700 mr-1">{currencySymbol}</span>
                   <input
                     ref={amountInputRef}
                     type="number"
-                    inputMode="numeric"
-                    min={10}
+                    step="any"
+                    inputMode="decimal"
+                    min={minCurrStake}
                     value={customAmountStr}
                     onChange={(e) => {
                       setCustomAmountStr(e.target.value);
@@ -3164,7 +3248,8 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                 <button
                   type="button"
                   onClick={() => {
-                    const next = Math.min(50000, (Number(customAmountStr) || 0) + 10);
+                    const maxDisp = Math.max(minCurrStake, +(toDisplayCurr(50000)).toFixed(2));
+                    const next = Math.min(maxDisp, +((Number(customAmountStr) || 0) + stepCurrStake).toFixed(2));
                     setTradeAmount(next);
                     setCustomAmountStr(String(next));
                   }}
@@ -3175,7 +3260,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
               </div>
 
               <div className="grid grid-cols-6 gap-1.5">
-                {QUICK_AMOUNTS.map((amt) => (
+                {currencyQuickAmounts.map((amt) => (
                   <button
                     key={amt}
                     type="button"
@@ -3189,15 +3274,17 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                         : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
                     }`}
                   >
-                    ৳{amt}
+                    {currencySymbol}{amt}
                   </button>
                 ))}
                 <button
                   type="button"
                   onClick={() => {
-                    const maxAmt = Math.max(10, Math.floor(playableBalance));
-                    setTradeAmount(maxAmt);
-                    setCustomAmountStr(String(maxAmt));
+                    const maxDisp = activeCurrency === 'USD'
+                      ? Math.max(minCurrStake, +toDisplayCurr(playableBalance).toFixed(2))
+                      : Math.max(minCurrStake, Math.floor(toDisplayCurr(playableBalance)));
+                    setTradeAmount(maxDisp);
+                    setCustomAmountStr(String(maxDisp));
                   }}
                   className="py-1.5 rounded-lg text-[10.5px] font-black border bg-amber-50 border-amber-300 text-amber-800"
                 >
@@ -3239,7 +3326,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
             <div className="flex items-center justify-between px-1 text-xs">
               <span className="font-bold text-slate-500">Projected Return ({tradeExpiryLabel})</span>
               <span className="font-mono font-black text-emerald-600 text-sm tabular-nums">
-                ৳{((Number(customAmountStr) || tradeAmount) * (1 + activeSpec.payoutRate)).toFixed(2)}
+                {currencySymbol}{((Number(customAmountStr) || tradeAmount) * (1 + activeSpec.payoutRate)).toFixed(2)}
               </span>
             </div>
 
@@ -3258,11 +3345,61 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
               )}
               <span>
                 {pendingTradeMode
-                  ? `Schedule ${orderModalDirection === 'UP' ? 'Buy' : 'Sell'} (${pendingClockStr}) • ৳${Number(customAmountStr) || 0}`
-                  : `Place ${orderModalDirection === 'UP' ? 'Buy ↑' : 'Sell ↓'} Trade • ৳${Number(customAmountStr) || 0}`}
+                  ? `Schedule ${orderModalDirection === 'UP' ? 'Buy' : 'Sell'} (${pendingClockStr}) • ${currencySymbol}${Number(customAmountStr) || 0}`
+                  : `Place ${orderModalDirection === 'UP' ? 'Buy ↑' : 'Sell ↓'} Trade • ${currencySymbol}${Number(customAmountStr) || 0}`}
               </span>
             </button>
           </form>
+        </div>
+      )}
+
+      {/* Currency Switch Confirmation Modal (৳5 Switch Fee) */}
+      {pendingCurrencySwitch && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => !isSwitchingCurrency && setPendingCurrencySwitch(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-xs bg-white rounded-3xl p-5 border border-slate-200 shadow-2xl space-y-4 text-center"
+          >
+            <div className="w-12 h-12 rounded-2xl bg-cyan-50 border border-cyan-200 text-cyan-700 font-black text-lg flex items-center justify-center mx-auto">
+              {pendingCurrencySwitch === 'USD' ? '$' : pendingCurrencySwitch === 'PKR' ? 'Rs' : '৳'}
+            </div>
+            <div className="space-y-1">
+              <h3 className="text-base font-black text-slate-900">
+                Switch to {pendingCurrencySwitch} Trading?
+              </h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Changing trading currency deducts a <strong className="text-rose-600">৳5.00 fee</strong> from your wallet balance.
+              </p>
+              <div className="text-[11px] font-mono text-cyan-700 bg-cyan-50 border border-cyan-100 rounded-xl py-1.5 px-2.5 mt-2">
+                {pendingCurrencySwitch === 'USD'
+                  ? `1 USD = ৳${usdtRateBdt}`
+                  : pendingCurrencySwitch === 'PKR'
+                  ? `1 PKR = ৳${pkrRateBdt}`
+                  : 'Native BDT (৳)'}
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                disabled={isSwitchingCurrency}
+                onClick={() => setPendingCurrencySwitch(null)}
+                className="py-2.5 rounded-full bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isSwitchingCurrency}
+                onClick={handleConfirmCurrencySwitch}
+                className="py-2.5 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white text-xs font-black shadow-md disabled:opacity-50"
+              >
+                {isSwitchingCurrency ? 'Switching...' : 'Switch (৳5)'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

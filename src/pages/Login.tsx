@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { ArrowLeft, Smartphone, Mail, Lock, Eye, EyeOff, Check, ShieldCheck, Ban } from 'lucide-react';
+import { ArrowLeft, Smartphone, Mail, Lock, Eye, EyeOff, Check, ShieldCheck, Ban, ChevronDown } from 'lucide-react';
 import { getLanguageBadge, getTranslation } from '../utils/i18n';
 import { Ewi777Logo, LanguageFlagBadge } from '../components/BrandLogos';
 import { EventRewardsModal } from '../components/AccountIcons';
@@ -15,6 +15,8 @@ export const Login: React.FC<LoginProps> = ({ onOpenLanguage }) => {
   const {
     user,
     login,
+    sendSupportMessage,
+    requestPasswordRecovery,
     setActiveTab,
     goBack,
     language,
@@ -31,12 +33,52 @@ export const Login: React.FC<LoginProps> = ({ onOpenLanguage }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberPassword, setRememberPassword] = useState(true);
   const [countryCode, setCountryCode] = useState('+880');
+  const [showCountryMenu, setShowCountryMenu] = useState(false);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [captchaOpen, setCaptchaOpen] = useState(false);
   const [pendingTarget, setPendingTarget] = useState<string | null>(null);
   const [showEventRewards, setShowEventRewards] = useState<boolean>(!user.isLoggedIn);
   const [banAlert, setBanAlert] = useState<string | null>(null);
+
+  const handleForgotPasswordToMentor = () => {
+    let chatUserId = user.isLoggedIn && user.id ? user.id : '';
+    if (!chatUserId) {
+      try {
+        const existing = localStorage.getItem('ewi777_guest_chat_id');
+        chatUserId =
+          existing && existing.startsWith('guest_rec_')
+            ? existing
+            : `guest_rec_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+        localStorage.setItem('ewi777_guest_chat_id', chatUserId);
+      } catch {
+        chatUserId = `guest_rec_${Date.now().toString(36)}`;
+      }
+    }
+    const targetInput =
+      authMode === 'phone'
+        ? phoneNumber.trim()
+          ? `${countryCode}${phoneNumber.trim().replace(/^0+/, '')}`
+          : ''
+        : email.trim();
+    const label = targetInput || 'Not entered yet';
+    if (targetInput && authMode === 'phone') {
+      requestPasswordRecovery(targetInput, 'Auto forgot-password request sent from Login page').catch(() => {});
+    }
+    sendSupportMessage({
+      userId: chatUserId,
+      userUid: user.isLoggedIn && user.uid ? user.uid : chatUserId,
+      userNickname: user.isLoggedIn ? user.nickname || user.phone || 'Member' : targetInput || 'Forgot Password User',
+      userPhone: targetInput || user.phone || 'Guest',
+      sender: 'user',
+      channel: 'mentor_chat',
+      category: 'account_password',
+      suppressAutoReply: true,
+      text: `Forgot Password Request — Account: ${label}. Please help recover/reset my login password.`
+    }).catch(() => {});
+    showToast('Forgot password request sent to Mentor!');
+    setActiveTab('live-chat', '#/live-chat?channel=mentor');
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -210,21 +252,42 @@ export const Login: React.FC<LoginProps> = ({ onOpenLanguage }) => {
                   <span>{getTranslation(language, 'phoneNumber')}</span>
                 </label>
                 <div className="flex gap-2">
-                  <div className="relative min-w-[106px]">
-                    <select
-                      value={countryCode}
-                      onChange={(e) => {
-                        setCountryCode(e.target.value);
-                        setPhoneNumber('');
-                      }}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-2.5 pr-6 py-3 text-xs font-bold text-slate-700 focus:outline-none focus:ring-1 focus:ring-cyan-500 appearance-none"
+                  <div className="relative min-w-[104px]">
+                    <button
+                      type="button"
+                      onClick={() => setShowCountryMenu((v) => !v)}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2.5 text-xs font-bold text-slate-800 flex items-center justify-between gap-1.5 focus:outline-none focus:ring-1 focus:ring-cyan-500"
                     >
-                      <option value="+880">BD +880</option>
-                      <option value="+92">PK +92</option>
-                    </select>
-                    <div className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-slate-400 text-[10px]">
-                      ▼
-                    </div>
+                      <span className="flex items-center gap-1.5">
+                        <LanguageFlagBadge code={countryCode === '+880' ? 'bd' : 'pk'} />
+                        <span className="font-mono font-black">{countryCode}</span>
+                      </span>
+                      <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                    </button>
+                    {showCountryMenu && (
+                      <div className="absolute left-0 top-full mt-1 w-full bg-white border border-slate-200 rounded-xl shadow-lg z-20 overflow-hidden">
+                        {[
+                          { code: '+880', flag: 'bd' as const },
+                          { code: '+92', flag: 'pk' as const }
+                        ].map((opt) => (
+                          <button
+                            key={opt.code}
+                            type="button"
+                            onClick={() => {
+                              setCountryCode(opt.code);
+                              setPhoneNumber('');
+                              setShowCountryMenu(false);
+                            }}
+                            className={`w-full px-2.5 py-2 text-xs font-black flex items-center gap-2 hover:bg-cyan-50 ${
+                              countryCode === opt.code ? 'bg-cyan-50 text-cyan-800' : 'text-slate-700'
+                            }`}
+                          >
+                            <LanguageFlagBadge code={opt.flag} />
+                            <span className="font-mono">{opt.code}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   <input
@@ -311,7 +374,7 @@ export const Login: React.FC<LoginProps> = ({ onOpenLanguage }) => {
 
               <button
                 type="button"
-                onClick={() => setActiveTab('live-chat', '#/live-chat')}
+                onClick={handleForgotPasswordToMentor}
                 className="text-cyan-700 font-semibold hover:underline"
               >
                 {getTranslation(language, 'forgotPassword')}

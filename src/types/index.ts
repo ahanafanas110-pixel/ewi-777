@@ -3,6 +3,8 @@ export type Language = 'en' | 'bn' | 'hi' | 'ur';
 export type WinGoMode = '30s' | '1m' | '3m' | '5m';
 export type EwiWingoMode = '15s' | '30s' | '1m' | '3m';
 
+export type TradeCurrency = 'BDT' | 'USD' | 'PKR';
+
 export interface User {
   id: string;
   uid: string;
@@ -11,6 +13,7 @@ export interface User {
   verifiedEmail?: string;
   gmailVerified?: boolean;
   gmailVerifiedAt?: string;
+  tradeCurrency?: TradeCurrency;
   nickname: string;
   avatar: string;
   balance: number;
@@ -626,6 +629,7 @@ export interface AdminSettings {
   popupImageUrl?: string;
   enableSystemPopup?: boolean;
   usdtRateBdt?: number;
+  pkrRateBdt?: number;
   banners: Array<{
     id: string;
     url: string;
@@ -657,6 +661,8 @@ export interface AdminSettings {
   adminPassword?: string;
   adminPhoneHash?: string;
   adminPasswordHash?: string;
+  adminPhoneCustom?: boolean;
+  adminPasswordCustom?: boolean;
 }
 
 export interface MentorAccount {
