@@ -267,6 +267,11 @@ export const LiveChat: React.FC = () => {
     try {
       const isSupportChannel = chatChannel === 'support';
       const resolvedUidForMsg = verifiedSupportUid || activeChatUid;
+      const isBareUidCandidate =
+        isSupportChannel &&
+        !verifiedSupportUid &&
+        !imageUrl &&
+        /^\s*(?:uid\s*[:#-]?\s*)?\d{4,12}\s*$/i.test(text);
 
       await sendSupportMessage({
         userId: activeChatUserId,
@@ -278,11 +283,11 @@ export const LiveChat: React.FC = () => {
         text,
         imageUrl,
         category: explicitCategory || inferClientSupportCategory(text),
-        // Customer Service channel NEVER triggers AI bot auto-replies once verified OR during UID check
-        suppressAutoReply: isSupportChannel || Boolean(imageUrl)
+        // Auto-reply warmly to ALL questions (both Live Chat & Mentor Chat), staying silent only on bare-UID checks or photo uploads
+        suppressAutoReply: Boolean(imageUrl) || isBareUidCandidate
       });
 
-      if (isSupportChannel && !verifiedSupportUid && !imageUrl) {
+      if (isBareUidCandidate) {
         const candidate = extractCandidateUid(text);
         const check = candidate ? await verifyUidCandidate(candidate) : { matched: false, uid: '' };
 
@@ -314,7 +319,7 @@ export const LiveChat: React.FC = () => {
             repliedByRole: 'admin',
             repliedByName: 'DESHI WIN Support',
             suppressAutoReply: true,
-            text: '❌ দুঃখিত, UID ম্যাচ হয়নি।\nঅনুগ্রহ করে আপনার সঠিক রেজিস্টার্ড UID নম্বরটি লিখে পাঠান (যেমন: 100001)।'
+            text: '❌ দুঃখিত, UID ম্যাচ হয়নি।\nঅনুগ্রহ করে আপনার সঠিক রেজিস্টার্ড UID নম্বরটি লিখে পাঠান (যেমন: 100001), অথবা আপনার প্রশ্ন লিখে পাঠান।'
           });
         }
       }

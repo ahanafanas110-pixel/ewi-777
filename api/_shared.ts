@@ -37,10 +37,38 @@ export function decodeFirestoreDoc(docJson: any): Record<string, any> | null {
   return out;
 }
 
+let firestoreQuotaCooldownUntil = 0;
+
+export function isServerFirestoreCooldownActive(): boolean {
+  return Date.now() < firestoreQuotaCooldownUntil;
+}
+
+export function tripServerFirestoreCooldown(ms = 15 * 60 * 1000): void {
+  firestoreQuotaCooldownUntil = Math.max(firestoreQuotaCooldownUntil, Date.now() + ms);
+}
+
+function checkResponseForQuotaExhaustion(status: number, bodyText: string): boolean {
+  if (
+    status === 429 ||
+    /quota\s*limit\s*exceeded|resource[-_ ]exhausted|daily\s*read\s*units|free\s*tier\s*database/i.test(bodyText || '')
+  ) {
+    tripServerFirestoreCooldown();
+    return true;
+  }
+  return false;
+}
+
 export async function getFirestoreDoc(col: string, docId: string): Promise<Record<string, any> | null> {
+  if (isServerFirestoreCooldownActive()) return null;
   try {
     const res = await fetch(`${getBaseFirestoreDocUrl()}/${col}/${encodeURIComponent(docId)}`);
-    if (!res.ok) return null;
+    if (!res.ok) {
+      if (res.status === 429) {
+        const errTxt = await res.text().catch(() => '');
+        checkResponseForQuotaExhaustion(res.status, errTxt);
+      }
+      return null;
+    }
     const json = await res.json().catch(() => null);
     return decodeFirestoreDoc(json);
   } catch {
@@ -56,13 +84,18 @@ export async function listFirestoreCollection(col: string, pageSize = 300): Prom
 }
 
 export async function runFirestoreQuery(structuredQuery: Record<string, any>): Promise<Array<{ id: string; data: Record<string, any> }>> {
+  if (isServerFirestoreCooldownActive()) return [];
   try {
     const res = await fetch(`${getBaseFirestoreDocUrl()}:runQuery`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ structuredQuery })
     });
-    if (!res.ok) return [];
+    if (!res.ok) {
+      const errTxt = await res.text().catch(() => '');
+      checkResponseForQuotaExhaustion(res.status, errTxt);
+      return [];
+    }
     const rows = await res.json().catch(() => []);
     if (!Array.isArray(rows)) return [];
     const out: Array<{ id: string; data: Record<string, any> }> = [];
@@ -81,6 +114,7 @@ export async function runFirestoreQuery(structuredQuery: Record<string, any>): P
 }
 
 export async function patchFirestoreDoc(col: string, docId: string, fullObj: Record<string, any>): Promise<boolean> {
+  if (isServerFirestoreCooldownActive()) return false;
   const fields: Record<string, any> = {};
   for (const [k, v] of Object.entries(fullObj)) {
     if (v !== undefined) {
@@ -93,6 +127,10 @@ export async function patchFirestoreDoc(col: string, docId: string, fullObj: Rec
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ fields })
     });
+    if (!res.ok && res.status === 429) {
+      const errTxt = await res.text().catch(() => '');
+      checkResponseForQuotaExhaustion(res.status, errTxt);
+    }
     return res.ok;
   } catch {
     return false;
@@ -100,10 +138,15 @@ export async function patchFirestoreDoc(col: string, docId: string, fullObj: Rec
 }
 
 export async function deleteFirestoreDoc(col: string, docId: string): Promise<boolean> {
+  if (isServerFirestoreCooldownActive()) return false;
   try {
     const res = await fetch(`${getBaseFirestoreDocUrl()}/${col}/${encodeURIComponent(docId)}`, {
       method: 'DELETE'
     });
+    if (!res.ok && res.status === 429) {
+      const errTxt = await res.text().catch(() => '');
+      checkResponseForQuotaExhaustion(res.status, errTxt);
+    }
     return res.ok || res.status === 404;
   } catch {
     return false;

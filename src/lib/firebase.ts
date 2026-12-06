@@ -6,7 +6,6 @@ import {
   collection,
   getDoc,
   getDocs,
-  getDocFromServer,
   setDoc,
   updateDoc,
   deleteDoc,
@@ -113,7 +112,35 @@ interface FirestoreErrorInfo {
   };
 }
 
+const QUOTA_COOLDOWN_KEY = 'ewi777_fb_quota_until';
+let firestoreQuotaCooldownUntil = (() => {
+  try {
+    return Number(sessionStorage.getItem(QUOTA_COOLDOWN_KEY) || '0') || 0;
+  } catch {
+    return 0;
+  }
+})();
+
+export function isFirestoreQuotaCooldownActive(): boolean {
+  return Date.now() < firestoreQuotaCooldownUntil;
+}
+
+export function tripFirestoreQuotaCooldown(durationMs = 15 * 60 * 1000): void {
+  firestoreQuotaCooldownUntil = Math.max(firestoreQuotaCooldownUntil, Date.now() + durationMs);
+  try {
+    sessionStorage.setItem(QUOTA_COOLDOWN_KEY, String(firestoreQuotaCooldownUntil));
+  } catch {}
+}
+
+function isQuotaError(error: unknown): boolean {
+  const msg = error instanceof Error ? error.message : String(error || '');
+  return /quota\s*limit\s*exceeded|resource[-_ ]exhausted|daily\s*read\s*units|free\s*tier\s*database/i.test(msg);
+}
+
 export function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null): never {
+  if (isQuotaError(error)) {
+    tripFirestoreQuotaCooldown();
+  }
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
@@ -136,23 +163,16 @@ export function handleFirestoreError(error: unknown, operationType: OperationTyp
 }
 
 function logFirestoreNonFatal(error: unknown, operationType: OperationType, path: string | null) {
+  if (isQuotaError(error)) {
+    tripFirestoreQuotaCooldown();
+    return;
+  }
   try {
     handleFirestoreError(error, operationType, path);
   } catch {
     // Error structured & logged cleanly without crashing client render loop
   }
 }
-
-async function testConnection() {
-  try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
-    }
-  }
-}
-testConnection();
 
 function sanitizeFirestoreId(rawId: string): string {
   const cleaned = String(rawId || '')
@@ -235,6 +255,7 @@ export async function deleteBoundWalletInFirebase(cleanNum: string): Promise<voi
 export function subscribeAppSettingsInFirebase(
   onUpdate: (settings: Partial<AdminSettings>) => void
 ): Unsubscribe {
+  if (isFirestoreQuotaCooldownActive()) return () => {};
   const path = 'appConfig/settings';
   return onSnapshot(
     doc(db, 'appConfig', 'settings'),
@@ -295,6 +316,7 @@ export async function saveAppSettingsToFirebase(settings: AdminSettings): Promis
 }
 
 export async function getAppSettingsFromFirebase(): Promise<Partial<AdminSettings> | null> {
+  if (isFirestoreQuotaCooldownActive()) return null;
   const path = 'appConfig/settings';
   try {
     const snap = await getDoc(doc(db, 'appConfig', 'settings'));
@@ -307,6 +329,7 @@ export async function getAppSettingsFromFirebase(): Promise<Partial<AdminSetting
 
 // ================= USERS =================
 export function subscribeUsersInFirebase(onUpdate: (users: User[]) => void): Unsubscribe {
+  if (isFirestoreQuotaCooldownActive()) return () => {};
   const path = 'users';
   const q = query(collection(db, 'users'), limit(600));
   return onSnapshot(
@@ -430,6 +453,7 @@ export async function deleteUserFromFirebase(userId: string): Promise<void> {
 }
 
 export async function fetchAllUsersFromFirebase(): Promise<User[]> {
+  if (isFirestoreQuotaCooldownActive()) return [];
   const path = 'users';
   try {
     const q = query(collection(db, 'users'), limit(600));
@@ -453,6 +477,7 @@ export async function fetchAllUsersFromFirebase(): Promise<User[]> {
 }
 
 export async function findUserByInviteCodeInFirebase(rawCode: string): Promise<User | null> {
+  if (isFirestoreQuotaCooldownActive()) return null;
   const raw = String(rawCode || '').trim();
   if (!raw) return null;
   const upper = raw.toUpperCase();
@@ -475,18 +500,6 @@ export async function findUserByInviteCodeInFirebase(rawCode: string): Promise<U
         if (d?.id) return d;
       }
     }
-    // Bounded fallback scan in case of mixed-case invite codes
-    const fallbackSnap = await getDocs(query(collection(db, 'users'), limit(350)));
-    for (const docSnap of fallbackSnap.docs) {
-      const d = docSnap.data() as User;
-      if (!d?.id) continue;
-      if (
-        (d.inviteCode && d.inviteCode.trim().toUpperCase() === upper) ||
-        (d.uid && d.uid.trim().toUpperCase() === upper)
-      ) {
-        return d;
-      }
-    }
     return null;
   } catch (error) {
     logFirestoreNonFatal(error, OperationType.LIST, `users?inviteCode=${upper}`);
@@ -495,6 +508,7 @@ export async function findUserByInviteCodeInFirebase(rawCode: string): Promise<U
 }
 
 export async function findUserByUidInFirebase(rawUid: string): Promise<User | null> {
+  if (isFirestoreQuotaCooldownActive()) return null;
   const cleanUid = String(rawUid || '').trim();
   if (!cleanUid) return null;
   try {
@@ -516,6 +530,7 @@ export async function findUserByUidInFirebase(rawUid: string): Promise<User | nu
 }
 
 export async function fetchTopBalanceUsersFromFirebase(maxCount = 20): Promise<User[]> {
+  if (isFirestoreQuotaCooldownActive()) return [];
   const safeLimit = Math.max(1, Math.min(50, Number(maxCount) || 20));
   const path = `users?orderBy=balance&limit=${safeLimit}`;
   try {
@@ -713,6 +728,7 @@ export async function updateWithdrawInFirebase(
 export function subscribeSupportMessagesInFirebase(
   onUpdate: (messages: SupportMessage[]) => void
 ): Unsubscribe {
+  if (isFirestoreQuotaCooldownActive()) return () => {};
   const path = 'supportMessages';
   const q = query(collection(db, 'supportMessages'), orderBy('timestamp', 'desc'), limit(400));
   return onSnapshot(
@@ -736,6 +752,7 @@ export function subscribeUserSupportMessagesInFirebase(
   userId: string,
   onUpdate: (messages: SupportMessage[]) => void
 ): Unsubscribe {
+  if (isFirestoreQuotaCooldownActive()) return () => {};
   const uid = String(userId || '').trim();
   if (!uid) return () => {};
   const path = `supportMessages?userId=${uid}`;
@@ -758,17 +775,40 @@ export function subscribeUserSupportMessagesInFirebase(
 }
 
 export async function saveSupportMessageToFirebase(msg: SupportMessage): Promise<void> {
-  if (!msg?.id) return;
+  if (!msg?.id || isFirestoreQuotaCooldownActive()) return;
   const id = sanitizeFirestoreId(msg.id);
   const path = `supportMessages/${id}`;
   try {
+    const ref = doc(db, 'supportMessages', id);
+
+    const cleanChannel =
+      msg.channel === 'agent_line'
+        ? 'agent_line'
+        : msg.channel === 'mentor_chat'
+        ? 'mentor_chat'
+        : 'support';
+    const cleanRole =
+      msg.repliedByRole === 'mentor' || msg.repliedByRole === 'admin'
+        ? msg.repliedByRole
+        : undefined;
+
     const payload = stripUndefinedDeep({
-      ...msg,
       id,
+      userId: String(msg.userId || 'guest').slice(0, 128),
+      ...(msg.userUid ? { userUid: String(msg.userUid).slice(0, 128) } : {}),
+      ...(msg.userNickname ? { userNickname: String(msg.userNickname).slice(0, 80) } : {}),
+      ...(msg.userPhone ? { userPhone: String(msg.userPhone).slice(0, 64) } : {}),
+      sender: msg.sender === 'admin' ? 'admin' : 'user',
+      channel: cleanChannel,
+      ...(msg.category ? { category: String(msg.category).slice(0, 48) } : {}),
+      ...(cleanRole ? { repliedByRole: cleanRole } : {}),
+      ...(msg.repliedByName ? { repliedByName: String(msg.repliedByName).slice(0, 80) } : {}),
       text: String(msg.text || '').slice(0, 4000),
-      ...(msg.imageUrl ? { imageUrl: String(msg.imageUrl).slice(0, 320000) } : {})
+      ...(msg.imageUrl ? { imageUrl: String(msg.imageUrl).slice(0, 320000) } : {}),
+      ...(msg.time ? { time: String(msg.time).slice(0, 32) } : {}),
+      timestamp: Number(msg.timestamp) || Date.now()
     });
-    await setDoc(doc(db, 'supportMessages', id), payload);
+    await setDoc(ref, payload);
   } catch (error) {
     logFirestoreNonFatal(error, OperationType.CREATE, path);
   }
@@ -1004,11 +1044,12 @@ export function subscribeUserTransactionsInFirebase(
 }
 
 export async function saveTransactionToFirebase(tx: Transaction): Promise<void> {
-  if (!tx?.id) return;
+  if (!tx?.id || isFirestoreQuotaCooldownActive()) return;
   const id = sanitizeFirestoreId(tx.id);
   const path = `transactions/${id}`;
   try {
-    await setDoc(doc(db, 'transactions', id), stripUndefinedDeep({ ...tx, id }));
+    const ref = doc(db, 'transactions', id);
+    await setDoc(ref, stripUndefinedDeep({ ...tx, id }), { merge: true });
   } catch (error) {
     logFirestoreNonFatal(error, OperationType.CREATE, path);
   }
@@ -1232,6 +1273,7 @@ export function subscribeCrashStateInFirebase(
   game: 'aviator' | 'luckyjet',
   onUpdate: (state: CrashPoolState) => void
 ): Unsubscribe {
+  if (isFirestoreQuotaCooldownActive()) return () => {};
   const path = `crashState/${game}`;
   return onSnapshot(
     doc(db, 'crashState', game),

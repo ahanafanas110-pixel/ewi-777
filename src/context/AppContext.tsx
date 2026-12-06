@@ -431,6 +431,7 @@ interface AppContextType {
   holdUserBalance: (userId: string, amount?: number, reason?: string) => { success: boolean; message: string };
   releaseLockedBalance: (userId: string, amount?: number, addTurnover?: number) => { success: boolean; message: string };
   adminUpdateUserRole: (userId: string, role: 'USER' | 'VIP' | 'ADMIN') => void;
+  adminToggleUserMentor: (userId: string, enable: boolean) => void;
   adminDeleteUser: (userId: string) => void;
   adminSendUserNotice: (userId: string, message: string) => void;
   updateWithdrawStatus: (
@@ -2530,6 +2531,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       matched.banReason !== userRef.current.banReason ||
       matched.turnoverRequired !== userRef.current.turnoverRequired ||
       matched.role !== userRef.current.role ||
+      Boolean(matched.isMentor) !== Boolean(userRef.current.isMentor) ||
       resolvedGmailVerified !== Boolean(userRef.current.gmailVerified) ||
       resolvedVerifiedEmail !== (userRef.current.verifiedEmail || '') ||
       (matched.boundBkash || '') !== (userRef.current.boundBkash || '') ||
@@ -2561,6 +2563,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           totalWithdrawn: Number(matched.totalWithdrawn) || userRef.current.totalWithdrawn || 0,
           vipLevel: matched.vipLevel ?? userRef.current.vipLevel,
           role: matched.role ?? userRef.current.role,
+          isMentor: Boolean(matched.isMentor),
           turnoverRequired: Number(matched.turnoverRequired) || 0,
           isBanned: matched.isBanned,
           banReason: matched.banReason,
@@ -2628,12 +2631,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         activeTabRef.current === 'customer-service' ||
         activeTabRef.current === 'agent-line-customer-service';
       const minGap = isPrivileged
-        ? 3000
+        ? 4000
         : onFastSupportView
-        ? 2500
+        ? 3000
         : isLoggedInUser
-        ? 4500
-        : 6000;
+        ? 6500
+        : 12000;
       const now = Date.now();
       if (!forceRun && now - lastTickMs < minGap) return;
 
@@ -3135,7 +3138,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const interval = setInterval(() => {
       if (document.visibilityState === 'hidden') return;
       syncServerData(false);
-    }, 4500);
+    }, 5000);
     const onFocusOrVisible = () => {
       if (document.visibilityState !== 'hidden') syncServerData(true);
     };
@@ -3545,131 +3548,135 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const isMentor = isMentorRouteActive();
     const isLoggedIn = Boolean(user.isLoggedIn && user.id);
 
-    // Seed initial appConfig/settings in Firestore once if completely empty
-    getAppSettingsFromFirebase()
-      .then((existing) => {
-        if (!existing) {
-          saveAppSettingsToFirebase(adminSettingsRef.current).catch(() => {});
-        }
-      })
-      .catch(() => {});
+    const unsubs: Array<() => void> = [];
 
-    const unsubSettings = subscribeAppSettingsInFirebase((remoteSettings) => {
-      if (Date.now() - lastSettingsPushAtRef.current < 900) return;
-      setAdminSettings((prev) => {
-        const rawGames =
-          Array.isArray(remoteSettings.games) && remoteSettings.games.length > 0
-            ? remoteSettings.games
-            : prev.games || DEFAULT_GAMES;
-        const mergedGamesList = [...rawGames];
-        for (const dg of DEFAULT_GAMES) {
-          if (!mergedGamesList.some((g: GameItem) => g.id === dg.id)) {
-            mergedGamesList.push(dg);
+    if (isPrivileged || isMentor) {
+      // Seed initial appConfig/settings in Firestore once if completely empty (Admin/Mentor only)
+      getAppSettingsFromFirebase()
+        .then((existing) => {
+          if (!existing) {
+            saveAppSettingsToFirebase(adminSettingsRef.current).catch(() => {});
           }
-        }
-        const normalizedGames = mergedGamesList
-          .filter(
-            (g: GameItem) =>
-              g.id !== 'game_ewi_roulette' &&
-              g.slug !== 'ewi-roulette' &&
-              g.id !== 'game_carrom' &&
-              g.targetTab !== 'carrom'
-          )
-          .map((g: GameItem) => {
-          if (g.id === 'game_aviator') return { ...g, category: 'Slots' as const, badge: '10000X', price: '10000X' };
-          if (g.id === 'game_luckyjet') return { ...g, category: 'Slots' as const, badge: '10000X', price: '10000X' };
-          if (g.id === 'game_mines') return { ...g, imageUrl: '/assets/aistudio/image_9134a507.png', category: 'Slots' as const };
-          if (g.id === 'game_coinflip') return { ...g, category: 'Slots' as const, badge: '1.89X', price: '1.89X' };
-          if (g.id === 'game_plane') return { ...g, title: 'PLANE', category: 'Casino' as const, targetTab: 'plane', badge: '20000X', price: '20000X' };
-          if (g.id === 'game_ludo') return { ...g, title: 'Deshi Ludo', category: 'Casino' as const, targetTab: 'ludo' };
-          if (g.id === 'game_k3') return { ...g, title: 'Deshi K3' };
-          if (g.id === 'game_5d') return { ...g, title: 'Deshi 5D' };
-          if (g.id === 'game_ewi_wingo') return { ...g, title: 'Deshi WinGo' };
-          if (g.id === 'game_gold_market') {
-            return {
-              ...g,
-              imageUrl: String(g.imageUrl || '/assets/media/image_2c2d654f.png').split(`/assets/${['ai', 'studio'].join('')}/`).join('/assets/media/'),
-              targetTab: 'gold-market'
-            };
+        })
+        .catch(() => {});
+
+      const unsubSettings = subscribeAppSettingsInFirebase((remoteSettings) => {
+        if (Date.now() - lastSettingsPushAtRef.current < 900) return;
+        setAdminSettings((prev) => {
+          const rawGames =
+            Array.isArray(remoteSettings.games) && remoteSettings.games.length > 0
+              ? remoteSettings.games
+              : prev.games || DEFAULT_GAMES;
+          const mergedGamesList = [...rawGames];
+          for (const dg of DEFAULT_GAMES) {
+            if (!mergedGamesList.some((g: GameItem) => g.id === dg.id)) {
+              mergedGamesList.push(dg);
+            }
           }
-          if (
-            g.id === 'game_caishen_fishing' ||
-            g.id === 'game_super_ace' ||
-            g.id === 'game_pubg_1min' ||
-            g.id === 'game_chicken_road_2'
-          ) {
-            return {
-              ...g,
-              maintenance: g.maintenance !== undefined ? Boolean(g.maintenance) : true
-            };
-          }
-          return g;
+          const normalizedGames = mergedGamesList
+            .filter(
+              (g: GameItem) =>
+                g.id !== 'game_ewi_roulette' &&
+                g.slug !== 'ewi-roulette' &&
+                g.id !== 'game_carrom' &&
+                g.targetTab !== 'carrom'
+            )
+            .map((g: GameItem) => {
+              if (g.id === 'game_aviator') return { ...g, category: 'Slots' as const, badge: '10000X', price: '10000X' };
+              if (g.id === 'game_luckyjet') return { ...g, category: 'Slots' as const, badge: '10000X', price: '10000X' };
+              if (g.id === 'game_mines') return { ...g, imageUrl: '/assets/aistudio/image_9134a507.png', category: 'Slots' as const };
+              if (g.id === 'game_coinflip') return { ...g, category: 'Slots' as const, badge: '1.89X', price: '1.89X' };
+              if (g.id === 'game_plane') return { ...g, title: 'PLANE', category: 'Casino' as const, targetTab: 'plane', badge: '20000X', price: '20000X' };
+              if (g.id === 'game_ludo') return { ...g, title: 'Deshi Ludo', category: 'Casino' as const, targetTab: 'ludo' };
+              if (g.id === 'game_k3') return { ...g, title: 'Deshi K3' };
+              if (g.id === 'game_5d') return { ...g, title: 'Deshi 5D' };
+              if (g.id === 'game_ewi_wingo') return { ...g, title: 'Deshi WinGo' };
+              if (g.id === 'game_gold_market') {
+                return {
+                  ...g,
+                  imageUrl: String(g.imageUrl || '/assets/media/image_2c2d654f.png').split(`/assets/${['ai', 'studio'].join('')}/`).join('/assets/media/'),
+                  targetTab: 'gold-market'
+                };
+              }
+              if (
+                g.id === 'game_caishen_fishing' ||
+                g.id === 'game_super_ace' ||
+                g.id === 'game_pubg_1min' ||
+                g.id === 'game_chicken_road_2'
+              ) {
+                return {
+                  ...g,
+                  maintenance: g.maintenance !== undefined ? Boolean(g.maintenance) : true
+                };
+              }
+              return g;
+            });
+          const remoteHasLegacyBanner =
+            Array.isArray(remoteSettings.banners) &&
+            remoteSettings.banners.some((b: any) => String(b?.url || '').includes('image_3c433c14') || String(b?.url || '').includes('image_046bb074'));
+          const remoteHasBanners =
+            Boolean(remoteSettings.bannersCustomized) && !remoteHasLegacyBanner;
+          const resolvedBanners = remoteHasBanners
+            ? sanitizeBannerListClient(remoteSettings.banners)
+            : DEFAULT_BANNERS;
+          const {
+            adminPhone: _rp,
+            adminPassword: _rpw,
+            adminPhoneHash: _rph,
+            adminPasswordHash: _rpwh,
+            ...cleanRemote
+          } = remoteSettings;
+          const resolvedAppName =
+            !cleanRemote.appName || /^(ewi\s*777|ewi777|hney\s*win|hneywin|honey\s*win|honey)$/i.test(String(cleanRemote.appName).trim())
+              ? 'Deshi Win'
+              : String(cleanRemote.appName);
+          const merged: AdminSettings = {
+            ...INITIAL_ADMIN_SETTINGS,
+            ...cleanRemote,
+            appName: resolvedAppName,
+            marqueeText:
+              typeof cleanRemote.marqueeText === 'string' && cleanRemote.marqueeText
+                ? cleanRemote.marqueeText.replace(/Hney Win|EWI 777|EWI777/gi, 'Deshi Win').replace(/\bHney\b/gi, 'Deshi')
+                : INITIAL_ADMIN_SETTINGS.marqueeText,
+            appLogoUrl: sanitizeAppLogoUrl(cleanRemote.appLogoUrl),
+            gameControlModes: {
+              ...INITIAL_ADMIN_SETTINGS.gameControlModes!,
+              ...(cleanRemote.gameControlModes || {})
+            },
+            bkashNumber: sanitizeGatewayNumber(cleanRemote.bkashNumber),
+            nagadNumber: sanitizeGatewayNumber(cleanRemote.nagadNumber),
+            supportPhone: sanitizeGatewayNumber(cleanRemote.supportPhone),
+            binancePayId: String(cleanRemote.binancePayId || '').trim(),
+            firstDepositBonusAmount:
+              typeof cleanRemote.firstDepositBonusAmount === 'number' && cleanRemote.firstDepositBonusAmount >= 0
+                ? cleanRemote.firstDepositBonusAmount
+                : 50,
+            popupTitle:
+              typeof cleanRemote.popupTitle === 'string' && cleanRemote.popupTitle.trim()
+                ? cleanRemote.popupTitle
+                : 'Daily Recharge USDT 5% Bonus',
+            popupMessage:
+              typeof cleanRemote.popupMessage === 'string' && cleanRemote.popupMessage.trim()
+                ? cleanRemote.popupMessage
+                : 'Recharge via USDT (Binance Pay) today and get an instant +5% Bonus automatically on every deposit!',
+            popupImageUrl:
+              typeof cleanRemote.popupImageUrl === 'string' && cleanRemote.popupImageUrl.trim()
+                ? cleanRemote.popupImageUrl
+                : '/assets/brand/deshi-announcement-usdt-5.jpg',
+            enableSystemPopup:
+              typeof cleanRemote.enableSystemPopup === 'boolean' ? cleanRemote.enableSystemPopup : true,
+            games: normalizedGames,
+            banners: resolvedBanners,
+            bannersCustomized: remoteHasBanners
+          };
+          if (JSON.stringify(merged) === JSON.stringify(prev)) return prev;
+          adminSettingsRef.current = merged;
+          return merged;
         });
-        const remoteHasLegacyBanner =
-          Array.isArray(remoteSettings.banners) &&
-          remoteSettings.banners.some((b: any) => String(b?.url || '').includes('image_3c433c14') || String(b?.url || '').includes('image_046bb074'));
-        const remoteHasBanners =
-          Boolean(remoteSettings.bannersCustomized) && !remoteHasLegacyBanner;
-        const resolvedBanners = remoteHasBanners
-          ? sanitizeBannerListClient(remoteSettings.banners)
-          : DEFAULT_BANNERS;
-        const {
-          adminPhone: _rp,
-          adminPassword: _rpw,
-          adminPhoneHash: _rph,
-          adminPasswordHash: _rpwh,
-          ...cleanRemote
-        } = remoteSettings;
-        const resolvedAppName =
-          !cleanRemote.appName || /^(ewi\s*777|ewi777|hney\s*win|hneywin|honey\s*win|honey)$/i.test(String(cleanRemote.appName).trim())
-            ? 'Deshi Win'
-            : String(cleanRemote.appName);
-        const merged: AdminSettings = {
-          ...INITIAL_ADMIN_SETTINGS,
-          ...cleanRemote,
-          appName: resolvedAppName,
-          marqueeText:
-            typeof cleanRemote.marqueeText === 'string' && cleanRemote.marqueeText
-              ? cleanRemote.marqueeText.replace(/Hney Win|EWI 777|EWI777/gi, 'Deshi Win').replace(/\bHney\b/gi, 'Deshi')
-              : INITIAL_ADMIN_SETTINGS.marqueeText,
-          appLogoUrl: sanitizeAppLogoUrl(cleanRemote.appLogoUrl),
-          gameControlModes: {
-            ...INITIAL_ADMIN_SETTINGS.gameControlModes!,
-            ...(cleanRemote.gameControlModes || {})
-          },
-          bkashNumber: sanitizeGatewayNumber(cleanRemote.bkashNumber),
-          nagadNumber: sanitizeGatewayNumber(cleanRemote.nagadNumber),
-          supportPhone: sanitizeGatewayNumber(cleanRemote.supportPhone),
-          binancePayId: String(cleanRemote.binancePayId || '').trim(),
-          firstDepositBonusAmount:
-            typeof cleanRemote.firstDepositBonusAmount === 'number' && cleanRemote.firstDepositBonusAmount >= 0
-              ? cleanRemote.firstDepositBonusAmount
-              : 50,
-          popupTitle:
-            typeof cleanRemote.popupTitle === 'string' && cleanRemote.popupTitle.trim()
-              ? cleanRemote.popupTitle
-              : 'Daily Recharge USDT 5% Bonus',
-          popupMessage:
-            typeof cleanRemote.popupMessage === 'string' && cleanRemote.popupMessage.trim()
-              ? cleanRemote.popupMessage
-              : 'Recharge via USDT (Binance Pay) today and get an instant +5% Bonus automatically on every deposit!',
-          popupImageUrl:
-            typeof cleanRemote.popupImageUrl === 'string' && cleanRemote.popupImageUrl.trim()
-              ? cleanRemote.popupImageUrl
-              : '/assets/brand/deshi-announcement-usdt-5.jpg',
-          enableSystemPopup:
-            typeof cleanRemote.enableSystemPopup === 'boolean' ? cleanRemote.enableSystemPopup : true,
-          games: normalizedGames,
-          banners: resolvedBanners,
-          bannersCustomized: remoteHasBanners
-        };
-        if (JSON.stringify(merged) === JSON.stringify(prev)) return prev;
-        adminSettingsRef.current = merged;
-        return merged;
       });
-    });
 
-    const unsubs: Array<() => void> = [unsubSettings];
+      unsubs.push(unsubSettings);
+    }
 
     const mergeDeposits = (fbDeps: DepositRequest[]) => {
       if (Date.now() - lastDepositsMutationAtRef.current < 2200) return;
@@ -3959,57 +3966,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       unsubs.push(subscribeUserDepositsInFirebase(user.id, mergeDeposits));
       unsubs.push(subscribeUserWithdrawsInFirebase(user.id, mergeWithdraws));
       unsubs.push(subscribeUserSupportMessagesInFirebase(user.id, mergeSupport));
-      unsubs.push(subscribeUserSupportTicketsInFirebase(user.id, mergeSupportTickets));
-      unsubs.push(subscribeUserWingoBetsInFirebase(user.id, mergeWingoBets));
-      unsubs.push(subscribeUserTransactionsInFirebase(user.id, mergeTransactions));
-      unsubs.push(subscribeUserNotificationsInFirebase(user.id, mergeNotifications));
-      if (user.inviteCode) {
-        unsubs.push(subscribeUserReferralsInFirebase(user.inviteCode, mergeReferrals));
-      }
-      unsubs.push(subscribeUserSportsBetsInFirebase(user.id, mergeSportsBets));
-      unsubs.push(
-        subscribeUserUsdtBindRequestsInFirebase(user.id, (fbReqs) => {
-          setUsdtBindRequests((prev) => {
-            const map = new Map<string, UsdtBindRequest>(prev.map((r) => [r.id, r]));
-            let changed = false;
-            for (const fr of fbReqs) {
-              if (!fr?.id) continue;
-              const cur = map.get(fr.id);
-              if (!cur || JSON.stringify(cur) !== JSON.stringify(fr)) {
-                map.set(fr.id, fr);
-                changed = true;
-              }
-            }
-            if (!changed && prev.length === map.size) return prev;
-            return Array.from(map.values()).sort(
-              (a, b) => (Number(b.createdAtMs) || 0) - (Number(a.createdAtMs) || 0)
-            );
-          });
-        })
-      );
-      unsubs.push(
-        subscribeUserEwalletModifyRequestsInFirebase(user.id, (fbReqs) => {
-          setEwalletModifyRequests((prev) => {
-            const map = new Map<string, EwalletModifyRequest>(prev.map((r) => [r.id, r]));
-            let changed = false;
-            for (const fr of fbReqs) {
-              if (!fr?.id) continue;
-              const cur = map.get(fr.id);
-              if (!cur || JSON.stringify(cur) !== JSON.stringify(fr)) {
-                map.set(fr.id, fr);
-                changed = true;
-              }
-            }
-            if (!changed && prev.length === map.size) return prev;
-            return Array.from(map.values()).sort(
-              (a, b) => (Number(b.createdAtMs) || 0) - (Number(a.createdAtMs) || 0)
-            );
-          });
-        })
-      );
     }
 
-    if (isPrivileged || isLoggedIn) {
+    if (isPrivileged) {
       unsubs.push(
         subscribeMarketPoolsInFirebase((fbPools) => {
           setMarketPools((prev) => ({ ...prev, ...fbPools }));
@@ -4501,10 +4460,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setIsNavigating(false);
     setActiveTabRaw(targetTab);
-    try {
-      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-    } catch {
-      window.scrollTo(0, 0);
+    if (targetTab !== prevTab && targetTab !== 'admin') {
+      try {
+        window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+      } catch {
+        window.scrollTo(0, 0);
+      }
     }
   };
 
@@ -7680,6 +7641,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast('Your account is banned by Administrator! Betting is disabled.');
       return { success: false, message: 'Account is banned by Administrator' };
     }
+    const liveWingoMarket = wingoMarkets[mode];
+    if (liveWingoMarket && liveWingoMarket.timeRemaining <= 5) {
+      showToast('Betting closed for final 5 seconds!');
+      return { success: false, message: 'Betting closed for final 5 seconds!' };
+    }
     const totalCost = amount * multiplier;
     if (totalCost <= 0) return { success: false, message: 'Invalid bet amount' };
     const playableBal = Math.max(0, +(Number(user.balance || 0) - Math.max(0, Number(user.lockedBalance || 0))).toFixed(2));
@@ -7688,7 +7654,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return { success: false, message: Number(user.lockedBalance || 0) > 0 ? 'Holding balance cannot be wagered' : 'Insufficient balance' };
     }
 
-    const currentPeriodNum = wingoMarkets[mode].period;
+    const currentPeriodNum = liveWingoMarket.period;
 
     // Check user's current pending bets in this active period for opposing options (Hedging abuse)
     const existingPeriodBets = bets.filter(
@@ -7777,7 +7743,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     fetch(apiUrl('/api/wingo/bet'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(newBet)
+      body: JSON.stringify({ ...newBet, timeRemaining: liveWingoMarket?.timeRemaining })
     }).catch(() => {});
 
     // Record transactions
@@ -8670,6 +8636,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ? 'mentor_chat'
         : 'support';
     let savedMsg: SupportMessage | null = null;
+    let savedByServerFirestore = false;
     try {
       const res = await fetchWithTimeout(apiUrl('/api/support/messages'), {
         method: 'POST',
@@ -8680,6 +8647,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const data = res.ok && ct.includes('application/json') ? await res.json().catch(() => null) : null;
       if (data?.success && data.message) {
         savedMsg = data.message;
+        savedByServerFirestore = Boolean(data.savedToFirestore);
       }
     } catch {}
 
@@ -8710,11 +8678,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       } catch {}
       return next;
     });
-    saveSupportMessageToFirebase(savedMsg).catch(() => {});
+    if (!savedByServerFirestore) {
+      saveSupportMessageToFirebase(savedMsg).catch(() => {});
+    }
 
     // Trigger AI auto-reply only when not suppressed (never auto-reply after UID verification / screenshot or forgot-password auto-ticket)
     if (payload.sender === 'user' && payload.text.trim() && !payload.suppressAutoReply && !payload.imageUrl) {
       let aiReply: SupportMessage | null = null;
+      let aiSavedByServerFirestore = false;
       try {
         const autoRes = await fetchWithTimeout(apiUrl('/api/support/auto-reply'), {
           method: 'POST',
@@ -8733,6 +8704,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const autoData = autoRes.ok && autoCt.includes('application/json') ? await autoRes.json().catch(() => null) : null;
         if (autoData?.success && autoData.reply) {
           aiReply = autoData.reply as SupportMessage;
+          aiSavedByServerFirestore = Boolean(autoData.savedToFirestore);
         }
       } catch {}
 
@@ -8806,7 +8778,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           } catch {}
           return next;
         });
-        saveSupportMessageToFirebase(aiReply).catch(() => {});
+        if (!aiSavedByServerFirestore) {
+          saveSupportMessageToFirebase(aiReply).catch(() => {});
+        }
       }
     }
   };
@@ -10122,6 +10096,45 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       })
     }).catch(() => {});
     showToast(`Role updated to ${role}`);
+  };
+
+  const adminToggleUserMentor = (userId: string, enable: boolean) => {
+    const mutationTs = Date.now();
+    lastUsersMutationAtRef.current = mutationTs + 2000;
+    const target =
+      allUsers.find((u) => matchesTargetUser(u, userId)) ||
+      (matchesTargetUser(user, userId) ? user : undefined);
+    const resolvedId = target?.id || userId;
+    setAllUsers((prev) =>
+      prev.map((u) =>
+        matchesTargetUser(u, resolvedId, target?.phone)
+          ? { ...u, isMentor: enable, updatedAt: mutationTs }
+          : u
+      )
+    );
+    if (matchesTargetUser(user, resolvedId, target?.phone)) {
+      setUser((u) => ({ ...u, isMentor: enable, updatedAt: mutationTs }));
+    }
+    updateUserInFirebase(
+      resolvedId,
+      { isMentor: enable, updatedAt: mutationTs },
+      target ? { ...target, isMentor: enable, updatedAt: mutationTs } : undefined
+    ).catch(() => {});
+    fetch(apiUrl('/api/users/update'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userId: resolvedId,
+        userPhone: target?.phone,
+        fallbackUser: target,
+        patch: { isMentor: enable, updatedAt: mutationTs }
+      })
+    }).catch(() => {});
+    showToast(
+      enable
+        ? `${target?.nickname || target?.uid || 'User'} granted Mentor Portal access!`
+        : `${target?.nickname || target?.uid || 'User'} Mentor access revoked.`
+    );
   };
 
   const adminDeleteUser = (userId: string) => {
@@ -11616,6 +11629,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         holdUserBalance,
         releaseLockedBalance,
         adminUpdateUserRole,
+        adminToggleUserMentor,
         adminDeleteUser,
         adminSendUserNotice,
         updateWithdrawStatus,

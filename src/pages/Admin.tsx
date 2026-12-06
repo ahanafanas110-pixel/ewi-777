@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp, getLeastBetWinningNumber, normalizePhone, DEFAULT_BANNERS, isAdminPhoneOwner } from '../context/AppContext';
 import {
   LayoutDashboard,
@@ -37,7 +37,6 @@ import {
   ArrowLeft,
   Layers,
   RefreshCw,
-  Upload,
   Eye,
   EyeOff,
   Globe,
@@ -59,6 +58,7 @@ import {
 } from 'lucide-react';
 import { Ewi777Logo } from '../components/BrandLogos';
 import { resolveGamePosterImage } from '../components/DashboardArtwork';
+import { ImageInputField } from '../components/ImageInputField';
 import { compressImageFileToDataUrl } from '../utils/imageCompress';
 import {
   getNextBinaryCandlePreview,
@@ -171,6 +171,20 @@ function formatStaySeconds(staySeconds?: number, lastSeenAtMs?: number, enteredA
   return `${hrs}h ${remMins}m`;
 }
 
+const AdminLiveClock: React.FC<{ mode: 'datetime' | 'time' }> = React.memo(({ mode }) => {
+  const [label, setLabel] = useState(() =>
+    mode === 'datetime' ? new Date().toLocaleString('en-GB') : new Date().toTimeString().slice(0, 8)
+  );
+  useEffect(() => {
+    const iv = setInterval(() => {
+      const d = new Date();
+      setLabel(mode === 'datetime' ? d.toLocaleString('en-GB') : d.toTimeString().slice(0, 8));
+    }, 1000);
+    return () => clearInterval(iv);
+  }, [mode]);
+  return <>{label}</>;
+});
+
 export const Admin: React.FC = () => {
   const {
     user,
@@ -198,6 +212,7 @@ export const Admin: React.FC = () => {
     holdUserBalance,
     releaseLockedBalance,
     adminUpdateUserRole,
+    adminToggleUserMentor,
     adminDeleteUser,
     adminSendUserNotice,
     sendBroadcastNotice,
@@ -238,21 +253,25 @@ export const Admin: React.FC = () => {
   const [loginError, setLoginError] = useState<string | null>(null);
   const [sessionConflict, setSessionConflict] = useState<ActiveAdminSession | null>(null);
 
-  // Navigation & Live Clock (1s interval powers real-time visitor elapsed timers)
+  // Navigation & Scoped Clock (avoids re-rendering All Users table every 1s while scrolling)
   const [navTab, setNavTab] = useState<AdminNavTab>('dashboard');
+  const adminMainScrollRef = useRef<HTMLElement | null>(null);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
-  const [nowStr, setNowStr] = useState<string>(() => new Date().toLocaleString('en-GB'));
-  const [tickStr, setTickStr] = useState<string>(() => new Date().toTimeString().slice(0, 8));
 
   useEffect(() => {
-    const t = setInterval(() => {
-      const d = new Date();
-      setNowMs(d.getTime());
-      setNowStr(d.toLocaleString('en-GB'));
-      setTickStr(d.toTimeString().slice(0, 8));
-    }, 1000);
+    if (navTab === 'wingo' || navTab === 'access_logs') {
+      const t = setInterval(() => setNowMs(Date.now()), 1000);
+      return () => clearInterval(t);
+    }
+    const t = setInterval(() => setNowMs(Date.now()), 15000);
     return () => clearInterval(t);
-  }, []);
+  }, [navTab]);
+
+  useEffect(() => {
+    if (adminMainScrollRef.current) {
+      adminMainScrollRef.current.scrollTop = 0;
+    }
+  }, [navTab]);
 
   // Automatically record every visitor IP + Entry Time + live stay duration when entering /admin-ewi777-panel-009
   useEffect(() => {
@@ -387,7 +406,6 @@ export const Admin: React.FC = () => {
   const [popupTitleDraft, setPopupTitleDraft] = useState(adminSettings.popupTitle || '');
   const [popupMsgDraft, setPopupMsgDraft] = useState(adminSettings.popupMessage || '');
   const [popupImageDraft, setPopupImageDraft] = useState(adminSettings.popupImageUrl || '');
-  const [isUploadingPopupImg, setIsUploadingPopupImg] = useState(false);
   const [popupEnabledDraft, setPopupEnabledDraft] = useState(Boolean(adminSettings.enableSystemPopup));
 
   // =================== DEPOSITS & WITHDRAWS FILTER STATE ===================
@@ -1037,14 +1055,22 @@ export const Admin: React.FC = () => {
     }
   }, [user?.phone, visitorIpInfo?.ip]);
 
+  const lastIpReportFetchedRef = useRef(0);
+
   useEffect(() => {
     if (!isAdminLoggedIn) return;
-    fetchIpSecurityReport();
+    if (Date.now() - lastIpReportFetchedRef.current > 20000) {
+      lastIpReportFetchedRef.current = Date.now();
+      fetchIpSecurityReport();
+    }
   }, [isAdminLoggedIn, fetchIpSecurityReport]);
 
   useEffect(() => {
     if (isAdminLoggedIn && (navTab === 'access_logs' || navTab === 'users')) {
-      fetchIpSecurityReport();
+      if (Date.now() - lastIpReportFetchedRef.current > 15000) {
+        lastIpReportFetchedRef.current = Date.now();
+        fetchIpSecurityReport();
+      }
     }
   }, [isAdminLoggedIn, navTab, fetchIpSecurityReport]);
 
@@ -2156,7 +2182,7 @@ export const Admin: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col md:flex-row font-sans">
+    <div className="h-[100dvh] overflow-hidden bg-[#F8FAFC] text-slate-900 flex flex-col md:flex-row font-sans">
       {/* =================== LEFT FIXED SIDEBAR (DESKTOP) =================== */}
       <aside className="hidden md:flex md:w-60 md:flex-col md:fixed md:inset-y-0 bg-white border-r border-slate-200 z-30">
         {/* Brand Box */}
@@ -2227,9 +2253,9 @@ export const Admin: React.FC = () => {
       </aside>
 
       {/* =================== MAIN CONTENT AREA =================== */}
-      <div className="flex-1 md:pl-60 flex flex-col min-w-0">
+      <div className="flex-1 md:pl-60 flex flex-col min-w-0 h-full overflow-hidden">
         {/* Top Bar */}
-        <header className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 md:px-6 py-3 flex items-center justify-between gap-3">
+        <header className="flex-shrink-0 z-20 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 md:px-6 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -2244,7 +2270,9 @@ export const Admin: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="text-[11px] font-mono text-slate-500 hidden sm:inline">{nowStr}</span>
+            <span className="text-[11px] font-mono text-slate-500 hidden sm:inline">
+              <AdminLiveClock mode="datetime" />
+            </span>
             <button
               type="button"
               onClick={adminLogout}
@@ -2257,7 +2285,7 @@ export const Admin: React.FC = () => {
         </header>
 
         {/* Mobile Horizontal Nav Strip */}
-        <div className="md:hidden flex gap-1.5 overflow-x-auto px-3 py-2 bg-white border-b border-slate-200 no-scrollbar">
+        <div className="md:hidden flex-shrink-0 flex gap-1.5 overflow-x-auto px-3 py-2 bg-white border-b border-slate-200 no-scrollbar">
           {navItems.map((item) => (
             <button
               key={item.id}
@@ -2280,7 +2308,10 @@ export const Admin: React.FC = () => {
         </div>
 
         {/* =================== TAB BODY =================== */}
-        <main className="flex-1 p-4 md:p-6 space-y-6 max-w-[1400px] w-full mx-auto">
+        <main
+          ref={adminMainScrollRef}
+          className="flex-1 overflow-y-auto [overflow-anchor:none] overscroll-y-contain p-4 md:p-6 space-y-6 max-w-[1400px] w-full mx-auto"
+        >
           {/* ---------------- 1. DASHBOARD ---------------- */}
           {navTab === 'dashboard' && (
             <div className="space-y-5">
@@ -2835,14 +2866,19 @@ export const Admin: React.FC = () => {
                                     )}
                                   </div>
                                   <div>
-                                    <div className="font-bold text-slate-900 flex flex-wrap items-center gap-1.5">
-                                      <span>{u.nickname}</span>
-                                      {u.isBanned && (
-                                        <span className="px-1.5 py-0.2 rounded bg-rose-600 text-[9px] text-white font-black">
-                                          BANNED
-                                        </span>
-                                      )}
-                                    </div>
+                                      <div className="font-bold text-slate-900 flex flex-wrap items-center gap-1.5">
+                                        <span>{u.nickname}</span>
+                                        {u.isMentor && (
+                                          <span className="px-1.5 py-0.2 rounded bg-teal-600 text-[9px] text-white font-black">
+                                            MENTOR
+                                          </span>
+                                        )}
+                                        {u.isBanned && (
+                                          <span className="px-1.5 py-0.2 rounded bg-rose-600 text-[9px] text-white font-black">
+                                            BANNED
+                                          </span>
+                                        )}
+                                      </div>
                                     <div className="text-[10px] text-slate-500 font-mono">
                                       {u.phone || u.email || u.id}
                                     </div>
@@ -3057,6 +3093,19 @@ export const Admin: React.FC = () => {
                                       <span>Hold</span>
                                     </button>
                                   ) : null}
+                                  <button
+                                    type="button"
+                                    onClick={() => adminToggleUserMentor(u.id, !u.isMentor)}
+                                    className={`px-2 py-1.5 rounded-lg text-[10px] font-black inline-flex items-center gap-1 active:scale-95 transition-colors ${
+                                      u.isMentor
+                                        ? 'bg-teal-600 hover:bg-teal-700 text-white'
+                                        : 'bg-slate-100 hover:bg-teal-50 text-slate-700 border border-slate-200'
+                                    }`}
+                                    title={u.isMentor ? 'Revoke Mentor Portal access' : 'Assign as Mentor'}
+                                  >
+                                    <UserCheck className="w-3 h-3" />
+                                    <span>{u.isMentor ? 'Mentor ✓' : 'Make Mentor'}</span>
+                                  </button>
                                   <button
                                     onClick={() => {
                                       setControlUser(u);
@@ -3516,7 +3565,7 @@ export const Admin: React.FC = () => {
                     {forcedSetting === 'AUTO' ? 'AUTO' : `FORCED: ${forcedSetting}`}
                   </span>
                 </div>
-                <span className="text-xs font-mono text-slate-500">Tick: {tickStr}</span>
+                <span className="text-xs font-mono text-slate-500">Tick: <AdminLiveClock mode="time" /></span>
               </div>
 
               {/* Dual Column: Force Result Now + Queue Next Result */}
@@ -3930,7 +3979,7 @@ export const Admin: React.FC = () => {
                           {forcedEwi === 'AUTO' ? 'AUTO' : `FORCED: ${forcedEwi}`}
                         </span>
                       </div>
-                      <span className="text-xs font-mono text-slate-500">Tick: {tickStr}</span>
+                      <span className="text-xs font-mono text-slate-500">Tick: <AdminLiveClock mode="time" /></span>
                     </div>
 
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -4214,7 +4263,7 @@ export const Admin: React.FC = () => {
                           {forcedK3 === 'AUTO' ? 'AUTO' : `FORCED: ${forcedK3}`}
                         </span>
                       </div>
-                      <span className="text-xs font-mono text-slate-500">Tick: {tickStr}</span>
+                      <span className="text-xs font-mono text-slate-500">Tick: <AdminLiveClock mode="time" /></span>
                     </div>
 
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -4508,7 +4557,7 @@ export const Admin: React.FC = () => {
                           {forcedD5 === 'AUTO' ? 'AUTO' : `FORCED: ${forcedD5}`}
                         </span>
                       </div>
-                      <span className="text-xs font-mono text-slate-500">Tick: {tickStr}</span>
+                      <span className="text-xs font-mono text-slate-500">Tick: <AdminLiveClock mode="time" /></span>
                     </div>
 
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -5281,81 +5330,16 @@ export const Admin: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
-                        POPUP POSTER IMAGE (GALLERY UPLOAD OR URL)
-                      </label>
-                      <div className="flex flex-wrap items-center gap-2 mb-2">
-                        <label
-                          className={`px-3 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer ${
-                            isUploadingPopupImg ? 'opacity-50 pointer-events-none' : ''
-                          }`}
-                        >
-                          <Upload className="w-3.5 h-3.5" />
-                          <span>{isUploadingPopupImg ? 'Compressing...' : 'Upload Photo'}</span>
-                          <input
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={async (e) => {
-                              const file = e.target.files?.[0];
-                              if (!file) return;
-                              setIsUploadingPopupImg(true);
-                              try {
-                                const steps: Array<[number, number]> = [
-                                  [720, 0.8],
-                                  [560, 0.7],
-                                  [440, 0.58]
-                                ];
-                                let dataUrl = '';
-                                for (const [dim, q] of steps) {
-                                  dataUrl = await compressImageFileToDataUrl(file, dim, q);
-                                  if (dataUrl.length <= 280000) break;
-                                }
-                                if (!dataUrl || dataUrl.length > 315000) {
-                                  showToast('Photo too large; choose a smaller image.');
-                                  return;
-                                }
-                                setPopupImageDraft(dataUrl);
-                                showToast('Announcement photo uploaded. Click Save Config.');
-                              } catch {
-                                showToast('Failed to read image file');
-                              } finally {
-                                setIsUploadingPopupImg(false);
-                                e.target.value = '';
-                              }
-                            }}
-                          />
-                        </label>
-                        {popupImageDraft && (
-                          <button
-                            type="button"
-                            onClick={() => setPopupImageDraft('')}
-                            className="px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 border border-rose-700 text-rose-700 text-xs font-bold hover:bg-rose-100"
-                          >
-                            Clear Photo
-                          </button>
-                        )}
-                      </div>
-                      <input
-                        type="text"
+                      <ImageInputField
+                        label="POPUP POSTER IMAGE (UPLOAD, COPY-PASTE OR URL)"
                         value={popupImageDraft}
-                        onChange={(e) => setPopupImageDraft(e.target.value)}
-                        placeholder="/assets/brand/deshi-banner-3.jpg or data:image..."
-                        className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"
+                        onChange={setPopupImageDraft}
+                        placeholder="Paste image, upload file, or enter URL..."
+                        maxDim={720}
+                        quality={0.78}
+                        maxLength={310000}
+                        onToast={showToast}
                       />
-                      {popupImageDraft && (
-                        <div className="mt-2 p-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-3">
-                          <img
-                            src={popupImageDraft}
-                            alt="Popup Preview"
-                            referrerPolicy="no-referrer"
-                            className="w-16 h-16 rounded-lg object-cover border border-slate-200"
-                          />
-                          <div className="text-[11px] text-slate-700 font-semibold">
-                            Announcement poster preview ready
-                          </div>
-                        </div>
-                      )}
                     </div>
                     <div>
                       <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
@@ -6418,82 +6402,37 @@ export const Admin: React.FC = () => {
                         className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-slate-900"
                       />
                     </div>
-                    <div>
-                      <label className="text-[11px] font-bold text-slate-500 block mb-1">APP LOGO URL (Leave blank for Official Crown Logo)</label>
-                      <div className="flex gap-2">
-                        <input
-                          type="text"
-                          value={appLogoDraft}
-                          onChange={(e) => setAppLogoDraft(e.target.value)}
-                          placeholder="Leave blank for Official Deshi Win Crest Logo"
-                          className="flex-1 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setAppLogoDraft('');
-                            updateAdminSettings({ appLogoUrl: '' });
-                            showToast('Restored Official Crown Logo everywhere!');
-                          }}
-                          className="px-3 py-2 rounded-xl bg-cyan-600/25 border border-cyan-300 text-cyan-700 font-black text-[11px] hover:bg-cyan-600/40 whitespace-nowrap"
-                        >
-                          Use Official Logo
-                        </button>
-                      </div>
-                    </div>
-                    <div>
-                      <label className="text-[11px] font-bold text-slate-500 block mb-1">
-                        WELCOME PAGE HERO ARTWORK URL (Shown above &quot;Welcome to Deshi Win&quot;)
-                      </label>
-                      <div className="flex items-center gap-2">
-                        <div className="w-11 h-11 rounded-xl border border-slate-200 bg-white flex items-center justify-center overflow-hidden flex-shrink-0">
-                          <img
-                            src={welcomeImageDraft.trim() || '/assets/media/image_6ac45c67.png'}
-                            alt="Welcome Artwork"
-                            referrerPolicy="no-referrer"
-                            className="w-full h-full object-contain"
-                          />
-                        </div>
-                        <input
-                          type="text"
-                          value={welcomeImageDraft}
-                          onChange={(e) => setWelcomeImageDraft(e.target.value)}
-                          placeholder="Leave blank for official Welcome Deshi Win artwork"
-                          className="flex-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900"
-                        />
-                        <label className="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-[11px] cursor-pointer flex items-center gap-1 whitespace-nowrap">
-                          <Upload className="w-3.5 h-3.5" />
-                          <span>Upload</span>
-                          <input
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={async (e) => {
-                              const f = e.target.files?.[0];
-                              e.target.value = '';
-                              if (!f) return;
-                              try {
-                                const url = await compressImageFileToDataUrl(f, 720, 0.78);
-                                if (url) setWelcomeImageDraft(url);
-                              } catch {
-                                showToast('Failed to read image');
-                              }
-                            }}
-                          />
-                        </label>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setWelcomeImageDraft('');
-                            updateAdminSettings({ welcomeImageUrl: '' });
-                            showToast('Restored default Welcome Artwork!');
-                          }}
-                          className="px-2.5 py-2 rounded-xl bg-cyan-50 border border-cyan-200 text-cyan-800 font-black text-[11px] hover:bg-cyan-100 whitespace-nowrap"
-                        >
-                          Default
-                        </button>
-                      </div>
-                    </div>
+                    <ImageInputField
+                      label="APP LOGO (UPLOAD, COPY-PASTE OR URL — Blank = Official Crest)"
+                      value={appLogoDraft}
+                      onChange={setAppLogoDraft}
+                      placeholder="Paste logo image, upload file, or enter URL..."
+                      maxDim={512}
+                      quality={0.84}
+                      resetLabel="Official Logo"
+                      onReset={() => {
+                        setAppLogoDraft('');
+                        updateAdminSettings({ appLogoUrl: '' });
+                        showToast('Restored Official Crown Logo everywhere!');
+                      }}
+                      onToast={showToast}
+                    />
+                    <ImageInputField
+                      label='WELCOME PAGE HERO ARTWORK (UPLOAD, COPY-PASTE OR URL)'
+                      value={welcomeImageDraft}
+                      onChange={setWelcomeImageDraft}
+                      previewUrl="/assets/media/image_6ac45c67.png"
+                      placeholder="Paste image, upload file, or enter URL..."
+                      maxDim={720}
+                      quality={0.78}
+                      resetLabel="Default"
+                      onReset={() => {
+                        setWelcomeImageDraft('');
+                        updateAdminSettings({ welcomeImageUrl: '' });
+                        showToast('Restored default Welcome Artwork!');
+                      }}
+                      onToast={showToast}
+                    />
                     <div>
                       <label className="text-[11px] font-bold text-slate-500 block mb-1">
                         SUPPORT LINK (Telegram)
@@ -7936,6 +7875,49 @@ export const Admin: React.FC = () => {
                   </div>
                 </div>
               )}
+
+              {/* User-Assigned Mentor Access */}
+              <div className="bg-white border border-teal-200 rounded-2xl p-4 space-y-2.5">
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <div>
+                    <div className="text-xs font-black text-teal-800 uppercase">
+                      USER-ASSIGNED MENTORS ({allUsers.filter((u) => u.isMentor).length})
+                    </div>
+                    <p className="text-[11px] text-slate-500">
+                      Users granted Mentor Portal access appear below and automatically unlock Mentor Panel inside Account.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setNavTab('users')}
+                    className="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-black"
+                  >
+                    Manage in All Users
+                  </button>
+                </div>
+                {allUsers.filter((u) => u.isMentor).length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {allUsers
+                      .filter((u) => u.isMentor)
+                      .map((mu) => (
+                        <div
+                          key={mu.id}
+                          className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-teal-50 border border-teal-200 text-xs"
+                        >
+                          <span className="font-black text-teal-900">{mu.nickname || mu.uid}</span>
+                          <span className="font-mono text-[10px] text-teal-700">({mu.phone || mu.uid})</span>
+                          <button
+                            type="button"
+                            onClick={() => adminToggleUserMentor(mu.id, false)}
+                            className="px-2 py-0.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-[10px] font-black"
+                          >
+                            Revoke
+                          </button>
+                        </div>
+                      ))}
+                  </div>
+                )}
+              </div>
 
               {/* Mentors Table */}
               <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
@@ -9441,7 +9423,7 @@ export const Admin: React.FC = () => {
 
                   {controlModalTab === 'controls' && (
                     <div className="space-y-3">
-                      {/* Assign Role */}
+                      {/* Assign Role & Mentor Access */}
                       <div>
                         <div className="text-[10px] font-bold text-slate-500 uppercase mb-1.5">ASSIGN ROLE</div>
                         <div className="grid grid-cols-3 gap-2">
@@ -9460,6 +9442,22 @@ export const Admin: React.FC = () => {
                             </button>
                           ))}
                         </div>
+                        <button
+                          type="button"
+                          onClick={() => adminToggleUserMentor(liveUser.id, !liveUser.isMentor)}
+                          className={`mt-2 w-full py-2 rounded-xl text-xs font-black border flex items-center justify-center gap-1.5 transition-all ${
+                            liveUser.isMentor
+                              ? 'bg-teal-600 border-teal-600 text-white shadow-xs'
+                              : 'bg-teal-50 border-teal-200 text-teal-800 hover:bg-teal-100'
+                          }`}
+                        >
+                          <UserCheck className="w-3.5 h-3.5" />
+                          <span>
+                            {liveUser.isMentor
+                              ? 'Mentor Portal Access: ENABLED ✓ (Click to Revoke)'
+                              : 'Grant Mentor Portal Access (Make Mentor)'}
+                          </span>
+                        </button>
                       </div>
 
                       {/* Meta Info & IP Security Telemetry */}
@@ -10689,12 +10687,14 @@ export const Admin: React.FC = () => {
               />
             </div>
             <div>
-              <label className="text-[10px] font-bold text-slate-500 block mb-1">IMAGE URL</label>
-              <input
-                type="text"
+              <ImageInputField
+                label="GAME ICON / POSTER IMAGE (UPLOAD, COPY-PASTE OR URL)"
                 value={editGameModal.imageUrl || ''}
-                onChange={(e) => setEditGameModal({ ...editGameModal, imageUrl: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900"
+                onChange={(val) => setEditGameModal({ ...editGameModal, imageUrl: val })}
+                placeholder="Paste image, upload file, or enter URL..."
+                maxDim={512}
+                quality={0.82}
+                onToast={showToast}
               />
             </div>
             <div>
@@ -10813,63 +10813,35 @@ export const Admin: React.FC = () => {
                 <X className="w-4 h-4" />
               </button>
             </div>
-            {bannerModal.url && (
-              <div className="h-28 rounded-xl overflow-hidden bg-slate-50 border border-slate-200">
-                <img src={bannerModal.url} alt="Banner Preview" className="w-full h-full object-cover" />
-              </div>
-            )}
             <div>
-              <label className="text-[10px] font-bold text-slate-500 block mb-1">TITLE</label>
+              <label className="text-[10px] font-bold text-slate-500 block mb-1">BANNER TITLE</label>
               <input
                 type="text"
                 value={bannerModal.title}
                 onChange={(e) => setBannerModal({ ...bannerModal, title: e.target.value })}
-                placeholder="e.g. Welcome Bonus 500%"
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900"
+                placeholder="Official Banner"
+                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 mb-3"
               />
-            </div>
-            <div>
-              <label className="text-[10px] font-bold text-slate-500 block mb-1">IMAGE URL OR UPLOAD *</label>
-              <input
-                type="text"
+              <ImageInputField
+                label="BANNER IMAGE (UPLOAD, COPY-PASTE OR URL) *"
                 value={bannerModal.url}
-                onChange={(e) => setBannerModal({ ...bannerModal, url: e.target.value })}
-                placeholder="https://... or upload image below"
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900"
+                onChange={(val) => setBannerModal((prev) => (prev ? { ...prev, url: val } : prev))}
+                previewAspect="banner"
+                placeholder="Paste image, upload file, or enter URL..."
+                maxDim={1200}
+                quality={0.82}
+                onToast={showToast}
               />
-              <label className="mt-1.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 text-cyan-700 font-bold cursor-pointer hover:bg-slate-200">
-                <Upload className="w-3.5 h-3.5" />
-                <span>Upload Image from Device</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    try {
-                      const compressed = await compressImageFileToDataUrl(file, 1200, 0.82);
-                      setBannerModal((prev) => (prev ? { ...prev, url: compressed } : prev));
-                      showToast('Banner image ready!');
-                    } catch {
-                      const reader = new FileReader();
-                      reader.onloadend = () => {
-                        setBannerModal((prev) => (prev ? { ...prev, url: reader.result as string } : prev));
-                      };
-                      reader.readAsDataURL(file);
-                    }
-                    e.target.value = '';
-                  }}
-                />
-              </label>
             </div>
             <div>
-              <label className="text-[10px] font-bold text-slate-500 block mb-1">TARGET PAGE LINK</label>
+              <label className="text-[10px] font-bold text-slate-500 block mb-1">
+                TARGET PAGE OR ANY EXTERNAL LINK (URL, Telegram, or App Tab)
+              </label>
               <input
                 type="text"
                 value={bannerModal.link}
                 onChange={(e) => setBannerModal({ ...bannerModal, link: e.target.value })}
-                placeholder="#/wingo, #/deposit, #/aviator"
+                placeholder="https://t.me/..., https://example.com, or #/wingo"
                 className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900"
               />
               <div className="flex flex-wrap gap-1 mt-1.5">

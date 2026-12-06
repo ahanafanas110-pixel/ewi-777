@@ -6,6 +6,7 @@ import { fileURLToPath } from 'url';
 import { GoogleGenAI } from '@google/genai';
 import {
   evaluateCrash30Cap,
+  getEwiWingoPeriodInfo,
   getSyncedCrashEngineState,
   getSyncedBinarySnapshot
 } from './src/utils/syncedMarkets.ts';
@@ -2495,6 +2496,24 @@ async function startServer() {
     if (!b.id || !b.periodNumber || !b.mode || !b.type || b.value === undefined) {
       return res.status(400).json({ success: false, message: 'Missing WinGo bet fields' });
     }
+    const modeStr = String(b.mode || '');
+    const modeDurMap: Record<string, number> = { '30s': 30, '1m': 60, '3m': 180, '5m': 300 };
+    const durSec = modeDurMap[modeStr];
+    if (b.timeRemaining !== undefined && Number(b.timeRemaining) <= 5) {
+      return res.status(403).json({
+        success: false,
+        message: 'Betting closed for final 5 seconds!'
+      });
+    }
+    if (b.timeRemaining === undefined && durSec) {
+      const rem = durSec - (Math.floor(Date.now() / 1000) % durSec);
+      if (rem <= 5) {
+        return res.status(403).json({
+          success: false,
+          message: 'Betting closed for final 5 seconds!'
+        });
+      }
+    }
     const totalBet = Number(b.totalAmount) || Number(b.amount) || 0;
     const bettor = findUserServer(b.userId, undefined, b.userPhone);
     if (bettor && getPlayableBalanceServer(bettor) < totalBet) {
@@ -2973,6 +2992,53 @@ async function startServer() {
     }).catch(() => false);
   };
 
+  let lastMentorDataFbHydrateAt = 0;
+
+  const resolveAuthorizedMentor = async (
+    settingsDoc: Record<string, any>,
+    mentorId: string,
+    token: string,
+    clientIp: string
+  ): Promise<any | null> => {
+    const cleanId = String(mentorId || '').trim();
+    if (!cleanId || !token) return null;
+
+    if (cleanId.startsWith('usr_mnt_')) {
+      const targetUserId = cleanId.slice(8);
+      if (!targetUserId) return null;
+      if (signMentorToken(cleanId, 'USER_MENTOR_AUTH') !== token) return null;
+      let u = (store.users || []).find(
+        (x: any) => x.id === targetUserId || x.uid === targetUserId
+      );
+      if (!u) {
+        u = (await getFirestoreDoc('users', targetUserId).catch(() => null)) as any;
+      }
+      if (!u || !u.isMentor || u.isBanned) return null;
+      return {
+        id: cleanId,
+        userId: u.id,
+        name: String(u.nickname || 'Mentor'),
+        username: String(u.phone || u.uid || u.id),
+        allowedIp: clientIp,
+        giftCodeBudget: Number(u.mentorBudget ?? 5000),
+        giftCodeSpent: Number(u.mentorSpent ?? 0),
+        isAssignedUserMentor: true
+      };
+    }
+
+    const mentors: any[] = Array.isArray(settingsDoc.mentors) ? settingsDoc.mentors : [];
+    const mentor = mentors.find((m) => m.id === cleanId && m.active !== false);
+    const stableKey = getMentorIpKey8(mentor?.allowedIp);
+    if (
+      !mentor ||
+      !isMentorIpPrefix8Match(mentor.allowedIp, clientIp) ||
+      signMentorToken(mentor.id, stableKey) !== token
+    ) {
+      return null;
+    }
+    return mentor;
+  };
+
   app.post('/api/mentor/login', async (req, res) => {
     const clientIp = normalizeIpValue(extractClientIp(req)) || 'Unknown';
     const settingsDoc = await getSyncedMentorSettingsDoc();
@@ -2991,6 +3057,40 @@ async function startServer() {
         message: 'This IP has been permanently blocked from Mentor access. Contact Admin to unblock.'
       });
     }
+
+    const autoUserId = String(req.body?.userId || '').trim();
+    const autoUserPhone = String(req.body?.userPhone || '').trim();
+    if (autoUserId) {
+      let matchedUser = findUserServer(autoUserId, undefined, autoUserPhone);
+      if (!matchedUser) {
+        matchedUser = (await getFirestoreDoc('users', autoUserId).catch(() => null)) as any;
+      }
+      if (!matchedUser || !matchedUser.isMentor) {
+        return res.status(403).json({
+          success: false,
+          ip: clientIp,
+          message: 'Your account has not been assigned Mentor access by Admin.'
+        });
+      }
+      if (matchedUser.isBanned) {
+        return res.status(403).json({ success: false, ip: clientIp, message: 'Account is banned.' });
+      }
+      const userMentorId = `usr_mnt_${matchedUser.id}`;
+      return res.json({
+        success: true,
+        token: signMentorToken(userMentorId, 'USER_MENTOR_AUTH'),
+        ip: clientIp,
+        mentor: {
+          id: userMentorId,
+          name: String(matchedUser.nickname || 'Mentor'),
+          username: String(matchedUser.phone || matchedUser.uid || matchedUser.id),
+          allowedIp: clientIp,
+          giftCodeBudget: Number((matchedUser as any).mentorBudget ?? 5000),
+          giftCodeSpent: Number((matchedUser as any).mentorSpent ?? 0)
+        }
+      });
+    }
+
     const username = String(req.body?.username || '').trim().replace(/^@+/, '');
     const password = String(req.body?.password || '');
     if (!username || !password) {
@@ -3001,7 +3101,7 @@ async function startServer() {
       return res.status(400).json({
         success: false,
         ip: clientIp,
-        message: 'No Mentor accounts created yet. Ask Admin to create your Mentor account in Admin Panel → Mentors first.'
+        message: 'No Mentor accounts created yet. Ask Admin to create or assign your Mentor access in Admin Panel first.'
       });
     }
     const matched = mentors.find(
@@ -3080,23 +3180,24 @@ async function startServer() {
     const clientIp = normalizeIpValue(extractClientIp(req)) || 'Unknown';
     const { mentorId, token } = req.body || {};
     const settingsDoc = await getSyncedMentorSettingsDoc();
-    const mentors: any[] = Array.isArray(settingsDoc.mentors) ? settingsDoc.mentors : [];
-    const mentor = mentors.find((m) => m.id === mentorId && m.active !== false);
-    const stableKey = getMentorIpKey8(mentor?.allowedIp);
-    if (
-      !mentor ||
-      !isMentorIpPrefix8Match(mentor.allowedIp, clientIp) ||
-      signMentorToken(mentor.id, stableKey) !== token
-    ) {
+    const mentor = await resolveAuthorizedMentor(settingsDoc, String(mentorId || ''), String(token || ''), clientIp);
+    if (!mentor) {
       return res.status(401).json({ success: false, message: 'Mentor session invalid or IP changed.' });
     }
-    const [fbUsers, fbWithdraws, fbDeposits, fbMsgs, fbRefs] = await Promise.all([
-      listFirestoreCollection('users', 400).catch(() => []),
-      listFirestoreCollection('withdraws', 250).catch(() => []),
-      listFirestoreCollection('deposits', 300).catch(() => []),
-      listFirestoreCollection('supportMessages', 400).catch(() => []),
-      listFirestoreCollection('referrals', 500).catch(() => [])
-    ]);
+    const shouldHydrateFromFb =
+      Date.now() - lastMentorDataFbHydrateAt > 60000 || (store.users || []).length === 0;
+    const [fbUsers, fbWithdraws, fbDeposits, fbMsgs, fbRefs] = shouldHydrateFromFb
+      ? await Promise.all([
+          listFirestoreCollection('users', 400).catch(() => []),
+          listFirestoreCollection('withdraws', 250).catch(() => []),
+          listFirestoreCollection('deposits', 300).catch(() => []),
+          listFirestoreCollection('supportMessages', 400).catch(() => []),
+          listFirestoreCollection('referrals', 500).catch(() => [])
+        ]).then((resArr) => {
+          lastMentorDataFbHydrateAt = Date.now();
+          return resArr;
+        })
+      : [[], [], [], [], []];
     const userMap = new Map<string, any>();
     (store.users || []).forEach((u: any) => {
       if (u?.id) userMap.set(String(u.id), u);
@@ -3260,13 +3361,8 @@ async function startServer() {
     const { mentorId, token, op } = req.body || {};
     const settingsDoc = await getSyncedMentorSettingsDoc();
     const mentors: any[] = Array.isArray(settingsDoc.mentors) ? settingsDoc.mentors : [];
-    const mentor = mentors.find((m) => m.id === mentorId && m.active !== false);
-    const stableKey = getMentorIpKey8(mentor?.allowedIp);
-    if (
-      !mentor ||
-      !isMentorIpPrefix8Match(mentor.allowedIp, clientIp) ||
-      signMentorToken(mentor.id, stableKey) !== token
-    ) {
+    const mentor = await resolveAuthorizedMentor(settingsDoc, String(mentorId || ''), String(token || ''), clientIp);
+    if (!mentor) {
       return res.status(401).json({ success: false, message: 'Mentor session invalid or IP changed.' });
     }
     const nowMs = Date.now();
@@ -3523,12 +3619,22 @@ async function startServer() {
         createdByMentorName: mentor.name,
         claimRecords: []
       };
-      const nextMentors = mentors.map((m) => (m.id === mentor.id ? { ...m, giftCodeSpent: +(spent + totalCost).toFixed(2) } : m));
+      const nextSpent = +(spent + totalCost).toFixed(2);
+      const nextMentors = mentors.map((m) => (m.id === mentor.id ? { ...m, giftCodeSpent: nextSpent } : m));
+      if (mentor.isAssignedUserMentor && mentor.userId) {
+        const uLocal = (store.users || []).find((x: any) => x.id === mentor.userId);
+        if (uLocal) {
+          (uLocal as any).mentorSpent = nextSpent;
+          uLocal.updatedAt = nowMs;
+          saveStore(store);
+          await patchFirestoreDoc('users', String(uLocal.id), { ...uLocal, mentorSpent: nextSpent, updatedAt: nowMs }).catch(() => false);
+        }
+      }
       await pushLog('gift_code_created', `Created Gift Code ${code} (৳${amount} × ${maxClaims} = ৳${totalCost})`, { code, amount: totalCost, targetUid }, {
         activeGiftCodes: [newGift, ...existing],
         mentors: nextMentors
       });
-      return res.json({ success: true, giftCode: newGift, giftCodeSpent: +(spent + totalCost).toFixed(2) });
+      return res.json({ success: true, giftCode: newGift, giftCodeSpent: nextSpent });
     }
 
     if (op === 'send_notice') {
@@ -4398,24 +4504,31 @@ async function startServer() {
     return `Hello dear! আপনার মেসেজটি DESHI WIN সাপোর্ট টিমে পৌঁছেছে (UID: ${uidLabel})। আমাদের প্রতিনিধি দ্রুত আপনার সাথে যোগাযোগ করবেন।`;
   };
 
+  let lastNotifsFbHydrateAt = 0;
+  let lastSupportMsgsFbHydrateAt = 0;
+
   app.get('/api/notifications', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     const userIdFilter = String(req.query.userId || '').trim();
-    try {
-      const fbNotifs = await listFirestoreCollection('notifications', 250).catch(() => []);
-      if (Array.isArray(fbNotifs) && fbNotifs.length > 0) {
-        const map = new Map<string, any>();
-        (store.notifications || []).forEach((n: any) => {
-          if (n?.id) map.set(String(n.id), n);
-        });
-        fbNotifs.forEach(({ id, data }: any) => {
-          if (id && data && !map.has(String(id))) {
-            map.set(String(id), { ...data, id });
-          }
-        });
-        store.notifications = Array.from(map.values()).slice(0, 300);
-      }
-    } catch {}
+    const now = Date.now();
+    if (now - lastNotifsFbHydrateAt > 120000 || (store.notifications || []).length === 0) {
+      try {
+        const fbNotifs = await listFirestoreCollection('notifications', 250).catch(() => []);
+        lastNotifsFbHydrateAt = now;
+        if (Array.isArray(fbNotifs) && fbNotifs.length > 0) {
+          const map = new Map<string, any>();
+          (store.notifications || []).forEach((n: any) => {
+            if (n?.id) map.set(String(n.id), n);
+          });
+          fbNotifs.forEach(({ id, data }: any) => {
+            if (id && data && !map.has(String(id))) {
+              map.set(String(id), { ...data, id });
+            }
+          });
+          store.notifications = Array.from(map.values()).slice(0, 300);
+        }
+      } catch {}
+    }
     const list = (store.notifications || []).filter(
       (n: any) => !userIdFilter || n.userId === userIdFilter || n.userId === 'ALL'
     );
@@ -4440,27 +4553,31 @@ async function startServer() {
   app.get('/api/support/messages', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     const userIdFilter = req.query.userId ? String(req.query.userId) : '';
-    try {
-      const fbMsgs = await listFirestoreCollection('supportMessages', 400).catch(() => []);
-      if (Array.isArray(fbMsgs) && fbMsgs.length > 0) {
-        const msgMap = new Map<string, any>();
-        (store.supportMessages || []).forEach((m: any) => {
-          if (m?.id) msgMap.set(String(m.id), m);
-        });
-        fbMsgs.forEach((fm: any) => {
-          const docData = fm?.data ? { ...fm.data, id: fm.id } : fm;
-          if (docData?.id && !msgMap.has(String(docData.id))) {
-            msgMap.set(String(docData.id), docData);
+    const now = Date.now();
+    if (now - lastSupportMsgsFbHydrateAt > 90000 || (store.supportMessages || []).length === 0) {
+      try {
+        const fbMsgs = await listFirestoreCollection('supportMessages', 400).catch(() => []);
+        lastSupportMsgsFbHydrateAt = now;
+        if (Array.isArray(fbMsgs) && fbMsgs.length > 0) {
+          const msgMap = new Map<string, any>();
+          (store.supportMessages || []).forEach((m: any) => {
+            if (m?.id) msgMap.set(String(m.id), m);
+          });
+          fbMsgs.forEach((fm: any) => {
+            const docData = fm?.data ? { ...fm.data, id: fm.id } : fm;
+            if (docData?.id && !msgMap.has(String(docData.id))) {
+              msgMap.set(String(docData.id), docData);
+            }
+          });
+          const merged = Array.from(msgMap.values())
+            .sort((a, b) => (Number(a.timestamp || 0) - Number(b.timestamp || 0)))
+            .slice(-500);
+          if (merged.length !== (store.supportMessages || []).length) {
+            store.supportMessages = merged;
           }
-        });
-        const merged = Array.from(msgMap.values())
-          .sort((a, b) => (Number(a.timestamp || 0) - Number(b.timestamp || 0)))
-          .slice(-500);
-        if (merged.length !== (store.supportMessages || []).length) {
-          store.supportMessages = merged;
         }
-      }
-    } catch {}
+      } catch {}
+    }
     const msgs = userIdFilter
       ? (store.supportMessages || []).filter((m) => m.userId === userIdFilter)
       : (store.supportMessages || []);
@@ -4513,7 +4630,7 @@ async function startServer() {
 
     store.supportMessages = [...(store.supportMessages || []), msg].slice(-500);
     saveStore(store);
-    await patchFirestoreDoc('supportMessages', msg.id, msg).catch(() => false);
+    const savedToFirestore = await patchFirestoreDoc('supportMessages', msg.id, msg).catch(() => false);
 
     // Notify user immediately if Admin replies regarding Deposit / Withdrawal problem
     if (
@@ -4533,7 +4650,7 @@ async function startServer() {
       });
     }
 
-    res.json({ success: true, message: msg });
+    res.json({ success: true, message: msg, savedToFirestore: Boolean(savedToFirestore) });
   });
 
   app.post('/api/support/verify-uid', async (req, res) => {
@@ -4606,8 +4723,8 @@ async function startServer() {
 
     store.supportMessages = [...(store.supportMessages || []), aiMsg].slice(-500);
     saveStore(store);
-    await patchFirestoreDoc('supportMessages', aiMsg.id, aiMsg).catch(() => false);
-    res.json({ success: true, reply: aiMsg, category: resolvedCategory });
+    const savedToFirestore = await patchFirestoreDoc('supportMessages', aiMsg.id, aiMsg).catch(() => false);
+    res.json({ success: true, reply: aiMsg, category: resolvedCategory, savedToFirestore: Boolean(savedToFirestore) });
   });
 
   // 5F. Structured Support Tickets (Deposit Not Received / Withdrawal Problem — Requires Login & UID)
@@ -7312,6 +7429,29 @@ async function startServer() {
     if (!b.id || !b.game || !b.mode || !b.periodNumber) {
       return res.status(400).json({ success: false, message: 'Missing lottery bet fields' });
     }
+    if (b.game === 'ewi_wingo') {
+      const tzOffset =
+        typeof store.settings?.timezoneOffsetMinutes === 'number'
+          ? store.settings.timezoneOffsetMinutes
+          : 360;
+      const modeVal = (['15s', '30s', '1m', '3m'].includes(String(b.mode)) ? String(b.mode) : '15s') as
+        | '15s'
+        | '30s'
+        | '1m'
+        | '3m';
+      const liveInfo = getEwiWingoPeriodInfo(modeVal, Date.now(), tzOffset);
+      if (liveInfo.timeRemaining <= 5) {
+        return res.status(403).json({
+          success: false,
+          message: 'Betting closed for final 5 seconds!'
+        });
+      }
+    } else if (b.timeRemaining !== undefined && Number(b.timeRemaining) <= 5) {
+      return res.status(403).json({
+        success: false,
+        message: 'Betting closed for final 5 seconds!'
+      });
+    }
     const totalBet = Number(b.totalAmount) || 0;
     const bettor = findUserServer(b.userId, undefined, b.userPhone);
     if (bettor && totalBet > 0 && getPlayableBalanceServer(bettor) < totalBet) {
@@ -7409,7 +7549,8 @@ async function startServer() {
   app.get('/api/leaderboard/top-balances', async (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     const now = Date.now();
-    if (now - topBalancesCache.at > 10000) {
+    if (now - topBalancesCache.at > 120000) {
+      topBalancesCache.at = now;
       try {
         const fbTop = await runFirestoreQuery({
           from: [{ collectionId: 'users' }],

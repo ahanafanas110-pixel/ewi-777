@@ -69,6 +69,7 @@
         "popupImageUrl": { "type": "string", "maxLength": 350000 },
         "enableSystemPopup": { "type": "boolean" },
         "usdtRateBdt": { "type": "number" },
+        "pkrRateBdt": { "type": "number" },
         "updatedAt": { "type": "number" }
       }
     },
@@ -93,6 +94,7 @@
         "turnoverRequired": { "type": "number" },
         "turnoverCompleted": { "type": "number" },
         "isBanned": { "type": "boolean" },
+        "tradeCurrency": { "type": "string", "enum": ["BDT", "USD", "PKR"] },
         "role": { "type": "string", "enum": ["USER", "VIP", "ADMIN"] }
       },
       "required": ["id", "balance"]
@@ -135,10 +137,17 @@
       "properties": {
         "id": { "type": "string", "minLength": 1, "maxLength": 128 },
         "userId": { "type": "string", "maxLength": 128 },
+        "userUid": { "type": "string", "maxLength": 128 },
+        "userNickname": { "type": "string", "maxLength": 80 },
+        "userPhone": { "type": "string", "maxLength": 64 },
         "sender": { "type": "string", "enum": ["user", "admin"] },
         "channel": { "type": "string", "enum": ["support", "agent_line", "mentor_chat"] },
+        "category": { "type": "string", "maxLength": 48 },
+        "repliedByRole": { "type": "string", "enum": ["admin", "mentor"] },
+        "repliedByName": { "type": "string", "maxLength": 80 },
         "text": { "type": "string", "maxLength": 4000 },
         "imageUrl": { "type": "string", "maxLength": 350000 },
+        "time": { "type": "string", "maxLength": 32 },
         "timestamp": { "type": "number" }
       },
       "required": ["id", "userId", "sender", "timestamp"]

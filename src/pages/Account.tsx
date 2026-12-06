@@ -270,13 +270,17 @@ export const Account: React.FC<AccountProps> = () => {
       icon: Headphones,
       onClick: () => go('customer-service')
     },
-    {
-      id: 'mentor-panel',
-      label: 'Mentor Panel',
-      icon: Users,
-      onClick: () => setActiveTab('mentor', '#/mentor-ewi777-panel'),
-      rightText: 'Team Portal'
-    },
+    ...(user.isMentor || isAdminPhoneOwner
+      ? [
+          {
+            id: 'mentor-panel',
+            label: 'Mentor Panel',
+            icon: Users,
+            onClick: () => setActiveTab('mentor', '#/mentor-ewi777-panel'),
+            rightText: 'Team Portal'
+          }
+        ]
+      : []),
     ...(isAdminPhoneOwner
       ? [
           {

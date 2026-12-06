@@ -1,18 +1,17 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Crown } from 'lucide-react';
+import { Crown, Award, Trophy, User as UserIcon } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { apiUrl } from '../utils/phoneAndApi';
 import { getTranslation } from '../utils/i18n';
-import { fetchTopBalanceUsersFromFirebase } from '../lib/firebase';
-import tileWingoImg from '../assets/images/tile_wingo_edited_1795168517740.jpg';
-import tileEwiWingoImg from '../assets/images/tile_ewi_wingo_edited_1795168517728.jpg';
-import tileEwiK3Img from '../assets/images/tile_ewi_k3_dice_1795168517201.jpg';
-import tileEwi5DImg from '../assets/images/tile_ewi_5d_realistic_1795168516865.jpg';
+import tileWingoImg from '../assets/images/tile_wingo_clean_1796492044457.jpg';
+import tileEwiWingoImg from '../assets/images/tile_deshi_win_clean_1796492044072.jpg';
+import tileEwiK3Img from '../assets/images/tile_k3_clean_1796492045509.jpg';
+import tileEwi5DImg from '../assets/images/tile_5d_clean_1796492045121.jpg';
 import aviatorImg from '../assets/images/aviator_red_plane_clean_1795168517074.jpg';
 import luckyJetImg from '../assets/images/lucky_jet_pilot_clean_1795168517207.jpg';
 import minesImg from '../assets/images/mines_diamond_icon_1794905505535.jpg';
-import binaryImg from '../assets/images/binary_trading_emblem_1795251768060.jpg';
-import goldImg from '../assets/images/gold_trading_emblem_1795251766450.jpg';
+import binaryImg from '../assets/images/tile_binary_pro_1796492043232.jpg';
+import goldImg from '../assets/images/tile_gold_market_1796492043880.jpg';
 import ludoImg from '../assets/images/ludo_realistic_icon_1795251767143.jpg';
 import coinFlipImg from '../assets/images/coin_flip_gold_logo_1794905505806.jpg';
 
@@ -130,43 +129,19 @@ export const HomeLiveBoard: React.FC = () => {
   const [serverWins, setServerWins] = useState<RecentWinEntry[]>([]);
   const [tickIndex, setTickIndex] = useState(0);
 
-  // Fetch 100% real Top 5 balances + real recent wins
+  // Fetch real Top 10 balances + real recent wins via cached server endpoints (no client Firestore read flood)
   useEffect(() => {
     let active = true;
     const fetchLeaderboards = async () => {
+      if (document.visibilityState === 'hidden') return;
       try {
-        const [topRes, winsRes, fbTopUsers] = await Promise.all([
+        const [topRes, winsRes] = await Promise.all([
           fetch(apiUrl('/api/leaderboard/top-balances')).then((r) => r.json()).catch(() => null),
-          fetch(apiUrl('/api/leaderboard/recent-wins')).then((r) => r.json()).catch(() => null),
-          fetchTopBalanceUsersFromFirebase(20).catch(() => [])
+          fetch(apiUrl('/api/leaderboard/recent-wins')).then((r) => r.json()).catch(() => null)
         ]);
         if (!active) return;
-        const mergedMap = new Map<string, LeaderEntry>();
-        if (topRes?.success && Array.isArray(topRes.leaders)) {
-          topRes.leaders.forEach((entry: LeaderEntry) => {
-            if (entry?.id) mergedMap.set(entry.id, entry);
-          });
-        }
-        if (Array.isArray(fbTopUsers)) {
-          fbTopUsers.forEach((u) => {
-            if (!u?.id || u.isBanned) return;
-            const bal = Math.max(0, Number(u.balance) || 0);
-            const prev = mergedMap.get(u.id);
-            mergedMap.set(u.id, {
-              rank: 0,
-              id: u.id,
-              displayName: prev?.displayName || maskClientMember(u),
-              avatar: String(u.avatar || prev?.avatar || ''),
-              balance: prev ? Math.max(bal, Number(prev.balance) || 0) : bal
-            });
-          });
-        }
-        const combinedLeaders = Array.from(mergedMap.values())
-          .sort((a, b) => b.balance - a.balance)
-          .slice(0, 15)
-          .map((e, idx) => ({ ...e, rank: idx + 1 }));
-        if (combinedLeaders.length > 0) {
-          setServerLeaders(combinedLeaders);
+        if (topRes?.success && Array.isArray(topRes.leaders) && topRes.leaders.length > 0) {
+          setServerLeaders(topRes.leaders.slice(0, 15));
         }
         if (winsRes?.success && Array.isArray(winsRes.wins)) {
           setServerWins(winsRes.wins);
@@ -176,7 +151,7 @@ export const HomeLiveBoard: React.FC = () => {
       }
     };
     fetchLeaderboards();
-    const poll = setInterval(fetchLeaderboards, 5000);
+    const poll = setInterval(fetchLeaderboards, 15000);
     return () => {
       active = false;
       clearInterval(poll);
@@ -388,8 +363,15 @@ export const HomeLiveBoard: React.FC = () => {
   const top3 = realTopTen[2];
   const restTopTen = realTopTen.slice(3, 10);
 
-  const renderAvatar = (avatarUrl: string, label: string, colorIdx: number, sizeClass = 'w-10 h-10') => {
-    const initial = label.replace(/[^a-zA-Z0-9]/g, '').charAt(0).toUpperCase() || '0';
+  const renderAvatar = (
+    avatarUrl: string,
+    label: string,
+    colorIdx: number,
+    sizeClass = 'w-10 h-10',
+    rankBadge?: number
+  ) => {
+    const cleanAlpha = label.replace(/[^a-zA-Z]/g, '').toUpperCase();
+    const letter = cleanAlpha.charAt(0);
     if (avatarUrl) {
       return (
         <img
@@ -406,7 +388,15 @@ export const HomeLiveBoard: React.FC = () => {
           AVATAR_GRADIENTS[colorIdx % AVATAR_GRADIENTS.length]
         } text-white font-black text-xs flex items-center justify-center flex-shrink-0 shadow-xs`}
       >
-        {initial}
+        {rankBadge === 1 ? (
+          <Trophy className="w-5 h-5 text-amber-200 stroke-[2.2]" />
+        ) : rankBadge === 2 || rankBadge === 3 ? (
+          <Award className="w-4.5 h-4.5 text-white/95 stroke-[2.2]" />
+        ) : letter ? (
+          <span>{letter}</span>
+        ) : (
+          <UserIcon className="w-4 h-4 text-white/95 stroke-[2.2]" />
+        )}
       </div>
     );
   };
@@ -487,69 +477,69 @@ export const HomeLiveBoard: React.FC = () => {
             No member balances recorded yet.
           </div>
         ) : (
-          <div className="space-y-2.5">
-            {/* Top 3 Podium */}
-            <div className="grid grid-cols-3 items-end gap-1.5 pt-9 px-0.5">
-              {/* Rank #2 Left */}
-              <div className="relative bg-gradient-to-b from-[#B4C3E3] to-[#8C9DC2] rounded-t-2xl pt-9 pb-3 px-1.5 text-center shadow-sm min-h-[118px] flex flex-col items-center justify-end">
-                <div className="absolute -top-7 left-1/2 -translate-x-1/2 flex flex-col items-center">
-                  <Crown className="w-5 h-5 text-slate-200 fill-slate-200 drop-shadow -mb-1.5 -rotate-12 -ml-5" />
-                  <div className="p-0.5 rounded-full bg-white shadow">
-                    {top2 ? renderAvatar(top2.avatar, top2.displayName, 1, 'w-11 h-11') : (
-                      <div className="w-11 h-11 rounded-full bg-slate-200 flex items-center justify-center text-slate-400 font-black text-xs">—</div>
-                    )}
+          <div className="space-y-3">
+            {/* Top 3 Championship Podium */}
+            <div className="rounded-3xl bg-gradient-to-b from-[#ECFEFF] via-white to-[#F8FAFC] border border-cyan-200/80 p-3 pt-10 shadow-[0_8px_24px_rgba(15,23,42,0.06)]">
+              <div className="grid grid-cols-3 items-end gap-2">
+                {/* Rank #2 Left (Silver Slate Card) */}
+                <div className="relative rounded-2xl bg-gradient-to-b from-[#334155] via-[#1E293B] to-[#0F172A] pt-9 pb-3 px-2 text-center shadow-md border border-slate-400/40 min-h-[122px] flex flex-col items-center justify-end">
+                  <div className="absolute -top-7 left-1/2 -translate-x-1/2 flex flex-col items-center">
+                    <div className="p-0.5 rounded-full bg-gradient-to-br from-slate-200 to-slate-400 shadow-md">
+                      {top2 ? renderAvatar(top2.avatar, top2.displayName, 2, 'w-11 h-11', 2) : (
+                        <div className="w-11 h-11 rounded-full bg-slate-700 flex items-center justify-center text-slate-300 font-black text-xs">—</div>
+                      )}
+                    </div>
+                    <span className="-mt-2 px-2 py-0.5 rounded-full bg-gradient-to-r from-slate-200 via-white to-slate-300 text-slate-900 font-black text-[9px] tracking-wider shadow-xs border border-white">
+                      2ND
+                    </span>
                   </div>
-                  <span className="-mt-2 px-2 py-0.5 rounded-full bg-gradient-to-r from-slate-200 via-white to-slate-300 text-slate-700 font-black text-[9px] shadow-xs border border-slate-300">
-                    NO2
-                  </span>
+                  <div className="text-[11px] font-extrabold text-slate-100 truncate max-w-full mt-1">
+                    {top2 ? top2.displayName : 'Open'}
+                  </div>
+                  <div className="mt-1.5 px-2 py-1 rounded-xl bg-white/12 border border-white/15 text-cyan-200 font-black text-[10px] tabular-nums max-w-full truncate">
+                    {top2 ? `৳${top2.balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '—'}
+                  </div>
                 </div>
-                <div className="text-[11px] font-extrabold text-white truncate max-w-full mt-1">
-                  {top2 ? top2.displayName : 'Open'}
-                </div>
-                <div className="mt-1 px-2 py-1 rounded-full bg-white/25 text-white font-black text-[10px] tabular-nums max-w-full truncate">
-                  {top2 ? `৳${top2.balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '—'}
-                </div>
-              </div>
 
-              {/* Rank #1 Center Tallest */}
-              <div className="relative bg-gradient-to-b from-[#FF8480] to-[#F65754] rounded-t-2xl pt-11 pb-3.5 px-1.5 text-center shadow-md min-h-[138px] flex flex-col items-center justify-end">
-                <div className="absolute -top-9 left-1/2 -translate-x-1/2 flex flex-col items-center">
-                  <Crown className="w-6 h-6 text-amber-300 fill-amber-300 drop-shadow -mb-2 -rotate-12 -ml-6" />
-                  <div className="p-0.5 rounded-full bg-amber-300 shadow-md">
-                    {top1 ? renderAvatar(top1.avatar, top1.displayName, 0, 'w-13 h-13') : (
-                      <div className="w-13 h-13 rounded-full bg-rose-100 flex items-center justify-center text-rose-400 font-black text-xs">—</div>
-                    )}
+                {/* Rank #1 Center Tallest (Champion Gold & Teal Navy Card) */}
+                <div className="relative rounded-2xl bg-gradient-to-b from-[#0E7490] via-[#0F3D56] to-[#0B2235] pt-11 pb-3.5 px-2 text-center shadow-lg border border-amber-300/80 min-h-[144px] flex flex-col items-center justify-end">
+                  <div className="absolute -top-9 left-1/2 -translate-x-1/2 flex flex-col items-center">
+                    <Crown className="w-6 h-6 text-amber-300 fill-amber-300 drop-shadow-[0_2px_6px_rgba(245,158,11,0.55)] -mb-1.5" />
+                    <div className="p-0.5 rounded-full bg-gradient-to-br from-amber-300 via-yellow-200 to-amber-500 shadow-[0_6px_16px_rgba(245,158,11,0.35)]">
+                      {top1 ? renderAvatar(top1.avatar, top1.displayName, 4, 'w-13 h-13', 1) : (
+                        <div className="w-13 h-13 rounded-full bg-cyan-900 flex items-center justify-center text-amber-200 font-black text-xs">—</div>
+                      )}
+                    </div>
+                    <span className="-mt-2 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-400 text-amber-950 font-black text-[9px] tracking-wider shadow-xs border border-amber-100">
+                      1ST
+                    </span>
                   </div>
-                  <span className="-mt-2 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-300 via-yellow-300 to-amber-400 text-amber-950 font-black text-[9px] shadow-xs border border-amber-200">
-                    NO1
-                  </span>
+                  <div className="text-xs font-black text-white truncate max-w-full mt-1">
+                    {top1 ? top1.displayName : 'Open'}
+                  </div>
+                  <div className="mt-1.5 px-2.5 py-1 rounded-xl bg-amber-400/20 border border-amber-300/45 text-amber-200 font-black text-[10.5px] tabular-nums max-w-full truncate">
+                    {top1 ? `৳${top1.balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '—'}
+                  </div>
                 </div>
-                <div className="text-xs font-black text-white truncate max-w-full mt-1">
-                  {top1 ? top1.displayName : 'Open'}
-                </div>
-                <div className="mt-1.5 px-2.5 py-1 rounded-full bg-white/25 text-white font-black text-[10px] tabular-nums max-w-full truncate">
-                  {top1 ? `৳${top1.balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '—'}
-                </div>
-              </div>
 
-              {/* Rank #3 Right */}
-              <div className="relative bg-gradient-to-b from-[#FFB47D] to-[#F27D32] rounded-t-2xl pt-9 pb-3 px-1.5 text-center shadow-sm min-h-[118px] flex flex-col items-center justify-end">
-                <div className="absolute -top-7 left-1/2 -translate-x-1/2 flex flex-col items-center">
-                  <Crown className="w-5 h-5 text-amber-200 fill-amber-200 drop-shadow -mb-1.5 -rotate-12 -ml-5" />
-                  <div className="p-0.5 rounded-full bg-amber-100 shadow">
-                    {top3 ? renderAvatar(top3.avatar, top3.displayName, 2, 'w-11 h-11') : (
-                      <div className="w-11 h-11 rounded-full bg-orange-100 flex items-center justify-center text-orange-400 font-black text-xs">—</div>
-                    )}
+                {/* Rank #3 Right (Bronze Copper Card) */}
+                <div className="relative rounded-2xl bg-gradient-to-b from-[#9A3412] via-[#7C2D12] to-[#431407] pt-9 pb-3 px-2 text-center shadow-md border border-orange-300/45 min-h-[122px] flex flex-col items-center justify-end">
+                  <div className="absolute -top-7 left-1/2 -translate-x-1/2 flex flex-col items-center">
+                    <div className="p-0.5 rounded-full bg-gradient-to-br from-orange-200 to-amber-500 shadow-md">
+                      {top3 ? renderAvatar(top3.avatar, top3.displayName, 1, 'w-11 h-11', 3) : (
+                        <div className="w-11 h-11 rounded-full bg-orange-900 flex items-center justify-center text-orange-200 font-black text-xs">—</div>
+                      )}
+                    </div>
+                    <span className="-mt-2 px-2 py-0.5 rounded-full bg-gradient-to-r from-orange-200 via-amber-100 to-orange-300 text-orange-950 font-black text-[9px] tracking-wider shadow-xs border border-orange-100">
+                      3RD
+                    </span>
                   </div>
-                  <span className="-mt-2 px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-200 via-orange-200 to-amber-300 text-amber-900 font-black text-[9px] shadow-xs border border-orange-200">
-                    NO3
-                  </span>
-                </div>
-                <div className="text-[11px] font-extrabold text-white truncate max-w-full mt-1">
-                  {top3 ? top3.displayName : 'Open'}
-                </div>
-                <div className="mt-1 px-2 py-1 rounded-full bg-white/25 text-white font-black text-[10px] tabular-nums max-w-full truncate">
-                  {top3 ? `৳${top3.balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '—'}
+                  <div className="text-[11px] font-extrabold text-orange-50 truncate max-w-full mt-1">
+                    {top3 ? top3.displayName : 'Open'}
+                  </div>
+                  <div className="mt-1.5 px-2 py-1 rounded-xl bg-white/12 border border-orange-200/25 text-amber-200 font-black text-[10px] tabular-nums max-w-full truncate">
+                    {top3 ? `৳${top3.balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '—'}
+                  </div>
                 </div>
               </div>
             </div>
@@ -570,7 +560,7 @@ export const HomeLiveBoard: React.FC = () => {
                   </span>
                 </div>
 
-                <span className="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#FF7570] to-[#FA5252] text-white font-black text-[11px] tabular-nums shadow-2xs flex-shrink-0">
+                <span className="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-black text-[11px] tabular-nums shadow-2xs flex-shrink-0">
                   ৳{entry.balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
               </div>

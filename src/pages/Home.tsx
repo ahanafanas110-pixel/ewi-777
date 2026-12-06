@@ -212,20 +212,40 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
     window.location.hash = `#/${tab === 'home' ? '' : tab}`;
   };
 
-  const handleBannerAction = () => {
-    const link = currentBanner.link?.trim();
+  const openAnyBannerLink = (rawLink?: string, fallbackTab?: string) => {
+    const link = String(rawLink || '').trim();
     if (link) {
-      const cleanTab = link.replace(/^#?\//, '').trim();
+      if (/^(https?:\/\/|tg:\/\/|mailto:|tel:)/i.test(link)) {
+        window.location.assign(link);
+        return;
+      }
+      if (/^www\./i.test(link) || (/^[a-z0-9-]+(\.[a-z0-9-]+)+([/?#].*)?$/i.test(link) && !link.startsWith('#') && !link.startsWith('/'))) {
+        window.location.assign(`https://${link}`);
+        return;
+      }
+      const cleanTab = link.replace(/^#?\//, '').split('?')[0].trim();
       if (ALLOWED_TABS.includes(cleanTab)) {
-        goTab(cleanTab);
+        setActiveTab(cleanTab, link.startsWith('#') ? link : `#/${cleanTab}`);
+        return;
+      }
+      if (link.startsWith('#/')) {
+        window.location.hash = link;
+        return;
+      }
+      if (link.startsWith('/')) {
+        window.location.assign(link);
         return;
       }
     }
-    if (currentBanner.targetTab) {
-      goTab(currentBanner.targetTab);
+    if (fallbackTab && ALLOWED_TABS.includes(fallbackTab)) {
+      goTab(fallbackTab);
     } else {
       goTab('wingo');
     }
+  };
+
+  const handleBannerAction = () => {
+    openAnyBannerLink(currentBanner.link, currentBanner.targetTab);
   };
 
   const handleGoldMarketClick = () => {
@@ -380,21 +400,7 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
             {allBanners.map((banner, idx) => (
               <div
                 key={banner.id || idx}
-                onClick={() => {
-                  const link = banner.link?.trim();
-                  if (link) {
-                    const cleanTab = link.replace(/^#?\//, '').trim();
-                    if (ALLOWED_TABS.includes(cleanTab)) {
-                      goTab(cleanTab);
-                      return;
-                    }
-                  }
-                  if (banner.targetTab) {
-                    goTab(banner.targetTab);
-                  } else {
-                    handleBannerAction();
-                  }
-                }}
+                onClick={() => openAnyBannerLink(banner.link, banner.targetTab)}
                 className="relative h-44 sm:h-48 w-full flex-shrink-0 cursor-pointer overflow-hidden"
               >
                 <img
@@ -406,24 +412,6 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
               </div>
             ))}
           </div>
-
-          {allBanners.length > 1 && (
-            <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/55 backdrop-blur-sm">
-              {allBanners.map((_, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  aria-label={`Slide ${i + 1}`}
-                  onClick={() => setBannerIdx(i)}
-                  className={`h-1.5 rounded-full transition-all ${
-                    i === bannerIdx % allBanners.length
-                      ? 'w-4 bg-amber-400'
-                      : 'w-1.5 bg-white/45'
-                  }`}
-                />
-              ))}
-            </div>
-          )}
         </div>
 
         {/* Marquee Announcement Bar (Directly Below Hero Carousel) */}

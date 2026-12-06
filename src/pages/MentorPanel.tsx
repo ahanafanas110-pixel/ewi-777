@@ -358,6 +358,49 @@ export const MentorPanel: React.FC = () => {
     }
   };
 
+  const handleAssignedUserEnter = async () => {
+    if (!user.isLoggedIn || !user.id || !user.isMentor || isLoggingIn) return;
+    setLoginError(null);
+    setIsLoggingIn(true);
+    try {
+      const res = await fetch(apiUrl('/api/mentor/login'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: user.id,
+          userPhone: user.phone || ''
+        })
+      });
+      const data = await res.json().catch(() => null);
+      if (data?.ip) setDetectedIp(String(data.ip));
+      if (!res.ok || !data?.success || !data.token || !data.mentor) {
+        setLoginError(data?.message || 'Mentor authorization could not be verified.');
+        return;
+      }
+      const nextSess = {
+        mentorId: data.mentor.id,
+        token: data.token,
+        mentor: data.mentor
+      };
+      setMentorSession(nextSess);
+      try {
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify(nextSess));
+      } catch {}
+      showToast(`Welcome, ${data.mentor.name}`);
+    } catch {
+      setLoginError('Unable to reach Mentor server.');
+    } finally {
+      setIsLoggingIn(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!mentorSession && user.isLoggedIn && user.id && user.isMentor) {
+      handleAssignedUserEnter();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mentorSession, user.isLoggedIn, user.id, user.isMentor]);
+
   // Support Threads Derived
   const supportThreads = useMemo(() => {
     const map = new Map<
@@ -531,6 +574,17 @@ export const MentorPanel: React.FC = () => {
               <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700 text-center">
                 {loginError}
               </div>
+            )}
+
+            {user.isLoggedIn && user.isMentor && (
+              <button
+                type="button"
+                onClick={handleAssignedUserEnter}
+                disabled={isLoggingIn}
+                className="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-black text-xs shadow-sm disabled:opacity-60"
+              >
+                {isLoggingIn ? 'Opening Mentor Portal...' : `Enter Mentor Portal as ${user.nickname || user.uid}`}
+              </button>
             )}
 
             <button

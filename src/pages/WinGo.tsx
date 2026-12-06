@@ -89,9 +89,15 @@ export const WinGo: React.FC = () => {
   const totalBetCost = parsedBaseUnit * multiplier;
   const isBetLocked = timeRemaining <= 5;
 
+  useEffect(() => {
+    if (isBetLocked && betModalOpen) {
+      setBetModalOpen(false);
+    }
+  }, [isBetLocked, betModalOpen]);
+
   const handleOpenBet = (type: 'color' | 'number' | 'size', value: string | number) => {
     if (isBetLocked) {
-      showToast('Betting is locked for this round. Please wait for next round!');
+      showToast('Betting is locked for the final 5 seconds!');
       return;
     }
     const safeUnit = baseUnit >= 1 ? baseUnit : 10;
@@ -104,6 +110,11 @@ export const WinGo: React.FC = () => {
   };
 
   const handleConfirmBet = () => {
+    if (isBetLocked) {
+      showToast('Betting closed for final 5 seconds!');
+      setBetModalOpen(false);
+      return;
+    }
     if (!Number.isFinite(parsedBaseUnit) || parsedBaseUnit < 1) {
       showToast('Please enter a valid bet amount (Min ৳1)');
       return;
@@ -643,9 +654,10 @@ export const WinGo: React.FC = () => {
               </button>
               <button
                 onClick={handleConfirmBet}
-                className="col-span-2 py-3 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-extrabold text-sm shadow-md active:scale-98 transition-all hover:brightness-105 tabular-nums"
+                disabled={isBetLocked}
+                className="col-span-2 py-3 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-extrabold text-sm shadow-md active:scale-98 transition-all hover:brightness-105 disabled:opacity-50 tabular-nums"
               >
-                {getTranslation(language, 'totalAmount')} ৳{totalBetCost.toFixed(2)}
+                {isBetLocked ? 'Round Locked (Final 5s)' : `${getTranslation(language, 'totalAmount')} ৳${totalBetCost.toFixed(2)}`}
               </button>
             </div>
           </div>

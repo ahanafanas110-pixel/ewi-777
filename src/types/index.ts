@@ -52,6 +52,7 @@ export interface User {
   isBanned?: boolean;
   banReason?: string;
   role?: 'USER' | 'VIP' | 'ADMIN';
+  isMentor?: boolean;
   totalWithdrawn?: number;
   createdAt?: string;
   claimedVipBonuses?: Record<string, boolean>;
