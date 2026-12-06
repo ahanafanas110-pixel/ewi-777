@@ -53,6 +53,7 @@ export interface User {
   banReason?: string;
   role?: 'USER' | 'VIP' | 'ADMIN';
   isMentor?: boolean;
+  isDemo?: boolean;
   totalWithdrawn?: number;
   createdAt?: string;
   claimedVipBonuses?: Record<string, boolean>;
@@ -311,6 +312,7 @@ export interface DepositRequest {
   status: 'pending' | 'processing' | 'approved' | 'rejected';
   time: string;
   createdAtMs?: number;
+  isDemo?: boolean;
   adminNote?: string;
   rejectionReason?: string;
 }
@@ -544,6 +546,7 @@ export interface WithdrawRequest {
   rejectionReason?: string;
   skipAutoRefund?: boolean;
   manualBalanceDelta?: number;
+  isDemo?: boolean;
 }
 
 export interface GameItem {

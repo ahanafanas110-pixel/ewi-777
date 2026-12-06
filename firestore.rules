@@ -42,31 +42,35 @@ service cloud.firestore {
     function isValidUser(data, userId) {
       return data is map
         && data.keys().hasAll(['id', 'balance'])
-        && data.keys().size() <= 100
+        && data.keys().size() <= 105
         && data.id is string && data.id == userId
         && data.balance is number && data.balance >= 0
         && (!('nickname' in data) || (data.nickname is string && data.nickname.size() <= 80))
         && (!('avatar' in data) || (data.avatar is string && data.avatar.size() <= 350000))
+        && (!('isMentor' in data) || data.isMentor is bool)
+        && (!('isDemo' in data) || data.isDemo is bool)
         && (!('role' in data) || data.role in ['USER', 'VIP', 'ADMIN']);
     }
 
     function isValidDeposit(data, depositId) {
       return data is map
         && data.keys().hasAll(['id', 'userId', 'amount', 'status'])
-        && data.keys().size() <= 25
+        && data.keys().size() <= 26
         && data.id is string && data.id == depositId
         && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
         && data.amount is number && data.amount > 0
+        && (!('isDemo' in data) || data.isDemo is bool)
         && data.status in ['pending', 'processing', 'approved', 'rejected'];
     }
 
     function isValidWithdraw(data, withdrawId) {
       return data is map
         && data.keys().hasAll(['id', 'userId', 'amount', 'status'])
-        && data.keys().size() <= 30
+        && data.keys().size() <= 32
         && data.id is string && data.id == withdrawId
         && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
         && data.amount is number && data.amount > 0
+        && (!('isDemo' in data) || data.isDemo is bool)
         && data.status in ['pending', 'processing', 'completed', 'rejected'];
     }
 

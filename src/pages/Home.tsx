@@ -479,9 +479,9 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                 </div>
               </div>
 
-              <div className="pointer-events-none absolute -top-2.5 right-2.5 w-[92px] h-[92px] rounded-2xl overflow-hidden shadow-[0_12px_24px_rgba(2,132,199,0.24)] border-2 border-white/90 rotate-2 group-hover:scale-105 transition-transform bg-slate-950">
+              <div className="pointer-events-none absolute -top-2.5 right-2.5 w-[112px] h-[84px] rounded-2xl overflow-hidden shadow-[0_12px_24px_rgba(6,78,59,0.28)] border-2 border-amber-300/90 rotate-1 group-hover:scale-105 transition-transform bg-emerald-950">
                 <img
-                  src="/assets/media/wingo_trading_logo.png"
+                  src="/assets/aistudio/image_b50ecb34.png"
                   alt="WINGO TRADING"
                   className="w-full h-full object-cover block"
                   draggable={false}
@@ -498,7 +498,7 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                     onClick={tile.onClick}
                     className="bg-white rounded-2xl p-3 border border-cyan-200/80 shadow-xs hover:border-cyan-400 active:scale-97 transition-all flex items-center sm:flex-col sm:text-center gap-2.5 text-left"
                   >
-                    <div className="w-13 h-13 rounded-2xl overflow-hidden border border-slate-100 shadow-2xs flex-shrink-0">
+                    <div className="w-13 h-13 rounded-2xl overflow-hidden border border-emerald-900/20 bg-emerald-950 shadow-2xs flex-shrink-0">
                       {tile.icon}
                     </div>
                     <div className="min-w-0">
@@ -532,7 +532,7 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                     Live Up / Down
                   </div>
                 </div>
-                <div className="pointer-events-none absolute -top-2.5 right-1 w-[84px] h-[84px] rounded-2xl overflow-hidden shadow-[0_10px_20px_rgba(2,132,199,0.22)] border-2 border-white/80 rotate-2 group-hover:scale-105 transition-transform">
+                <div className="pointer-events-none absolute -top-2.5 right-1 w-[84px] h-[84px] rounded-2xl overflow-hidden shadow-[0_10px_20px_rgba(6,78,59,0.26)] border-2 border-amber-300/90 bg-emerald-950 rotate-2 group-hover:scale-105 transition-transform">
                   <img src={CatCrash3dImg} alt="Binary & Crash" className="w-full h-full object-cover block" />
                 </div>
               </button>
@@ -556,7 +556,7 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                     Aviator · Mines · Instant
                   </div>
                 </div>
-                <div className="pointer-events-none absolute -top-2.5 right-1 w-[84px] h-[84px] rounded-2xl overflow-hidden shadow-[0_10px_20px_rgba(109,40,217,0.22)] border-2 border-white/80 -rotate-2 group-hover:scale-105 transition-transform">
+                <div className="pointer-events-none absolute -top-2.5 right-1 w-[84px] h-[84px] rounded-2xl overflow-hidden shadow-[0_10px_20px_rgba(6,78,59,0.26)] border-2 border-amber-300/90 bg-emerald-950 -rotate-2 group-hover:scale-105 transition-transform">
                   <img src={CatSlots3dImg} alt="Slots & Jackpot" className="w-full h-full object-cover block" />
                 </div>
               </button>
@@ -580,7 +580,7 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                     XAU/USD Live Charts
                   </div>
                 </div>
-                <div className="pointer-events-none absolute -top-2.5 right-1 w-[84px] h-[84px] rounded-2xl overflow-hidden shadow-[0_10px_20px_rgba(13,148,136,0.22)] border-2 border-white/80 rotate-2 group-hover:scale-105 transition-transform">
+                <div className="pointer-events-none absolute -top-2.5 right-1 w-[84px] h-[84px] rounded-2xl overflow-hidden shadow-[0_10px_20px_rgba(6,78,59,0.26)] border-2 border-amber-300/90 bg-emerald-950 rotate-2 group-hover:scale-105 transition-transform">
                   <img src={CatWingo3dImg} alt="Gold Trading" className="w-full h-full object-cover block" />
                 </div>
               </button>
@@ -604,7 +604,7 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                     Plane · Ludo
                   </div>
                 </div>
-                <div className="pointer-events-none absolute -top-2.5 right-1 w-[84px] h-[84px] rounded-2xl overflow-hidden shadow-[0_10px_20px_rgba(225,29,72,0.22)] border-2 border-white/80 -rotate-2 group-hover:scale-105 transition-transform">
+                <div className="pointer-events-none absolute -top-2.5 right-1 w-[84px] h-[84px] rounded-2xl overflow-hidden shadow-[0_10px_20px_rgba(6,78,59,0.26)] border-2 border-amber-300/90 bg-emerald-950 -rotate-2 group-hover:scale-105 transition-transform">
                   <img src={CatCasino3dImg} alt="Casino & Tables" className="w-full h-full object-cover block" />
                 </div>
               </button>

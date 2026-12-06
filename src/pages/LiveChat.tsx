@@ -434,7 +434,7 @@ export const LiveChat: React.FC = () => {
             <button
               type="button"
               onClick={() => openChatChannel('support')}
-              className="group w-full p-4 rounded-3xl bg-white border border-cyan-200/80 shadow-[0_6px_20px_rgba(8,145,178,0.06)] hover:border-cyan-400 hover:shadow-[0_8px_24px_rgba(8,145,178,0.12)] active:scale-[0.99] transition-all flex items-center justify-between gap-3.5 text-left min-h-[76px]"
+              className="chat-bubble-in group w-full p-4 rounded-3xl bg-white border border-cyan-200/80 shadow-[0_6px_20px_rgba(8,145,178,0.06)] hover:border-cyan-400 hover:shadow-[0_8px_24px_rgba(8,145,178,0.12)] active:scale-[0.99] transition-all flex items-center justify-between gap-3.5 text-left min-h-[76px]"
             >
               <div className="flex items-center gap-3.5 min-w-0">
                 <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#0891B2] to-[#0284C7] text-white flex items-center justify-center flex-shrink-0 shadow-[0_6px_14px_rgba(8,145,178,0.28)]">
@@ -460,7 +460,8 @@ export const LiveChat: React.FC = () => {
             <button
               type="button"
               onClick={() => openChatChannel('mentor_chat')}
-              className="group w-full p-4 rounded-3xl bg-white border border-teal-200/80 shadow-[0_6px_20px_rgba(13,148,136,0.06)] hover:border-teal-400 hover:shadow-[0_8px_24px_rgba(13,148,136,0.12)] active:scale-[0.99] transition-all flex items-center justify-between gap-3.5 text-left min-h-[76px]"
+              style={{ animationDelay: '70ms' }}
+              className="chat-bubble-in group w-full p-4 rounded-3xl bg-white border border-teal-200/80 shadow-[0_6px_20px_rgba(13,148,136,0.06)] hover:border-teal-400 hover:shadow-[0_8px_24px_rgba(13,148,136,0.12)] active:scale-[0.99] transition-all flex items-center justify-between gap-3.5 text-left min-h-[76px]"
             >
               <div className="flex items-center gap-3.5 min-w-0">
                 <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#0D9488] to-[#059669] text-white flex items-center justify-center flex-shrink-0 shadow-[0_6px_14px_rgba(13,148,136,0.28)]">
@@ -659,7 +660,7 @@ export const LiveChat: React.FC = () => {
               return (
                 <div
                   key={m.id}
-                  className={`flex flex-col ${isUserSender ? 'items-end' : 'items-start'}`}
+                  className={`chat-bubble-in flex flex-col ${isUserSender ? 'items-end' : 'items-start'}`}
                 >
                   {!isUserSender && (
                     <div className="flex items-center gap-1.5 mb-1 px-1">
@@ -678,7 +679,7 @@ export const LiveChat: React.FC = () => {
                   )}
 
                   <div
-                    className={`max-w-[84%] sm:max-w-[78%] rounded-2xl px-3.5 py-2.5 text-xs font-semibold leading-relaxed space-y-2 ${
+                    className={`max-w-[84%] sm:max-w-[78%] rounded-2xl px-3.5 py-2.5 text-xs font-semibold leading-relaxed space-y-2 transition-transform duration-150 ${
                       isUserSender
                         ? isMentor
                           ? 'bg-gradient-to-br from-[#0D9488] to-[#059669] text-white rounded-tr-sm shadow-[0_4px_12px_rgba(13,148,136,0.22)]'
@@ -710,6 +711,36 @@ export const LiveChat: React.FC = () => {
                 </div>
               );
             })
+          )}
+          {isSending && (
+            <div className="chat-bubble-in flex flex-col items-start">
+              <span
+                className={`px-2 py-0.5 mb-1 rounded-md text-[9px] font-black uppercase tracking-wider border ${
+                  isMentor
+                    ? 'bg-teal-50 border-teal-200 text-teal-800'
+                    : 'bg-cyan-50 border-cyan-200 text-cyan-800'
+                }`}
+              >
+                {isMentor ? 'Mentor Desk typing...' : 'DESHI WIN Support typing...'}
+              </span>
+              <div className="bg-white border border-slate-200/90 rounded-2xl rounded-tl-sm px-4 py-3 shadow-[0_2px_8px_rgba(15,23,42,0.04)] flex items-center gap-1.5">
+                <span
+                  className={`w-2 h-2 rounded-full typing-dot ${
+                    isMentor ? 'bg-teal-600' : 'bg-cyan-600'
+                  }`}
+                />
+                <span
+                  className={`w-2 h-2 rounded-full typing-dot typing-dot-2 ${
+                    isMentor ? 'bg-teal-600' : 'bg-cyan-600'
+                  }`}
+                />
+                <span
+                  className={`w-2 h-2 rounded-full typing-dot typing-dot-3 ${
+                    isMentor ? 'bg-teal-600' : 'bg-cyan-600'
+                  }`}
+                />
+              </div>
+            </div>
           )}
           <div ref={bottomAnchorRef} />
         </div>

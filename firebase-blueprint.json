@@ -94,6 +94,8 @@
         "turnoverRequired": { "type": "number" },
         "turnoverCompleted": { "type": "number" },
         "isBanned": { "type": "boolean" },
+        "isMentor": { "type": "boolean" },
+        "isDemo": { "type": "boolean" },
         "tradeCurrency": { "type": "string", "enum": ["BDT", "USD", "PKR"] },
         "role": { "type": "string", "enum": ["USER", "VIP", "ADMIN"] }
       },
@@ -110,7 +112,8 @@
         "method": { "type": "string", "maxLength": 32 },
         "amount": { "type": "number" },
         "trxId": { "type": "string", "maxLength": 128 },
-        "status": { "type": "string", "enum": ["pending", "processing", "approved", "rejected"] }
+        "status": { "type": "string", "enum": ["pending", "processing", "approved", "rejected"] },
+        "isDemo": { "type": "boolean" }
       },
       "required": ["id", "userId", "amount", "status"]
     },
@@ -126,7 +129,8 @@
         "amount": { "type": "number" },
         "method": { "type": "string", "maxLength": 32 },
         "number": { "type": "string", "maxLength": 64 },
-        "status": { "type": "string", "enum": ["pending", "processing", "completed", "rejected"] }
+        "status": { "type": "string", "enum": ["pending", "processing", "completed", "rejected"] },
+        "isDemo": { "type": "boolean" }
       },
       "required": ["id", "userId", "amount", "status"]
     },

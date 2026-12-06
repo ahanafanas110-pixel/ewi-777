@@ -55,7 +55,8 @@ import {
   TicketCheck,
   PhoneCall,
   Calendar,
-  Wrench
+  Wrench,
+  Dices
 } from 'lucide-react';
 import { Ewi777Logo } from '../components/BrandLogos';
 import { resolveGamePosterImage } from '../components/DashboardArtwork';
@@ -113,6 +114,7 @@ type AdminNavTab =
   | 'giftcodes'
   | 'access_logs'
   | 'mentors'
+  | 'demo'
   | 'settings';
 
 const ADMIN_SUPPORT_CAT_META: Record<SupportCategory, { label: string; cls: string }> = {
@@ -540,6 +542,181 @@ export const Admin: React.FC = () => {
   const [assignMentorQuery, setAssignMentorQuery] = useState('');
   const [adjustingWithdrawId, setAdjustingWithdrawId] = useState<string | null>(null);
 
+  // Demo Accounts State & Helpers
+  const [demoPhoneInput, setDemoPhoneInput] = useState('');
+  const [demoPassInput, setDemoPassInput] = useState('');
+  const [demoInitBalInput, setDemoInitBalInput] = useState('5000');
+  const [demoNicknameInput, setDemoNicknameInput] = useState('');
+  const [demoBusy, setDemoBusy] = useState(false);
+  const [serverDemoUsers, setServerDemoUsers] = useState<User[]>([]);
+  const [demoCustomBalMap, setDemoCustomBalMap] = useState<Record<string, string>>({});
+  const [latestCreatedDemo, setLatestCreatedDemo] = useState<{
+    phone: string;
+    password: string;
+    uid: string;
+    balance: number;
+    nickname: string;
+  } | null>(null);
+
+  const buildAdminApiHeaders = () => {
+    let adminToken = '';
+    let sid = '';
+    try {
+      adminToken =
+        sessionStorage.getItem('ewi777_admin_token') ||
+        localStorage.getItem('ewi777_admin_token') ||
+        '';
+      sid =
+        sessionStorage.getItem('ewi777_admin_session_id') ||
+        localStorage.getItem('ewi777_admin_session_id') ||
+        '';
+    } catch {}
+    return {
+      'Content-Type': 'application/json',
+      ...(adminToken ? { 'x-admin-session': adminToken, Authorization: `Bearer ${adminToken}` } : {}),
+      ...(sid ? { 'x-admin-session-id': sid } : {}),
+      ...(user?.phone ? { 'x-admin-phone': normalizePhone(user.phone) } : {})
+    };
+  };
+
+  const fetchAdminDemoUsers = async () => {
+    try {
+      const res = await fetch(apiUrl('/api/admin/demo-users'), {
+        cache: 'no-store',
+        headers: buildAdminApiHeaders()
+      });
+      const data = await res.json().catch(() => null);
+      const list = Array.isArray(data?.users) ? data.users : Array.isArray(data?.demoUsers) ? data.demoUsers : null;
+      if (res.ok && data?.success && list) {
+        setServerDemoUsers(list);
+      }
+    } catch {}
+  };
+
+  useEffect(() => {
+    if (!isAdminLoggedIn) return;
+    if (navTab === 'demo') {
+      fetchAdminDemoUsers();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAdminLoggedIn, navTab]);
+
+  const handleCopyTextSafe = async (txt: string, label = 'Copied!') => {
+    try {
+      await navigator.clipboard.writeText(txt);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+      } catch {}
+      document.body.removeChild(ta);
+    }
+    showToast(label);
+  };
+
+  const handleGenerateRandomDemoInputs = () => {
+    const prefixes = ['017', '018', '019', '016', '015', '013'];
+    const pfx = prefixes[Math.floor(Math.random() * prefixes.length)];
+    const tail = String(Math.floor(10000000 + Math.random() * 90000000));
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let pass = '';
+    for (let i = 0; i < 8; i++) {
+      pass += chars[Math.floor(Math.random() * chars.length)];
+    }
+    setDemoPhoneInput(`${pfx}${tail}`);
+    setDemoPassInput(pass);
+    setDemoNicknameInput(`Demo_${tail.slice(-4)}`);
+  };
+
+  const handleCreateDemoAccount = async (e?: React.FormEvent, useRandom = false) => {
+    if (e) e.preventDefault();
+    if (demoBusy) return;
+    setDemoBusy(true);
+    try {
+      const res = await fetch(apiUrl('/api/admin/demo-users'), {
+        method: 'POST',
+        headers: buildAdminApiHeaders(),
+        body: JSON.stringify({
+          action: 'create',
+          phone: useRandom ? '' : demoPhoneInput.trim(),
+          password: useRandom ? '' : demoPassInput.trim(),
+          nickname: useRandom ? '' : demoNicknameInput.trim(),
+          initialBalance: Number(demoInitBalInput) || 0
+        })
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success || !data.user) {
+        showToast(data?.message || 'Unable to create demo account');
+        return;
+      }
+      const created = data.user as User;
+      const creds = {
+        phone: String(data.credentials?.phone || created.phone || ''),
+        password: String(data.credentials?.password || created.loginPassword || ''),
+        uid: String(created.uid || ''),
+        balance: Number(created.balance || 0),
+        nickname: String(created.nickname || 'Demo Tester')
+      };
+      setLatestCreatedDemo(creds);
+      setServerDemoUsers((prev) => [created, ...prev.filter((u) => u.id !== created.id)]);
+      if (!useRandom) {
+        setDemoPhoneInput('');
+        setDemoPassInput('');
+        setDemoNicknameInput('');
+      }
+      syncServerDataNow().catch(() => {});
+      showToast(`Demo Account Created! Phone: ${creds.phone}`);
+    } catch {
+      showToast('Server error creating demo account');
+    } finally {
+      setDemoBusy(false);
+    }
+  };
+
+  const handleDemoUserAction = async (
+    targetUserId: string,
+    action: 'set_balance' | 'delete',
+    balance?: number
+  ) => {
+    if (demoBusy) return;
+    setDemoBusy(true);
+    try {
+      const res = await fetch(apiUrl('/api/admin/demo-users'), {
+        method: 'POST',
+        headers: buildAdminApiHeaders(),
+        body: JSON.stringify({
+          action,
+          userId: targetUserId,
+          ...(balance !== undefined ? { balance } : {})
+        })
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        showToast(data?.message || 'Action failed');
+        return;
+      }
+      if (action === 'delete') {
+        setServerDemoUsers((prev) => prev.filter((u) => u.id !== targetUserId));
+        showToast('Demo account deleted');
+      } else if (data.user) {
+        setServerDemoUsers((prev) =>
+          prev.map((u) => (u.id === targetUserId ? { ...u, ...data.user } : u))
+        );
+        showToast(`Demo balance set to ৳${Number(data.user.balance || 0).toLocaleString()}`);
+      }
+      syncServerDataNow().catch(() => {});
+    } catch {
+      showToast('Server request failed');
+    } finally {
+      setDemoBusy(false);
+    }
+  };
+
   // Unlimited Dynamic Payment Channels Editor State (bKash / Nagad / USDT / API Channels)
   const buildDefaultGateways = (list?: PaymentGatewaySlot[]): PaymentGatewaySlot[] => {
     if (Array.isArray(list) && list.length > 0) {
@@ -750,20 +927,48 @@ export const Admin: React.FC = () => {
     return () => clearInterval(timer);
   }, [isAdminLoggedIn]);
 
-  // =================== COMPUTED STATS ===================
+  // =================== COMPUTED STATS (STRICT DEMO ISOLATION) ===================
   const gamesList = adminSettings.games || [];
+  const realUsers = useMemo(() => allUsers.filter((u) => !u.isDemo), [allUsers]);
+  const demoUsers = useMemo(() => {
+    const map = new Map<string, User>();
+    allUsers
+      .filter((u) => u.isDemo === true)
+      .forEach((u) => map.set(u.id, u));
+    serverDemoUsers
+      .filter((u) => u.isDemo === true)
+      .forEach((u) => map.set(u.id, { ...(map.get(u.id) || {}), ...u }));
+    return Array.from(map.values()).sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
+  }, [allUsers, serverDemoUsers]);
+  const demoUserKeySet = useMemo(() => {
+    const s = new Set<string>();
+    demoUsers.forEach((u) => {
+      if (u.id) s.add(u.id);
+      if (u.uid) s.add(u.uid);
+      const np = normalizePhone(u.phone || '');
+      if (np) s.add(np);
+    });
+    return s;
+  }, [demoUsers]);
+  const isDemoRecord = (rec: { isDemo?: boolean; userId?: string; userPhone?: string }) =>
+    Boolean(
+      rec.isDemo ||
+        (rec.userId && demoUserKeySet.has(rec.userId)) ||
+        (rec.userPhone && demoUserKeySet.has(normalizePhone(rec.userPhone)))
+    );
+
   const totalUserBalance = useMemo(
-    () => allUsers.reduce((sum, u) => sum + (Number(u.balance) || 0), 0),
-    [allUsers]
+    () => realUsers.reduce((sum, u) => sum + (Number(u.balance) || 0), 0),
+    [realUsers]
   );
-  const bannedCount = useMemo(() => allUsers.filter((u) => u.isBanned).length, [allUsers]);
+  const bannedCount = useMemo(() => realUsers.filter((u) => u.isBanned).length, [realUsers]);
   const pendingDepCount = useMemo(
-    () => depositRequests.filter((d) => d.status === 'pending' || d.status === 'processing').length,
-    [depositRequests]
+    () => depositRequests.filter((d) => !isDemoRecord(d) && (d.status === 'pending' || d.status === 'processing')).length,
+    [depositRequests, demoUserKeySet]
   );
   const pendingWdCount = useMemo(
-    () => withdrawRequests.filter((w) => w.status === 'pending' || w.status === 'processing').length,
-    [withdrawRequests]
+    () => withdrawRequests.filter((w) => !isDemoRecord(w) && (w.status === 'pending' || w.status === 'processing')).length,
+    [withdrawRequests, demoUserKeySet]
   );
   const openTicketsCount = useMemo(
     () => supportTickets.filter((t) => t.status !== 'resolved').length,
@@ -881,7 +1086,7 @@ export const Admin: React.FC = () => {
     let totalDep = 0;
     let totalDepCount = 0;
     depositRequests.forEach((d) => {
-      if (d.status !== 'approved') return;
+      if (d.status !== 'approved' || isDemoRecord(d)) return;
       const amt = Math.max(0, Number(d.amount) || 0);
       totalDep += amt;
       totalDepCount += 1;
@@ -894,7 +1099,7 @@ export const Admin: React.FC = () => {
     let totalWd = 0;
     let totalWdCount = 0;
     withdrawRequests.forEach((w) => {
-      if (w.status !== 'completed') return;
+      if (w.status !== 'completed' || isDemoRecord(w)) return;
       const amt = Math.max(0, Number(w.amount) || 0);
       totalWd += amt;
       totalWdCount += 1;
@@ -934,7 +1139,7 @@ export const Admin: React.FC = () => {
     });
 
     depositRequests.forEach((d) => {
-      if (d.status !== 'approved') return;
+      if (d.status !== 'approved' || isDemoRecord(d)) return;
       const label = d.gatewayName || d.channel || d.method || 'bKash';
       const item = ensureCh(label);
       item.depAmount += Math.max(0, Number(d.amount) || 0);
@@ -942,7 +1147,7 @@ export const Admin: React.FC = () => {
     });
 
     withdrawRequests.forEach((w) => {
-      if (w.status !== 'completed') return;
+      if (w.status !== 'completed' || isDemoRecord(w)) return;
       const label = w.channel || w.method || 'bKash';
       const item = ensureCh(label);
       item.wdAmount += Math.max(0, Number(w.amount) || 0);
@@ -977,7 +1182,7 @@ export const Admin: React.FC = () => {
       dailyRows,
       channelRows
     };
-  }, [depositRequests, withdrawRequests, adminSettings.paymentGateways, tzOffsetMin, financeDateDraft]);
+  }, [depositRequests, withdrawRequests, adminSettings.paymentGateways, tzOffsetMin, financeDateDraft, demoUserKeySet]);
   const giftClaimedTotal = useMemo(
     () =>
       adminSettings.activeGiftCodes.reduce(
@@ -1112,24 +1317,40 @@ export const Admin: React.FC = () => {
     const ipBuckets = new Map<string, any[]>();
     const vpnMap = new Map<string, any>();
 
-    const isUsableIp = (ip?: string) => {
-      const s = String(ip || '').trim();
-      if (!s || s === 'Unknown' || s === '0.0.0.0' || s === '127.0.0.1' || s === '::1') return '';
-      if (s.startsWith('10.') || s.startsWith('192.168.') || /^172\.(1[6-9]|2\d|3[01])\./.test(s)) return '';
+    const normalizeIp = (ip?: string) => {
+      const s = String(ip || '').trim().replace(/^::ffff:/i, '');
+      if (!s || s === 'Unknown' || s === '0.0.0.0' || s === '127.0.0.1' || s === '::1' || s.toLowerCase() === 'localhost') {
+        return '';
+      }
       return s;
     };
+    const isPublicIp = (ip: string) =>
+      Boolean(ip) && !ip.startsWith('10.') && !ip.startsWith('192.168.') && !/^172\.(1[6-9]|2\d|3[01])\./.test(ip);
 
     const upsertUserIntoBuckets = (raw: any) => {
-      if (!raw || !raw.id) return;
-      const liveMatch = allUsers.find(
+      if (!raw || !raw.id || raw.isDemo) return;
+      const liveMatch = realUsers.find(
         (x) => x.id === raw.id || (raw.uid && x.uid === raw.uid) || (raw.phone && x.phone === raw.phone)
       );
       const merged = liveMatch ? { ...raw, ...liveMatch } : raw;
-      const primaryIp = isUsableIp(merged.lastIp) || isUsableIp(merged.registeredIp) || '';
-      const regIp = isUsableIp(merged.registeredIp) || '';
-      const histIps: string[] = Array.isArray(merged.ipHistory)
-        ? merged.ipHistory.map((ip: string) => isUsableIp(ip)).filter(Boolean)
+      if (merged.isDemo) return;
+      const rawLast = normalizeIp(merged.lastIp);
+      const rawReg = normalizeIp(merged.registeredIp);
+      const rawHist: string[] = Array.isArray(merged.ipHistory)
+        ? merged.ipHistory.map((ip: string) => normalizeIp(ip)).filter(Boolean)
         : [];
+      const candidatePool = Array.from(new Set([rawLast, rawReg, ...rawHist].filter(Boolean)));
+      const hasAnyPublic = candidatePool.some(isPublicIp);
+      const usableList = hasAnyPublic ? candidatePool.filter(isPublicIp) : candidatePool;
+      const primaryIp =
+        (rawLast && (!hasAnyPublic || isPublicIp(rawLast)) ? rawLast : '') ||
+        usableList[0] ||
+        '';
+      const regIp =
+        (rawReg && (!hasAnyPublic || isPublicIp(rawReg)) ? rawReg : '') ||
+        primaryIp ||
+        '';
+      const histIps = hasAnyPublic ? rawHist.filter(isPublicIp) : rawHist;
       const summary = {
         id: merged.id,
         uid: merged.uid || 'N/A',
@@ -1162,7 +1383,7 @@ export const Admin: React.FC = () => {
       });
     };
 
-    allUsers.forEach(upsertUserIntoBuckets);
+    realUsers.forEach(upsertUserIntoBuckets);
     (ipReport?.vpnUsers || []).forEach(upsertUserIntoBuckets);
     (ipReport?.multiIpGroups || []).forEach((g) => (g.users || []).forEach(upsertUserIntoBuckets));
 
@@ -1182,11 +1403,12 @@ export const Admin: React.FC = () => {
       ipBuckets,
       multiIpGroups,
       vpnUsers: Array.from(vpnMap.values()),
-      totalTrackedUsers: Math.max(allUsers.length, ipReport?.totalTrackedUsers || 0)
+      totalTrackedUsers: Math.max(realUsers.length, ipReport?.totalTrackedUsers || 0)
     };
-  }, [allUsers, ipReport]);
+  }, [realUsers, ipReport]);
 
   const getUserIpClusterInfo = (u: Partial<User>) => {
+    if (u.isDemo) return { ip: '', count: 0, peers: [] };
     const rawIps = [
       u.lastIp,
       u.registeredIp,
@@ -1195,8 +1417,8 @@ export const Admin: React.FC = () => {
     const ips = Array.from(
       new Set(
         rawIps
-          .map((x) => String(x || '').trim())
-          .filter((x) => Boolean(x && x !== 'Unknown' && x !== '127.0.0.1' && x !== '::1'))
+          .map((x) => String(x || '').trim().replace(/^::ffff:/i, ''))
+          .filter((x) => Boolean(x && x !== 'Unknown' && x !== '0.0.0.0' && x !== '127.0.0.1' && x !== '::1'))
       )
     );
     const peerMap = new Map<string, { id: string; uid: string; nickname: string; isBanned?: boolean }>();
@@ -1252,7 +1474,7 @@ export const Admin: React.FC = () => {
     };
 
     const byInvite = new Map<string, User[]>();
-    allUsers.forEach((m) => {
+    realUsers.forEach((m) => {
       const code = normalizeInvCode(m.referredBy);
       if (!code) return;
       const arr = byInvite.get(code) || [];
@@ -1281,7 +1503,7 @@ export const Admin: React.FC = () => {
       }
     >();
 
-    allUsers.forEach((root) => {
+    realUsers.forEach((root) => {
       const rootCode = normalizeInvCode(root.inviteCode);
       const l1 = rootCode ? byInvite.get(rootCode) || [] : [];
       const seen = new Set<string>([root.id]);
@@ -1521,7 +1743,7 @@ export const Admin: React.FC = () => {
       'Status',
       'Joined'
     ];
-    const rows = allUsers.map((u) => {
+    const rows = realUsers.map((u) => {
       const cluster = getUserIpClusterInfo(u);
       const team = userTeamAuditMap.get(u.id);
       return [
@@ -2047,8 +2269,8 @@ export const Admin: React.FC = () => {
     );
   }
 
-  // =================== FILTERED LISTS ===================
-  const filteredUsers = allUsers.filter((u) => {
+  // =================== FILTERED LISTS (REAL ACCOUNTS ONLY IN CORE QUEUES) ===================
+  const filteredUsers = realUsers.filter((u) => {
     const q = userSearch.trim().toLowerCase();
     const hasWallet = Boolean(
       (u.boundWallets && u.boundWallets.length > 0) || u.boundBkash || u.boundNagad || u.boundUsdt
@@ -2087,6 +2309,7 @@ export const Admin: React.FC = () => {
     });
 
   const filteredDeposits = depositRequests.filter((d) => {
+    if (isDemoRecord(d)) return false;
     const q = depSearch.trim().toLowerCase();
     const matchesQ =
       !q ||
@@ -2109,6 +2332,7 @@ export const Admin: React.FC = () => {
   });
 
   const filteredWithdraws = withdrawRequests.filter((w) => {
+    if (isDemoRecord(w)) return false;
     if (wdFilter === 'all') return true;
     return w.status === wdFilter;
   });
@@ -2135,7 +2359,8 @@ export const Admin: React.FC = () => {
     { id: 'withdraws', label: 'Withdraws', icon: <ArrowUpCircle className="w-4 h-4" />, badge: pendingWdCount || undefined },
     { id: 'support', label: 'Support & Chat', icon: <Headphones className="w-4 h-4" />, badge: openSupportCount || undefined },
     { id: 'giftcodes', label: 'Gift Codes', icon: <Gift className="w-4 h-4" /> },
-    { id: 'mentors', label: 'Mentor Control', icon: <UserCheck className="w-4 h-4" />, badge: (adminSettings.mentors || []).length || undefined },
+    { id: 'mentors', label: 'Mentor Control', icon: <UserCheck className="w-4 h-4" />, badge: realUsers.filter((u) => u.isMentor).length || undefined },
+    { id: 'demo', label: 'Demo Accounts', icon: <KeyRound className="w-4 h-4" />, badge: demoUsers.length || undefined },
     { id: 'access_logs', label: 'IP & Entry Logs', icon: <Globe className="w-4 h-4" />, badge: adminAccessLogs.length || undefined },
     { id: 'settings', label: 'App Settings', icon: <Settings className="w-4 h-4" /> },
   ];
@@ -2152,6 +2377,7 @@ export const Admin: React.FC = () => {
     support: 'SUPPORT TICKETS & DESHI WIN LIVE CHAT',
     giftcodes: 'GIFT CODES',
     mentors: 'MENTOR GOVERNANCE & AUDIT',
+    demo: 'ISOLATED DEMO ACCOUNT GENERATOR',
     access_logs: 'VISITOR IP & ENTRY TIMELINE',
     settings: 'APP SETTINGS'
   };
@@ -2312,7 +2538,7 @@ export const Admin: React.FC = () => {
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
                 <div className="bg-white border border-slate-200 rounded-2xl p-4">
                   <div className="text-[10px] font-bold text-slate-500 tracking-wider">TOTAL USERS</div>
-                  <div className="text-2xl font-black text-cyan-700 font-mono mt-1">{allUsers.length}</div>
+                  <div className="text-2xl font-black text-cyan-700 font-mono mt-1">{realUsers.length}</div>
                 </div>
                 <div className="bg-white border border-slate-200 rounded-2xl p-4">
                   <div className="text-[10px] font-bold text-slate-500 tracking-wider">TOTAL GAMES</div>
@@ -2776,7 +3002,7 @@ export const Admin: React.FC = () => {
                         : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
                     }`}
                   >
-                    Has Wallet: {allUsers.filter((u) => Boolean((u.boundWallets && u.boundWallets.length > 0) || u.boundBkash || u.boundNagad || u.boundUsdt)).length}
+                    Has Wallet: {realUsers.filter((u) => Boolean((u.boundWallets && u.boundWallets.length > 0) || u.boundBkash || u.boundNagad || u.boundUsdt)).length}
                   </button>
                   <button
                     type="button"
@@ -2787,7 +3013,7 @@ export const Admin: React.FC = () => {
                         : 'bg-cyan-50 text-cyan-800 border-cyan-200 hover:bg-cyan-100'
                     }`}
                   >
-                    Multi-IP: {allUsers.filter((u) => getUserIpClusterCount(u) >= 2).length}
+                    Multi-IP: {realUsers.filter((u) => getUserIpClusterCount(u) >= 2).length}
                   </button>
                   <button
                     type="button"
@@ -2798,7 +3024,7 @@ export const Admin: React.FC = () => {
                         : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
                     }`}
                   >
-                    VPN Flagged: {allUsers.filter((u) => Boolean(u.isVpn)).length}
+                    VPN Flagged: {realUsers.filter((u) => Boolean(u.isVpn)).length}
                   </button>
                   <span className="text-xs text-slate-500 font-mono">{filteredUsers.length} shown</span>
                 </div>
@@ -7714,7 +7940,7 @@ export const Admin: React.FC = () => {
                     return;
                   }
                   const normQ = normalizePhone(assignMentorQuery);
-                  const matched = allUsers.find(
+                  const matched = realUsers.find(
                     (u) =>
                       String(u.uid || '').trim().toLowerCase() === q ||
                       String(u.id || '').trim().toLowerCase() === q ||
@@ -7790,7 +8016,7 @@ export const Admin: React.FC = () => {
               <div className="bg-white border border-teal-200 rounded-2xl overflow-hidden">
                 <div className="px-4 py-3 border-b border-teal-100 bg-teal-50/50 flex items-center justify-between gap-2">
                   <span className="font-black text-xs text-teal-900 uppercase">
-                    Assigned Mentor Accounts ({allUsers.filter((u) => u.isMentor).length})
+                    Assigned Mentor Accounts ({realUsers.filter((u) => u.isMentor).length})
                   </span>
                   <span className="text-[10px] font-bold text-teal-700">
                     Access tied directly to Member Account ID
@@ -7808,14 +8034,14 @@ export const Admin: React.FC = () => {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200">
-                      {allUsers.filter((u) => u.isMentor).length === 0 ? (
+                      {realUsers.filter((u) => u.isMentor).length === 0 ? (
                         <tr>
                           <td colSpan={5} className="py-8 text-center text-slate-500">
                             No members assigned as Mentor yet. Grant access by UID/Phone above or inside All Users.
                           </td>
                         </tr>
                       ) : (
-                        allUsers
+                        realUsers
                           .filter((u) => u.isMentor)
                           .map((mu) => (
                             <tr key={mu.id} className="hover:bg-slate-50">
@@ -7915,6 +8141,304 @@ export const Admin: React.FC = () => {
                             <td className="px-4 py-2.5 font-mono text-[11px] text-slate-500">{log.time}</td>
                           </tr>
                         ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ---------------- ISOLATED DEMO ACCOUNTS GENERATOR ---------------- */}
+          {navTab === 'demo' && (
+            <div className="space-y-4">
+              <div className="bg-white border border-cyan-200 rounded-2xl p-5 space-y-4 shadow-2xs">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
+                      <KeyRound className="w-4 h-4 text-cyan-700" />
+                      <span>Isolated Demo Account Generator</span>
+                    </h3>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      Demo accounts have full app &amp; game access, auto-credit deposits on Pay, auto-complete withdrawals instantly, and stay 100% hidden from real KPIs, leaderboards, and IP audits.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={fetchAdminDemoUsers}
+                      className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black flex items-center gap-1.5"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      <span>Refresh</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={demoBusy}
+                      onClick={() => handleCreateDemoAccount(undefined, true)}
+                      className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white text-xs font-black flex items-center gap-1.5 shadow-sm hover:brightness-105 active:scale-95 disabled:opacity-60"
+                    >
+                      <Dices className="w-4 h-4" />
+                      <span>INSTANT RANDOM CREATE</span>
+                    </button>
+                  </div>
+                </div>
+
+                <form
+                  onSubmit={(e) => handleCreateDemoAccount(e, false)}
+                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end pt-1"
+                >
+                  <div>
+                    <label className="block text-[10px] font-black text-slate-500 uppercase mb-1">
+                      Phone Number (Blank = Auto)
+                    </label>
+                    <input
+                      type="text"
+                      value={demoPhoneInput}
+                      onChange={(e) => setDemoPhoneInput(e.target.value)}
+                      placeholder="017XXXXXXXX"
+                      className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-xs font-bold text-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-black text-slate-500 uppercase mb-1">
+                      Password (Blank = Auto)
+                    </label>
+                    <input
+                      type="text"
+                      value={demoPassInput}
+                      onChange={(e) => setDemoPassInput(e.target.value)}
+                      placeholder="Auto 8-char password"
+                      className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-xs font-bold text-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-black text-slate-500 uppercase mb-1">
+                      Initial Balance (৳)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={demoInitBalInput}
+                      onChange={(e) => setDemoInitBalInput(e.target.value)}
+                      placeholder="5000"
+                      className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-xs font-bold text-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-black text-slate-500 uppercase mb-1">
+                      Nickname (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={demoNicknameInput}
+                      onChange={(e) => setDemoNicknameInput(e.target.value)}
+                      placeholder="Demo Tester"
+                      className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-900"
+                    />
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={handleGenerateRandomDemoInputs}
+                      className="px-3 py-2.5 rounded-xl bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 text-cyan-800 text-xs font-black flex items-center justify-center gap-1"
+                      title="Fill random phone and password"
+                    >
+                      <Dices className="w-4 h-4" />
+                      <span>Random</span>
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={demoBusy}
+                      className="flex-1 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black disabled:opacity-60"
+                    >
+                      {demoBusy ? 'Creating...' : '+ Create'}
+                    </button>
+                  </div>
+                </form>
+
+                {latestCreatedDemo && (
+                  <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div className="space-y-1">
+                      <div className="text-[10px] font-black text-emerald-800 uppercase tracking-wider flex items-center gap-1.5">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>Latest Demo Credentials Ready ({latestCreatedDemo.nickname} • UID {latestCreatedDemo.uid})</span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-3 text-xs font-mono font-bold text-slate-900">
+                        <span>Phone: {latestCreatedDemo.phone}</span>
+                        <span>Password: {latestCreatedDemo.password}</span>
+                        <span className="text-emerald-700">Balance: ৳{latestCreatedDemo.balance.toLocaleString()}</span>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleCopyTextSafe(latestCreatedDemo.phone, 'Demo phone copied!')}
+                        className="px-3 py-1.5 rounded-lg bg-white border border-emerald-300 text-emerald-800 text-[11px] font-black flex items-center gap-1"
+                      >
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Copy Phone</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleCopyTextSafe(latestCreatedDemo.password, 'Demo password copied!')}
+                        className="px-3 py-1.5 rounded-lg bg-white border border-emerald-300 text-emerald-800 text-[11px] font-black flex items-center gap-1"
+                      >
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Copy Pass</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleCopyTextSafe(
+                            `DESHI WIN Demo Account\nPhone: ${latestCreatedDemo.phone}\nPassword: ${latestCreatedDemo.password}\nUID: ${latestCreatedDemo.uid}`,
+                            'Full Demo credentials copied!'
+                          )
+                        }
+                        className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black flex items-center gap-1"
+                      >
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Copy All</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Demo Accounts Table */}
+              <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
+                <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+                  <span className="text-xs font-black text-slate-800 uppercase">
+                    Active Demo Accounts ({demoUsers.length})
+                  </span>
+                  <span className="text-[10px] font-bold text-cyan-700">
+                    Excluded from Real Users, Real Top 10 &amp; Financial Profit
+                  </span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-50 text-[10px] font-black text-slate-500 uppercase border-b border-slate-200">
+                      <tr>
+                        <th className="px-4 py-3">ACCOUNT / UID</th>
+                        <th className="px-4 py-3">LOGIN CREDENTIALS</th>
+                        <th className="px-4 py-3">BALANCE / FLOW</th>
+                        <th className="px-4 py-3">QUICK SET BALANCE</th>
+                        <th className="px-4 py-3 text-right">ACTIONS</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200">
+                      {demoUsers.length === 0 ? (
+                        <tr>
+                          <td colSpan={5} className="py-10 text-center text-slate-500">
+                            No demo accounts created yet. Click &quot;INSTANT RANDOM CREATE&quot; or enter a custom phone &amp; password above.
+                          </td>
+                        </tr>
+                      ) : (
+                        demoUsers.map((du) => {
+                          const customBalVal = demoCustomBalMap[du.id] ?? '';
+                          return (
+                            <tr key={du.id} className="hover:bg-slate-50/70">
+                              <td className="px-4 py-3">
+                                <div className="font-black text-slate-900 flex items-center gap-1.5">
+                                  <span>{du.nickname || 'Demo Tester'}</span>
+                                  <span className="px-1.5 py-0.5 rounded bg-cyan-50 border border-cyan-200 text-[9px] font-black text-cyan-700">
+                                    DEMO
+                                  </span>
+                                </div>
+                                <div className="font-mono text-[10px] text-slate-500">UID: {du.uid}</div>
+                              </td>
+                              <td className="px-4 py-3">
+                                <div className="flex items-center gap-2 font-mono text-xs font-bold text-slate-900">
+                                  <span>{du.phone}</span>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleCopyTextSafe(
+                                        `Phone: ${du.phone}\nPassword: ${du.loginPassword || ''}`,
+                                        'Demo credentials copied!'
+                                      )
+                                    }
+                                    className="px-2 py-0.5 rounded bg-slate-100 hover:bg-cyan-100 text-cyan-700 text-[10px] font-black inline-flex items-center gap-1"
+                                  >
+                                    <Copy className="w-3 h-3" />
+                                    <span>Copy</span>
+                                  </button>
+                                </div>
+                                <div className="font-mono text-[11px] text-slate-500">
+                                  Pass: {du.loginPassword || '—'}
+                                </div>
+                              </td>
+                              <td className="px-4 py-3 font-mono tabular-nums">
+                                <div className="text-sm font-black text-emerald-700">
+                                  ৳{Number(du.balance || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                </div>
+                                <div className="text-[10px] text-slate-500">
+                                  Dep: ৳{Number(du.totalDeposited || 0).toLocaleString()} • Wd: ৳{Number(du.totalWithdrawn || 0).toLocaleString()}
+                                </div>
+                              </td>
+                              <td className="px-4 py-3">
+                                <div className="flex items-center gap-1.5">
+                                  <input
+                                    type="number"
+                                    min={0}
+                                    value={customBalVal}
+                                    onChange={(e) =>
+                                      setDemoCustomBalMap((m) => ({ ...m, [du.id]: e.target.value }))
+                                    }
+                                    placeholder="Set ৳"
+                                    className="w-24 px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-200 font-mono text-xs font-bold text-slate-900"
+                                  />
+                                  <button
+                                    type="button"
+                                    disabled={demoBusy || !customBalVal.trim()}
+                                    onClick={() => {
+                                      handleDemoUserAction(du.id, 'set_balance', Math.max(0, Number(customBalVal) || 0));
+                                      setDemoCustomBalMap((m) => ({ ...m, [du.id]: '' }));
+                                    }}
+                                    className="px-2.5 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-[10px] font-black disabled:opacity-50"
+                                  >
+                                    Set
+                                  </button>
+                                </div>
+                              </td>
+                              <td className="px-4 py-3 text-right">
+                                <div className="inline-flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    disabled={demoBusy}
+                                    onClick={() =>
+                                      handleDemoUserAction(
+                                        du.id,
+                                        'set_balance',
+                                        +(Number(du.balance || 0) + 5000).toFixed(2)
+                                      )
+                                    }
+                                    className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[10px] font-black"
+                                  >
+                                    +৳5k
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={demoBusy}
+                                    onClick={() => handleDemoUserAction(du.id, 'set_balance', 0)}
+                                    className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-black"
+                                  >
+                                    ৳0
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={demoBusy}
+                                    onClick={() => handleDemoUserAction(du.id, 'delete')}
+                                    className="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-[10px] font-black inline-flex items-center gap-1"
+                                  >
+                                    <Trash2 className="w-3 h-3" />
+                                    <span>Delete</span>
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })
                       )}
                     </tbody>
                   </table>

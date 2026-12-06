@@ -3,15 +3,15 @@ import { Award, Trophy, User as UserIcon } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { apiUrl } from '../utils/phoneAndApi';
 import { getTranslation } from '../utils/i18n';
-import tileWingoImg from '../assets/images/tile_wingo_clean_1796492044457.jpg';
-import tileEwiWingoImg from '../assets/images/tile_deshi_win_clean_1796492044072.jpg';
-import tileEwiK3Img from '../assets/images/tile_k3_clean_1796492045509.jpg';
-import tileEwi5DImg from '../assets/images/tile_5d_clean_1796492045121.jpg';
+const tileWingoImg = '/assets/aistudio/image_b50ecb34.png';
+const tileEwiWingoImg = '/assets/aistudio/image_b50ecb34.png';
+import tileEwiK3Img from '../assets/images/logo_k3_emblem_1796570345432.jpg';
+import tileEwi5DImg from '../assets/images/logo_5d_emblem_1796570345461.jpg';
 import aviatorImg from '../assets/images/aviator_red_plane_clean_1795168517074.jpg';
 import luckyJetImg from '../assets/images/lucky_jet_pilot_clean_1795168517207.jpg';
 import minesImg from '../assets/images/mines_diamond_icon_1794905505535.jpg';
-import binaryImg from '../assets/images/tile_binary_pro_1796492043232.jpg';
-import goldImg from '../assets/images/tile_gold_market_1796492043880.jpg';
+import binaryImg from '../assets/images/logo_binary_emblem_1796570345435.jpg';
+import goldImg from '../assets/images/logo_gold_emblem_1796570347672.jpg';
 import ludoImg from '../assets/images/ludo_realistic_icon_1795251767143.jpg';
 import coinFlipImg from '../assets/images/coin_flip_gold_logo_1794905505806.jpg';
 import podiumKingAvatarImg from '../assets/images/podium_avatar_king_1796557219755.jpg';
@@ -186,7 +186,7 @@ export const HomeLiveBoard: React.FC = () => {
 
     const candidates = [...(allUsers || []), ...(user?.isLoggedIn && user.id ? [user] : [])];
     for (const u of candidates) {
-      if (!u || !u.id || u.isBanned) continue;
+      if (!u || !u.id || u.isBanned || u.isDemo) continue;
       const bal = Number(u.balance) || 0;
       const existing = byId.get(u.id);
       byId.set(u.id, {
@@ -209,14 +209,25 @@ export const HomeLiveBoard: React.FC = () => {
   const feedPool = useMemo<RecentWinEntry[]>(() => {
     const map = new Map<string, RecentWinEntry>();
     const userPhoneMap = new Map<string, { phone?: string; avatar?: string }>();
+    const demoIdSet = new Set<string>();
 
     for (const u of allUsers || []) {
+      if (u?.isDemo) {
+        if (u.id) demoIdSet.add(u.id);
+        if (u.uid) demoIdSet.add(u.uid);
+        continue;
+      }
       if (u?.id) userPhoneMap.set(u.id, { phone: u.phone, avatar: u.avatar });
       if (u?.uid) userPhoneMap.set(u.uid, { phone: u.phone, avatar: u.avatar });
     }
     if (user?.isLoggedIn) {
-      if (user.id) userPhoneMap.set(user.id, { phone: user.phone, avatar: user.avatar });
-      if (user.uid) userPhoneMap.set(user.uid, { phone: user.phone, avatar: user.avatar });
+      if (user.isDemo) {
+        if (user.id) demoIdSet.add(user.id);
+        if (user.uid) demoIdSet.add(user.uid);
+      } else {
+        if (user.id) userPhoneMap.set(user.id, { phone: user.phone, avatar: user.avatar });
+        if (user.uid) userPhoneMap.set(user.uid, { phone: user.phone, avatar: user.avatar });
+      }
     }
 
     for (const w of serverWins) {
@@ -245,6 +256,7 @@ export const HomeLiveBoard: React.FC = () => {
       const payout = Number(b.winAmount ?? b.payout ?? 0);
       const isWon = b.status === 'won' || b.status === 'cashed_out' || b.won === true;
       if (isWon && payout > 0) {
+        if (b.userId && demoIdSet.has(b.userId)) return;
         const id = `${prefix}_${b.id}`;
         if (!map.has(id)) {
           const uInfo = b.userId ? userPhoneMap.get(b.userId) : undefined;
@@ -284,6 +296,7 @@ export const HomeLiveBoard: React.FC = () => {
       const tType = String(tx?.type || '');
       const amt = Number(tx?.amount || 0);
       if (tType.endsWith('_win') && amt > 0) {
+        if (tx.userId && demoIdSet.has(tx.userId)) continue;
         const id = `tx_${tx.id}`;
         if (!map.has(id)) {
           const uInfo = tx.userId ? userPhoneMap.get(tx.userId) : undefined;

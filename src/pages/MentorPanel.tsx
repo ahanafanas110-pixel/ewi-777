@@ -295,6 +295,7 @@ export const MentorPanel: React.FC = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           userId: user.id,
+          userUid: user.uid || '',
           userPhone: user.phone || ''
         })
       });

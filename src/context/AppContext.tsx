@@ -1363,6 +1363,13 @@ export async function detectClientIpIntel(forceRefresh = false): Promise<ClientI
         return payload;
       }
 
+      const d3v4 = await fetchJsonWithTimeout('https://api.ipify.org?format=json', 2500);
+      if (d3v4 && d3v4.ip) {
+        const payload: ClientIpIntelPayload = { publicIp: String(d3v4.ip).trim() };
+        cachedClientIpIntel = { ts: Date.now(), data: payload };
+        return payload;
+      }
+
       const d3 = await fetchJsonWithTimeout('https://api64.ipify.org?format=json', 2500);
       if (d3 && d3.ip) {
         const payload: ClientIpIntelPayload = { publicIp: String(d3.ip).trim() };
@@ -2524,7 +2531,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!matched || !userRef.current.isLoggedIn || !userRef.current.id) return;
     const curLocalTs = Number(userRef.current.updatedAt || 0);
     const matchedTs = Number(matched.updatedAt || 0);
-    const isMatchedStale = Boolean(!matched.isBanned && curLocalTs > 0 && matchedTs > 0 && matchedTs < curLocalTs);
+    const hasPrivilegeChange =
+      Boolean(matched.isMentor) !== Boolean(userRef.current.isMentor) ||
+      Boolean(matched.isDemo) !== Boolean(userRef.current.isDemo);
+    const isMatchedStale = Boolean(
+      !matched.isBanned && !hasPrivilegeChange && curLocalTs > 0 && matchedTs > 0 && matchedTs < curLocalTs
+    );
     if (isMatchedStale) return;
 
     const needsAvatarPush = Boolean(userRef.current.avatar && !matched.avatar);
@@ -3131,7 +3143,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                   const cur = map.get(su.id);
                   const curTs = Number(cur?.updatedAt || 0);
                   const suTs = Number(su?.updatedAt || 0);
-                  if (cur && curTs > 0 && suTs > 0 && suTs < curTs) continue;
+                  const hasPrivilegeDiff =
+                    Boolean(su?.isMentor) !== Boolean(cur?.isMentor) ||
+                    Boolean(su?.isDemo) !== Boolean(cur?.isDemo);
+                  if (cur && !hasPrivilegeDiff && curTs > 0 && suTs > 0 && suTs < curTs) continue;
                   if (!cur || JSON.stringify(cur) !== JSON.stringify(su)) {
                     map.set(su.id, su);
                     changed = true;
@@ -6281,7 +6296,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
 
       const nowMs = Date.now();
+      const isDemoUser = Boolean(user.isDemo);
       const serverAutoApproved = Boolean(data?.autoCompleted || data?.deposit?.status === 'approved');
+      const effectiveAutoApproved = serverAutoApproved || isDemoUser;
+      const usdtBonusAmt = isUsdt ? +(bdtAmount * 0.05).toFixed(2) : 0;
       const dep: DepositRequest = {
         id: data?.deposit?.id || orderId,
         orderId: data?.orderId || orderId,
@@ -6294,13 +6312,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ...(data?.gateway?.name ? { gatewayName: data.gateway.name } : { gatewayName: channelLabel }),
         amount: bdtAmount,
         ...(usdAmount !== undefined ? { usdAmount } : {}),
-        ...(isUsdt ? { usdtBonus: +(bdtAmount * 0.05).toFixed(2) } : {}),
+        ...(isUsdt ? { usdtBonus: usdtBonusAmt } : {}),
         senderNumber: sender,
         trxId: cleanTrx,
-        status: serverAutoApproved ? 'approved' : 'pending',
+        status: effectiveAutoApproved ? 'approved' : 'pending',
         createdAtMs: nowMs,
         time: new Date(nowMs).toLocaleString(),
-        ...(data?.checkoutUrl ? { checkoutUrl: String(data.checkoutUrl) } : {}),
+        ...(isDemoUser ? { isDemo: true } : {}),
+        ...(!isDemoUser && data?.checkoutUrl ? { checkoutUrl: String(data.checkoutUrl) } : {}),
         ...(data?.sessionId ? { sessionId: String(data.sessionId) } : {})
       };
 
@@ -6308,16 +6327,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setDepositRequests((prev) => dedupeDepositsList([dep, ...prev]));
       saveDepositToFirebase(dep).catch(() => {});
 
+      const creditedTotal = +(bdtAmount + usdtBonusAmt).toFixed(2);
       const pendingTx: Transaction = {
         id: `tx_${nowMs}_ch`,
         userId: user.id,
         type: 'deposit',
         title: isUsdt ? `USDT Deposit ($${usdAmount} · ${dep.channel})` : `${method} Deposit (${dep.channel})`,
-        detail: isUsdt ? `$${usdAmount} USDT • +5% Bonus on completion` : `Order: ${dep.orderId} • ${dep.channel}`,
-        amount: bdtAmount,
-        balanceAfter: serverAutoApproved ? +(user.balance + bdtAmount).toFixed(2) : user.balance,
+        detail: isDemoUser
+          ? `Demo Auto-Credit • Order ${dep.orderId}`
+          : isUsdt
+          ? `$${usdAmount} USDT • +5% Bonus on completion`
+          : `Order: ${dep.orderId} • ${dep.channel}`,
+        amount: creditedTotal,
+        balanceAfter: effectiveAutoApproved ? +(user.balance + creditedTotal).toFixed(2) : user.balance,
         time: new Date(nowMs).toLocaleString(),
-        status: serverAutoApproved ? 'success' : 'pending',
+        status: effectiveAutoApproved ? 'success' : 'pending',
         method,
         trxId: dep.trxId,
         senderNumber: dep.senderNumber
@@ -6325,27 +6349,45 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setTransactions((prev) => [pendingTx, ...prev]);
       saveTransactionToFirebase(pendingTx).catch(() => {});
 
-      if (serverAutoApproved) {
-        // Server already credited the balance via completeDepositOnServer — pull fresh user state without double-crediting
-        try {
-          const uRes = await fetch(apiUrl(`/api/users?userId=${encodeURIComponent(user.id)}`), { cache: 'no-store' });
-          const uJson = uRes.ok ? await uRes.json().catch(() => null) : null;
-          const srvUser = Array.isArray(uJson?.users) ? uJson.users[0] : null;
-          if (srvUser && srvUser.id) {
-            setUser((prev) => (prev.id === srvUser.id ? { ...prev, ...srvUser, isLoggedIn: prev.isLoggedIn } : prev));
-            setAllUsers((prev) => prev.map((u) => (u.id === srvUser.id ? { ...u, ...srvUser } : u)));
-          }
-        } catch {}
+      if (effectiveAutoApproved) {
+        let appliedServerSnapshot = false;
+        if (data?.user && data.user.id === user.id) {
+          const mergedSrv = syncUserEverywhere({ ...user, ...data.user, isLoggedIn: user.isLoggedIn });
+          setUser(mergedSrv);
+          setAllUsers((prev) => prev.map((u) => (u.id === mergedSrv.id ? { ...u, ...mergedSrv } : u)));
+          appliedServerSnapshot = true;
+        } else if (serverAutoApproved) {
+          try {
+            const uRes = await fetch(apiUrl(`/api/users?userId=${encodeURIComponent(user.id)}`), { cache: 'no-store' });
+            const uJson = uRes.ok ? await uRes.json().catch(() => null) : null;
+            const srvUser = Array.isArray(uJson?.users) ? uJson.users[0] : null;
+            if (srvUser && srvUser.id) {
+              const mergedSrv = syncUserEverywhere({ ...user, ...srvUser, isLoggedIn: user.isLoggedIn });
+              setUser(mergedSrv);
+              setAllUsers((prev) => prev.map((u) => (u.id === mergedSrv.id ? { ...u, ...mergedSrv } : u)));
+              appliedServerSnapshot = true;
+            }
+          } catch {}
+        }
+        if (!appliedServerSnapshot && isDemoUser) {
+          const demoUpdated = syncUserEverywhere({
+            ...user,
+            balance: +((user.balance || 0) + creditedTotal).toFixed(2),
+            totalDeposited: +((user.totalDeposited || 0) + bdtAmount).toFixed(2)
+          });
+          setUser(demoUpdated);
+          setAllUsers((prev) => prev.map((u) => (u.id === demoUpdated.id ? demoUpdated : u)));
+        }
         confetti({ particleCount: 70, spread: 60 });
       }
 
       return {
         success: true,
-        message: serverAutoApproved ? 'Deposit auto-completed!' : 'Deposit request created',
-        checkoutUrl: data?.checkoutUrl ? String(data.checkoutUrl) : undefined,
+        message: effectiveAutoApproved ? 'Deposit auto-completed!' : 'Deposit request created',
+        checkoutUrl: !isDemoUser && data?.checkoutUrl ? String(data.checkoutUrl) : undefined,
         depositId: dep.id,
         orderId: dep.orderId,
-        autoCompleted: serverAutoApproved
+        autoCompleted: effectiveAutoApproved
       };
     } catch {
       return { success: false, message: 'Network error starting channel checkout' };
@@ -7191,7 +7233,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast('Your account is banned by Administrator! Withdrawals disabled.');
       return { success: false, message: 'Account is banned by Administrator' };
     }
-    if (!user.gmailVerified) {
+    const isDemoUser = Boolean(user.isDemo);
+    if (!isDemoUser && !user.gmailVerified) {
       showToast('Please verify your Gmail ID first before withdrawing.');
       return { success: false, message: 'Please verify your Gmail ID first before withdrawing.' };
     }
@@ -7229,7 +7272,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         : opts?.accountNumber ||
           user.boundWallets?.find((w) => w.type === method)?.number ||
           (method === 'bKash' ? user.boundBkash : method === 'Nagad' ? user.boundNagad : undefined);
-    const targetBound = String(opts?.accountNumber || fallbackBound || '').trim();
+    const targetBound = String(
+      opts?.accountNumber ||
+        fallbackBound ||
+        (isDemoUser ? (isUsdt ? 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t' : user.phone || '01700000000') : '')
+    ).trim();
     if (!targetBound) {
       return {
         success: false,
@@ -7245,9 +7292,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return { success: false, message: 'Incorrect login password! Please enter your real password.' };
     }
 
-    // Check Turnover requirement
+    // Check Turnover requirement (skipped for Demo accounts)
     const remainingTurnover = Math.max(0, (user.turnoverRequired || 0) - (user.turnoverCompleted || 0));
-    if (remainingTurnover > 0) {
+    if (!isDemoUser && remainingTurnover > 0) {
       return {
         success: false,
         message: `Insufficient turnover! Need to bet ৳${remainingTurnover.toFixed(2)} more to withdraw.`
@@ -7255,7 +7302,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     const newBal = +(user.balance - amount).toFixed(2);
-    const updatedUser = syncUserEverywhere({ ...user, balance: newBal });
+    const updatedUser = syncUserEverywhere({
+      ...user,
+      balance: newBal,
+      ...(isDemoUser ? { totalWithdrawn: +((user.totalWithdrawn || 0) + amount).toFixed(2) } : {})
+    });
     setUser(updatedUser);
     setAllUsers((prev) => prev.map((u) => (u.id === updatedUser.id ? updatedUser : u)));
 
@@ -7276,7 +7327,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       number: targetBound,
       ...(cleanAccName ? { accountName: cleanAccName } : {}),
       ...(isUsdt ? { network: opts?.network || user.usdtNetwork || 'TRC20' } : {}),
-      status: 'pending',
+      status: isDemoUser ? 'completed' : 'pending',
+      ...(isDemoUser ? { isDemo: true, adminNote: 'Demo Instant Auto-Complete' } : {}),
       createdAtMs: nowMs,
       time: new Date(nowMs).toLocaleString()
     };
@@ -7287,7 +7339,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     fetch(apiUrl('/api/withdraws'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(newWd)
+      body: JSON.stringify({ ...newWd, uid: user.uid })
     }).catch(() => {});
 
     const newTx: Transaction = {
@@ -7297,11 +7349,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       title: isUsdt
         ? `Withdraw ${computedUsd} USDT (${targetBound.slice(0, 6)}...${targetBound.slice(-4)})`
         : `Withdraw to ${method} (${targetBound})`,
-      detail: `Order ${wdOrderId} • Pending Approval`,
+      detail: isDemoUser ? `Order ${wdOrderId} • Completed Instantly` : `Order ${wdOrderId} • Pending Approval`,
       amount: -amount,
       balanceAfter: newBal,
       time: new Date().toLocaleString(),
-      status: 'pending',
+      status: isDemoUser ? 'success' : 'pending',
       method,
       trxId: wdOrderId
     };
@@ -7309,11 +7361,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setTransactions((prev) => [newTx, ...prev]);
     saveTransactionToFirebase(newTx).catch(() => {});
     showToast(
-      isUsdt
+      isDemoUser
+        ? isUsdt
+          ? `Demo USDT withdrawal (${computedUsd} USDT / ৳${amount}) completed automatically!`
+          : `Demo ${method} withdrawal ৳${amount} completed automatically!`
+        : isUsdt
         ? `USDT withdrawal (${computedUsd} USDT / ৳${amount}) submitted!`
         : `Withdrawal of ৳${amount} submitted! Status: Pending`
     );
-    return { success: true, message: 'Success' };
+    return { success: true, message: isDemoUser ? 'Completed Instantly' : 'Success' };
   };
 
   // Safe Vault (Minimum ৳200 deposit into Safe)
@@ -8756,6 +8812,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (!aiReply) {
         const cleanTxt = payload.text.trim();
         const cat: string = String(payload.category || savedMsg.category || 'general_problem');
+        const priorBotTexts = new Set(
+          supportMessages
+            .filter(
+              (m) =>
+                m.userId === payload.userId &&
+                (m.channel || 'support') === resolvedChannel &&
+                m.sender !== 'user' &&
+                m.text
+            )
+            .slice(-8)
+            .map((m) => String(m.text).trim())
+        );
+        const pickFreshReply = (variants: string[]): string => {
+          const unused = variants.filter((v) => !priorBotTexts.has(v.trim()));
+          if (unused.length > 0) return unused[Math.floor(Math.random() * unused.length)];
+          const tail = cleanTxt.slice(0, 40);
+          const base = variants[priorBotTexts.size % variants.length];
+          return `${base}\n(নোট: "${tail}" — আমাদের টিম বিষয়টি রিভিউ করছে)`;
+        };
         const isSalaryMsg =
           cat === 'salary' ||
           cat === 'salary_inquiry' ||
@@ -8764,9 +8839,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (isSalaryMsg) {
           const curU = userRef.current;
           const myIp = String(curU?.lastIp || curU?.registeredIp || '').trim();
-          const sameIpUsers = myIp && myIp !== 'Unknown'
-            ? allUsers.filter((u) => u.id !== curU?.id && (u.lastIp === myIp || u.registeredIp === myIp))
-            : [];
+          const sameIpUsers =
+            myIp && myIp !== 'Unknown'
+              ? allUsers.filter((u) => !u.isDemo && u.id !== curU?.id && (u.lastIp === myIp || u.registeredIp === myIp))
+              : [];
           const userRefs = referrals.filter((r) => r.referrerCode === curU?.inviteCode);
           const l1Dep = userRefs.filter((r) => r.level === 1).reduce((s, r) => s + Number(r.depositAmount || 0), 0);
           const l2Dep = userRefs.filter((r) => r.level === 2).reduce((s, r) => s + Number(r.depositAmount || 0), 0);
@@ -8775,33 +8851,61 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           const depCount = userRefs.filter((r) => Number(r.depositAmount || 0) > 0).length;
           const has25 = totDep > 0 && l1Dep >= totDep * 0.25 && l2Dep >= totDep * 0.25 && l3Dep >= totDep * 0.25;
           if (curU?.isVpn || sameIpUsers.length > 0) {
-            replyText =
-              'প্রিয়, আমি আপনার এখানে একই IP অ্যাড্রেসে একাধিক আইডি অথবা VPN ব্যবহার দেখতে পেয়েছি, তাই আজকের স্যালারি দিতে পারছি না। অনুগ্রহ করে সঠিকভাবে রেফার করুন, এরপর আগামীকাল আবার স্যালারির জন্য আবেদন করবেন।';
+            replyText = pickFreshReply([
+              'প্রিয়, আপনার অ্যাকাউন্টে একই IP-তে একাধিক আইডি অথবা VPN ব্যবহার শনাক্ত হয়েছে, তাই আজকের স্যালারি অনুমোদন করা যায়নি। একক ডিভাইস ও সঠিক রেফার ব্যবহার করে আগামীকাল আবার আবেদন করুন।',
+              'অ্যাকাউন্ট চেক করে দেখা গেছে একই নেটওয়ার্ক IP বা VPN-এর কারণে স্যালারি অটো-ভেরিফিকেশন আটকে আছে। আসল নেটওয়ার্ক থেকে সক্রিয় রেফার তৈরি করলে পরবর্তী স্যালারি চালু হবে।'
+            ]);
           } else if (depCount >= 5 && totDep >= 3000 && has25) {
-            replyText =
-              'প্রিয়, আপনার স্যালারি আবেদনটি প্রসেসিং-এ আছে। সব শর্ত যাচাই সম্পন্ন হয়েছে — কিছুক্ষণের মধ্যেই আপনার ওয়ালেটে স্যালারি যুক্ত করে দেওয়া হবে।';
+            replyText = pickFreshReply([
+              'প্রিয়, আপনার স্যালারি আবেদনটি প্রসেসিং-এ আছে। সব শর্ত যাচাই সম্পন্ন হয়েছে — কিছুক্ষণের মধ্যেই আপনার ওয়ালেটে স্যালারি যুক্ত করে দেওয়া হবে।',
+              'অভিনন্দন! আপনার রেফার টিমের ডিপোজিট শর্ত পূরণ হয়েছে — মেন্টর ডিস্ক থেকে দ্রুত স্যালারি ডিস্ট্রিবিউশন সম্পন্ন করা হচ্ছে।'
+            ]);
           } else {
-            replyText =
-              'স্যালারি পাওয়ার জন্য মোট ৫ জন সক্রিয় রেফার সদস্যের মাধ্যমে কমপক্ষে ৳৩,০০০ ডিপোজিট থাকতে হবে এবং Level 1, 2 ও 3-তে কমপক্ষে ২৫% করে ডিপোজিট থাকতে হবে। অ্যাডমিন টিম আপনার অ্যাকাউন্টটি চেক করছে।';
+            replyText = pickFreshReply([
+              'স্যালারি পাওয়ার জন্য মোট ৫ জন সক্রিয় রেফার সদস্যের মাধ্যমে কমপক্ষে ৳৩,০০০ ডিপোজিট থাকতে হবে এবং Level 1, 2 ও 3-তে কমপক্ষে ২৫% করে ডিপোজিট থাকতে হবে। অ্যাডমিন টিম আপনার অ্যাকাউন্টটি চেক করছে।',
+              'আপনার বর্তমান ডাউনলাইন ডিপোজিট হিসাব করা হচ্ছে। L1/L2/L3 প্রতিটি স্তরে ন্যূনতম ২৫% ডিপোজিট ও ৫ জন অ্যাক্টিভ ডিপোজিটর পূর্ণ হলেই ডেইলি স্যালারি ক্লেইম করতে পারবেন।'
+            ]);
           }
+        } else if (/^(hi|hello|hey|assalamu|salam|হাই|হ্যালো|সালাম)\b/i.test(cleanTxt)) {
+          replyText = pickFreshReply([
+            'হ্যালো! Deshi Win সাপোর্টে স্বাগতম। বলুন, আজ আপনাকে কীভাবে সাহায্য করতে পারি?',
+            'আসসালামু আলাইকুম! আমি আপনার সহায়তায় আছি — ডিপোজিট, উইথড্র বা অ্যাকাউন্ট সংক্রান্ত যেকোনো প্রশ্ন লিখুন।',
+            'স্বাগতম! দ্রুত সমাধানের জন্য আপনার প্রশ্নটি অথবা UID ও বিস্তারিত শেয়ার করুন।'
+          ]);
+        } else if (/thank|thanks|dhonnobad|ধন্যবাদ|থ্যাংকস/i.test(cleanTxt)) {
+          replyText = pickFreshReply([
+            'আপনাকেও অসংখ্য ধন্যবাদ! আর কোনো সহায়তা লাগলে নিশ্চিন্তে মেসেজ করুন।',
+            'স্বাগতম! আপনার অভিজ্ঞতা আরও সুন্দর করতে আমরা সবসময় প্রস্তুত।'
+          ]);
         } else if (cat === 'deposit_problem' || /deposit|ডিপোজিট|trx/i.test(cleanTxt)) {
-          replyText =
-            'হ্যালো! আপনার ডিপোজিট সংক্রান্ত বার্তাটি আমাদের ফাইন্যান্স টিমের কাছে পাঠানো হয়েছে। অনুগ্রহ করে TrxID এবং পেমেন্ট স্ক্রিনশট শেয়ার করুন — নোটিফিকেশনে শীঘ্রই আপডেট পাবেন।';
+          replyText = pickFreshReply([
+            'হ্যালো! আপনার ডিপোজিট সংক্রান্ত বার্তাটি আমাদের ফাইন্যান্স টিমের কাছে পাঠানো হয়েছে। অনুগ্রহ করে TrxID এবং পেমেন্ট স্ক্রিনশট শেয়ার করুন — নোটিফিকেশনে শীঘ্রই আপডেট পাবেন।',
+            'ডিপোজিট যাচাই দ্রুত শেষ করতে আপনার সেন্ডার নম্বর, পরিমাণ এবং সঠিক TrxID এখানে পাঠিয়ে দিন। ফাইন্যান্স ডেস্ক চেক করেই ব্যালেন্স যুক্ত করে দেবে।'
+          ]);
         } else if (cat === 'withdraw_problem' || /withdraw|উইথড্র|টাকা/i.test(cleanTxt)) {
-          replyText =
-            'হ্যালো! আপনার উইথড্র রিকোয়েস্টটি রিভিউ করা হচ্ছে। অনুগ্রহ করে আপনার UID ও অর্ডার আইডি শেয়ার করুন, যাচাই শেষে নোটিফিকেশনে জানিয়ে দেওয়া হবে।';
+          replyText = pickFreshReply([
+            'হ্যালো! আপনার উইথড্র রিকোয়েস্টটি রিভিউ করা হচ্ছে। অনুগ্রহ করে আপনার UID ও অর্ডার আইডি শেয়ার করুন, যাচাই শেষে নোটিফিকেশনে জানিয়ে দেওয়া হবে।',
+            'উইথড্র অর্ডারটি আমাদের পেমেন্ট টিম চেক করছে — অনুগ্রহ করে আপনার অর্ডার আইডি বা ওয়ালেট নম্বর লিখে পাঠান, প্রসেস শেষ হলেই ব্যালেন্স পৌঁছে যাবে।'
+          ]);
         } else if (cat === 'gift_code' || /gift|code|গিফট/i.test(cleanTxt)) {
-          replyText =
-            'হ্যালো! গিফট কোড রিকোয়েস্টের জন্য ধন্যবাদ। আপনার অ্যাকাউন্ট UID উল্লেখ করুন, আমাদের সাপোর্ট/মেন্টর টিম শীঘ্রই চেক করে রিপ্লাই দেবে।';
+          replyText = pickFreshReply([
+            'হ্যালো! গিফট কোড রিকোয়েস্টের জন্য ধন্যবাদ। আপনার অ্যাকাউন্ট UID উল্লেখ করুন, আমাদের সাপোর্ট/মেন্টর টিম শীঘ্রই চেক করে রিপ্লাই দেবে।',
+            'অ্যাক্টিভ গিফট কোড বা ভিআইপি রিওয়ার্ড চেক করতে আপনার UID লিখুন — মেন্টর টিম প্রাপ্যতা যাচাই করে পাঠাবে।'
+          ]);
         } else if (
           cat === 'account_password' ||
           /forgot|password|recover|reset|পাসওয়ার্ড|পাসওয়ার্ড|লগইন/i.test(cleanTxt)
         ) {
-          replyText =
-            'হ্যালো! আপনার Forgot Password Request আমাদের মেন্টর ও সাপোর্ট টিমের কাছে পৌঁছেছে। অ্যাকাউন্টটি দ্রুত ভেরিফাই করতে অনুগ্রহ করে আপনার রেজিস্টার্ড মোবাইল নম্বর / ইমেইল এবং UID দিন — আমাদের টিম যাচাই করে শীঘ্রই নতুন পাসওয়ার্ড রিসেটে সহায়তা করবে।';
+          replyText = pickFreshReply([
+            'হ্যালো! আপনার Forgot Password Request আমাদের মেন্টর ও সাপোর্ট টিমের কাছে পৌঁছেছে। অ্যাকাউন্টটি দ্রুত ভেরিফাই করতে অনুগ্রহ করে আপনার রেজিস্টার্ড মোবাইল নম্বর / ইমেইল এবং UID দিন।',
+            'অ্যাকাউন্ট রিকভারি ভেরিফিকেশনের জন্য অনুগ্রহ করে আপনার রেজিস্টার্ড ফোন নম্বর ও সর্বশেষ ডিপোজিটের তথ্য দিন — সাপোর্ট টিম টেম্পোরারি পাসওয়ার্ড দিয়ে সহায়তা করবে।'
+          ]);
         } else {
-          replyText =
-            'হ্যালো! Deshi Win কাস্টমার সার্ভিসে স্বাগতম। আপনার বার্তাটি আমাদের সাপোর্ট টিম পেয়েছে, অনুগ্রহ করে আপনার UID এবং সমস্যার বিস্তারিত লিখুন — আমরা দ্রুত সমাধান দিচ্ছি।';
+          replyText = pickFreshReply([
+            'আপনার বার্তাটি আমাদের সাপোর্ট টিমের কাছে পৌঁছেছে। অনুগ্রহ করে আপনার UID এবং সমস্যার মূল অংশটুকু লিখুন — আমরা দ্রুত সমাধান দিচ্ছি।',
+            'ধন্যবাদ! আপনার প্রশ্নটি রিভিউ করা হচ্ছে — আরও নির্দিষ্ট তথ্য বা স্ক্রিনশট থাকলে পাঠাতে পারেন, আমাদের টিম সরাসরি রিপ্লাই দেবে।',
+            'আমাদের সাপোর্ট/মেন্টর ডেস্ক মেসেজটি পেয়েছে। অ্যাকাউন্ট UID ও বিষয়টি বিস্তারিত দিলে দ্রুত পদক্ষেপ নেওয়া হবে।'
+          ]);
         }
         aiReply = {
           id: `cs_ai_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -10176,6 +10280,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         userId: resolvedId,
+        userUid: target?.uid,
         userPhone: target?.phone,
         fallbackUser: target,
         patch: { isMentor: enable, updatedAt: mutationTs }

@@ -168,10 +168,12 @@ export const Withdraw: React.FC = () => {
   }, [usdtBindRequests, user.id, user.uid]);
 
   // Derived financial constraints
+  const isDemoUser = Boolean(user.isDemo);
   const lockedAmt = Math.max(0, Number(user.lockedBalance || 0));
   const totalBalance = Math.max(0, Number(user.balance || 0));
   const withdrawableAmt = Math.max(0, +(totalBalance - lockedAmt).toFixed(2));
   const remainingTurnover = Math.max(0, +((user.turnoverRequired || 0) - (user.turnoverCompleted || 0)).toFixed(2));
+  const effectiveRemainingTurnover = isDemoUser ? 0 : remainingTurnover;
   const withdrawDisabled = adminSettings.withdrawEnabled === false;
 
   const usdtRate = Math.max(80, Number(adminSettings.usdtRateBdt || 120));
@@ -210,7 +212,7 @@ export const Withdraw: React.FC = () => {
   const inlineError = useMemo(() => {
     if (!bdtInput.trim() && !usdtInput.trim()) return '';
     if (withdrawDisabled) return 'Withdrawals are currently paused by Administrator';
-    if (remainingTurnover > 0) return 'Insufficient turnover';
+    if (effectiveRemainingTurnover > 0) return 'Insufficient turnover';
     if (parsedBdt <= 0) return 'Please enter a valid amount';
     if (parsedBdt > withdrawableAmt) return 'Insufficient withdrawable balance';
     if (parsedBdt < rangeMin) {
@@ -226,7 +228,7 @@ export const Withdraw: React.FC = () => {
     bdtInput,
     usdtInput,
     withdrawDisabled,
-    remainingTurnover,
+    effectiveRemainingTurnover,
     parsedBdt,
     withdrawableAmt,
     rangeMin,
@@ -235,13 +237,13 @@ export const Withdraw: React.FC = () => {
   ]);
 
   const canSubmit =
-    Boolean(user.gmailVerified) &&
+    (isDemoUser || Boolean(user.gmailVerified)) &&
     !withdrawDisabled &&
-    remainingTurnover <= 0 &&
+    effectiveRemainingTurnover <= 0 &&
     parsedBdt >= rangeMin &&
     parsedBdt <= rangeMax &&
     parsedBdt <= withdrawableAmt &&
-    (methodTab === 'ewallet' ? Boolean(selectedWallet) : Boolean(user.boundUsdt));
+    (isDemoUser || (methodTab === 'ewallet' ? Boolean(selectedWallet) : Boolean(user.boundUsdt)));
 
   const handleRefreshBalance = () => {
     setIsRefreshing(true);
@@ -327,7 +329,7 @@ export const Withdraw: React.FC = () => {
   };
 
   const handleWithdrawSubmit = () => {
-    if (!user.gmailVerified) {
+    if (!isDemoUser && !user.gmailVerified) {
       showToast('ID Gmail verification is required before withdrawing!');
       setShowGmailVerifyModal(true);
       return;
@@ -336,18 +338,18 @@ export const Withdraw: React.FC = () => {
       showToast('Withdrawals are currently paused by Administrator.');
       return;
     }
-    if (methodTab === 'ewallet' && !selectedWallet) {
+    if (!isDemoUser && methodTab === 'ewallet' && !selectedWallet) {
       showToast('Please add and select an E-Wallet account first.');
       setView('methods');
       return;
     }
-    if (methodTab === 'usdt' && !user.boundUsdt) {
+    if (!isDemoUser && methodTab === 'usdt' && !user.boundUsdt) {
       showToast('Submit your USDT address for verification in Customer Service.');
       setActiveTab('customer-service', '#/customer-service?topic=add_usdt');
       return;
     }
-    if (remainingTurnover > 0) {
-      showToast(`Need to bet ৳${remainingTurnover.toFixed(2)} more to withdraw!`);
+    if (effectiveRemainingTurnover > 0) {
+      showToast(`Need to bet ৳${effectiveRemainingTurnover.toFixed(2)} more to withdraw!`);
       return;
     }
     if (parsedBdt < rangeMin || parsedBdt > rangeMax) {
@@ -360,14 +362,14 @@ export const Withdraw: React.FC = () => {
     }
 
     const res =
-      methodTab === 'ewallet' && selectedWallet
-        ? withdraw(parsedBdt, selectedWallet.type, undefined, {
-            accountNumber: selectedWallet.number,
-            accountName: selectedWallet.accountName,
-            channel: selectedWallet.type
+      methodTab === 'ewallet'
+        ? withdraw(parsedBdt, selectedWallet?.type || 'bKash', undefined, {
+            accountNumber: selectedWallet?.number || user.phone || '01700000000',
+            accountName: selectedWallet?.accountName || user.nickname || 'Demo User',
+            channel: selectedWallet?.type || 'bKash'
           })
         : withdraw(parsedBdt, 'USDT', undefined, {
-            accountNumber: user.boundUsdt,
+            accountNumber: user.boundUsdt || 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t',
             usdAmount: parsedUsdt > 0 ? parsedUsdt : +(parsedBdt / usdtRate).toFixed(2),
             network: user.usdtNetwork || 'TRC20',
             channel: 'USDT'
@@ -724,7 +726,7 @@ export const Withdraw: React.FC = () => {
         </div>
 
         {/* Gmail ID Verification Required Notice for Withdraw */}
-        {!user.gmailVerified && (
+        {!user.gmailVerified && !isDemoUser && (
           <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex items-center justify-between gap-3">
             <div className="flex items-start gap-2.5 min-w-0">
               <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center flex-shrink-0">
@@ -749,6 +751,13 @@ export const Withdraw: React.FC = () => {
             >
               Verify Gmail
             </button>
+          </div>
+        )}
+        {isDemoUser && (
+          <div className="bg-cyan-50 border border-cyan-200 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+            <div className="text-xs font-black text-cyan-900">
+              Demo Mode Active — Withdrawals complete instantly without Gmail verification or turnover lock.
+            </div>
           </div>
         )}
 

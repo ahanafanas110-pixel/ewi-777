@@ -123,11 +123,14 @@ export const UsdtCheckout: React.FC = () => {
       setActiveTab('login');
       return;
     }
-    if (!binancePayId) {
+    const isDemoUser = Boolean(user.isDemo);
+    if (!binancePayId && !isDemoUser) {
       showToast('Binance Pay ID is not configured yet');
       return;
     }
-    if (!binanceSenderId.trim() || !binanceTrxId.trim()) {
+    const resolvedSender = binanceSenderId.trim() || (isDemoUser ? `DEMO_${user.uid || user.id}` : '');
+    const resolvedTrx = binanceTrxId.trim().toUpperCase() || (isDemoUser ? `DEMOTRX${Date.now()}` : '');
+    if (!resolvedSender || !resolvedTrx) {
       showToast('Please enter your Binance Sender ID and Order / TxID');
       return;
     }
@@ -139,10 +142,10 @@ export const UsdtCheckout: React.FC = () => {
         amount: bdtBase,
         method: 'USDT',
         channel: usdtGateway?.name || 'Binance Pay (USDT)',
-        senderNumber: binanceSenderId.trim(),
+        senderNumber: resolvedSender,
         usdAmountOverride: usdAmount,
-        trxId: binanceTrxId.trim().toUpperCase(),
-        binancePayId
+        trxId: resolvedTrx,
+        binancePayId: binancePayId || 'DEMO_BINANCE_PAY'
       });
       if (res.success) {
         setSubmittedOrderId(res.orderId || res.depositId || null);
@@ -388,44 +391,55 @@ export const UsdtCheckout: React.FC = () => {
             onSubmit={handleSubmitOrder}
             className="bg-white rounded-3xl p-4 border border-slate-200 shadow-xs space-y-3"
           >
-            <div className="text-xs font-black text-slate-900">
-              Submit Binance Payment Proof
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-xs font-black text-slate-900">
+                Submit Binance Payment Proof
+              </div>
+              {user.isDemo && (
+                <span className="px-2 py-0.5 rounded-md bg-cyan-50 border border-cyan-200 text-[10px] font-black text-cyan-700">
+                  Demo Instant Credit
+                </span>
+              )}
             </div>
 
             <div>
               <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                Your Binance Pay ID / Sender Phone
+                Your Binance Pay ID / Sender Phone {user.isDemo ? '(Optional for Demo)' : ''}
               </label>
               <input
                 type="text"
                 value={binanceSenderId}
                 onChange={(e) => setBinanceSenderId(e.target.value)}
-                placeholder="e.g. 58291042"
+                placeholder={user.isDemo ? 'Optional — click Pay for instant credit' : 'e.g. 58291042'}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                required
+                required={!user.isDemo}
               />
             </div>
 
             <div>
               <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                Binance Order ID / TxID
+                Binance Order ID / TxID {user.isDemo ? '(Optional for Demo)' : ''}
               </label>
               <input
                 type="text"
                 value={binanceTrxId}
                 onChange={(e) => setBinanceTrxId(e.target.value)}
-                placeholder="Enter Binance Order ID"
+                placeholder={user.isDemo ? 'Auto-generated in Demo Mode' : 'Enter Binance Order ID'}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                required
+                required={!user.isDemo}
               />
             </div>
 
             <button
               type="submit"
-              disabled={isSubmitting || !binancePayId}
+              disabled={isSubmitting || (!binancePayId && !user.isDemo)}
               className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#059669] via-[#10B981] to-[#0D9488] text-white font-black text-sm shadow-md hover:brightness-105 active:scale-98 disabled:opacity-60 uppercase tracking-wider"
             >
-              {isSubmitting ? 'Submitting Payment...' : `PAY ${usdAmount}$ NOW`}
+              {isSubmitting
+                ? 'Submitting Payment...'
+                : user.isDemo
+                ? `PAY ${usdAmount}$ NOW (INSTANT CREDIT)`
+                : `PAY ${usdAmount}$ NOW`}
             </button>
           </form>
         )}

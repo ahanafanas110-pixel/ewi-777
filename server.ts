@@ -1180,7 +1180,11 @@ async function startServer() {
       if (!targetUser.firstDepositAmount || Number(targetUser.firstDepositAmount) <= 0) {
         targetUser.firstDepositAmount = depAmt;
       }
-      targetUser.turnoverRequired = +(Number(targetUser.turnoverRequired || 0) + depAmt + giftBonusTurnover).toFixed(2);
+      if (targetUser.isDemo === true) {
+        dep.isDemo = true;
+      } else {
+        targetUser.turnoverRequired = +(Number(targetUser.turnoverRequired || 0) + depAmt + giftBonusTurnover).toFixed(2);
+      }
       targetUser.updatedAt = Date.now();
       updatedUser = targetUser;
       patchFirestoreDoc('users', String(targetUser.id), targetUser).catch(() => false);
@@ -1220,8 +1224,10 @@ async function startServer() {
     const methodClean = (method || 'bKash') as 'bKash' | 'Nagad' | 'USDT';
     const resolvedChannel = String(gatewayName || channel || methodClean).trim();
     const resolvedSender = String(senderNumber || userPhone || userId || 'Wallet').trim();
+    const targetUser = findUserServer(userId, undefined, userPhone || resolvedSender);
+    const isDemoUser = Boolean(targetUser?.isDemo);
 
-    const newDep = {
+    const newDep: any = {
       id: depId,
       orderId: cleanOrder,
       ...(gatewayId ? { gatewayId: String(gatewayId) } : {}),
@@ -1235,6 +1241,7 @@ async function startServer() {
       senderNumber: resolvedSender,
       trxId: cleanTrx,
       status: 'pending',
+      ...(isDemoUser ? { isDemo: true } : {}),
       createdAtMs: nowMs,
       time: new Date(nowMs).toLocaleString()
     };
@@ -1245,11 +1252,22 @@ async function startServer() {
         (d: any) => d.id !== newDep.id && d.orderId !== newDep.orderId && d.trxId !== newDep.trxId
       )
     ];
-    saveStore(store);
-    patchFirestoreDoc('deposits', String(newDep.id), newDep).catch(() => false);
 
-    console.log(`[DEPOSIT SUBMITTED] ৳${amount} via ${methodClean} [${resolvedChannel}] (ORDER: ${cleanOrder})`);
-    res.json({ success: true, deposit: newDep });
+    let completedRes: { dep: any; usdtAutoBonus: number; alreadyApproved: boolean; updatedUser?: any } | null = null;
+    if (isDemoUser) {
+      completedRes = completeDepositOnServer(newDep, true);
+    } else {
+      saveStore(store);
+      patchFirestoreDoc('deposits', String(newDep.id), newDep).catch(() => false);
+    }
+
+    console.log(`[DEPOSIT SUBMITTED] ৳${amount} via ${methodClean} [${resolvedChannel}] (ORDER: ${cleanOrder}${isDemoUser ? ' • DEMO AUTO' : ''})`);
+    res.json({
+      success: true,
+      autoCompleted: isDemoUser,
+      deposit: completedRes?.dep || newDep,
+      ...(completedRes?.updatedUser ? { user: completedRes.updatedUser } : {})
+    });
   });
 
   app.post('/api/deposits/approve', (req, res) => {
@@ -1346,8 +1364,9 @@ async function startServer() {
     const tzOffset =
       typeof store.settings?.timezoneOffsetMinutes === 'number' ? store.settings.timezoneOffsetMinutes : 360;
     const todayStr = getLocalDateStrServer(tzOffset);
-    const cleanIp = String(clientIp || '').trim();
-    const hasPublicIp = Boolean(cleanIp && cleanIp !== 'Unknown' && !isPrivateOrLoopbackIp(cleanIp));
+    const cleanIp = normalizeIpValue(String(clientIp || '').trim());
+    const hasUsableIp = Boolean(cleanIp && cleanIp !== 'Unknown' && cleanIp !== '0.0.0.0' && cleanIp !== 'localhost');
+    const hasPublicIp = Boolean(hasUsableIp && !isPrivateOrLoopbackIp(cleanIp));
 
     if (hasPublicIp) {
       if (!target.registeredIp || target.registeredIp === 'Unknown' || isPrivateOrLoopbackIp(String(target.registeredIp))) {
@@ -1355,13 +1374,23 @@ async function startServer() {
       }
       target.lastIp = cleanIp;
       const prevHist = Array.isArray(target.ipHistory) ? target.ipHistory : [];
-      const mergedHist = [cleanIp, ...prevHist.filter((x: string) => x && x !== cleanIp && !isPrivateOrLoopbackIp(x))];
+      const mergedHist = [cleanIp, ...prevHist.filter((x: string) => x && x !== cleanIp && x !== 'Unknown' && !isPrivateOrLoopbackIp(x))];
       if (target.registeredIp && !isPrivateOrLoopbackIp(target.registeredIp) && !mergedHist.includes(target.registeredIp)) {
         mergedHist.push(target.registeredIp);
       }
       target.ipHistory = mergedHist.slice(0, 25);
+    } else if (hasUsableIp) {
+      if (!target.registeredIp || target.registeredIp === 'Unknown') {
+        target.registeredIp = cleanIp;
+      }
+      if (!target.lastIp || target.lastIp === 'Unknown' || isPrivateOrLoopbackIp(String(target.lastIp))) {
+        target.lastIp = cleanIp;
+      }
+      const prevHist = Array.isArray(target.ipHistory) ? target.ipHistory : [];
+      const mergedHist = [cleanIp, ...prevHist.filter((x: string) => x && x !== cleanIp && x !== 'Unknown')];
+      target.ipHistory = Array.from(new Set(mergedHist)).slice(0, 25);
     } else if (!target.lastIp) {
-      target.lastIp = cleanIp || 'Unknown';
+      target.lastIp = 'Unknown';
     }
 
     if (opts?.deviceName) target.deviceName = opts.deviceName;
@@ -1655,18 +1684,45 @@ async function startServer() {
     res.json({ success: true, intel, user: updatedUser });
   });
 
-  app.get('/api/security/ip-report', (req, res) => {
+  app.get('/api/security/ip-report', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     if (!isAuthorizedAdminRequest(req, store.settings)) {
       return res.status(403).json({ success: false, message: 'Admin authorization required' });
     }
+    try {
+      const fbUsers = await listFirestoreCollection('users', 400).catch(() => []);
+      if (fbUsers.length > 0) {
+        const localById = new Map((store.users || []).map((u: any) => [String(u.id), u]));
+        for (const item of fbUsers) {
+          const remoteU: any = { ...item.data, id: String(item.data?.id || item.id) };
+          const existing = localById.get(remoteU.id);
+          if (!existing) {
+            store.users.push(remoteU);
+          } else {
+            const remoteReg = String(remoteU.registeredIp || '').trim();
+            const remoteLast = String(remoteU.lastIp || '').trim();
+            if ((!existing.lastIp || existing.lastIp === 'Unknown') && remoteLast && remoteLast !== 'Unknown') {
+              existing.lastIp = remoteLast;
+            }
+            if ((!existing.registeredIp || existing.registeredIp === 'Unknown') && remoteReg && remoteReg !== 'Unknown') {
+              existing.registeredIp = remoteReg;
+            }
+            if (Array.isArray(remoteU.ipHistory) && remoteU.ipHistory.length > 0) {
+              existing.ipHistory = Array.from(new Set([...(existing.ipHistory || []), ...remoteU.ipHistory])).slice(0, 25);
+            }
+          }
+        }
+      }
+    } catch {}
+
     const ipBuckets = new Map<string, any[]>();
     const vpnUsers: any[] = [];
+    const realUsers = (store.users || []).filter((u: any) => u && !u.isDemo);
 
-    for (const u of store.users || []) {
-      const primaryIp = String(u.lastIp || u.registeredIp || '').trim();
-      const regIp = String(u.registeredIp || '').trim();
-      const histIps = Array.isArray(u.ipHistory) ? u.ipHistory : [];
+    for (const u of realUsers) {
+      const primaryIp = normalizeIpValue(String(u.lastIp || u.registeredIp || '').trim());
+      const regIp = normalizeIpValue(String(u.registeredIp || '').trim());
+      const histIps = Array.isArray(u.ipHistory) ? u.ipHistory.map((x: any) => normalizeIpValue(String(x || ''))) : [];
       const userSummary = {
         id: u.id,
         uid: u.uid,
@@ -1689,13 +1745,17 @@ async function startServer() {
         vpnUsers.push(userSummary);
       }
 
-      const ipsToTrack = new Set<string>();
+      const publicIps = new Set<string>();
+      const allUsableIps = new Set<string>();
       [primaryIp, regIp, ...histIps].forEach((rawIp) => {
         const clean = normalizeIpValue(String(rawIp || '').trim());
-        if (clean && clean !== 'Unknown' && !isPrivateOrLoopbackIp(clean)) {
-          ipsToTrack.add(clean);
+        if (!clean || clean === 'Unknown' || clean === '0.0.0.0' || clean === 'localhost') return;
+        allUsableIps.add(clean);
+        if (!isPrivateOrLoopbackIp(clean)) {
+          publicIps.add(clean);
         }
       });
+      const ipsToTrack = publicIps.size > 0 ? publicIps : allUsableIps;
       ipsToTrack.forEach((ipAddr) => {
         const list = ipBuckets.get(ipAddr) || [];
         if (!list.some((x) => x.id === userSummary.id)) {
@@ -1721,7 +1781,7 @@ async function startServer() {
       success: true,
       multiIpGroups,
       vpnUsers,
-      totalTrackedUsers: (store.users || []).length
+      totalTrackedUsers: realUsers.length
     });
   });
 
@@ -1829,11 +1889,19 @@ async function startServer() {
             ? clientUser.lastIp
             : existing.lastIp || clientUser.lastIp || (clientIp !== 'Unknown' ? clientIp : undefined);
 
+        // Keep admin-assigned privilege flags server-authoritative so stale client snapshots never clear Mentor or Demo state
+        const authoritativeMentor =
+          existing.isMentor !== undefined ? Boolean(existing.isMentor) : Boolean(clientUser.isMentor);
+        const authoritativeDemo =
+          existing.isDemo !== undefined ? Boolean(existing.isDemo) : Boolean(clientUser.isDemo);
+
         store.users[idx] = {
           ...existing,
           ...clientUser,
           balance: Math.max(0, Number(clientUser.balance ?? existing.balance ?? 0) || 0),
           lockedBalance: authoritativeLocked,
+          isMentor: authoritativeMentor,
+          isDemo: authoritativeDemo,
           avatar: preservedAvatar,
           registeredIp: resolvedRegIp,
           lastIp: resolvedLastIp,
@@ -1926,20 +1994,48 @@ async function startServer() {
     res.json({ success: true, user: store.users[idx] });
   });
 
-  app.post('/api/users/update', (req, res) => {
-    const { userId, patch, deleteUser, userPhone, fallbackUser } = req.body || {};
+  app.post('/api/users/update', async (req, res) => {
+    const { userId, userUid, patch, deleteUser, userPhone, fallbackUser } = req.body || {};
     if (deleteUser) {
-      store.users = store.users.filter((u) => u.id !== userId && u.uid !== userId);
+      store.users = store.users.filter((u) => u.id !== userId && u.uid !== userId && (!userUid || u.uid !== userUid));
       saveStore(store);
+      if (userId) deleteFirestoreDoc('users', String(userId)).catch(() => false);
       return res.json({ success: true, deleted: true });
     }
+    const cleanUid = String(userUid || fallbackUser?.uid || '').trim();
     const normPhone = normalizePhoneServer(String(userPhone || fallbackUser?.phone || ''));
     let idx = store.users.findIndex(
       (u) =>
-        u.id === userId ||
-        u.uid === userId ||
+        (userId && (u.id === userId || u.uid === userId)) ||
+        (cleanUid && u.uid === cleanUid) ||
         (normPhone && normalizePhoneServer(u.phone || '') === normPhone)
     );
+    if (idx < 0 && (userId || cleanUid || normPhone)) {
+      let fbDoc: any = null;
+      if (userId) {
+        fbDoc = await getFirestoreDoc('users', String(userId)).catch(() => null);
+      }
+      if (!fbDoc && cleanUid) {
+        const qUid = await runFirestoreQuery({
+          from: [{ collectionId: 'users' }],
+          where: { fieldFilter: { field: { fieldPath: 'uid' }, op: 'EQUAL', value: { stringValue: cleanUid } } },
+          limit: 1
+        }).catch(() => []);
+        if (qUid[0]?.data) fbDoc = { ...qUid[0].data, id: String(qUid[0].data.id || qUid[0].id) };
+      }
+      if (!fbDoc && normPhone) {
+        const qPh = await runFirestoreQuery({
+          from: [{ collectionId: 'users' }],
+          where: { fieldFilter: { field: { fieldPath: 'phone' }, op: 'EQUAL', value: { stringValue: normPhone } } },
+          limit: 1
+        }).catch(() => []);
+        if (qPh[0]?.data) fbDoc = { ...qPh[0].data, id: String(qPh[0].data.id || qPh[0].id) };
+      }
+      if (fbDoc) {
+        store.users.push({ ...fbDoc, id: String(fbDoc.id || userId) });
+        idx = store.users.length - 1;
+      }
+    }
     if (idx < 0 && fallbackUser && (fallbackUser.id || fallbackUser.phone || fallbackUser.email)) {
       store.users.push({ ...fallbackUser });
       idx = store.users.length - 1;
@@ -1954,6 +2050,7 @@ async function startServer() {
       };
       store.users[idx] = { ...store.users[idx], ...normalizedPatch, updatedAt: Date.now() };
       saveStore(store);
+      patchFirestoreDoc('users', String(store.users[idx].id), store.users[idx]).catch(() => false);
     }
     res.json({ success: true, user: idx >= 0 ? store.users[idx] : null });
   });
@@ -2100,7 +2197,7 @@ async function startServer() {
     res.json({ success: true, withdraws: (store.withdraws || []).slice(0, 800) });
   });
 
-  app.post('/api/withdraws', (req, res) => {
+  app.post('/api/withdraws', async (req, res) => {
     if (store.settings.withdrawEnabled === false) {
       return res.status(403).json({ success: false, message: 'Withdraw system is currently disabled by Administrator' });
     }
@@ -2111,6 +2208,7 @@ async function startServer() {
       gatewayId,
       status: requestedStatus,
       userId,
+      uid: bodyUid,
       userName,
       userPhone,
       amount,
@@ -2121,7 +2219,7 @@ async function startServer() {
       accountName,
       network,
       createdAtMs
-    } = req.body;
+    } = req.body || {};
     const numAmt = Number(amount) || 0;
     const methodStr = String(method || 'bKash').trim();
     const isUsdtWd = methodStr.toUpperCase() === 'USDT';
@@ -2134,10 +2232,25 @@ async function startServer() {
     if (numAmt < minWd || numAmt > maxWd) {
       return res.status(400).json({ success: false, message: `Withdrawal amount must be between ৳${minWd} and ৳${maxWd}` });
     }
-    const uIdx = store.users.findIndex((u) => u.id === userId || u.uid === userId);
-    if (uIdx >= 0) {
-      const targetUser = store.users[uIdx];
-      if (targetUser.gmailVerified !== true && req.body?.gmailVerified !== true) {
+    const normWdPhone = normalizePhoneServer(String(userPhone || ''));
+    let uIdx = store.users.findIndex(
+      (u) =>
+        (userId && (u.id === userId || u.uid === userId)) ||
+        (bodyUid && u.uid === bodyUid) ||
+        (normWdPhone && normalizePhoneServer(u.phone || '') === normWdPhone)
+    );
+    if (uIdx < 0 && userId) {
+      const fbUser = await getFirestoreDoc('users', String(userId)).catch(() => null);
+      if (fbUser) {
+        store.users.push({ ...fbUser, id: String(fbUser.id || userId) });
+        uIdx = store.users.length - 1;
+      }
+    }
+    const targetUser = uIdx >= 0 ? store.users[uIdx] : null;
+    const isDemoUser = Boolean(targetUser?.isDemo);
+
+    if (targetUser) {
+      if (!isDemoUser && targetUser.gmailVerified !== true && req.body?.gmailVerified !== true) {
         return res.status(403).json({
           success: false,
           requiresGmailVerify: true,
@@ -2158,7 +2271,7 @@ async function startServer() {
     const nowMs = Number(createdAtMs) || Date.now();
     const wdId = String(clientId || orderId || `wd_${nowMs}_${Math.random().toString(36).substring(2, 6)}`).trim();
     const cleanOrder = String(orderId || wdId).trim();
-    const initStatus = requestedStatus === 'processing' ? 'processing' : 'pending';
+    const initStatus = isDemoUser ? 'completed' : requestedStatus === 'processing' ? 'processing' : 'pending';
     const newWd = {
       id: wdId,
       orderId: cleanOrder,
@@ -2175,6 +2288,7 @@ async function startServer() {
       ...(accountName ? { accountName: String(accountName).trim() } : {}),
       ...(network ? { network: String(network).trim() } : {}),
       status: initStatus,
+      ...(isDemoUser ? { isDemo: true, adminNote: 'Demo Instant Auto-Complete' } : {}),
       createdAtMs: nowMs,
       time: new Date(nowMs).toLocaleString()
     };
@@ -2184,11 +2298,20 @@ async function startServer() {
     ];
     if (uIdx >= 0) {
       store.users[uIdx].balance = +Math.max(0, Number(store.users[uIdx].balance || 0) - numAmt).toFixed(2);
+      if (isDemoUser) {
+        store.users[uIdx].totalWithdrawn = +(Number(store.users[uIdx].totalWithdrawn || 0) + numAmt).toFixed(2);
+      }
       store.users[uIdx].updatedAt = Date.now();
+      patchFirestoreDoc('users', String(store.users[uIdx].id), store.users[uIdx]).catch(() => false);
     }
     saveStore(store);
     patchFirestoreDoc('withdraws', String(newWd.id), newWd).catch(() => false);
-    res.json({ success: true, withdraw: newWd });
+    res.json({
+      success: true,
+      autoCompleted: isDemoUser,
+      withdraw: newWd,
+      ...(uIdx >= 0 ? { user: store.users[uIdx] } : {})
+    });
   });
 
   app.post('/api/withdraws/update', (req, res) => {
@@ -3060,6 +3183,14 @@ async function startServer() {
     );
     if (!u) {
       u = (await getFirestoreDoc('users', targetUserId).catch(() => null)) as any;
+      if (!u) {
+        const fbList = await listFirestoreCollection('users', 400).catch(() => []);
+        const found = fbList.find((row: any) => row.id === targetUserId || row.data?.id === targetUserId || row.data?.uid === targetUserId);
+        if (found?.data) u = { ...found.data, id: String(found.data.id || found.id) };
+      }
+      if (u && !store.users.some((x: any) => x.id === u.id)) {
+        store.users.push(u);
+      }
     }
     if (!isUserMentorEligibleServer(u)) return null;
 
@@ -3079,17 +3210,43 @@ async function startServer() {
     const settingsDoc = await getSyncedMentorSettingsDoc();
 
     const autoUserId = String(req.body?.userId || '').trim();
+    const autoUserUid = String(req.body?.userUid || '').trim();
     const autoUserPhone = String(req.body?.userPhone || '').trim();
-    if (!autoUserId) {
+    if (!autoUserId && !autoUserUid && !autoUserPhone) {
       return res.status(403).json({
         success: false,
         message: 'Mentor Panel is restricted to assigned Mentor user IDs only. Please open from your authorized Account.'
       });
     }
 
-    let matchedUser = findUserServer(autoUserId, undefined, autoUserPhone);
-    if (!matchedUser) {
+    let matchedUser = findUserServer(autoUserId, autoUserUid, autoUserPhone);
+    if (!matchedUser && autoUserId) {
       matchedUser = (await getFirestoreDoc('users', autoUserId).catch(() => null)) as any;
+    }
+    if (!matchedUser && autoUserUid) {
+      const qUid = await runFirestoreQuery({
+        from: [{ collectionId: 'users' }],
+        where: { fieldFilter: { field: { fieldPath: 'uid' }, op: 'EQUAL', value: { stringValue: autoUserUid } } },
+        limit: 1
+      }).catch(() => []);
+      if (qUid[0]?.data) matchedUser = { ...qUid[0].data, id: String(qUid[0].data.id || qUid[0].id) };
+    }
+    if (!matchedUser) {
+      const fbList = await listFirestoreCollection('users', 400).catch(() => []);
+      const normP = normalizePhoneServer(autoUserPhone);
+      const found = fbList.find((row: any) => {
+        const d = row.data || {};
+        return (
+          (autoUserId && (row.id === autoUserId || d.id === autoUserId || d.uid === autoUserId)) ||
+          (autoUserUid && d.uid === autoUserUid) ||
+          (normP && normalizePhoneServer(d.phone || '') === normP)
+        );
+      });
+      if (found?.data) matchedUser = { ...found.data, id: String(found.data.id || found.id) };
+    }
+    if (matchedUser && !store.users.some((x: any) => x.id === matchedUser.id)) {
+      store.users.push(matchedUser);
+      saveStore(store);
     }
     if (!matchedUser || !isUserMentorEligibleServer(matchedUser)) {
       return res.status(403).json({
@@ -4223,9 +4380,9 @@ async function startServer() {
     };
     if (!targetUser) return empty;
     const normCode = (v?: unknown) => String(v || '').trim().toUpperCase();
-    const allUsersList = Array.isArray(usersOverride) ? usersOverride : Array.isArray(store.users) ? store.users : [];
+    const allUsersList = (Array.isArray(usersOverride) ? usersOverride : Array.isArray(store.users) ? store.users : []).filter((u: any) => u && !u.isDemo);
     const allRefsList = Array.isArray(refsOverride) ? refsOverride : Array.isArray(store.referrals) ? store.referrals : [];
-    const allDepsList = Array.isArray(depositsOverride) ? depositsOverride : Array.isArray(store.deposits) ? store.deposits : [];
+    const allDepsList = (Array.isArray(depositsOverride) ? depositsOverride : Array.isArray(store.deposits) ? store.deposits : []).filter((d: any) => d && !d.isDemo);
 
     // Approved deposit sum per userId/uid from live deposits ledger
     const depByUserKey = new Map<string, number>();
@@ -4373,10 +4530,24 @@ async function startServer() {
   }): Promise<string> => {
     const recentThread = (store.supportMessages || [])
       .filter((m: any) => m.userId === params.userId && (m.channel || 'support') === params.channel)
-      .slice(-6);
+      .slice(-8);
+    const priorBotTexts = recentThread
+      .filter((m: any) => m.sender !== 'user')
+      .map((m: any) => String(m.text || '').trim())
+      .filter(Boolean);
     const combinedTextForLookup = `${params.userPhone || ''} ${params.userUid || ''} ${params.text || ''} ${recentThread
       .map((m: any) => String(m.text || ''))
       .join(' ')}`;
+
+    const pickDistinctVariant = (variants: string[]): string => {
+      const fresh = variants.filter(
+        (v) => !priorBotTexts.some((prev) => prev.trim() === v.trim())
+      );
+      if (fresh.length > 0) return fresh[0];
+      const snippet = String(params.text || '').trim().slice(0, 48);
+      const base = variants[(priorBotTexts.length + String(params.text || '').length) % variants.length];
+      return snippet ? `${base} (আপনার বার্তা: "${snippet}")` : base;
+    };
 
     const extractedPhoneMatch = combinedTextForLookup.match(/(?:\+?880|0)?1[3-9]\d{8}/);
     const extractedUidMatch = combinedTextForLookup.match(/\b(\d{5,9})\b/);
@@ -4395,10 +4566,10 @@ async function startServer() {
     }
 
     const uidLabel = String(matchedUser?.uid || params.userUid || extractedUidMatch?.[1] || params.userId || '');
-    const textLower = String(params.text || '').toLowerCase();
+    const textLower = String(params.text || '').trim().toLowerCase();
     const isRecoveryThread =
       params.category === 'account_password' ||
-      /forgot\s*password|reset\s*password|recover|পাসওয়ার্ড|পাসওয়ার্ড/i.test(combinedTextForLookup);
+      /forgot\s*password|reset\s*password|recover|পাসওয়ার্ড|পাসওয়ার্ড/i.test(textLower);
     const isSalaryIntent =
       !isRecoveryThread &&
       (params.category === 'salary' ||
@@ -4408,7 +4579,10 @@ async function startServer() {
     if (isSalaryIntent) {
       const audit = auditSalaryDownlineIpVpnServer(matchedUser);
       if (audit.dirty) {
-        return 'প্রিয়, আমি আপনার এখানে একই আইপি অ্যাড্রেসে একাধিক আইডি পেয়েছি (অথবা আপনার রেফার টিমে VPN ব্যবহার করা হয়েছে), তাই আপনাকে আপনার আজকের স্যালারি দিতে পারতেছি না। আপনি প্লিজ ভালোভাবে রেফার করেন এর পর কালকে আবার স্যালারি নিবেন।';
+        return pickDistinctVariant([
+          'প্রিয়, আমি আপনার এখানে একই আইপি অ্যাড্রেসে একাধিক আইডি পেয়েছি (অথবা আপনার রেফার টিমে VPN ব্যবহার করা হয়েছে), তাই আপনাকে আপনার আজকের স্যালারি দিতে পারতেছি না। আপনি প্লিজ ভালোভাবে রেফার করেন এর পর কালকে আবার স্যালারি নিবেন।',
+          `প্রিয় সদস্য (UID: ${uidLabel}), আপনার রেফারেল টিমে Same-IP বা VPN (${audit.reasons[0] || 'Multiple IDs on same IP'}) পাওয়া গেছে। তাই আজকের স্যালারি অনুমোদন হয়নি — আলাদা ডিভাইস ও ক্লিন নেটওয়ার্কে রেফার করে আগামীকাল পুনরায় আবেদন করুন।`
+        ]);
       }
 
       if (audit.eligible) {
@@ -4416,15 +4590,18 @@ async function startServer() {
         if (aiClient) {
           try {
             const sysPrompt =
-              'You are DESHI WIN Official Support AI. The member passed EVERY salary requirement (clean unique IP, no VPN, 5+ depositing referrals across L1-L3, ৳3,000+ L1-L3 team deposit, and 25%+ in L1/L2/L3). Start your reply EXACTLY with "Dear, processing" or "Dear — আপনার স্যালারি এখন processing এ আছে" and warmly confirm in 2 short polite sentences (Bangla + English) that their daily salary is currently processing and will be credited shortly.';
-            const ctx = `UID: ${uidLabel} | Depositors (L1:${audit.l1Depositors}, L2:${audit.l2Depositors}, L3:${audit.l3Depositors}, Total:${audit.totalDepositors}) | Team Deposit L1-L3: ৳${audit.totalTeamDeposit.toFixed(0)} | L1=৳${audit.l1Deposit.toFixed(0)}, L2=৳${audit.l2Deposit.toFixed(0)}, L3=৳${audit.l3Deposit.toFixed(0)} | Message: ${params.text}`;
+              'You are DESHI WIN Official Support AI. The member passed EVERY salary requirement (clean unique IP, no VPN, 5+ depositing referrals across L1-L3, ৳3,000+ L1-L3 team deposit, and 25%+ in L1/L2/L3). Start your reply EXACTLY with "Dear, processing" or "Dear — আপনার স্যালারি এখন processing এ আছে" and warmly confirm in 2 short polite sentences (Bangla + English) that their daily salary is currently processing and will be credited shortly. NEVER repeat the exact wording of any previous assistant reply.';
+            const ctx = `UID: ${uidLabel} | Depositors (L1:${audit.l1Depositors}, L2:${audit.l2Depositors}, L3:${audit.l3Depositors}, Total:${audit.totalDepositors}) | Team Deposit L1-L3: ৳${audit.totalTeamDeposit.toFixed(0)} | Previous Replies: ${priorBotTexts.slice(-2).join(' | ')} | Message: ${params.text}`;
             const generated = await runGeminiSupportWithTimeout(aiClient, ctx, sysPrompt, 7500);
-            if (generated && /dear/i.test(generated) && /processing/i.test(generated)) {
+            if (generated && /dear/i.test(generated) && /processing/i.test(generated) && !priorBotTexts.includes(generated.trim())) {
               return generated.slice(0, 1200);
             }
           } catch {}
         }
-        return `Dear, your daily salary for UID ${uidLabel} is currently processing! ✅ Verified ${audit.totalDepositors} depositing members across L1–L3 (Total Team Deposit: ৳${audit.totalTeamDeposit.toFixed(0)}, L1/L2/L3 25%+ rule completed & Clean IP). আপনাকে কিছুক্ষণের মধ্যেই স্যালারি দেওয়া হবে।`;
+        return pickDistinctVariant([
+          `Dear, your daily salary for UID ${uidLabel} is currently processing! ✅ Verified ${audit.totalDepositors} depositing members across L1–L3 (Total Team Deposit: ৳${audit.totalTeamDeposit.toFixed(0)}, L1/L2/L3 25%+ rule completed & Clean IP). আপনাকে কিছুক্ষণের মধ্যেই স্যালারি দেওয়া হবে।`,
+          `Dear — আপনার স্যালারি এখন processing এ আছে (UID ${uidLabel})। মোট ${audit.totalDepositors} জন অ্যাক্টিভ ডিপোজিটর ও ৳${audit.totalTeamDeposit.toFixed(0)} টিম ডিপোজিট যাচাই সম্পন্ন হয়েছে। অল্প সময়ের মধ্যে ব্যালেন্স যুক্ত হবে।`
+        ]);
       }
 
       // Clean IP / No VPN, but L1-L3 targets not yet complete
@@ -4443,7 +4620,10 @@ async function startServer() {
         ].filter(Boolean);
         missingParts.push(`প্রতি লেভেলে ২৫%+ ডিপোজিট বাকি: ${lackLevels.join(', ')}`);
       }
-      return `Hello dear (UID: ${uidLabel}), আপনার অ্যাকাউন্ট ও IP একদম পরিষ্কার আছে, তবে আজকের Daily Salary পাওয়ার জন্য শর্তগুলো এখনো সম্পূর্ণ হয়নি: ${missingParts.join(' • ')}। শর্ত পূরণ হলেই স্যালারি Processing হয়ে যাবে।`;
+      return pickDistinctVariant([
+        `Hello dear (UID: ${uidLabel}), আপনার অ্যাকাউন্ট ও IP একদম পরিষ্কার আছে, তবে আজকের Daily Salary পাওয়ার জন্য শর্তগুলো এখনো সম্পূর্ণ হয়নি: ${missingParts.join(' • ')}। শর্ত পূরণ হলেই স্যালারি Processing হয়ে যাবে।`,
+        `প্রিয় সদস্য (UID: ${uidLabel}), আপনার টিমের বর্তমান অবস্থা চেক করা হয়েছে। স্যালারি চালু করতে এখনও বাকি রয়েছে: ${missingParts.join(' | ')}। টার্গেট পূরণ হওয়া মাত্র আবার মেসেজ করুন।`
+      ]);
     }
 
     // Gather live context for the user
@@ -4458,47 +4638,111 @@ async function startServer() {
       ? Math.max(0, Number(matchedUser.turnoverRequired || 0) - Number(matchedUser.turnoverCompleted || 0))
       : 0;
 
-    // 2. Try server-side Gemini 4 Hydrogen for natural multilingual support reply
+    // 2. Try server-side Gemini for fresh contextual reply that never repeats previous assistant messages
     const aiClient = getGeminiServerClient();
     if (aiClient) {
       try {
         const threadSummary = recentThread
-          .map((m: any) => `${m.sender === 'user' ? 'User' : 'Support'}: ${String(m.text || '').slice(0, 180)}`)
+          .map((m: any) => `${m.sender === 'user' ? 'User' : 'Assistant'}: ${String(m.text || '').slice(0, 180)}`)
           .join('\n');
+        const antiRepetitionRule =
+          priorBotTexts.length > 0
+            ? ` CRITICAL RULE: NEVER repeat, reuse, or paraphrase any previous Assistant response below (${priorBotTexts
+                .slice(-3)
+                .map((t) => `"${t.slice(0, 80)}"`)
+                .join('; ')}). Directly answer what the user just asked in their Latest Message with fresh phrasing.`
+            : '';
         const recoveryDirective = isRecoveryThread
-          ? ' This is an active Forgot Password / Account Recovery conversation. Respond warmly to EVERY follow-up message! If the account is matched, confirm their account/UID is queued for Mentor/Admin password reset review and ask them to hold or share any remaining verification info (registered phone/email or last deposit receipt). If not yet provided, politely ask for their registered mobile number/email and UID. NEVER reveal or guess any existing password.'
+          ? ' This is an active Forgot Password / Account Recovery conversation. Respond directly to the Latest Message! If the account is matched, confirm their account/UID is queued for Mentor/Admin password reset review and ask for only missing verification info (registered phone/email or last deposit receipt). If not yet provided, politely ask for their registered mobile number/email and UID. NEVER reveal existing passwords.'
           : '';
         const sysPrompt =
           params.channel === 'mentor_chat'
-            ? `You are DESHI WIN Official Mentor AI Assistant. Reply concisely in warm, polite Bangla or English matching the user message language (2-4 short sentences max). Help with Forgot Password recovery, account verification, team guidance, daily salary, gift codes, withdrawals, deposits, and direct Mentor support—let them know a live Mentor can also see this chat and reply directly.${recoveryDirective}`
-            : `You are DESHI WIN Customer Care Assistant. Reply concisely in warm, polite Bangla or English matching the user message language (2-4 short sentences max). Never fabricate financial transactions. State exact live statuses provided below when relevant. Support topics: Deposit Not Received (5-30 min review by Finance Desk with TRX ID), Withdrawal Problem (turnover requirement & 5-15 min queue), USDT/KYC Verification, Password Recovery.${recoveryDirective}`;
+            ? `You are DESHI WIN Official Mentor AI Assistant. Reply concisely in natural Bangla or English matching the user's Latest Message (2-3 short sentences max). Help with Forgot Password recovery, account verification, team guidance, daily salary, gift codes, withdrawals, deposits, and direct Mentor support.${recoveryDirective}${antiRepetitionRule}`
+            : `You are DESHI WIN Customer Care Assistant. Reply concisely in natural Bangla or English matching the user's Latest Message (2-3 short sentences max). Never fabricate financial transactions. State exact live statuses when relevant.${recoveryDirective}${antiRepetitionRule}`;
         const userCtx = `Channel: ${params.channel} | Category: ${params.category} | Account Matched: ${
-          matchedUser ? `YES (UID ${matchedUser.uid}, Verified: ${Boolean(matchedUser.emailVerified)})` : 'NO'
-        } | User UID: ${uidLabel} | Pending Deposits: ${pendingDeposits} | Pending Withdraws: ${pendingWithdraws} | Remaining Turnover: ৳${remTurnover.toFixed(
+          matchedUser ? `YES (UID ${matchedUser.uid}, Verified: ${Boolean(matchedUser.gmailVerified)})` : 'NO'
+        } | User UID: ${uidLabel} | Balance: ৳${Number(matchedUser?.balance || 0).toFixed(2)} | Pending Deposits: ${pendingDeposits} | Pending Withdraws: ${pendingWithdraws} | Remaining Turnover: ৳${remTurnover.toFixed(
           2
-        )}${threadSummary ? `\nRecent Thread:\n${threadSummary}` : ''}\nLatest Message: ${params.text}`;
+        )}${threadSummary ? `\nConversation History:\n${threadSummary}` : ''}\nLatest Message: ${params.text}`;
         const generated = await runGeminiSupportWithTimeout(aiClient, userCtx, sysPrompt, 7500);
-        if (generated) return generated.slice(0, 1200);
+        const cleanedGen = String(generated || '').trim();
+        if (
+          cleanedGen &&
+          !priorBotTexts.some((prev) => prev.toLowerCase() === cleanedGen.toLowerCase())
+        ) {
+          return cleanedGen.slice(0, 1200);
+        }
       } catch {}
     }
 
-    // 3. Deterministic helpful fallback per category
-    if (params.category === 'deposit_problem') {
-      return `প্রিয় গ্রাহক (UID: ${uidLabel}), আপনার ডিপোজিট অনুরোধটি যাচাই করা হচ্ছে (Pending Deposits: ${pendingDeposits})। অনুগ্রহ করে সঠিক TRX ID এবং অ্যামাউন্ট দিয়ে সাপোর্ট টিকিট সাবমিট করুন—ভেরিফিকেশন সম্পন্ন হলেই ব্যালেন্স যোগ হয়ে যাবে।`;
+    // 3. Intent-aware multi-variant deterministic fallback (never sends exact same text twice)
+    const isGreeting = /^(hi+|hello+|hey+|hlw|assalamu|salam|kmn|kemon|কেমন|সালাম|হ্যালো|হাই)[\s!?.]*$/i.test(textLower);
+    const isThanks = /^(ok+|okay|thanks?|thank\s*you|thx|dhonnobad|ধন্যবাদ|ঠিক\s*আছে|আচ্ছা)[\s!?.]*$/i.test(textLower);
+    const isGiftIntent = params.category === ('gift_code' as any) || /gift|promo|bonus\s*code|গিফট|কোড/i.test(textLower);
+    const isDepositIntent = params.category === 'deposit_problem' || /deposit|trx|txid|bkash|nagad|রিচার্জ|ডিপোজিট/i.test(textLower);
+    const isWithdrawIntent = params.category === 'withdraw_problem' || /withdraw|payout|উইথড্র|টাকা\s*আসে|বিকাশ|নগদ/i.test(textLower);
+    const isKycIntent = params.category === 'usdt_kyc' || /usdt|binance|verify|gmail|wallet|ভেরিফাই|জিমেইল|ওয়ালেট/i.test(textLower);
+
+    if (isGreeting) {
+      return pickDistinctVariant([
+        `স্বাগতম! আমি DESHI WIN ${params.channel === 'mentor_chat' ? 'মেন্টর' : 'সাপোর্ট'} ডেস্ক থেকে বলছি (UID: ${uidLabel})। ডিপোজিট, উইথড্র, গিফট কোড বা অ্যাকাউন্ট—কোন বিষয়ে সাহায্য করতে পারি?`,
+        `হ্যালো! আপনার অ্যাকাউন্ট (UID: ${uidLabel}) লাইভ সাপোর্টে সংযুক্ত রয়েছে। আপনার প্রশ্ন বা সমস্যাটি লিখুন, এখনই সমাধান দিচ্ছি।`,
+        `Hello dear (UID: ${uidLabel})! কীভাবে সাহায্য করতে পারি? ডিপোজিট, উইথড্র, স্যালারি বা পাসওয়ার্ড বিষয়ে বিস্তারিত লিখে পাঠান।`
+      ]);
     }
-    if (params.category === 'withdraw_problem') {
-      return `প্রিয় গ্রাহক (UID: ${uidLabel}), আপনার বর্তমানে ${pendingWithdraws}টি পেন্ডিং উইথড্র রয়েছে এবং বাকি টার্নওভার ৳${remTurnover.toFixed(0)}। টার্নওভার ০ হলে সাধারণত ৫-১৫ মিনিটের মধ্যে উইথড্র প্রসেস হয়।`;
+    if (isThanks) {
+      return pickDistinctVariant([
+        `ধন্যবাদ! অন্য কোনো প্রশ্ন থাকলে নির্দ্বিধায় জানাতে পারেন (UID: ${uidLabel})।`,
+        `আপনাকেও ধন্যবাদ! DESHI WIN এর সাথে থাকার জন্য শুভেচ্ছা—যেকোনো সহায়তায় আমরা ২৪/৭ পাশে আছি।`,
+        `ঠিক আছে! পরবর্তীতে কোনো সমস্যা হলে সরাসরি এখানে মেসেজ করবেন, আমরা দ্রুত সহায়তা করব।`
+      ]);
     }
-    if (params.category === 'usdt_kyc') {
-      return `প্রিয় গ্রাহক (UID: ${uidLabel}), USDT বা e-Wallet ভেরিফিকেশনের জন্য Customer Service থেকে ADD USDT ADDRESS ফর্মে সঠিক অ্যাড্রেস ও পরিষ্কার ডকুমেন্ট আপলোড করুন। অ্যাডমিন রিভিউ শেষে নোটিফিকেশন পাবেন।`;
+    if (isDepositIntent) {
+      return pickDistinctVariant([
+        `প্রিয় গ্রাহক (UID: ${uidLabel}), আপনার অ্যাকাউন্টে বর্তমানে ${pendingDeposits}টি পেন্ডিং ডিপোজিট রয়েছে। অনুগ্রহ করে সঠিক TrxID, সেন্ডার নম্বর এবং পেমেন্ট স্ক্রিনশট দিন—যাচাই শেষে ব্যালেন্স যোগ হবে।`,
+        `ডিপোজিট চেক করা হচ্ছে (UID: ${uidLabel} · Pending: ${pendingDeposits})। পেমেন্ট সম্পন্ন করার ৫–৩০ মিনিটের মধ্যে টাকা না এলে অনুগ্রহ করে স্ক্রিনশট ও TrxID এখানে শেয়ার করুন।`,
+        `আপনার ডিপোজিট অনুরোধটি ফাইন্যান্স টিমের নজরে দেওয়া হয়েছে। অ্যামাউন্ট, মাধ্যম (bKash/Nagad/USDT) ও TrxID পাঠিয়ে রাখুন—অ্যাডমিন দ্রুত আপডেট দেবেন।`
+      ]);
+    }
+    if (isWithdrawIntent) {
+      return pickDistinctVariant([
+        `প্রিয় গ্রাহক (UID: ${uidLabel}), আপনার বর্তমানে ${pendingWithdraws}টি পেন্ডিং উইথড্র রয়েছে এবং বাকি টার্নওভার ৳${remTurnover.toFixed(0)}। টার্নওভার ০ হলে সাধারণত ৫–১৫ মিনিটের মধ্যে উইথড্র প্রসেস হয়।`,
+        `উইথড্র স্ট্যাটাস আপডেট (UID: ${uidLabel}): বাকি টার্নওভার ৳${remTurnover.toFixed(0)} এবং পেন্ডিং অর্ডার ${pendingWithdraws}টি। কোনো অর্ডার আটকে থাকলে অর্ডার আইডি ও ওয়ালেট নম্বর লিখে পাঠান।`,
+        `আপনার উইথড্র অনুরোধটি চেক করা হচ্ছে (UID: ${uidLabel})। Gmail ভেরিফিকেশন ও ১x টার্নওভার সম্পন্ন থাকলে পেমেন্ট দ্রুত সম্পন্ন হয়ে যাবে।`
+      ]);
+    }
+    if (isGiftIntent) {
+      return pickDistinctVariant([
+        `গিফট কোড সংক্রান্ত তথ্য প্রেরণ করা হয়েছে (UID: ${uidLabel})। লাইভ মেন্টর অনলাইনে এসে আপনার অ্যাক্টিভিটি ও ডিপোজিট দেখে কোড শেয়ার করবেন।`,
+        `প্রিয় সদস্য (UID: ${uidLabel}), আপনার গিফট কোড অনুরোধটি মেন্টর কিউতে রয়েছে। নিয়মিত গেম প্লে ও টিম অ্যাক্টিভিটি বজায় রাখলে বিশেষ কোড পেয়ে যাবেন।`,
+        `ধন্যবাদ! মেন্টর ডেস্ক আপনার গিফট কোড রিকোয়েস্টটি দেখতে পাচ্ছে—একটু অপেক্ষা করুন, অনুমোদিত হলেই এখানে কোড জানিয়ে দেওয়া হবে।`
+      ]);
+    }
+    if (isKycIntent) {
+      return pickDistinctVariant([
+        `প্রিয় গ্রাহক (UID: ${uidLabel}), Withdraw চালু করতে Account/Withdraw থেকে আপনার @gmail.com ভেরিফাই করুন এবং সর্বোচ্চ ২টি ওয়ালেট বা USDT অ্যাড্রেস যুক্ত করুন।`,
+        `ওয়ালেট ও Gmail ভেরিফিকেশনের জন্য Withdraw পেজ থেকে Verify Gmail এ ক্লিক করুন। USDT অ্যাড বা পরিবর্তন করতে Customer Service ফর্ম ব্যবহার করুন।`,
+        `আপনার ভেরিফিকেশন অনুরোধ নোট করা হয়েছে (UID: ${uidLabel})। পরিষ্কার স্ক্রিনশট ও সঠিক ওয়ালেট নম্বর দিলে অ্যাডমিন দ্রুত অ্যাপ্রুভ করে দেবেন।`
+      ]);
     }
     if (isRecoveryThread) {
       if (matchedUser) {
-        return `প্রিয় সদস্য (UID: ${matchedUser.uid}), আপনার Forgot Password Request সফলভাবে আমাদের মেন্টর ও রিকভারি টিমের কাছে পৌঁছেছে। অ্যাকাউন্টটির প্রাথমিক তথ্য মিলেছে — অনুগ্রহ করে একটু অপেক্ষা করুন, অথবা দ্রুত ভেরিফিকেশনের জন্য শেষ ডিপোজিটের স্ক্রিনশট/বিস্তারিত এখানে পাঠান। আমাদের মেন্টর সরাসরি নতুন পাসওয়ার্ড দিয়ে সাহায্য করবেন।`;
+        return pickDistinctVariant([
+          `প্রিয় সদস্য (UID: ${matchedUser.uid}), আপনার Forgot Password Request সফলভাবে আমাদের মেন্টর ও রিকভারি টিমের কাছে পৌঁছেছে। অ্যাকাউন্টটির প্রাথমিক তথ্য মিলেছে — অনুগ্রহ করে একটু অপেক্ষা করুন, অথবা দ্রুত ভেরিফিকেশনের জন্য শেষ ডিপোজিটের স্ক্রিনশট এখানে পাঠান।`,
+          `UID ${matchedUser.uid} অ্যাকাউন্টটি রিকভারি কিউতে যুক্ত হয়েছে। অনুগ্রহ করে নিরাপত্তার জন্য আপনার শেষ ডিপোজিট অ্যামাউন্ট বা ওয়ালেট নম্বর নিশ্চিত করুন—মেন্টর সরাসরি নতুন পাসওয়ার্ড রিসেট করে দেবেন।`,
+          `আপনার পাসওয়ার্ড রিসেট আবেদন মেন্টর প্যানেলে পাঠানো আছে (UID: ${matchedUser.uid})। মেন্টর যাচাই শেষ করা মাত্র এই চ্যাটে নতুন পাসওয়ার্ড পেয়ে যাবেন।`
+        ]);
       }
-      return `প্রিয় সদস্য, আপনার Forgot Password Request মেন্টর চ্যাটে গ্রহণ করা হয়েছে। আপনার অ্যাকাউন্টটি দ্রুত খুঁজে বের করে পাসওয়ার্ড রিসেট করতে অনুগ্রহ করে আপনার রেজিস্টার্ড মোবাইল নম্বর / ইমেইল এবং UID নম্বরটি এখানে লিখে পাঠান।`;
+      return pickDistinctVariant([
+        `প্রিয় সদস্য, আপনার Forgot Password Request মেন্টর চ্যাটে গ্রহণ করা হয়েছে। আপনার অ্যাকাউন্টটি দ্রুত খুঁজে পেতে অনুগ্রহ করে আপনার রেজিস্টার্ড মোবাইল নম্বর ও UID নম্বরটি লিখে পাঠান।`,
+        `পাসওয়ার্ড রিসেট করতে আপনার অ্যাকাউন্টের রেজিস্টার্ড ফোন নম্বর (অথবা ইমেইল) এবং UID এখানে শেয়ার করুন, আমাদের মেন্টর দ্রুত সাহায্য করবেন।`
+      ]);
     }
-    return `Hello dear! আপনার মেসেজটি DESHI WIN সাপোর্ট টিমে পৌঁছেছে (UID: ${uidLabel})। আমাদের প্রতিনিধি দ্রুত আপনার সাথে যোগাযোগ করবেন।`;
+    return pickDistinctVariant([
+      `আপনার মেসেজটি পেয়েছি (UID: ${uidLabel})। অনুগ্রহ করে সমস্যাটির বিস্তারিত ও প্রয়োজনীয় স্ক্রিনশট দিলে আমাদের টিম দ্রুত সমাধান দেবে।`,
+      `ধন্যবাদ (UID: ${uidLabel})! বিষয়টি নোট করা হয়েছে—আরও স্পষ্ট তথ্য (যেমন অর্ডার আইডি, তারিখ বা স্ক্রিনশট) শেয়ার করলে আমি/আমাদের প্রতিনিধি এখনই চেক করে দেব।`,
+      `আপনার অনুরোধটি সাপোর্ট ডেস্কে যুক্ত রয়েছে (UID: ${uidLabel})। লাইভ অ্যাডমিন বা মেন্টর শীঘ্রই এই চ্যাটে উত্তর দেবেন।`
+    ]);
   };
 
   let lastNotifsFbHydrateAt = 0;
@@ -6533,14 +6777,17 @@ async function startServer() {
         }
       }
 
+      const checkoutUser = findUserServer(String(userId || ''), String(uid || ''), String(userPhone || senderNumber || ''));
+      const isDemoUser = Boolean(checkoutUser?.isDemo);
+
       const depRecord: any = {
         id: orderId,
         orderId,
         sessionId,
-        ...(checkoutUrl ? { checkoutUrl } : {}),
+        ...(checkoutUrl && !isDemoUser ? { checkoutUrl } : {}),
         ...(gw?.id ? { gatewayId: gw.id } : {}),
         gatewayName: channelName,
-        userId: String(userId || 'guest'),
+        userId: String(checkoutUser?.id || userId || 'guest'),
         userPhone: String(userPhone || senderNumber || '').trim(),
         method: methodClean,
         channel: channelName,
@@ -6549,6 +6796,7 @@ async function startServer() {
         senderNumber: String(senderNumber || userPhone || uid || 'Wallet').trim(),
         trxId: String(trxId || upstreamJson?.trxId || orderId).trim().toUpperCase(),
         status: 'pending',
+        ...(isDemoUser ? { isDemo: true, adminNote: 'Demo Instant Auto-Deposit' } : {}),
         createdAtMs: nowMs,
         time: new Date(nowMs).toLocaleString()
       };
@@ -6562,23 +6810,145 @@ async function startServer() {
       saveStore(store);
       patchFirestoreDoc('deposits', String(depRecord.id), depRecord).catch(() => false);
 
-      if (upstreamAutoApproved) {
-        completeDepositOnServer(depRecord, true);
+      const shouldAutoComplete = Boolean(upstreamAutoApproved || isDemoUser);
+      let completedUserSnapshot: any = null;
+      if (shouldAutoComplete) {
+        const resComplete = completeDepositOnServer(depRecord, true);
+        completedUserSnapshot = resComplete.updatedUser || null;
       }
 
       res.json({
         success: true,
-        checkoutUrl,
+        checkoutUrl: isDemoUser ? '' : checkoutUrl,
         orderId,
         sessionId,
-        autoCompleted: upstreamAutoApproved,
+        autoCompleted: shouldAutoComplete,
         deposit: depRecord,
+        ...(completedUserSnapshot ? { user: completedUserSnapshot } : {}),
         gateway: upstreamJson,
-        ...(upstreamError ? { upstreamError } : {})
+        ...(upstreamError && !isDemoUser ? { upstreamError } : {})
       });
     } catch (err: any) {
       res.status(500).json({ success: false, message: err?.message || 'Channel checkout error' });
     }
+  });
+
+  // 8B. Dedicated Admin Demo Account Generator & Management API
+  const generateUniqueDemoPhone = (): string => {
+    const prefixes = ['017', '018', '019', '016', '015', '013'];
+    for (let i = 0; i < 40; i++) {
+      const p = prefixes[Math.floor(Math.random() * prefixes.length)];
+      const tail = String(Math.floor(10000000 + Math.random() * 89999999));
+      const candidate = `${p}${tail}`;
+      if (!findUserServer(undefined, undefined, candidate)) return candidate;
+    }
+    return `019${String(Date.now()).slice(-8)}`;
+  };
+
+  const generateUniqueDemoUid = (): string => {
+    for (let i = 0; i < 40; i++) {
+      const cand = String(Math.floor(700000 + Math.random() * 299999));
+      if (!store.users.some((u: any) => String(u.uid) === cand)) return cand;
+    }
+    return String(Math.floor(700000 + Math.random() * 299999));
+  };
+
+  app.get('/api/admin/demo-users', (req, res) => {
+    if (!isAuthorizedAdminRequest(req, store.settings)) {
+      return res.status(403).json({ success: false, message: 'Admin authorization required' });
+    }
+    const demos = (store.users || [])
+      .filter((u: any) => u && u.isDemo === true)
+      .map(({ loginPasswordHash: _h, ...safe }: any) => safe);
+    res.json({ success: true, users: demos, demoUsers: demos });
+  });
+
+  app.post('/api/admin/demo-users', async (req, res) => {
+    if (!isAuthorizedAdminRequest(req, store.settings)) {
+      return res.status(403).json({ success: false, message: 'Admin authorization required' });
+    }
+    const { action = 'create', phone, password, initialBalance, nickname, userId, balance } = req.body || {};
+
+    if (action === 'set_balance') {
+      const targetIdx = store.users.findIndex((u: any) => u.isDemo === true && (u.id === userId || u.uid === userId));
+      if (targetIdx < 0) {
+        return res.status(404).json({ success: false, message: 'Demo user not found' });
+      }
+      const nextBal = Math.max(0, +(Number(balance ?? initialBalance ?? 0) || 0).toFixed(2));
+      store.users[targetIdx].balance = nextBal;
+      store.users[targetIdx].turnoverRequired = 0;
+      store.users[targetIdx].updatedAt = Date.now();
+      saveStore(store);
+      patchFirestoreDoc('users', String(store.users[targetIdx].id), store.users[targetIdx]).catch(() => false);
+      const { loginPasswordHash: _h, ...safeUser } = store.users[targetIdx];
+      return res.json({ success: true, user: safeUser });
+    }
+
+    if (action === 'delete') {
+      const target = store.users.find((u: any) => u.isDemo === true && (u.id === userId || u.uid === userId));
+      if (!target) {
+        return res.status(404).json({ success: false, message: 'Demo user not found' });
+      }
+      store.users = store.users.filter((u: any) => u.id !== target.id);
+      saveStore(store);
+      deleteFirestoreDoc('users', String(target.id)).catch(() => false);
+      return res.json({ success: true, deletedId: target.id });
+    }
+
+    const cleanPhone = normalizePhoneServer(String(phone || '')) || generateUniqueDemoPhone();
+    const existingWithPhone = findUserServer(undefined, undefined, cleanPhone);
+    if (existingWithPhone) {
+      return res.status(409).json({ success: false, message: `Phone ${cleanPhone} already exists! Use another number or Random.` });
+    }
+    const cleanPass =
+      String(password || '').trim() ||
+      `DW${Math.random().toString(36).slice(2, 6).toUpperCase()}${Math.floor(10 + Math.random() * 89)}`;
+    const nowMs = Date.now();
+    const demoUid = generateUniqueDemoUid();
+    const initBal = Math.max(0, +(Number(initialBalance || 0) || 0).toFixed(2));
+    const demoId = `demo_${nowMs}_${Math.random().toString(36).slice(2, 6)}`;
+    const demoUser = {
+      id: demoId,
+      uid: demoUid,
+      phone: cleanPhone,
+      email: '',
+      verifiedEmail: `demo.${demoUid}@deshiwin.demo`,
+      gmailVerified: true,
+      gmailVerifiedAt: new Date(nowMs).toISOString(),
+      nickname: String(nickname || '').trim() || `Demo_${demoUid.slice(-4)}`,
+      avatar: '',
+      balance: initBal,
+      safeBalance: 0,
+      lockedBalance: 0,
+      vipLevel: 0,
+      exp: 0,
+      totalDeposited: 0,
+      totalWithdrawn: 0,
+      inviteCode: `DM${demoUid}`,
+      referredBy: '',
+      lastLogin: new Date(nowMs).toLocaleString(),
+      isLoggedIn: false,
+      loginPassword: cleanPass,
+      loginPasswordHash: sha256HexServer(cleanPass),
+      turnoverRequired: 0,
+      turnoverCompleted: 0,
+      isBanned: false,
+      role: 'USER',
+      isDemo: true,
+      isMentor: false,
+      createdAt: new Date(nowMs).toISOString(),
+      updatedAt: nowMs
+    };
+
+    store.users.unshift(demoUser);
+    saveStore(store);
+    await patchFirestoreDoc('users', String(demoUser.id), demoUser).catch(() => false);
+    const { loginPasswordHash: _h, ...safeDemo } = demoUser;
+    res.json({
+      success: true,
+      user: safeDemo,
+      credentials: { phone: cleanPhone, password: cleanPass, uid: demoUid }
+    });
   });
 
   app.post('/api/channels/withdraw', async (req, res) => {
@@ -7573,7 +7943,7 @@ async function startServer() {
 
     const mergedByKey = new Map<string, any>();
     const absorbUser = (u: any) => {
-      if (!u || u.isBanned || !Number.isFinite(Number(u.balance))) return;
+      if (!u || u.isBanned || u.isDemo || !Number.isFinite(Number(u.balance))) return;
       const key = String(u.id || u.uid || u.phone || '');
       if (!key) return;
       const prev = mergedByKey.get(key);
@@ -7585,7 +7955,7 @@ async function startServer() {
     (store.users || []).forEach(absorbUser);
 
     const eligible = Array.from(mergedByKey.values())
-      .filter((u: any) => u && !u.isBanned && Number.isFinite(Number(u.balance)))
+      .filter((u: any) => u && !u.isBanned && !u.isDemo && Number.isFinite(Number(u.balance)))
       .sort((a: any, b: any) => (Number(b.balance) || 0) - (Number(a.balance) || 0))
       .slice(0, 10)
       .map((u: any, idx: number) => ({
@@ -7610,6 +7980,9 @@ async function startServer() {
       if (u?.uid) userMap.set(u.uid, u);
     }
     const uObj = userMap.get(userId) || userMap.get(uid);
+    if (uObj?.isDemo) {
+      return res.json({ success: true, ignoredDemo: true });
+    }
     const entryId = String(id || `rw_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`).slice(0, 80);
     const item = {
       id: entryId,
@@ -7651,6 +8024,7 @@ async function startServer() {
       const payout = Number(w?.amount || 0);
       if (w?.id && payout > 0) {
         const uObj = userMap.get(w.userId);
+        if (uObj?.isDemo) continue;
         byId.set(String(w.id), {
           id: String(w.id),
           displayName: uObj ? maskPhoneForWinFeed(uObj) : /^\d{3}\*+\d{3}$/.test(String(w.displayName || '')) ? String(w.displayName) : maskPhoneForWinFeed(w),
@@ -7667,6 +8041,7 @@ async function startServer() {
       const payout = Number(b?.winAmount || b?.payout || 0);
       if (b?.status === 'won' && payout > 0) {
         const uObj = userMap.get(b.userId);
+        if (uObj?.isDemo) continue;
         const id = `wg_${b.id}`;
         byId.set(id, {
           id,
