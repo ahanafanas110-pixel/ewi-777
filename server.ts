@@ -4414,12 +4414,38 @@ async function startServer() {
     channel: 'support' | 'agent_line' | 'mentor_chat';
     category: SupportCat;
   }): Promise<string> => {
-    const matchedUser = findUserServer(params.userId, params.userUid, params.userPhone);
-    const uidLabel = String(params.userUid || matchedUser?.uid || params.userId || '');
+    const recentThread = (store.supportMessages || [])
+      .filter((m: any) => m.userId === params.userId && (m.channel || 'support') === params.channel)
+      .slice(-6);
+    const combinedTextForLookup = `${params.userPhone || ''} ${params.userUid || ''} ${params.text || ''} ${recentThread
+      .map((m: any) => String(m.text || ''))
+      .join(' ')}`;
+
+    const extractedPhoneMatch = combinedTextForLookup.match(/(?:\+?880|0)?1[3-9]\d{8}/);
+    const extractedUidMatch = combinedTextForLookup.match(/\b(\d{5,9})\b/);
+    const extractedEmailMatch = combinedTextForLookup.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+
+    let matchedUser =
+      findUserServer(
+        params.userId,
+        params.userUid || extractedUidMatch?.[1],
+        params.userPhone || extractedPhoneMatch?.[0]
+      ) || null;
+    if (!matchedUser && extractedEmailMatch?.[0]) {
+      const targetEmail = extractedEmailMatch[0].toLowerCase();
+      matchedUser =
+        (store.users || []).find((u: any) => String(u.email || '').trim().toLowerCase() === targetEmail) || null;
+    }
+
+    const uidLabel = String(matchedUser?.uid || params.userUid || extractedUidMatch?.[1] || params.userId || '');
     const textLower = String(params.text || '').toLowerCase();
+    const isRecoveryThread =
+      params.category === 'account_password' ||
+      /forgot\s*password|reset\s*password|recover|পাসওয়ার্ড|পাসওয়ার্ড/i.test(combinedTextForLookup);
     const isSalaryIntent =
-      params.category === 'salary' ||
-      /(\bhello\s*mam\b|salary|বেতন|স্যালারি|commission|refer|team|level)/i.test(textLower);
+      !isRecoveryThread &&
+      (params.category === 'salary' ||
+        /(\bhello\s*mam\b|salary|বেতন|স্যালারি|commission|refer|team|level)/i.test(textLower));
 
     // 1. Salary application / inquiry — full L1-L3 deposit + 25% balance + strict IP/VPN audit
     if (isSalaryIntent) {
@@ -4464,11 +4490,12 @@ async function startServer() {
     }
 
     // Gather live context for the user
+    const targetUserIdForLookup = String(matchedUser?.id || params.userId);
     const pendingDeposits = (store.deposits || []).filter(
-      (d: any) => d.userId === params.userId && (d.status === 'pending' || d.status === 'processing')
+      (d: any) => d.userId === targetUserIdForLookup && (d.status === 'pending' || d.status === 'processing')
     ).length;
     const pendingWithdraws = (store.withdraws || []).filter(
-      (w: any) => w.userId === params.userId && (w.status === 'pending' || w.status === 'processing')
+      (w: any) => w.userId === targetUserIdForLookup && (w.status === 'pending' || w.status === 'processing')
     ).length;
     const remTurnover = matchedUser
       ? Math.max(0, Number(matchedUser.turnoverRequired || 0) - Number(matchedUser.turnoverCompleted || 0))
@@ -4478,11 +4505,21 @@ async function startServer() {
     const aiClient = getGeminiServerClient();
     if (aiClient) {
       try {
+        const threadSummary = recentThread
+          .map((m: any) => `${m.sender === 'user' ? 'User' : 'Support'}: ${String(m.text || '').slice(0, 180)}`)
+          .join('\n');
+        const recoveryDirective = isRecoveryThread
+          ? ' This is an active Forgot Password / Account Recovery conversation. Respond warmly to EVERY follow-up message! If the account is matched, confirm their account/UID is queued for Mentor/Admin password reset review and ask them to hold or share any remaining verification info (registered phone/email or last deposit receipt). If not yet provided, politely ask for their registered mobile number/email and UID. NEVER reveal or guess any existing password.'
+          : '';
         const sysPrompt =
           params.channel === 'mentor_chat'
-            ? 'You are DESHI WIN Official Mentor AI Assistant. Reply concisely in warm, polite Bangla or English matching the user message language (2-4 short sentences max). Help with team guidance, daily salary, gift codes, withdrawals, deposits, and direct Mentor support—let them know a live Mentor can also see this chat and reply directly.'
-            : 'You are DESHI WIN Customer Care Assistant. Reply concisely in warm, polite Bangla or English matching the user message language (2-4 short sentences max). Never fabricate financial transactions. State exact live statuses provided below when relevant. Support topics: Deposit Not Received (5-30 min review by Finance Desk with TRX ID), Withdrawal Problem (turnover requirement & 5-15 min queue), USDT/KYC Verification, Password Recovery.';
-        const userCtx = `Channel: ${params.channel} | Category: ${params.category} | User UID: ${uidLabel} | Pending Deposits: ${pendingDeposits} | Pending Withdraws: ${pendingWithdraws} | Remaining Turnover: ৳${remTurnover.toFixed(2)} | Message: ${params.text}`;
+            ? `You are DESHI WIN Official Mentor AI Assistant. Reply concisely in warm, polite Bangla or English matching the user message language (2-4 short sentences max). Help with Forgot Password recovery, account verification, team guidance, daily salary, gift codes, withdrawals, deposits, and direct Mentor support—let them know a live Mentor can also see this chat and reply directly.${recoveryDirective}`
+            : `You are DESHI WIN Customer Care Assistant. Reply concisely in warm, polite Bangla or English matching the user message language (2-4 short sentences max). Never fabricate financial transactions. State exact live statuses provided below when relevant. Support topics: Deposit Not Received (5-30 min review by Finance Desk with TRX ID), Withdrawal Problem (turnover requirement & 5-15 min queue), USDT/KYC Verification, Password Recovery.${recoveryDirective}`;
+        const userCtx = `Channel: ${params.channel} | Category: ${params.category} | Account Matched: ${
+          matchedUser ? `YES (UID ${matchedUser.uid}, Verified: ${Boolean(matchedUser.emailVerified)})` : 'NO'
+        } | User UID: ${uidLabel} | Pending Deposits: ${pendingDeposits} | Pending Withdraws: ${pendingWithdraws} | Remaining Turnover: ৳${remTurnover.toFixed(
+          2
+        )}${threadSummary ? `\nRecent Thread:\n${threadSummary}` : ''}\nLatest Message: ${params.text}`;
         const generated = await runGeminiSupportWithTimeout(aiClient, userCtx, sysPrompt, 7500);
         if (generated) return generated.slice(0, 1200);
       } catch {}
@@ -4498,8 +4535,11 @@ async function startServer() {
     if (params.category === 'usdt_kyc') {
       return `প্রিয় গ্রাহক (UID: ${uidLabel}), USDT বা e-Wallet ভেরিফিকেশনের জন্য Customer Service থেকে ADD USDT ADDRESS ফর্মে সঠিক অ্যাড্রেস ও পরিষ্কার ডকুমেন্ট আপলোড করুন। অ্যাডমিন রিভিউ শেষে নোটিফিকেশন পাবেন।`;
     }
-    if (params.category === 'account_password') {
-      return `প্রিয় গ্রাহক (UID: ${uidLabel}), আপনার পাসওয়ার্ড রিকভারি বা অ্যাকাউন্ট নিরাপত্তার মেসেজ সাপোর্ট টিমে পৌঁছেছে। অনুগ্রহ করে অপেক্ষা করুন, আমাদের টিম দ্রুত সহায়তা করবে।`;
+    if (isRecoveryThread) {
+      if (matchedUser) {
+        return `প্রিয় সদস্য (UID: ${matchedUser.uid}), আপনার Forgot Password Request সফলভাবে আমাদের মেন্টর ও রিকভারি টিমের কাছে পৌঁছেছে। অ্যাকাউন্টটির প্রাথমিক তথ্য মিলেছে — অনুগ্রহ করে একটু অপেক্ষা করুন, অথবা দ্রুত ভেরিফিকেশনের জন্য শেষ ডিপোজিটের স্ক্রিনশট/বিস্তারিত এখানে পাঠান। আমাদের মেন্টর সরাসরি নতুন পাসওয়ার্ড দিয়ে সাহায্য করবেন।`;
+      }
+      return `প্রিয় সদস্য, আপনার Forgot Password Request মেন্টর চ্যাটে গ্রহণ করা হয়েছে। আপনার অ্যাকাউন্টটি দ্রুত খুঁজে বের করে পাসওয়ার্ড রিসেট করতে অনুগ্রহ করে আপনার রেজিস্টার্ড মোবাইল নম্বর / ইমেইল এবং UID নম্বরটি এখানে লিখে পাঠান।`;
     }
     return `Hello dear! আপনার মেসেজটি DESHI WIN সাপোর্ট টিমে পৌঁছেছে (UID: ${uidLabel})। আমাদের প্রতিনিধি দ্রুত আপনার সাথে যোগাযোগ করবেন।`;
   };

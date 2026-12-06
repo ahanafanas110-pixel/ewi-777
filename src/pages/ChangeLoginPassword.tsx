@@ -150,7 +150,6 @@ export const ChangeLoginPassword: React.FC = () => {
                     sender: 'user',
                     channel: 'mentor_chat',
                     category: 'account_password',
-                    suppressAutoReply: true,
                     text: `Forgot Password Request — UID: ${user.uid} (${user.phone || user.email || 'Member'}). Please help reset my login password.`
                   }).catch(() => {});
                   showToast('Forgot password request sent to Mentor!');

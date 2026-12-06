@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Crown, Award, Trophy, User as UserIcon } from 'lucide-react';
+import { Award, Trophy, User as UserIcon } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { apiUrl } from '../utils/phoneAndApi';
 import { getTranslation } from '../utils/i18n';
@@ -14,6 +14,10 @@ import binaryImg from '../assets/images/tile_binary_pro_1796492043232.jpg';
 import goldImg from '../assets/images/tile_gold_market_1796492043880.jpg';
 import ludoImg from '../assets/images/ludo_realistic_icon_1795251767143.jpg';
 import coinFlipImg from '../assets/images/coin_flip_gold_logo_1794905505806.jpg';
+import podiumKingAvatarImg from '../assets/images/podium_avatar_king_1796557219755.jpg';
+import podiumSilverAvatarImg from '../assets/images/podium_avatar_silver_1796557218964.jpg';
+import podiumBronzeAvatarImg from '../assets/images/podium_avatar_bronze_1796557218975.jpg';
+import podiumWingedTrophyImg from '../assets/images/podium_winged_trophy_1796557220132.jpg';
 
 interface LeaderEntry {
   rank: number;
@@ -478,67 +482,180 @@ export const HomeLiveBoard: React.FC = () => {
           </div>
         ) : (
           <div className="space-y-3">
-            {/* Top 3 Championship Podium */}
-            <div className="rounded-3xl bg-gradient-to-b from-[#ECFEFF] via-white to-[#F8FAFC] border border-cyan-200/80 p-3 pt-10 shadow-[0_8px_24px_rgba(15,23,42,0.06)]">
-              <div className="grid grid-cols-3 items-end gap-2">
-                {/* Rank #2 Left (Silver Slate Card) */}
-                <div className="relative rounded-2xl bg-gradient-to-b from-[#334155] via-[#1E293B] to-[#0F172A] pt-9 pb-3 px-2 text-center shadow-md border border-slate-400/40 min-h-[122px] flex flex-col items-center justify-end">
-                  <div className="absolute -top-7 left-1/2 -translate-x-1/2 flex flex-col items-center">
-                    <div className="p-0.5 rounded-full bg-gradient-to-br from-slate-200 to-slate-400 shadow-md">
-                      {top2 ? renderAvatar(top2.avatar, top2.displayName, 2, 'w-11 h-11', 2) : (
-                        <div className="w-11 h-11 rounded-full bg-slate-700 flex items-center justify-center text-slate-300 font-black text-xs">—</div>
-                      )}
+            {/* Top 3 Championship Podium — Dark 3D Stepped Stage */}
+            <div className="relative rounded-3xl bg-[#0F1014] border border-white/10 shadow-[0_14px_34px_rgba(2,6,23,0.42)] overflow-hidden pt-7 px-3 pb-0">
+              {/* Subtle Arena Spotlight Backdrop */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_18%,rgba(56,189,248,0.12),transparent_58%),radial-gradient(ellipse_at_50%_92%,rgba(124,58,237,0.22),transparent_48%)]"
+              />
+
+              <div className="relative z-10 grid grid-cols-3 items-end gap-0">
+                {/* Rank #2 Left Pedestal (Electric Blue Ring) */}
+                <div className="flex flex-col items-center">
+                  <div className="flex flex-col items-center px-1 pb-2.5 text-center w-full">
+                    <div className="w-[62px] h-[62px] sm:w-[70px] sm:h-[70px] rounded-full overflow-hidden border-[2.5px] border-[#2563EB] bg-slate-900 shadow-[0_0_18px_rgba(37,99,235,0.42)]">
+                      <img
+                        src={top2?.avatar || podiumSilverAvatarImg}
+                        alt={top2?.displayName || 'Rank 2'}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover scale-[1.08]"
+                      />
                     </div>
-                    <span className="-mt-2 px-2 py-0.5 rounded-full bg-gradient-to-r from-slate-200 via-white to-slate-300 text-slate-900 font-black text-[9px] tracking-wider shadow-xs border border-white">
-                      2ND
-                    </span>
+                    <div className="mt-2 text-[11px] sm:text-xs font-black text-white truncate max-w-full tracking-tight">
+                      {top2 ? top2.displayName : 'Open Spot'}
+                    </div>
+                    <div className="mt-0.5 text-[11px] sm:text-xs font-black text-[#F59E0B] tabular-nums truncate max-w-full">
+                      {top2
+                        ? `৳${top2.balance.toLocaleString('en-US', {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2
+                          })}`
+                        : '—'}
+                    </div>
                   </div>
-                  <div className="text-[11px] font-extrabold text-slate-100 truncate max-w-full mt-1">
-                    {top2 ? top2.displayName : 'Open'}
-                  </div>
-                  <div className="mt-1.5 px-2 py-1 rounded-xl bg-white/12 border border-white/15 text-cyan-200 font-black text-[10px] tabular-nums max-w-full truncate">
-                    {top2 ? `৳${top2.balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '—'}
+
+                  {/* Stepped 3D Column #02 */}
+                  <div className="w-full">
+                    <div
+                      className="h-3.5 bg-gradient-to-b from-[#2A2C33] to-[#202228] border-t border-white/10"
+                      style={{ clipPath: 'polygon(6% 0%, 100% 0%, 100% 100%, 0% 100%)' }}
+                    />
+                    <div className="h-[104px] bg-gradient-to-b from-[#1C1E24] via-[#17191E] to-[#111216] border-l border-white/5 flex items-center justify-center relative">
+                      <span className="text-[38px] sm:text-[42px] font-black text-white/35 tracking-tighter leading-none select-none tabular-nums">
+                        02
+                      </span>
+                    </div>
                   </div>
                 </div>
 
-                {/* Rank #1 Center Tallest (Champion Gold & Teal Navy Card) */}
-                <div className="relative rounded-2xl bg-gradient-to-b from-[#0E7490] via-[#0F3D56] to-[#0B2235] pt-11 pb-3.5 px-2 text-center shadow-lg border border-amber-300/80 min-h-[144px] flex flex-col items-center justify-end">
-                  <div className="absolute -top-9 left-1/2 -translate-x-1/2 flex flex-col items-center">
-                    <Crown className="w-6 h-6 text-amber-300 fill-amber-300 drop-shadow-[0_2px_6px_rgba(245,158,11,0.55)] -mb-1.5" />
-                    <div className="p-0.5 rounded-full bg-gradient-to-br from-amber-300 via-yellow-200 to-amber-500 shadow-[0_6px_16px_rgba(245,158,11,0.35)]">
-                      {top1 ? renderAvatar(top1.avatar, top1.displayName, 4, 'w-13 h-13', 1) : (
-                        <div className="w-13 h-13 rounded-full bg-cyan-900 flex items-center justify-center text-amber-200 font-black text-xs">—</div>
-                      )}
+                {/* Rank #1 Center Hero Pedestal (Gold Ring + Tilted Crown + Tallest 01 Column) */}
+                <div className="flex flex-col items-center relative z-10">
+                  <div className="flex flex-col items-center px-1 pb-2.5 text-center w-full">
+                    <div className="relative">
+                      {/* 3D Gold Crown with Green Emerald Star Gem */}
+                      <svg
+                        viewBox="0 0 64 48"
+                        aria-hidden="true"
+                        className="w-8 h-6 sm:w-9 sm:h-7 absolute -top-3.5 -left-2 -rotate-[22deg] z-20 drop-shadow-[0_3px_8px_rgba(245,158,11,0.55)]"
+                      >
+                        <defs>
+                          <linearGradient id="podiumCrownGold" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stopColor="#FEF08A" />
+                            <stop offset="50%" stopColor="#FBBF24" />
+                            <stop offset="100%" stopColor="#D97706" />
+                          </linearGradient>
+                        </defs>
+                        <path
+                          d="M8 38L4 14L20 24L32 7L44 24L60 14L56 38Z"
+                          fill="url(#podiumCrownGold)"
+                          stroke="#B45309"
+                          strokeWidth="2"
+                          strokeLinejoin="round"
+                        />
+                        <rect x="8" y="38" width="48" height="6" rx="3" fill="#D97706" />
+                        <circle cx="4" cy="13" r="3" fill="#FDE047" />
+                        <circle cx="32" cy="6" r="3.5" fill="#FEF08A" />
+                        <circle cx="60" cy="13" r="3" fill="#FDE047" />
+                        <polygon
+                          points="32,19 34.4,24.4 40.2,25 35.8,28.8 37.1,34.5 32,31.4 26.9,34.5 28.2,28.8 23.8,25 29.6,24.4"
+                          fill="#22C55E"
+                          stroke="#14532D"
+                          strokeWidth="1"
+                        />
+                      </svg>
+
+                      <div className="w-[74px] h-[74px] sm:w-[84px] sm:h-[84px] rounded-full overflow-hidden border-[3px] border-[#F59E0B] bg-slate-900 shadow-[0_0_24px_rgba(245,158,11,0.48)]">
+                        <img
+                          src={top1?.avatar || podiumKingAvatarImg}
+                          alt={top1?.displayName || 'Rank 1'}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover scale-[1.08]"
+                        />
+                      </div>
                     </div>
-                    <span className="-mt-2 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-400 text-amber-950 font-black text-[9px] tracking-wider shadow-xs border border-amber-100">
-                      1ST
-                    </span>
+
+                    <div className="mt-2 text-xs sm:text-[13px] font-black text-[#F59E0B] truncate max-w-full tracking-tight">
+                      {top1 ? top1.displayName : 'Open Spot'}
+                    </div>
+                    <div className="mt-0.5 text-xs sm:text-[13px] font-black text-[#F59E0B] tabular-nums truncate max-w-full">
+                      {top1
+                        ? `৳${top1.balance.toLocaleString('en-US', {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2
+                          })}`
+                        : '—'}
+                    </div>
                   </div>
-                  <div className="text-xs font-black text-white truncate max-w-full mt-1">
-                    {top1 ? top1.displayName : 'Open'}
-                  </div>
-                  <div className="mt-1.5 px-2.5 py-1 rounded-xl bg-amber-400/20 border border-amber-300/45 text-amber-200 font-black text-[10.5px] tabular-nums max-w-full truncate">
-                    {top1 ? `৳${top1.balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '—'}
+
+                  {/* Stepped 3D Column #01 */}
+                  <div className="w-full shadow-[0_-6px_26px_rgba(0,0,0,0.55)]">
+                    <div
+                      className="h-4 bg-gradient-to-b from-[#333640] to-[#23252C] border-t border-white/15"
+                      style={{ clipPath: 'polygon(4% 0%, 96% 0%, 100% 100%, 0% 100%)' }}
+                    />
+                    <div className="h-[148px] bg-gradient-to-b from-[#21232A] via-[#181A20] to-[#111216] border-x border-white/10 flex flex-col items-center justify-between pt-4 pb-1 relative overflow-hidden">
+                      <span className="text-[42px] sm:text-[46px] font-black text-white/40 tracking-tighter leading-none select-none tabular-nums">
+                        01
+                      </span>
+
+                      {/* Bottom Violet Glow Arch & Winged Crystal Trophy */}
+                      <div className="relative w-full flex items-end justify-center pt-1">
+                        <div
+                          aria-hidden="true"
+                          className="absolute bottom-0 w-24 h-12 rounded-t-full bg-violet-600/35 blur-md pointer-events-none"
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="absolute -bottom-1 inset-x-0 h-5 border-t border-blue-500/35 bg-[#0B0C10]"
+                          style={{ clipPath: 'ellipse(55% 100% at 50% 100%)' }}
+                        />
+                        <img
+                          src={podiumWingedTrophyImg}
+                          alt="Champion Trophy"
+                          referrerPolicy="no-referrer"
+                          className="relative z-10 w-16 h-16 sm:w-[70px] sm:h-[70px] object-contain mix-blend-screen pointer-events-none select-none translate-y-1"
+                        />
+                      </div>
+                    </div>
                   </div>
                 </div>
 
-                {/* Rank #3 Right (Bronze Copper Card) */}
-                <div className="relative rounded-2xl bg-gradient-to-b from-[#9A3412] via-[#7C2D12] to-[#431407] pt-9 pb-3 px-2 text-center shadow-md border border-orange-300/45 min-h-[122px] flex flex-col items-center justify-end">
-                  <div className="absolute -top-7 left-1/2 -translate-x-1/2 flex flex-col items-center">
-                    <div className="p-0.5 rounded-full bg-gradient-to-br from-orange-200 to-amber-500 shadow-md">
-                      {top3 ? renderAvatar(top3.avatar, top3.displayName, 1, 'w-11 h-11', 3) : (
-                        <div className="w-11 h-11 rounded-full bg-orange-900 flex items-center justify-center text-orange-200 font-black text-xs">—</div>
-                      )}
+                {/* Rank #3 Right Pedestal (Violet Ring) */}
+                <div className="flex flex-col items-center">
+                  <div className="flex flex-col items-center px-1 pb-2.5 text-center w-full">
+                    <div className="w-[58px] h-[58px] sm:w-[64px] sm:h-[64px] rounded-full overflow-hidden border-[2.5px] border-[#A78BFA] bg-slate-900 shadow-[0_0_18px_rgba(167,139,250,0.42)]">
+                      <img
+                        src={top3?.avatar || podiumBronzeAvatarImg}
+                        alt={top3?.displayName || 'Rank 3'}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover scale-[1.08]"
+                      />
                     </div>
-                    <span className="-mt-2 px-2 py-0.5 rounded-full bg-gradient-to-r from-orange-200 via-amber-100 to-orange-300 text-orange-950 font-black text-[9px] tracking-wider shadow-xs border border-orange-100">
-                      3RD
-                    </span>
+                    <div className="mt-2 text-[11px] sm:text-xs font-black text-white truncate max-w-full tracking-tight">
+                      {top3 ? top3.displayName : 'Open Spot'}
+                    </div>
+                    <div className="mt-0.5 text-[11px] sm:text-xs font-black text-[#F59E0B] tabular-nums truncate max-w-full">
+                      {top3
+                        ? `৳${top3.balance.toLocaleString('en-US', {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2
+                          })}`
+                        : '—'}
+                    </div>
                   </div>
-                  <div className="text-[11px] font-extrabold text-orange-50 truncate max-w-full mt-1">
-                    {top3 ? top3.displayName : 'Open'}
-                  </div>
-                  <div className="mt-1.5 px-2 py-1 rounded-xl bg-white/12 border border-orange-200/25 text-amber-200 font-black text-[10px] tabular-nums max-w-full truncate">
-                    {top3 ? `৳${top3.balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '—'}
+
+                  {/* Stepped 3D Column #03 */}
+                  <div className="w-full">
+                    <div
+                      className="h-3.5 bg-gradient-to-b from-[#2A2C33] to-[#202228] border-t border-white/10"
+                      style={{ clipPath: 'polygon(0% 0%, 94% 0%, 100% 100%, 0% 100%)' }}
+                    />
+                    <div className="h-[84px] bg-gradient-to-b from-[#1B1D23] via-[#16181D] to-[#111216] border-r border-white/5 flex items-center justify-center relative">
+                      <span className="text-[36px] sm:text-[40px] font-black text-white/35 tracking-tighter leading-none select-none tabular-nums">
+                        03
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>

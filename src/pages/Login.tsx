@@ -73,7 +73,6 @@ export const Login: React.FC<LoginProps> = ({ onOpenLanguage }) => {
       sender: 'user',
       channel: 'mentor_chat',
       category: 'account_password',
-      suppressAutoReply: true,
       text: `Forgot Password Request — Account: ${label}. Please help recover/reset my login password.`
     }).catch(() => {});
     showToast('Forgot password request sent to Mentor!');

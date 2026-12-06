@@ -153,8 +153,12 @@ export const LiveChat: React.FC = () => {
       } catch {}
     };
     fetchGuestMessages();
-    const iv = window.setInterval(fetchGuestMessages, 4000);
-    return () => clearInterval(iv);
+    const fastCheck = window.setTimeout(fetchGuestMessages, 1200);
+    const iv = window.setInterval(fetchGuestMessages, 3500);
+    return () => {
+      clearTimeout(fastCheck);
+      clearInterval(iv);
+    };
   }, [user.isLoggedIn, user.id, activeChatUserId, syncServerDataNow]);
 
   const myMessages = useMemo(() => {
@@ -267,11 +271,14 @@ export const LiveChat: React.FC = () => {
     try {
       const isSupportChannel = chatChannel === 'support';
       const resolvedUidForMsg = verifiedSupportUid || activeChatUid;
+      const cleanForUidCheck = text.trim();
+      const isPhoneNumberInput = /^(?:\+?88)?01[3-9]\d{8}$/.test(cleanForUidCheck.replace(/[\s-]/g, ''));
       const isBareUidCandidate =
         isSupportChannel &&
         !verifiedSupportUid &&
         !imageUrl &&
-        /^\s*(?:uid\s*[:#-]?\s*)?\d{4,12}\s*$/i.test(text);
+        !isPhoneNumberInput &&
+        /^\s*(?:uid\s*[:#-]?\s*)?\d{4,10}\s*$/i.test(cleanForUidCheck);
 
       await sendSupportMessage({
         userId: activeChatUserId,
