@@ -439,8 +439,18 @@ interface AppContextType {
     status: 'processing' | 'completed' | 'rejected',
     note?: string,
     turnoverPenalty?: number,
-    meta?: { payoutTrxId?: string; userMessage?: string; rejectionReason?: string; ewiPayWithdrawId?: string }
+    meta?: {
+      payoutTrxId?: string;
+      userMessage?: string;
+      rejectionReason?: string;
+      ewiPayWithdrawId?: string;
+      skipAutoRefund?: boolean;
+    }
   ) => void;
+  adjustRejectedWithdrawBalance: (
+    id: string,
+    action: 'add' | 'deduct'
+  ) => Promise<{ success: boolean; message?: string; appliedDelta?: number }>;
   sendBroadcastNotice: (title: string, message: string, target: 'all' | 'vip' | 'active') => void;
   deleteBroadcastNotice: (id: string) => void;
   requestPasswordRecovery: (phone: string, note?: string) => Promise<{ success: boolean; message: string }>;
@@ -768,6 +778,11 @@ export const isAdminPhoneOwner = (u?: Partial<User> | null): boolean => {
   return normalizePhone(u.phone || '') === '0199' || u.role === 'ADMIN';
 };
 
+export const canUserAccessMentorPanel = (u?: Partial<User> | null): boolean => {
+  if (!u || !u.isLoggedIn) return false;
+  return Boolean(u.isMentor) || isAdminPhoneOwner(u);
+};
+
 async function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit = {}, timeoutMs = 10000): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -849,7 +864,15 @@ function sanitizeGatewayNumber(val: unknown): string {
 function sanitizeAppLogoUrl(val: unknown): string {
   const s = String(val || '').trim();
   if (!s) return '';
-  if (s.includes('image_0435eabf') || s.includes('pink') && s.includes('ewi')) return '';
+  const lower = s.toLowerCase();
+  if (
+    s.includes('image_0435eabf') ||
+    (s.includes('pink') && s.includes('ewi')) ||
+    lower.includes('hney') ||
+    lower.includes('honey')
+  ) {
+    return '';
+  }
   return s;
 }
 
@@ -1567,7 +1590,9 @@ function isPrivilegedSessionHost(isAdminAuth?: boolean, currentUser?: Partial<Us
   if (isAdminAuth) return true;
   try {
     const loc = `${window.location.pathname} ${window.location.hash}`.toLowerCase();
-    if (loc.includes('mentor-ewi777-panel') || loc.includes('mentor-ewi-panel-009')) return true;
+    if (loc.includes('mentor-ewi777-panel') || loc.includes('mentor-ewi-panel-009')) {
+      return canUserAccessMentorPanel(currentUser);
+    }
     if (loc.includes('admin-ewi777-panel-009')) return Boolean(isAdminAuth) || isAdminPhoneOwner(currentUser);
     return false;
   } catch {
@@ -4390,22 +4415,35 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [user.isLoggedIn, user.isBanned, user.banReason]);
 
-  // Reactive Strict Auth Guard
+  // Reactive Strict Auth Guard & Per-ID Mentor Guard
   useEffect(() => {
     if (!user.isLoggedIn && !PUBLIC_UNAUTH_TABS.has(activeTab)) {
       setActiveTabRaw('login');
       if (window.location.hash !== '#/login') {
         window.location.hash = '#/login';
       }
+      return;
     }
-  }, [user.isLoggedIn, activeTab]);
+    if (!canUserAccessMentorPanel(user)) {
+      try {
+        sessionStorage.removeItem('ewi777_mentor_session');
+      } catch {}
+    }
+  }, [user.isLoggedIn, user.id, user.isMentor, user.role, user.phone, activeTab]);
 
-  // Instant, race-free Tab Switcher with strict login guard, clean pathname normalization & back stack
+  // Instant, race-free Tab Switcher with strict login & mentor guards, clean pathname normalization & back stack
   const navigateToTab = (tab: string, pushHistory = true, customHash?: string) => {
-    const targetTab =
+    let targetTab =
       !userRef.current.isLoggedIn && !PUBLIC_UNAUTH_TABS.has(tab) ? 'login' : tab;
     if (targetTab !== tab) {
       showToast('Please login or register first to access Deshi Win!');
+    }
+    if (targetTab === 'mentor' && !canUserAccessMentorPanel(userRef.current)) {
+      try {
+        sessionStorage.removeItem('ewi777_mentor_session');
+      } catch {}
+      showToast('Mentor Panel is restricted to authorized Mentor accounts only.');
+      targetTab = userRef.current.isLoggedIn ? 'account' : 'login';
     }
 
     const prevTab = activeTabRef.current;
@@ -4593,7 +4631,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       status: 'processing' | 'completed' | 'rejected',
       note?: string,
       turnoverPenalty?: number,
-      meta?: { payoutTrxId?: string; userMessage?: string; rejectionReason?: string; ewiPayWithdrawId?: string }
+      meta?: {
+        payoutTrxId?: string;
+        userMessage?: string;
+        rejectionReason?: string;
+        ewiPayWithdrawId?: string;
+        skipAutoRefund?: boolean;
+      }
     ) => void
   >(() => {});
   const binaryMarketsRef = useRef(binaryMarkets);
@@ -5415,6 +5459,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     try {
       sessionStorage.removeItem('ewi777_admin_token');
       localStorage.removeItem('ewi777_admin_token');
+      sessionStorage.removeItem('ewi777_mentor_session');
     } catch {}
     setFirstDepositModalOpen(false);
     showToast('Logged out');
@@ -10187,7 +10232,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     status: 'processing' | 'completed' | 'rejected',
     note?: string,
     turnoverPenalty?: number,
-    meta?: { payoutTrxId?: string; userMessage?: string; rejectionReason?: string; ewiPayWithdrawId?: string }
+    meta?: {
+      payoutTrxId?: string;
+      userMessage?: string;
+      rejectionReason?: string;
+      ewiPayWithdrawId?: string;
+      skipAutoRefund?: boolean;
+    }
   ) => {
     const target = withdrawRequestsRef.current.find((w) => w.id === id);
     if (!target) return;
@@ -10201,6 +10252,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return;
     }
 
+    const skipAutoRefund = Boolean(meta?.skipAutoRefund);
     const mutationTs = Date.now();
     lastWithdrawsMutationAtRef.current = mutationTs;
     lastUsersMutationAtRef.current = mutationTs + 2000;
@@ -10227,7 +10279,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ...(resolvedPayoutTrxId ? { payoutTrxId: resolvedPayoutTrxId } : {}),
       ...(resolvedNote ? { adminNote: resolvedNote } : {}),
       ...(status === 'rejected' && resolvedUserMessage ? { userMessage: resolvedUserMessage } : {}),
-      ...(status === 'rejected' && resolvedRejectionReason ? { rejectionReason: resolvedRejectionReason } : {})
+      ...(status === 'rejected' && resolvedRejectionReason ? { rejectionReason: resolvedRejectionReason } : {}),
+      ...(status === 'rejected' && skipAutoRefund
+        ? { skipAutoRefund: true, manualBalanceDelta: Number(target.manualBalanceDelta ?? 0) }
+        : {})
     };
     setWithdrawRequests((prev) => prev.map((w) => (w.id === id ? updatedWd : w)));
     updateWithdrawInFirebase(
@@ -10238,7 +10293,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ...(resolvedPayoutTrxId ? { payoutTrxId: resolvedPayoutTrxId } : {}),
         ...(resolvedNote ? { adminNote: resolvedNote } : {}),
         ...(status === 'rejected' && resolvedUserMessage ? { userMessage: resolvedUserMessage } : {}),
-        ...(status === 'rejected' && resolvedRejectionReason ? { rejectionReason: resolvedRejectionReason } : {})
+        ...(status === 'rejected' && resolvedRejectionReason ? { rejectionReason: resolvedRejectionReason } : {}),
+        ...(status === 'rejected' && skipAutoRefund
+          ? { skipAutoRefund: true, manualBalanceDelta: Number(target.manualBalanceDelta ?? 0) }
+          : {})
       },
       updatedWd
     ).catch(() => {});
@@ -10352,39 +10410,44 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         )
       );
     } else if (status === 'rejected' && prevStatus !== 'rejected' && prevStatus !== 'completed') {
-      let refundedBalance = target.amount;
+      let balanceAfterAction = target.amount;
       const penaltyAmt = Math.max(0, Number(turnoverPenalty || 0));
+      const autoCreditAmt = skipAutoRefund ? 0 : target.amount;
       setAllUsers((prev) =>
         prev.map((u) => {
           if (matchesTargetUser(u, target.userId, target.userPhone)) {
-            const nextBal = +(Number(u.balance || 0) + target.amount).toFixed(2);
+            const nextBal = +(Number(u.balance || 0) + autoCreditAmt).toFixed(2);
             const nextTr = +((u.turnoverRequired || 0) + penaltyAmt).toFixed(2);
-            refundedBalance = nextBal;
+            balanceAfterAction = nextBal;
             return syncUserEverywhere({ ...u, balance: nextBal, turnoverRequired: nextTr }, mutationTs);
           }
           return u;
         })
       );
       if (matchesTargetUser(userRef.current, target.userId, target.userPhone)) {
-        const nextBal = +(Number(userRef.current.balance || 0) + target.amount).toFixed(2);
+        const nextBal = +(Number(userRef.current.balance || 0) + autoCreditAmt).toFixed(2);
         const nextTr = +((userRef.current.turnoverRequired || 0) + penaltyAmt).toFixed(2);
-        refundedBalance = nextBal;
+        balanceAfterAction = nextBal;
         setUser((u) => syncUserEverywhere({ ...u, balance: nextBal, turnoverRequired: nextTr }, mutationTs));
       }
-      const refundTx: Transaction = {
-        id: `tx_${Date.now()}_wdr`,
-        userId: target.userId,
-        type: 'withdraw_refund',
-        title: `Withdraw Rejected & Refunded (${target.method})`,
-        detail: `${resolvedNote}${penaltyAmt > 0 ? ` • +৳${penaltyAmt} Turnover Added` : ''}`,
-        amount: target.amount,
-        balanceAfter: refundedBalance,
-        time: new Date().toLocaleString(),
-        status: 'success',
-        method: target.method,
-        trxId: target.id
-      };
-      const newTxs: Transaction[] = [refundTx];
+      const newTxs: Transaction[] = [];
+      if (!skipAutoRefund) {
+        const refundTx: Transaction = {
+          id: `tx_${Date.now()}_wdr`,
+          userId: target.userId,
+          type: 'withdraw_refund',
+          title: `Withdraw Rejected & Refunded (${target.method})`,
+          detail: `${resolvedNote}${penaltyAmt > 0 ? ` • +৳${penaltyAmt} Turnover Added` : ''}`,
+          amount: target.amount,
+          balanceAfter: balanceAfterAction,
+          time: new Date().toLocaleString(),
+          status: 'success',
+          method: target.method,
+          trxId: target.id
+        };
+        newTxs.push(refundTx);
+        saveTransactionToFirebase(refundTx).catch(() => {});
+      }
       if (penaltyAmt > 0) {
         const pTx: Transaction = {
           id: `tx_${Date.now()}_wdtp`,
@@ -10393,7 +10456,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           title: 'Withdrawal Rejection Turnover',
           detail: `${resolvedNote} • +৳${penaltyAmt} Turnover added`,
           amount: 0,
-          balanceAfter: refundedBalance,
+          balanceAfter: balanceAfterAction,
           time: new Date().toLocaleString(),
           status: 'success'
         };
@@ -10408,12 +10471,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             : t
         )
       ]);
-      saveTransactionToFirebase(refundTx).catch(() => {});
       const rejNotif: AppNotification = {
         id: `notif_${Date.now()}_wdr`,
         userId: target.userId,
-        title: `Withdrawal ৳${target.amount} Rejected & Refunded`,
-        message: `৳${target.amount.toFixed(2)} has been refunded to your wallet.${penaltyAmt > 0 ? ` +৳${penaltyAmt} turnover applied.` : ''}`,
+        title: skipAutoRefund
+          ? `Withdrawal ৳${target.amount} Rejected`
+          : `Withdrawal ৳${target.amount} Rejected & Refunded`,
+        message: skipAutoRefund
+          ? `Your withdrawal request of ৳${target.amount.toFixed(2)} was rejected.${penaltyAmt > 0 ? ` +৳${penaltyAmt} turnover applied.` : ''}`
+          : `৳${target.amount.toFixed(2)} has been refunded to your wallet.${penaltyAmt > 0 ? ` +৳${penaltyAmt} turnover applied.` : ''}`,
         reason: resolvedUserMessage || resolvedNote,
         type: 'system',
         read: false,
@@ -10429,6 +10495,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       body: JSON.stringify({
         id,
         status,
+        ...(status === 'rejected' && skipAutoRefund ? { skipAutoRefund: true } : {}),
         ...(resolvedEwiId ? { ewiPayWithdrawId: resolvedEwiId } : {}),
         ...(resolvedPayoutTrxId ? { payoutTrxId: resolvedPayoutTrxId } : {}),
         ...(resolvedNote ? { adminNote: resolvedNote } : {}),
@@ -10437,9 +10504,106 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       })
     }).catch(() => {});
 
-    showToast(status === 'completed' ? 'Withdrawal marked as Completed' : `Withdrawal marked as ${status.toUpperCase()}`);
+    showToast(
+      status === 'completed'
+        ? 'Withdrawal marked as Completed'
+        : status === 'rejected' && skipAutoRefund
+        ? 'Withdrawal Rejected (Use +/- to adjust balance)'
+        : `Withdrawal marked as ${status.toUpperCase()}`
+    );
   };
   updateWithdrawStatusRef.current = updateWithdrawStatus;
+
+  const adjustRejectedWithdrawBalance = async (
+    id: string,
+    action: 'add' | 'deduct'
+  ): Promise<{ success: boolean; message?: string; appliedDelta?: number }> => {
+    const target = withdrawRequestsRef.current.find((w) => w.id === id);
+    if (!target || target.status !== 'rejected') {
+      showToast('Rejected withdrawal record not found');
+      return { success: false, message: 'Rejected withdrawal record not found' };
+    }
+    const stepAmt = +Math.max(0, Number(target.amount || 0)).toFixed(2);
+    if (stepAmt <= 0) {
+      return { success: false, message: 'Invalid withdrawal amount' };
+    }
+
+    const mutationTs = Date.now();
+    lastWithdrawsMutationAtRef.current = mutationTs;
+    lastUsersMutationAtRef.current = mutationTs + 2000;
+
+    const matchedUser =
+      allUsersRef.current.find((u) => matchesTargetUser(u, target.userId, target.userPhone)) ||
+      (matchesTargetUser(userRef.current, target.userId, target.userPhone) ? userRef.current : undefined);
+
+    const curBal = +Math.max(0, Number(matchedUser?.balance || 0)).toFixed(2);
+    if (action === 'deduct' && curBal <= 0) {
+      showToast('User balance is already ৳0.00');
+      return { success: false, message: 'User balance is already ৳0.00' };
+    }
+
+    const appliedDelta =
+      action === 'add' ? stepAmt : -Math.min(curBal, stepAmt);
+    const nextBal = +Math.max(0, curBal + appliedDelta).toFixed(2);
+    const nextManualDelta = +(Number(target.manualBalanceDelta || 0) + appliedDelta).toFixed(2);
+
+    setAllUsers((prev) =>
+      prev.map((u) =>
+        matchesTargetUser(u, target.userId, target.userPhone)
+          ? syncUserEverywhere({ ...u, balance: nextBal }, mutationTs)
+          : u
+      )
+    );
+    if (matchesTargetUser(userRef.current, target.userId, target.userPhone)) {
+      setUser((u) => syncUserEverywhere({ ...u, balance: nextBal }, mutationTs));
+    }
+
+    const updatedWd: WithdrawRequest = {
+      ...target,
+      skipAutoRefund: true,
+      manualBalanceDelta: nextManualDelta
+    };
+    setWithdrawRequests((prev) => prev.map((w) => (w.id === id ? updatedWd : w)));
+    updateWithdrawInFirebase(
+      id,
+      { skipAutoRefund: true, manualBalanceDelta: nextManualDelta },
+      updatedWd
+    ).catch(() => {});
+
+    const adjTx: Transaction = {
+      id: `tx_${mutationTs}_wda`,
+      userId: target.userId,
+      type: action === 'add' ? 'withdraw_refund' : 'admin_adjust',
+      title:
+        action === 'add'
+          ? `Rejected Withdraw +৳${Math.abs(appliedDelta).toFixed(2)} Credited`
+          : `Rejected Withdraw -৳${Math.abs(appliedDelta).toFixed(2)} Deducted`,
+      detail: `Order ${target.orderId || target.id} • Manual ${action === 'add' ? '+' : '-'}৳${Math.abs(appliedDelta).toFixed(2)}`,
+      amount: Math.abs(appliedDelta),
+      balanceAfter: nextBal,
+      time: new Date().toLocaleString(),
+      status: 'success',
+      method: target.method,
+      trxId: target.id
+    };
+    setTransactions((prev) => [adjTx, ...prev]);
+    saveTransactionToFirebase(adjTx).catch(() => {});
+
+    try {
+      await fetch(apiUrl('/api/withdraws/adjust-balance'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: target.id, action })
+      });
+    } catch {}
+
+    showToast(
+      action === 'add'
+        ? `Added +৳${Math.abs(appliedDelta).toFixed(2)} to ${target.userName}`
+        : `Deducted -৳${Math.abs(appliedDelta).toFixed(2)} from ${target.userName}`
+    );
+    return { success: true, appliedDelta };
+  };
 
   const sendBroadcastNotice = (title: string, message: string, target: 'all' | 'vip' | 'active') => {
     if (!title.trim() || !message.trim()) return;
@@ -11639,6 +11803,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         adminDeleteUser,
         adminSendUserNotice,
         updateWithdrawStatus,
+        adjustRejectedWithdrawBalance,
         sendBroadcastNotice,
         deleteBroadcastNotice,
         requestPasswordRecovery,

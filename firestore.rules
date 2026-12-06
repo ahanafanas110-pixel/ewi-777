@@ -63,7 +63,7 @@ service cloud.firestore {
     function isValidWithdraw(data, withdrawId) {
       return data is map
         && data.keys().hasAll(['id', 'userId', 'amount', 'status'])
-        && data.keys().size() <= 20
+        && data.keys().size() <= 30
         && data.id is string && data.id == withdrawId
         && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
         && data.amount is number && data.amount > 0

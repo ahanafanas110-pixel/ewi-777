@@ -17,7 +17,6 @@ import coinFlipImg from '../assets/images/coin_flip_gold_logo_1794905505806.jpg'
 import podiumKingAvatarImg from '../assets/images/podium_avatar_king_1796557219755.jpg';
 import podiumSilverAvatarImg from '../assets/images/podium_avatar_silver_1796557218964.jpg';
 import podiumBronzeAvatarImg from '../assets/images/podium_avatar_bronze_1796557218975.jpg';
-import podiumWingedTrophyImg from '../assets/images/podium_winged_trophy_1796557220132.jpg';
 
 interface LeaderEntry {
   rank: number;
@@ -471,8 +470,8 @@ export const HomeLiveBoard: React.FC = () => {
               {getTranslation(language, 'todaysEarningsChart')}
             </h3>
           </div>
-          <span className="text-[10px] font-bold text-cyan-700 bg-cyan-50 border border-cyan-200 px-2 py-0.5 rounded-full">
-            Top 10 Real
+          <span className="text-[11px] font-black tracking-widest uppercase text-[#0891B2] bg-cyan-50/90 border border-cyan-200/80 px-2.5 py-0.5 rounded-md">
+            TOP 10
           </span>
         </div>
 
@@ -482,19 +481,19 @@ export const HomeLiveBoard: React.FC = () => {
           </div>
         ) : (
           <div className="space-y-3">
-            {/* Top 3 Championship Podium — Dark 3D Stepped Stage */}
-            <div className="relative rounded-3xl bg-[#0F1014] border border-white/10 shadow-[0_14px_34px_rgba(2,6,23,0.42)] overflow-hidden pt-7 px-3 pb-0">
-              {/* Subtle Arena Spotlight Backdrop */}
+            {/* Top 3 Championship Podium — Light Mode 3D Stepped Studio Stage */}
+            <div className="relative rounded-3xl bg-gradient-to-b from-[#F0FDFA] via-white to-[#EEF7FB] border border-cyan-200/90 shadow-[0_12px_32px_rgba(8,145,178,0.10)] overflow-hidden pt-7 px-3 pb-0">
+              {/* Soft Pearl-Cyan & Gold Studio Lighting Backdrop */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_18%,rgba(56,189,248,0.12),transparent_58%),radial-gradient(ellipse_at_50%_92%,rgba(124,58,237,0.22),transparent_48%)]"
+                className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_14%,rgba(6,182,212,0.14),transparent_58%),radial-gradient(ellipse_at_50%_90%,rgba(245,158,11,0.12),transparent_48%)]"
               />
 
               <div className="relative z-10 grid grid-cols-3 items-end gap-0">
-                {/* Rank #2 Left Pedestal (Electric Blue Ring) */}
+                {/* Rank #2 Left Pedestal (Sapphire Blue Ring) */}
                 <div className="flex flex-col items-center">
                   <div className="flex flex-col items-center px-1 pb-2.5 text-center w-full">
-                    <div className="w-[62px] h-[62px] sm:w-[70px] sm:h-[70px] rounded-full overflow-hidden border-[2.5px] border-[#2563EB] bg-slate-900 shadow-[0_0_18px_rgba(37,99,235,0.42)]">
+                    <div className="w-[62px] h-[62px] sm:w-[70px] sm:h-[70px] rounded-full overflow-hidden border-[2.5px] border-[#2563EB] bg-white shadow-[0_8px_18px_rgba(37,99,235,0.22)]">
                       <img
                         src={top2?.avatar || podiumSilverAvatarImg}
                         alt={top2?.displayName || 'Rank 2'}
@@ -502,10 +501,10 @@ export const HomeLiveBoard: React.FC = () => {
                         className="w-full h-full object-cover scale-[1.08]"
                       />
                     </div>
-                    <div className="mt-2 text-[11px] sm:text-xs font-black text-white truncate max-w-full tracking-tight">
+                    <div className="mt-2 text-[11px] sm:text-xs font-black text-slate-900 truncate max-w-full tracking-tight">
                       {top2 ? top2.displayName : 'Open Spot'}
                     </div>
-                    <div className="mt-0.5 text-[11px] sm:text-xs font-black text-[#F59E0B] tabular-nums truncate max-w-full">
+                    <div className="mt-0.5 text-[11px] sm:text-xs font-black text-[#D97706] tabular-nums truncate max-w-full">
                       {top2
                         ? `৳${top2.balance.toLocaleString('en-US', {
                             minimumFractionDigits: 2,
@@ -515,14 +514,14 @@ export const HomeLiveBoard: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Stepped 3D Column #02 */}
+                  {/* Stepped Light 3D Column #02 */}
                   <div className="w-full">
                     <div
-                      className="h-3.5 bg-gradient-to-b from-[#2A2C33] to-[#202228] border-t border-white/10"
+                      className="h-3.5 bg-gradient-to-b from-[#DBEAFE] to-[#BFDBFE] border-t border-white"
                       style={{ clipPath: 'polygon(6% 0%, 100% 0%, 100% 100%, 0% 100%)' }}
                     />
-                    <div className="h-[104px] bg-gradient-to-b from-[#1C1E24] via-[#17191E] to-[#111216] border-l border-white/5 flex items-center justify-center relative">
-                      <span className="text-[38px] sm:text-[42px] font-black text-white/35 tracking-tighter leading-none select-none tabular-nums">
+                    <div className="h-[104px] bg-gradient-to-b from-[#EFF6FF] via-[#E2E8F0] to-[#CBD5E1] border-l border-white/90 flex items-center justify-center relative">
+                      <span className="text-[38px] sm:text-[42px] font-black text-blue-900/20 tracking-tighter leading-none select-none tabular-nums">
                         02
                       </span>
                     </div>
@@ -537,7 +536,7 @@ export const HomeLiveBoard: React.FC = () => {
                       <svg
                         viewBox="0 0 64 48"
                         aria-hidden="true"
-                        className="w-8 h-6 sm:w-9 sm:h-7 absolute -top-3.5 -left-2 -rotate-[22deg] z-20 drop-shadow-[0_3px_8px_rgba(245,158,11,0.55)]"
+                        className="w-8 h-6 sm:w-9 sm:h-7 absolute -top-3.5 -left-2 -rotate-[22deg] z-20 drop-shadow-[0_3px_8px_rgba(245,158,11,0.45)]"
                       >
                         <defs>
                           <linearGradient id="podiumCrownGold" x1="0" y1="0" x2="1" y2="1">
@@ -565,7 +564,7 @@ export const HomeLiveBoard: React.FC = () => {
                         />
                       </svg>
 
-                      <div className="w-[74px] h-[74px] sm:w-[84px] sm:h-[84px] rounded-full overflow-hidden border-[3px] border-[#F59E0B] bg-slate-900 shadow-[0_0_24px_rgba(245,158,11,0.48)]">
+                      <div className="w-[74px] h-[74px] sm:w-[84px] sm:h-[84px] rounded-full overflow-hidden border-[3px] border-[#F59E0B] bg-white shadow-[0_10px_24px_rgba(245,158,11,0.30)]">
                         <img
                           src={top1?.avatar || podiumKingAvatarImg}
                           alt={top1?.displayName || 'Rank 1'}
@@ -575,10 +574,10 @@ export const HomeLiveBoard: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="mt-2 text-xs sm:text-[13px] font-black text-[#F59E0B] truncate max-w-full tracking-tight">
+                    <div className="mt-2 text-xs sm:text-[13px] font-black text-[#B45309] truncate max-w-full tracking-tight">
                       {top1 ? top1.displayName : 'Open Spot'}
                     </div>
-                    <div className="mt-0.5 text-xs sm:text-[13px] font-black text-[#F59E0B] tabular-nums truncate max-w-full">
+                    <div className="mt-0.5 text-xs sm:text-[13px] font-black text-[#D97706] tabular-nums truncate max-w-full">
                       {top1
                         ? `৳${top1.balance.toLocaleString('en-US', {
                             minimumFractionDigits: 2,
@@ -588,33 +587,33 @@ export const HomeLiveBoard: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Stepped 3D Column #01 */}
-                  <div className="w-full shadow-[0_-6px_26px_rgba(0,0,0,0.55)]">
+                  {/* Stepped Light 3D Column #01 */}
+                  <div className="w-full shadow-[0_-6px_22px_rgba(8,145,178,0.10)]">
                     <div
-                      className="h-4 bg-gradient-to-b from-[#333640] to-[#23252C] border-t border-white/15"
+                      className="h-4 bg-gradient-to-b from-[#FEF3C7] to-[#FDE68A] border-t border-white"
                       style={{ clipPath: 'polygon(4% 0%, 96% 0%, 100% 100%, 0% 100%)' }}
                     />
-                    <div className="h-[148px] bg-gradient-to-b from-[#21232A] via-[#181A20] to-[#111216] border-x border-white/10 flex flex-col items-center justify-between pt-4 pb-1 relative overflow-hidden">
-                      <span className="text-[42px] sm:text-[46px] font-black text-white/40 tracking-tighter leading-none select-none tabular-nums">
+                    <div className="h-[148px] bg-gradient-to-b from-white via-[#ECFEFF] to-[#CCFBF1] border-x border-cyan-200/80 flex flex-col items-center justify-between pt-4 pb-1 relative overflow-hidden">
+                      <span className="text-[42px] sm:text-[46px] font-black text-cyan-900/20 tracking-tighter leading-none select-none tabular-nums">
                         01
                       </span>
 
-                      {/* Bottom Violet Glow Arch & Winged Crystal Trophy */}
+                      {/* Bottom Golden-Cyan Radiant Arch & Transparent Champion Trophy */}
                       <div className="relative w-full flex items-end justify-center pt-1">
                         <div
                           aria-hidden="true"
-                          className="absolute bottom-0 w-24 h-12 rounded-t-full bg-violet-600/35 blur-md pointer-events-none"
+                          className="absolute bottom-0 w-24 h-12 rounded-t-full bg-amber-300/35 blur-md pointer-events-none"
                         />
                         <div
                           aria-hidden="true"
-                          className="absolute -bottom-1 inset-x-0 h-5 border-t border-blue-500/35 bg-[#0B0C10]"
+                          className="absolute -bottom-1 inset-x-0 h-5 border-t border-cyan-300/70 bg-white/85"
                           style={{ clipPath: 'ellipse(55% 100% at 50% 100%)' }}
                         />
                         <img
-                          src={podiumWingedTrophyImg}
+                          src="/assets/trophy_transparent.png"
                           alt="Champion Trophy"
                           referrerPolicy="no-referrer"
-                          className="relative z-10 w-16 h-16 sm:w-[70px] sm:h-[70px] object-contain mix-blend-screen pointer-events-none select-none translate-y-1"
+                          className="relative z-10 w-16 h-16 sm:w-[68px] sm:h-[68px] object-contain drop-shadow-[0_6px_14px_rgba(245,158,11,0.36)] pointer-events-none select-none translate-y-0.5"
                         />
                       </div>
                     </div>
@@ -624,7 +623,7 @@ export const HomeLiveBoard: React.FC = () => {
                 {/* Rank #3 Right Pedestal (Violet Ring) */}
                 <div className="flex flex-col items-center">
                   <div className="flex flex-col items-center px-1 pb-2.5 text-center w-full">
-                    <div className="w-[58px] h-[58px] sm:w-[64px] sm:h-[64px] rounded-full overflow-hidden border-[2.5px] border-[#A78BFA] bg-slate-900 shadow-[0_0_18px_rgba(167,139,250,0.42)]">
+                    <div className="w-[58px] h-[58px] sm:w-[64px] sm:h-[64px] rounded-full overflow-hidden border-[2.5px] border-[#8B5CF6] bg-white shadow-[0_8px_18px_rgba(139,92,246,0.22)]">
                       <img
                         src={top3?.avatar || podiumBronzeAvatarImg}
                         alt={top3?.displayName || 'Rank 3'}
@@ -632,10 +631,10 @@ export const HomeLiveBoard: React.FC = () => {
                         className="w-full h-full object-cover scale-[1.08]"
                       />
                     </div>
-                    <div className="mt-2 text-[11px] sm:text-xs font-black text-white truncate max-w-full tracking-tight">
+                    <div className="mt-2 text-[11px] sm:text-xs font-black text-slate-900 truncate max-w-full tracking-tight">
                       {top3 ? top3.displayName : 'Open Spot'}
                     </div>
-                    <div className="mt-0.5 text-[11px] sm:text-xs font-black text-[#F59E0B] tabular-nums truncate max-w-full">
+                    <div className="mt-0.5 text-[11px] sm:text-xs font-black text-[#D97706] tabular-nums truncate max-w-full">
                       {top3
                         ? `৳${top3.balance.toLocaleString('en-US', {
                             minimumFractionDigits: 2,
@@ -645,14 +644,14 @@ export const HomeLiveBoard: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Stepped 3D Column #03 */}
+                  {/* Stepped Light 3D Column #03 */}
                   <div className="w-full">
                     <div
-                      className="h-3.5 bg-gradient-to-b from-[#2A2C33] to-[#202228] border-t border-white/10"
+                      className="h-3.5 bg-gradient-to-b from-[#EDE9FE] to-[#DDD6FE] border-t border-white"
                       style={{ clipPath: 'polygon(0% 0%, 94% 0%, 100% 100%, 0% 100%)' }}
                     />
-                    <div className="h-[84px] bg-gradient-to-b from-[#1B1D23] via-[#16181D] to-[#111216] border-r border-white/5 flex items-center justify-center relative">
-                      <span className="text-[36px] sm:text-[40px] font-black text-white/35 tracking-tighter leading-none select-none tabular-nums">
+                    <div className="h-[84px] bg-gradient-to-b from-[#F5F3FF] via-[#E9E4F5] to-[#DDD6FE] border-r border-white/90 flex items-center justify-center relative">
+                      <span className="text-[36px] sm:text-[40px] font-black text-violet-900/20 tracking-tighter leading-none select-none tabular-nums">
                         03
                       </span>
                     </div>

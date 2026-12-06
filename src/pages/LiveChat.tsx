@@ -10,7 +10,9 @@ import {
   ChevronRight,
   Users,
   MessageCircle,
-  CheckCircle2
+  CheckCircle2,
+  ShieldCheck,
+  Clock
 } from 'lucide-react';
 import { CustomerServiceLogo } from '../components/BrandLogos';
 import { compressImageFileToDataUrl } from '../utils/imageCompress';
@@ -367,78 +369,118 @@ export const LiveChat: React.FC = () => {
   // ================= CUSTOMER SERVICE HUB VIEW =================
   if (isHubView) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col">
-        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-cyan-100 px-4 py-3 flex items-center justify-between shadow-2xs">
+      <div className="min-h-[100dvh] bg-gradient-to-b from-[#ECFEFF] via-[#F8FAFC] to-[#F1F5F9] text-slate-900 flex flex-col">
+        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-cyan-100/90 px-4 py-3 flex items-center justify-between shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
           <button
             type="button"
             onClick={() => goBack(user.isLoggedIn ? 'customer-service' : 'login')}
-            className="p-2 -ml-1.5 min-w-[40px] min-h-[40px] rounded-full flex items-center justify-center text-slate-700 hover:bg-cyan-50 active:scale-95 transition-all"
+            className="min-w-[44px] min-h-[44px] -ml-2 rounded-2xl flex items-center justify-center text-slate-700 hover:bg-cyan-50 active:scale-95 transition-all"
             aria-label="Back"
           >
-            <ArrowLeft className="w-5 h-5 stroke-[2.5]" />
+            <ArrowLeft className="w-5 h-5 stroke-[2.4]" />
           </button>
 
-          <h1 className="text-base font-black tracking-tight text-slate-900">
-            Customer Service
-          </h1>
+          <div className="text-center">
+            <h1 className="text-[15px] font-black tracking-tight text-slate-900">
+              Support Center
+            </h1>
+            <p className="text-[10px] font-semibold text-slate-500">
+              DESHI WIN 24/7 Care
+            </p>
+          </div>
 
           <button
             type="button"
             onClick={() => setActiveTab(user.isLoggedIn ? 'home' : 'login', user.isLoggedIn ? '#/' : '#/login')}
-            className="p-2 -mr-1.5 min-w-[40px] min-h-[40px] rounded-full flex items-center justify-center text-cyan-700 hover:bg-cyan-50 active:scale-95 transition-all"
+            className="min-w-[44px] min-h-[44px] -mr-2 rounded-2xl flex items-center justify-center text-cyan-700 hover:bg-cyan-50 active:scale-95 transition-all"
             aria-label="Home"
           >
             <Home className="w-5 h-5 stroke-[2.3]" />
           </button>
         </header>
 
-        <div className="max-w-md w-full mx-auto p-4 space-y-4">
-          <div className="rounded-3xl overflow-hidden border border-cyan-200 shadow-sm bg-white">
-            <img
-              src="/assets/media/image_6065a046.png"
-              alt="DESHI WIN 24/7 Customer Support"
-              referrerPolicy="no-referrer"
-              className="w-full h-44 object-cover object-top block"
-            />
+        <div className="max-w-xl w-full mx-auto p-4 sm:p-6 space-y-5">
+          {/* Editorial Support Banner */}
+          <div className="rounded-3xl overflow-hidden border border-cyan-200/80 shadow-[0_10px_28px_rgba(8,145,178,0.10)] bg-white">
+            <div className="relative h-44 sm:h-52 w-full bg-cyan-50 overflow-hidden">
+              <img
+                src="/assets/media/image_6065a046.png"
+                alt="DESHI WIN 24/7 Customer Support"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover object-top block"
+              />
+              <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-slate-900/55 via-slate-900/15 to-transparent flex items-end px-4 pb-3">
+                <span className="text-xs font-black text-white tracking-wide">
+                  Fast Resolution • Direct Support &amp; Mentor Desk
+                </span>
+              </div>
+            </div>
+            <div className="px-4 py-3.5 bg-white flex items-center justify-between gap-3">
+              <div>
+                <div className="text-xs font-black text-slate-900">Choose Support Channel</div>
+                <div className="text-[11px] text-slate-500 font-medium">
+                  Connect directly with Official Support or Mentor Team
+                </div>
+              </div>
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-[10px] font-black text-emerald-700 flex-shrink-0">
+                <Clock className="w-3 h-3" />
+                <span>24/7</span>
+              </span>
+            </div>
           </div>
 
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-xs divide-y divide-slate-100 overflow-hidden">
+          {/* Interactive Channel Cards */}
+          <div className="grid grid-cols-1 gap-3">
             <button
               type="button"
               onClick={() => openChatChannel('support')}
-              className="w-full px-4 py-4 flex items-center justify-between text-left hover:bg-cyan-50/50 active:bg-cyan-50 transition-colors"
+              className="group w-full p-4 rounded-3xl bg-white border border-cyan-200/80 shadow-[0_6px_20px_rgba(8,145,178,0.06)] hover:border-cyan-400 hover:shadow-[0_8px_24px_rgba(8,145,178,0.12)] active:scale-[0.99] transition-all flex items-center justify-between gap-3.5 text-left min-h-[76px]"
             >
               <div className="flex items-center gap-3.5 min-w-0">
-                <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#0891B2] to-[#0D9488] text-white flex items-center justify-center flex-shrink-0 shadow-xs">
-                  <MessageCircle className="w-5 h-5 stroke-[2.4]" />
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#0891B2] to-[#0284C7] text-white flex items-center justify-center flex-shrink-0 shadow-[0_6px_14px_rgba(8,145,178,0.28)]">
+                  <MessageCircle className="w-5.5 h-5.5 stroke-[2.3]" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-sm font-black text-slate-900">LiveChat</div>
-                  <div className="text-[11px] text-slate-500 font-medium">
-                    24/7 Official Support &amp; Account Recovery
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-black text-slate-900">LiveChat</span>
+                    <span className="px-2 py-0.5 rounded-md bg-cyan-50 border border-cyan-200 text-[10px] font-black text-cyan-700">
+                      Official
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-slate-500 font-medium mt-0.5">
+                    Account recovery, deposit checks, withdrawal help &amp; screenshots
                   </div>
                 </div>
               </div>
-              <ChevronRight className="w-5 h-5 text-cyan-700 flex-shrink-0" />
+              <div className="w-9 h-9 rounded-xl bg-cyan-50 text-cyan-700 flex items-center justify-center group-hover:bg-cyan-600 group-hover:text-white transition-colors flex-shrink-0">
+                <ChevronRight className="w-5 h-5" />
+              </div>
             </button>
 
             <button
               type="button"
               onClick={() => openChatChannel('mentor_chat')}
-              className="w-full px-4 py-4 flex items-center justify-between text-left hover:bg-cyan-50/50 active:bg-cyan-50 transition-colors"
+              className="group w-full p-4 rounded-3xl bg-white border border-teal-200/80 shadow-[0_6px_20px_rgba(13,148,136,0.06)] hover:border-teal-400 hover:shadow-[0_8px_24px_rgba(13,148,136,0.12)] active:scale-[0.99] transition-all flex items-center justify-between gap-3.5 text-left min-h-[76px]"
             >
               <div className="flex items-center gap-3.5 min-w-0">
-                <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-600 text-white flex items-center justify-center flex-shrink-0 shadow-xs">
-                  <Users className="w-5 h-5 stroke-[2.4]" />
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#0D9488] to-[#059669] text-white flex items-center justify-center flex-shrink-0 shadow-[0_6px_14px_rgba(13,148,136,0.28)]">
+                  <Users className="w-5.5 h-5.5 stroke-[2.3]" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-sm font-black text-slate-900">Mentor Chat</div>
-                  <div className="text-[11px] text-slate-500 font-medium">
-                    Direct Mentor Guidance, Team Salary &amp; VIP Assistance
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-black text-slate-900">Mentor Chat</span>
+                    <span className="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[10px] font-black text-emerald-700">
+                      Direct
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-slate-500 font-medium mt-0.5">
+                    Agent salary claims, referral team guidance &amp; VIP support
                   </div>
                 </div>
               </div>
-              <ChevronRight className="w-5 h-5 text-teal-700 flex-shrink-0" />
+              <div className="w-9 h-9 rounded-xl bg-emerald-50 text-teal-700 flex items-center justify-center group-hover:bg-teal-600 group-hover:text-white transition-colors flex-shrink-0">
+                <ChevronRight className="w-5 h-5" />
+              </div>
             </button>
           </div>
         </div>
@@ -448,7 +490,7 @@ export const LiveChat: React.FC = () => {
 
   // ================= FULL-SCREEN ACTIVE CHAT INTERFACE =================
   const isMentor = chatChannel === 'mentor_chat';
-  // Mentor Panel hides Deposit not received yet / Withdrawal pending inquiry chips
+  // Mentor Chat hides Deposit not received yet / Withdrawal pending inquiry chips
   const visibleQuickStarters = isMentor
     ? QUICK_STARTERS.filter(
         (s) => s.category !== 'deposit_problem' && s.category !== 'withdraw_problem'
@@ -456,53 +498,82 @@ export const LiveChat: React.FC = () => {
     : QUICK_STARTERS;
 
   return (
-    <div className="h-screen bg-[#F8FAFC] text-slate-900 flex flex-col">
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-cyan-100 px-4 py-3 flex items-center justify-between shadow-2xs flex-shrink-0">
-        <button
-          type="button"
-          onClick={() => {
-            setIsHubView(true);
-            window.location.hash = '#/live-chat?view=hub';
-          }}
-          className="p-2 -ml-1.5 min-w-[40px] min-h-[40px] rounded-full flex items-center justify-center text-slate-700 hover:bg-cyan-50 active:scale-95 transition-all"
-          aria-label="Back"
-        >
-          <ArrowLeft className="w-5 h-5 stroke-[2.5]" />
-        </button>
+    <div className="h-[100dvh] bg-[#F1F5F9] text-slate-900 flex flex-col">
+      {/* Top Bar + Segmented Channel Switcher */}
+      <header className="sticky top-0 z-30 bg-white border-b border-slate-200/90 shadow-[0_2px_10px_rgba(15,23,42,0.04)] flex-shrink-0">
+        <div className="max-w-xl w-full mx-auto px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setIsHubView(true);
+              window.location.hash = '#/live-chat?view=hub';
+            }}
+            className="min-w-[44px] min-h-[44px] -ml-1.5 rounded-2xl flex items-center justify-center text-slate-700 hover:bg-slate-100 active:scale-95 transition-all"
+            aria-label="Back to Support Center"
+          >
+            <ArrowLeft className="w-5 h-5 stroke-[2.4]" />
+          </button>
 
-        <div className="flex items-center gap-2 min-w-0">
-          <CustomerServiceLogo size={28} />
-          <div className="min-w-0">
-            <h1 className="text-sm font-black tracking-tight text-slate-900 truncate">
-              {isMentor ? 'DESHI WIN Mentor Chat' : 'DESHI WIN Live Chat'}
-            </h1>
-            <div className="text-[10px] font-bold text-emerald-600 flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              <span>{isMentor ? 'Mentor Team Online' : '24/7 Support Desk Online'}</span>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <CustomerServiceLogo size={32} />
+            <div className="min-w-0">
+              <h1 className="text-sm font-black tracking-tight text-slate-900 truncate">
+                {isMentor ? 'DESHI WIN Mentor Chat' : 'DESHI WIN LiveChat'}
+              </h1>
+              <div
+                className={`text-[10px] font-bold truncate ${
+                  isMentor ? 'text-teal-700' : 'text-cyan-700'
+                }`}
+              >
+                {isMentor ? 'Direct Mentor Desk • Fast Reply' : '24/7 Official Support Desk'}
+              </div>
             </div>
           </div>
-        </div>
 
-        <button
-          type="button"
-          onClick={() => openChatChannel(isMentor ? 'support' : 'mentor_chat')}
-          className="text-[10px] font-black text-cyan-700 bg-cyan-50 border border-cyan-200 px-2.5 py-1.5 rounded-full hover:bg-cyan-100 whitespace-nowrap"
-        >
-          {isMentor ? 'LiveChat' : 'Mentor'}
-        </button>
+          {/* Clean Segmented Switcher */}
+          <div className="flex items-center p-0.5 rounded-xl bg-slate-100 border border-slate-200 flex-shrink-0">
+            <button
+              type="button"
+              onClick={() => openChatChannel('support')}
+              className={`px-2.5 py-1.5 rounded-lg text-[10px] font-black transition-all ${
+                !isMentor
+                  ? 'bg-cyan-600 text-white shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              LiveChat
+            </button>
+            <button
+              type="button"
+              onClick={() => openChatChannel('mentor_chat')}
+              className={`px-2.5 py-1.5 rounded-lg text-[10px] font-black transition-all ${
+                isMentor
+                  ? 'bg-teal-600 text-white shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Mentor
+            </button>
+          </div>
+        </div>
       </header>
 
-      <div className="flex-1 flex flex-col max-w-md w-full mx-auto overflow-hidden">
+      <div className="flex-1 flex flex-col max-w-xl w-full mx-auto overflow-hidden bg-white sm:my-3 sm:rounded-3xl sm:border sm:border-slate-200/90 sm:shadow-[0_12px_32px_rgba(15,23,42,0.06)]">
+        {/* Support UID Verification Banner */}
         {!isMentor && (
           <div
-            className={`px-3.5 py-2 text-[11px] font-bold border-b flex items-center justify-between gap-2 flex-shrink-0 ${
+            className={`px-4 py-2.5 text-[11px] font-bold border-b flex items-center justify-between gap-2 flex-shrink-0 ${
               verifiedSupportUid
-                ? 'bg-emerald-50/90 border-emerald-200 text-emerald-800'
-                : 'bg-cyan-50/90 border-cyan-100 text-cyan-900'
+                ? 'bg-emerald-50/90 border-emerald-200 text-emerald-900'
+                : 'bg-cyan-50/80 border-cyan-100 text-cyan-950'
             }`}
           >
-            <div className="flex items-center gap-1.5 min-w-0 truncate">
-              <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />
+            <div className="flex items-center gap-2 min-w-0">
+              {verifiedSupportUid ? (
+                <ShieldCheck className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+              ) : (
+                <CheckCircle2 className="w-4 h-4 text-cyan-600 flex-shrink-0" />
+              )}
               <span className="truncate">
                 {verifiedSupportUid
                   ? `UID Verified (${verifiedSupportUid}) • সমস্যা লিখে স্ক্রিনশট দিন`
@@ -514,31 +585,55 @@ export const LiveChat: React.FC = () => {
                 type="button"
                 disabled={isSending}
                 onClick={() => handleSend(user.uid)}
-                className="px-2.5 py-1 rounded-full bg-cyan-600 text-white text-[10px] font-black flex-shrink-0 hover:bg-cyan-700 active:scale-95"
+                className="px-3 py-1.5 rounded-xl bg-cyan-600 text-white text-[10px] font-black flex-shrink-0 hover:bg-cyan-700 active:scale-95 transition-all"
               >
-                Send UID: {user.uid}
+                Verify UID: {user.uid}
               </button>
             )}
           </div>
         )}
 
-        <div className="flex-1 overflow-y-auto p-3.5 space-y-3">
+        {/* Active Mentor Banner */}
+        {isMentor && (
+          <div className="px-4 py-2 text-[11px] font-bold border-b border-teal-100 bg-teal-50/70 text-teal-900 flex items-center justify-between gap-2 flex-shrink-0">
+            <div className="flex items-center gap-2 min-w-0">
+              <Users className="w-3.5 h-3.5 text-teal-600 flex-shrink-0" />
+              <span className="truncate">Direct Mentor Assistance • Agent Salary &amp; Team Help</span>
+            </div>
+            <span className="text-[10px] font-black text-teal-700 uppercase tracking-wider flex-shrink-0">
+              Mentor Line
+            </span>
+          </div>
+        )}
+
+        {/* Messages Feed */}
+        <div
+          className={`flex-1 overflow-y-auto px-3.5 sm:px-4 py-4 space-y-3.5 ${
+            isMentor ? 'bg-gradient-to-b from-[#F0FDFA]/40 to-[#F8FAFC]' : 'bg-gradient-to-b from-[#ECFEFF]/35 to-[#F8FAFC]'
+          }`}
+        >
           {myMessages.length === 0 ? (
-            <div className="text-center py-8 px-3 space-y-3">
-              <div className="w-12 h-12 rounded-2xl bg-cyan-50 border border-cyan-100 flex items-center justify-center mx-auto">
+            <div className="my-6 mx-auto max-w-sm rounded-3xl bg-white border border-slate-200/80 shadow-xs p-6 text-center space-y-3.5">
+              <div
+                className={`w-14 h-14 rounded-2xl mx-auto flex items-center justify-center shadow-sm ${
+                  isMentor
+                    ? 'bg-gradient-to-br from-teal-500 to-emerald-600 text-white'
+                    : 'bg-gradient-to-br from-[#0891B2] to-[#0284C7] text-white'
+                }`}
+              >
                 {isMentor ? (
-                  <Users className="w-6 h-6 text-teal-600" />
+                  <Users className="w-6.5 h-6.5" />
                 ) : (
-                  <Headphones className="w-6 h-6 text-cyan-600" />
+                  <Headphones className="w-6.5 h-6.5" />
                 )}
               </div>
               <div className="space-y-1.5">
-                <div className="text-xs font-black text-slate-800">
-                  {isMentor ? 'Welcome to Mentor Chat' : 'DESHI WIN Customer Service'}
-                </div>
-                <p className="text-[11px] text-slate-600 leading-relaxed max-w-xs mx-auto">
+                <h2 className="text-sm font-black text-slate-900">
+                  {isMentor ? 'Welcome to Mentor Chat' : 'DESHI WIN Official LiveChat'}
+                </h2>
+                <p className="text-xs text-slate-600 leading-relaxed">
                   {isMentor
-                    ? 'Ask your Mentor directly about agent salary, referrals, or VIP help.'
+                    ? 'Message your Mentor directly for Daily Agent Salary, referral tracking, or VIP support.'
                     : 'অনুগ্রহ করে প্রথমে আপনার রেজিস্টার্ড UID নম্বর দিন। UID ম্যাচ হলে সমস্যার কথা ও স্ক্রিনশট পাঠালে Admin / Mentor সরাসরি উত্তর দেবেন।'}
                 </p>
               </div>
@@ -549,7 +644,7 @@ export const LiveChat: React.FC = () => {
                       key={starter.label}
                       type="button"
                       onClick={() => handleSend(starter.text, undefined, starter.category)}
-                      className="px-2.5 py-1.5 rounded-full bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 text-[10px] font-bold text-cyan-800 active:scale-95 transition-all"
+                      className="px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-[11px] font-bold text-teal-800 active:scale-95 transition-all"
                     >
                       {starter.label}
                     </button>
@@ -558,64 +653,80 @@ export const LiveChat: React.FC = () => {
               )}
             </div>
           ) : (
-            myMessages.map((m) => (
-              <div
-                key={m.id}
-                className={`flex flex-col ${m.sender === 'user' ? 'items-end' : 'items-start'}`}
-              >
-                {m.sender === 'admin' && (
-                  <span className="text-[10px] font-black text-cyan-700 mb-0.5 px-1">
-                    {m.repliedByRole === 'mentor' || isMentor
-                      ? `Mentor • ${m.repliedByName || 'Support'}`
-                      : 'DESHI WIN Support'}
-                  </span>
-                )}
+            myMessages.map((m) => {
+              const isUserSender = m.sender === 'user';
+              const isMentorReply = !isUserSender && (m.repliedByRole === 'mentor' || isMentor);
+              return (
                 <div
-                  className={`max-w-[82%] rounded-2xl px-3.5 py-2.5 text-xs font-semibold leading-relaxed shadow-2xs space-y-2 ${
-                    m.sender === 'user'
-                      ? 'bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white rounded-tr-xs'
-                      : 'bg-white text-slate-800 border border-slate-200 rounded-tl-xs'
-                  }`}
+                  key={m.id}
+                  className={`flex flex-col ${isUserSender ? 'items-end' : 'items-start'}`}
                 >
-                  {m.imageUrl && (
-                    <img
-                      src={m.imageUrl}
-                      alt="Support attachment"
-                      referrerPolicy="no-referrer"
-                      onClick={() => setZoomImageUrl(m.imageUrl!)}
-                      className="max-w-[200px] max-h-[200px] rounded-xl object-cover cursor-pointer border border-white/30"
-                    />
+                  {!isUserSender && (
+                    <div className="flex items-center gap-1.5 mb-1 px-1">
+                      <span
+                        className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider border ${
+                          isMentorReply
+                            ? 'bg-teal-50 border-teal-200 text-teal-800'
+                            : 'bg-cyan-50 border-cyan-200 text-cyan-800'
+                        }`}
+                      >
+                        {isMentorReply
+                          ? `Mentor • ${m.repliedByName || 'Desk'}`
+                          : 'DESHI WIN Support'}
+                      </span>
+                    </div>
                   )}
-                  {m.text && <div className="break-words whitespace-pre-line">{m.text}</div>}
+
+                  <div
+                    className={`max-w-[84%] sm:max-w-[78%] rounded-2xl px-3.5 py-2.5 text-xs font-semibold leading-relaxed space-y-2 ${
+                      isUserSender
+                        ? isMentor
+                          ? 'bg-gradient-to-br from-[#0D9488] to-[#059669] text-white rounded-tr-sm shadow-[0_4px_12px_rgba(13,148,136,0.22)]'
+                          : 'bg-gradient-to-br from-[#0891B2] to-[#0284C7] text-white rounded-tr-sm shadow-[0_4px_12px_rgba(8,145,178,0.22)]'
+                        : 'bg-white text-slate-800 border border-slate-200/90 rounded-tl-sm shadow-[0_2px_8px_rgba(15,23,42,0.04)]'
+                    }`}
+                  >
+                    {m.imageUrl && (
+                      <img
+                        src={m.imageUrl}
+                        alt="Support attachment"
+                        referrerPolicy="no-referrer"
+                        onClick={() => setZoomImageUrl(m.imageUrl!)}
+                        className="max-w-[220px] max-h-[220px] rounded-xl object-cover cursor-pointer border border-black/10 hover:opacity-95 transition-opacity"
+                      />
+                    )}
+                    {m.text && <div className="break-words whitespace-pre-line">{m.text}</div>}
+                  </div>
+
+                  <span className="text-[10px] font-medium text-slate-400 mt-1 px-1 tabular-nums">
+                    {m.timestamp
+                      ? new Date(m.timestamp).toLocaleTimeString('en-US', {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                          hour12: false
+                        })
+                      : m.time}
+                  </span>
                 </div>
-                <span className="text-[10px] text-slate-400 mt-0.5 px-1">
-                  {m.timestamp
-                    ? new Date(m.timestamp).toLocaleTimeString('en-US', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        hour12: false
-                      })
-                    : m.time}
-                </span>
-              </div>
-            ))
+              );
+            })
           )}
           <div ref={bottomAnchorRef} />
         </div>
 
-        {/* Quick Starters (Only show in Mentor Chat or after Support UID is verified) */}
+        {/* Quick Starters Bar */}
         {(isMentor || verifiedSupportUid) && visibleQuickStarters.length > 0 && (
-          <div className="px-3 py-2 border-t border-slate-100 bg-white flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-shrink-0">
+          <div className="px-3.5 py-2 border-t border-slate-100 bg-slate-50/70 flex items-center gap-2 overflow-x-auto no-scrollbar flex-shrink-0">
             {visibleQuickStarters.map((starter) => (
               <button
                 key={starter.label}
                 type="button"
                 disabled={isSending}
                 onClick={() => handleSend(starter.text, undefined, starter.category)}
-                className={`flex-shrink-0 px-2.5 py-1 rounded-full border text-[10px] font-black transition-all active:scale-95 ${
+                className={`flex-shrink-0 px-3 py-1.5 rounded-xl border text-[11px] font-bold transition-all active:scale-95 ${
                   starter.category === 'salary'
-                    ? 'bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100'
-                    : 'bg-cyan-50 border-cyan-200 text-cyan-800 hover:bg-cyan-100'
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100'
+                    : 'bg-white border-cyan-200 text-cyan-800 hover:bg-cyan-50'
                 }`}
               >
                 {starter.label}
@@ -624,7 +735,7 @@ export const LiveChat: React.FC = () => {
           </div>
         )}
 
-        {/* Message Composer */}
+        {/* Composer */}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -633,12 +744,14 @@ export const LiveChat: React.FC = () => {
           className="p-3 border-t border-slate-200 bg-white flex items-center gap-2 flex-shrink-0"
         >
           <label
-            title="Send photo from gallery"
-            className={`w-10 h-10 rounded-2xl bg-cyan-50 border border-cyan-200 text-cyan-700 flex items-center justify-center cursor-pointer hover:bg-cyan-100 active:scale-95 flex-shrink-0 ${
-              isSendingPhoto ? 'opacity-50 pointer-events-none' : ''
-            }`}
+            title="Send screenshot or photo"
+            className={`min-w-[44px] min-h-[44px] rounded-2xl border flex items-center justify-center cursor-pointer active:scale-95 flex-shrink-0 transition-colors ${
+              isMentor
+                ? 'bg-teal-50 border-teal-200 text-teal-700 hover:bg-teal-100'
+                : 'bg-cyan-50 border-cyan-200 text-cyan-700 hover:bg-cyan-100'
+            } ${isSendingPhoto ? 'opacity-50 pointer-events-none' : ''}`}
           >
-            <ImageIcon className="w-4 h-4" />
+            <ImageIcon className="w-4.5 h-4.5" />
             <input
               type="file"
               accept="image/*"
@@ -658,14 +771,22 @@ export const LiveChat: React.FC = () => {
                 ? 'সমস্যার কথা লিখুন এবং স্ক্রিনশট দিন...'
                 : 'আপনার UID নম্বর লিখুন (যেমন: 100001)...'
             }
-            className="flex-1 bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+            className={`flex-1 min-h-[44px] bg-slate-50 border border-slate-200 rounded-2xl px-4 py-2.5 text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:ring-2 ${
+              isMentor ? 'focus:ring-teal-500/40 focus:border-teal-500' : 'focus:ring-cyan-500/40 focus:border-cyan-500'
+            }`}
           />
+
           <button
             type="submit"
             disabled={isSending || !inputMessage.trim()}
-            className="w-10 h-10 rounded-2xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white flex items-center justify-center shadow-xs active:scale-95 flex-shrink-0 disabled:opacity-50"
+            aria-label="Send message"
+            className={`min-w-[44px] min-h-[44px] rounded-2xl text-white flex items-center justify-center shadow-sm active:scale-95 flex-shrink-0 disabled:opacity-45 transition-all ${
+              isMentor
+                ? 'bg-gradient-to-br from-[#0D9488] to-[#059669]'
+                : 'bg-gradient-to-br from-[#0891B2] to-[#0284C7]'
+            }`}
           >
-            <Send className="w-4 h-4" />
+            <Send className="w-4.5 h-4.5" />
           </button>
         </form>
       </div>
@@ -673,12 +794,13 @@ export const LiveChat: React.FC = () => {
       {zoomImageUrl && (
         <div
           onClick={() => setZoomImageUrl(null)}
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-4"
         >
           <button
             type="button"
             onClick={() => setZoomImageUrl(null)}
-            className="absolute top-4 right-4 p-2 rounded-full bg-white/15 text-white"
+            className="absolute top-4 right-4 min-w-[44px] min-h-[44px] rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center"
+            aria-label="Close image preview"
           >
             <X className="w-5 h-5" />
           </button>

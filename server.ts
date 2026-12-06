@@ -1757,8 +1757,7 @@ async function startServer() {
       deviceName,
       isAdminIpAllowed: false,
       isBannedIp: clientIp !== 'Unknown' && banned.includes(clientIp),
-      isMentorBlocked:
-        clientIp !== 'Unknown' && mentorBlocked.some((b: any) => normalizeIpValue(String(b?.ip || '')) === clientIp)
+      isMentorBlocked: false
     });
   });
 
@@ -2193,7 +2192,17 @@ async function startServer() {
   });
 
   app.post('/api/withdraws/update', (req, res) => {
-    const { id, status, adminNote, ewiPayWithdrawId, gatewayId, payoutTrxId, userMessage, rejectionReason } = req.body || {};
+    const {
+      id,
+      status,
+      adminNote,
+      ewiPayWithdrawId,
+      gatewayId,
+      payoutTrxId,
+      userMessage,
+      rejectionReason,
+      skipAutoRefund
+    } = req.body || {};
     const wd = store.withdraws.find((w) => w.id === id || w.orderId === id || (w.ewiPayWithdrawId && w.ewiPayWithdrawId === id));
     if (!wd) return res.status(404).json({ success: false, message: 'Withdraw request not found' });
     const prevStatus = wd.status;
@@ -2218,6 +2227,14 @@ async function startServer() {
     if (typeof payoutTrxId === 'string' && payoutTrxId.trim()) {
       wd.payoutTrxId = payoutTrxId.trim();
     }
+    if (status === 'rejected') {
+      if (skipAutoRefund === true) {
+        (wd as any).skipAutoRefund = true;
+        if ((wd as any).manualBalanceDelta === undefined) {
+          (wd as any).manualBalanceDelta = 0;
+        }
+      }
+    }
 
     const uIdx = store.users.findIndex((u) => u.id === wd.userId || u.uid === wd.userId);
     if (uIdx >= 0) {
@@ -2225,7 +2242,12 @@ async function startServer() {
         store.users[uIdx].totalWithdrawn = +(Number(store.users[uIdx].totalWithdrawn || 0) + wd.amount).toFixed(2);
         store.users[uIdx].updatedAt = Date.now();
         patchFirestoreDoc('users', String(store.users[uIdx].id), store.users[uIdx]).catch(() => false);
-      } else if (status === 'rejected' && prevStatus !== 'rejected' && prevStatus !== 'completed') {
+      } else if (
+        status === 'rejected' &&
+        prevStatus !== 'rejected' &&
+        prevStatus !== 'completed' &&
+        skipAutoRefund !== true
+      ) {
         store.users[uIdx].balance = +(Number(store.users[uIdx].balance || 0) + wd.amount).toFixed(2);
         store.users[uIdx].updatedAt = Date.now();
         patchFirestoreDoc('users', String(store.users[uIdx].id), store.users[uIdx]).catch(() => false);
@@ -2234,6 +2256,69 @@ async function startServer() {
     patchFirestoreDoc('withdraws', String(wd.id), wd).catch(() => false);
     saveStore(store);
     res.json({ success: true, withdraw: wd });
+  });
+
+  app.post('/api/withdraws/adjust-balance', async (req, res) => {
+    const { id, action } = req.body || {};
+    if (!id || (action !== 'add' && action !== 'deduct')) {
+      return res.status(400).json({ success: false, message: 'Valid withdraw id and action (add/deduct) required' });
+    }
+    let wd: any = store.withdraws.find((w) => w.id === id || w.orderId === id);
+    if (!wd) {
+      wd = await getFirestoreDoc('withdraws', String(id)).catch(() => null);
+      if (wd) {
+        store.withdraws = [wd, ...(store.withdraws || []).filter((w) => w.id !== wd.id)];
+      }
+    }
+    if (!wd) return res.status(404).json({ success: false, message: 'Withdraw request not found' });
+    if (wd.status !== 'rejected') {
+      return res.status(400).json({ success: false, message: 'Only rejected withdrawals can be manually adjusted' });
+    }
+    const stepAmt = +Math.max(0, Number(wd.amount || 0)).toFixed(2);
+    if (stepAmt <= 0) {
+      return res.status(400).json({ success: false, message: 'Invalid withdrawal amount' });
+    }
+
+    let uIdx = store.users.findIndex((u) => u.id === wd.userId || u.uid === wd.userId || (wd.userPhone && u.phone === wd.userPhone));
+    if (uIdx < 0 && wd.userId) {
+      const fbUser = (await getFirestoreDoc('users', String(wd.userId)).catch(() => null)) as any;
+      if (fbUser) {
+        store.users.push(fbUser);
+        uIdx = store.users.length - 1;
+      }
+    }
+    if (uIdx < 0) {
+      return res.status(404).json({ success: false, message: 'Target user not found' });
+    }
+
+    const nowMs = Date.now();
+    const curBal = +Math.max(0, Number(store.users[uIdx].balance || 0)).toFixed(2);
+    let nextBal = curBal;
+    let appliedDelta = 0;
+    if (action === 'add') {
+      nextBal = +(curBal + stepAmt).toFixed(2);
+      appliedDelta = stepAmt;
+    } else {
+      const deductAmt = +Math.min(curBal, stepAmt).toFixed(2);
+      nextBal = +Math.max(0, curBal - stepAmt).toFixed(2);
+      appliedDelta = -deductAmt;
+    }
+
+    store.users[uIdx].balance = nextBal;
+    store.users[uIdx].updatedAt = nowMs;
+    wd.skipAutoRefund = true;
+    wd.manualBalanceDelta = +(Number(wd.manualBalanceDelta || 0) + appliedDelta).toFixed(2);
+
+    saveStore(store);
+    patchFirestoreDoc('users', String(store.users[uIdx].id), store.users[uIdx]).catch(() => false);
+    patchFirestoreDoc('withdraws', String(wd.id), wd).catch(() => false);
+
+    res.json({
+      success: true,
+      withdraw: wd,
+      userBalance: nextBal,
+      appliedDelta
+    });
   });
 
   // 3. Customer Service Password Recovery Requests
@@ -2948,230 +3033,103 @@ async function startServer() {
   });
 
   // 5D. Mentor Governance & Strict 7-Feature API (Zero money amounts/totals exposed, synced with Firestore)
-  const blockMentorIpExpress = async (
-    settingsDoc: Record<string, any>,
-    clientIp: string,
-    reason: string,
-    attemptedUsername?: string
-  ) => {
-    const nowMs = Date.now();
-    const prevBlocked = Array.isArray(settingsDoc.mentorBlockedIps) ? settingsDoc.mentorBlockedIps : [];
-    const nextBlocked = [
-      {
-        ip: clientIp,
-        reason,
-        ...(attemptedUsername ? { attemptedUsername } : {}),
-        blockedAt: new Date(nowMs).toLocaleString('en-GB'),
-        blockedAtMs: nowMs
-      },
-      ...prevBlocked.filter((x: any) => normalizeIpValue(String(x?.ip || '')) !== clientIp)
-    ].slice(0, 200);
-    const nextLogs = [
-      {
-        id: `mlog_${nowMs}_${Math.random().toString(36).slice(2, 6)}`,
-        mentorId: 'security',
-        mentorName: 'Mentor Gatekeeper',
-        mentorUsername: attemptedUsername || 'unknown',
-        ip: clientIp,
-        action: 'login_failed_blocked',
-        detail: reason,
-        time: new Date(nowMs).toLocaleString('en-GB'),
-        timestamp: nowMs
-      },
-      ...(Array.isArray(settingsDoc.mentorLogs) ? settingsDoc.mentorLogs : [])
-    ].slice(0, 300);
-    store.settings.mentorBlockedIps = nextBlocked;
-    store.settings.mentorLogs = nextLogs;
-    store.settings.updatedAt = nowMs;
-    saveStore(store);
-    await patchFirestoreDoc('appConfig', 'settings', {
-      ...settingsDoc,
-      mentorBlockedIps: nextBlocked,
-      mentorLogs: nextLogs,
-      updatedAt: nowMs
-    }).catch(() => false);
+  const isUserMentorEligibleServer = (u: any): boolean => {
+    if (!u || u.isBanned) return false;
+    if (u.isMentor === true) return true;
+    const norm = normalizePhoneServer(String(u.phone || ''));
+    return u.role === 'ADMIN' || u.uid === 'ADMIN001' || norm === '0199';
   };
 
   let lastMentorDataFbHydrateAt = 0;
 
   const resolveAuthorizedMentor = async (
-    settingsDoc: Record<string, any>,
+    _settingsDoc: Record<string, any>,
     mentorId: string,
     token: string,
-    clientIp: string
+    _clientIp: string
   ): Promise<any | null> => {
     const cleanId = String(mentorId || '').trim();
-    if (!cleanId || !token) return null;
+    if (!cleanId || !token || !cleanId.startsWith('usr_mnt_')) return null;
 
-    if (cleanId.startsWith('usr_mnt_')) {
-      const targetUserId = cleanId.slice(8);
-      if (!targetUserId) return null;
-      if (signMentorToken(cleanId, 'USER_MENTOR_AUTH') !== token) return null;
-      let u = (store.users || []).find(
-        (x: any) => x.id === targetUserId || x.uid === targetUserId
-      );
-      if (!u) {
-        u = (await getFirestoreDoc('users', targetUserId).catch(() => null)) as any;
-      }
-      if (!u || !u.isMentor || u.isBanned) return null;
-      return {
-        id: cleanId,
-        userId: u.id,
-        name: String(u.nickname || 'Mentor'),
-        username: String(u.phone || u.uid || u.id),
-        allowedIp: clientIp,
-        giftCodeBudget: Number(u.mentorBudget ?? 5000),
-        giftCodeSpent: Number(u.mentorSpent ?? 0),
-        isAssignedUserMentor: true
-      };
-    }
+    const targetUserId = cleanId.slice(8);
+    if (!targetUserId) return null;
+    if (signMentorToken(cleanId, 'USER_MENTOR_AUTH') !== token) return null;
 
-    const mentors: any[] = Array.isArray(settingsDoc.mentors) ? settingsDoc.mentors : [];
-    const mentor = mentors.find((m) => m.id === cleanId && m.active !== false);
-    const stableKey = getMentorIpKey8(mentor?.allowedIp);
-    if (
-      !mentor ||
-      !isMentorIpPrefix8Match(mentor.allowedIp, clientIp) ||
-      signMentorToken(mentor.id, stableKey) !== token
-    ) {
-      return null;
+    let u = (store.users || []).find(
+      (x: any) => x.id === targetUserId || x.uid === targetUserId
+    );
+    if (!u) {
+      u = (await getFirestoreDoc('users', targetUserId).catch(() => null)) as any;
     }
-    return mentor;
+    if (!isUserMentorEligibleServer(u)) return null;
+
+    return {
+      id: cleanId,
+      userId: u.id,
+      name: String(u.nickname || 'Mentor'),
+      username: String(u.phone || u.uid || u.id),
+      giftCodeBudget: Number(u.mentorBudget ?? 5000),
+      giftCodeSpent: Number(u.mentorSpent ?? 0),
+      isAssignedUserMentor: true
+    };
   };
 
   app.post('/api/mentor/login', async (req, res) => {
     const clientIp = normalizeIpValue(extractClientIp(req)) || 'Unknown';
     const settingsDoc = await getSyncedMentorSettingsDoc();
-    const bannedIps: string[] = Array.isArray(settingsDoc.bannedIps)
-      ? settingsDoc.bannedIps.map((x: any) => normalizeIpValue(String(x)))
-      : [];
-    if (clientIp !== 'Unknown' && bannedIps.includes(clientIp)) {
-      return res.status(403).json({ success: false, bannedIp: true, ip: clientIp, message: 'Your IP address is globally banned.' });
-    }
-    const blockedList: any[] = Array.isArray(settingsDoc.mentorBlockedIps) ? settingsDoc.mentorBlockedIps : [];
-    if (blockedList.some((b) => normalizeIpValue(String(b?.ip || '')) === clientIp)) {
-      return res.status(403).json({
-        success: false,
-        mentorBlocked: true,
-        ip: clientIp,
-        message: 'This IP has been permanently blocked from Mentor access. Contact Admin to unblock.'
-      });
-    }
 
     const autoUserId = String(req.body?.userId || '').trim();
     const autoUserPhone = String(req.body?.userPhone || '').trim();
-    if (autoUserId) {
-      let matchedUser = findUserServer(autoUserId, undefined, autoUserPhone);
-      if (!matchedUser) {
-        matchedUser = (await getFirestoreDoc('users', autoUserId).catch(() => null)) as any;
-      }
-      if (!matchedUser || !matchedUser.isMentor) {
-        return res.status(403).json({
-          success: false,
-          ip: clientIp,
-          message: 'Your account has not been assigned Mentor access by Admin.'
-        });
-      }
-      if (matchedUser.isBanned) {
-        return res.status(403).json({ success: false, ip: clientIp, message: 'Account is banned.' });
-      }
-      const userMentorId = `usr_mnt_${matchedUser.id}`;
-      return res.json({
-        success: true,
-        token: signMentorToken(userMentorId, 'USER_MENTOR_AUTH'),
-        ip: clientIp,
-        mentor: {
-          id: userMentorId,
-          name: String(matchedUser.nickname || 'Mentor'),
-          username: String(matchedUser.phone || matchedUser.uid || matchedUser.id),
-          allowedIp: clientIp,
-          giftCodeBudget: Number((matchedUser as any).mentorBudget ?? 5000),
-          giftCodeSpent: Number((matchedUser as any).mentorSpent ?? 0)
-        }
+    if (!autoUserId) {
+      return res.status(403).json({
+        success: false,
+        message: 'Mentor Panel is restricted to assigned Mentor user IDs only. Please open from your authorized Account.'
       });
     }
 
-    const username = String(req.body?.username || '').trim().replace(/^@+/, '');
-    const password = String(req.body?.password || '');
-    if (!username || !password) {
-      return res.status(400).json({ success: false, ip: clientIp, message: 'Username and password are required.' });
+    let matchedUser = findUserServer(autoUserId, undefined, autoUserPhone);
+    if (!matchedUser) {
+      matchedUser = (await getFirestoreDoc('users', autoUserId).catch(() => null)) as any;
     }
-    const mentors: any[] = Array.isArray(settingsDoc.mentors) ? settingsDoc.mentors : [];
-    if (mentors.length === 0) {
-      return res.status(400).json({
-        success: false,
-        ip: clientIp,
-        message: 'No Mentor accounts created yet. Ask Admin to create or assign your Mentor access in Admin Panel first.'
-      });
-    }
-    const matched = mentors.find(
-      (m) =>
-        String(m.username || '').trim().replace(/^@+/, '').toLowerCase() === username.toLowerCase() &&
-        m.active !== false
-    );
-    if (!matched || (matched.password !== password && matched.password !== password.trim())) {
-      await blockMentorIpExpress(settingsDoc, clientIp, 'Invalid Mentor username or password attempt', username);
+    if (!matchedUser || !isUserMentorEligibleServer(matchedUser)) {
       return res.status(403).json({
         success: false,
-        mentorBlocked: true,
-        ip: clientIp,
-        message: 'Invalid Mentor credentials! Your IP has been permanently blocked. Ask Admin to unblock it.'
+        message: matchedUser?.isBanned
+          ? 'Account is banned.'
+          : 'Your account has not been assigned Mentor access by Admin.'
       });
     }
-    const allowedIp = normalizeIpValue(String(matched.allowedIp || ''));
-    if (!allowedIp || !isMentorIpPrefix8Match(allowedIp, clientIp)) {
-      await blockMentorIpExpress(
-        settingsDoc,
-        clientIp,
-        `IP prefix mismatch for Mentor "${matched.username}" (expected first 8 of ${allowedIp || 'unset'}, got ${clientIp})`,
-        username
-      );
-      return res.status(403).json({
-        success: false,
-        mentorBlocked: true,
-        ip: clientIp,
-        message: `IP mismatch (${clientIp} does not match first 8 chars of ${allowedIp || 'unset'})! Your IP has been permanently blocked.`
-      });
-    }
+
+    const userMentorId = `usr_mnt_${matchedUser.id}`;
     const nowMs = Date.now();
-    const nextMentors = mentors.map((m) =>
-      m.id === matched.id ? { ...m, lastLoginAt: new Date(nowMs).toLocaleString('en-GB'), lastLoginIp: clientIp } : m
-    );
     const nextLogs = [
       {
         id: `mlog_${nowMs}_${Math.random().toString(36).slice(2, 6)}`,
-        mentorId: matched.id,
-        mentorName: matched.name,
-        mentorUsername: matched.username,
+        mentorId: userMentorId,
+        mentorName: String(matchedUser.nickname || 'Mentor'),
+        mentorUsername: String(matchedUser.uid || matchedUser.phone || matchedUser.id),
         ip: clientIp,
         action: 'login_success',
-        detail: `Mentor signed in (first-8 IP match with ${allowedIp})`,
+        detail: `Assigned Mentor ID signed in (UID: ${matchedUser.uid || matchedUser.id})`,
         time: new Date(nowMs).toLocaleString('en-GB'),
         timestamp: nowMs
       },
       ...(Array.isArray(settingsDoc.mentorLogs) ? settingsDoc.mentorLogs : [])
     ].slice(0, 300);
-    store.settings.mentors = nextMentors;
     store.settings.mentorLogs = nextLogs;
     store.settings.updatedAt = nowMs;
     saveStore(store);
-    await patchFirestoreDoc('appConfig', 'settings', {
-      ...settingsDoc,
-      mentors: nextMentors,
-      mentorLogs: nextLogs,
-      updatedAt: nowMs
-    }).catch(() => false);
-    res.json({
+
+    return res.json({
       success: true,
-      token: signMentorToken(matched.id, getMentorIpKey8(allowedIp)),
-      ip: clientIp,
+      token: signMentorToken(userMentorId, 'USER_MENTOR_AUTH'),
       mentor: {
-        id: matched.id,
-        name: matched.name,
-        username: matched.username,
-        allowedIp: matched.allowedIp,
-        giftCodeBudget: Number(matched.giftCodeBudget || 0),
-        giftCodeSpent: Number(matched.giftCodeSpent || 0)
+        id: userMentorId,
+        userId: matchedUser.id,
+        name: String(matchedUser.nickname || 'Mentor'),
+        username: String(matchedUser.uid || matchedUser.phone || matchedUser.id),
+        giftCodeBudget: Number((matchedUser as any).mentorBudget ?? 5000),
+        giftCodeSpent: Number((matchedUser as any).mentorSpent ?? 0)
       }
     });
   });
@@ -3182,7 +3140,7 @@ async function startServer() {
     const settingsDoc = await getSyncedMentorSettingsDoc();
     const mentor = await resolveAuthorizedMentor(settingsDoc, String(mentorId || ''), String(token || ''), clientIp);
     if (!mentor) {
-      return res.status(401).json({ success: false, message: 'Mentor session invalid or IP changed.' });
+      return res.status(401).json({ success: false, message: 'Mentor session expired or access revoked.' });
     }
     const shouldHydrateFromFb =
       Date.now() - lastMentorDataFbHydrateAt > 60000 || (store.users || []).length === 0;
@@ -3335,12 +3293,11 @@ async function startServer() {
     );
     res.json({
       success: true,
-      ip: clientIp,
       mentor: {
         id: mentor.id,
+        userId: mentor.userId,
         name: mentor.name,
         username: mentor.username,
-        allowedIp: mentor.allowedIp,
         giftCodeBudget: Number(mentor.giftCodeBudget || 0),
         giftCodeSpent: Number(mentor.giftCodeSpent || 0)
       },
@@ -3363,7 +3320,7 @@ async function startServer() {
     const mentors: any[] = Array.isArray(settingsDoc.mentors) ? settingsDoc.mentors : [];
     const mentor = await resolveAuthorizedMentor(settingsDoc, String(mentorId || ''), String(token || ''), clientIp);
     if (!mentor) {
-      return res.status(401).json({ success: false, message: 'Mentor session invalid or IP changed.' });
+      return res.status(401).json({ success: false, message: 'Mentor session expired or access revoked.' });
     }
     const nowMs = Date.now();
     const nowStr = new Date(nowMs).toLocaleString('en-GB');

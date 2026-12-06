@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useApp } from '../context/AppContext';
+import { useApp, canUserAccessMentorPanel } from '../context/AppContext';
 import { apiUrl } from '../utils/phoneAndApi';
 import { compressImageFileToDataUrl } from '../utils/imageCompress';
 import { Ewi777Logo } from '../components/BrandLogos';
@@ -10,14 +10,12 @@ import {
   Bell,
   Gift,
   Image as ImageIcon,
-  KeyRound,
   Lock,
   LogOut,
   MessageSquare,
   RefreshCw,
   Search,
   Send,
-  ShieldAlert,
   ShieldCheck,
   Unlock,
   UserCheck,
@@ -30,14 +28,13 @@ type MentorTab =
   | 'giftcodes'
   | 'stats'
   | 'notices'
-  | 'users'
-  | 'password';
+  | 'users';
 
 interface MentorProfile {
   id: string;
+  userId?: string;
   name: string;
   username: string;
-  allowedIp: string;
   giftCodeBudget: number;
   giftCodeSpent: number;
 }
@@ -139,6 +136,8 @@ const SESSION_KEY = 'ewi777_mentor_session';
 
 export const MentorPanel: React.FC = () => {
   const { user, adminSettings, showToast, setActiveTab } = useApp();
+  const hasMentorAccess = canUserAccessMentorPanel(user);
+  const expectedMentorId = user.id ? `usr_mnt_${user.id}` : '';
 
   const [mentorSession, setMentorSession] = useState<{
     mentorId: string;
@@ -147,40 +146,16 @@ export const MentorPanel: React.FC = () => {
   } | null>(() => {
     try {
       const raw = sessionStorage.getItem(SESSION_KEY);
-      return raw ? JSON.parse(raw) : null;
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed && parsed.mentorId ? parsed : null;
     } catch {
       return null;
     }
   });
 
-  // Login State
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
-  const [isIpBlocked, setIsIpBlocked] = useState(false);
-  const [detectedIp, setDetectedIp] = useState<string>('');
-
-  const refreshIpStatus = async (showNotice = false) => {
-    try {
-      const r = await fetch(apiUrl('/api/security/status'), { cache: 'no-store' });
-      const data = await r.json().catch(() => null);
-      if (!data?.success) return;
-      if (data.ip) setDetectedIp(String(data.ip));
-      const blockedNow = Boolean(data.isMentorBlocked);
-      setIsIpBlocked(blockedNow);
-      if (!blockedNow) setLoginError(null);
-      if (showNotice) {
-        showToast(blockedNow ? `IP ${data.ip} is still blocked.` : `IP ${data.ip} is unblocked! You can sign in now.`);
-      }
-    } catch {}
-  };
-
-  useEffect(() => {
-    if (mentorSession) return;
-    refreshIpStatus(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mentorSession]);
 
   // Dashboard Data State
   const [activeTab, setTab] = useState<MentorTab>('support');
@@ -223,21 +198,19 @@ export const MentorPanel: React.FC = () => {
   const [userSearch, setUserSearch] = useState('');
   const [turnoverDrafts, setTurnoverDrafts] = useState<Record<string, string>>({});
 
-  // 7. Password Settings State
-  const [curPass, setCurPass] = useState('');
-  const [newPass, setNewPass] = useState('');
-  const [confirmNewPass, setConfirmNewPass] = useState('');
-
-  const handleMentorLogout = (reason?: string) => {
+  const handleMentorLogout = (reason?: string, navigateOut = false) => {
     setMentorSession(null);
     try {
       sessionStorage.removeItem(SESSION_KEY);
     } catch {}
     if (reason) setLoginError(reason);
+    if (navigateOut) {
+      setActiveTab(user?.isLoggedIn ? 'account' : 'login', user?.isLoggedIn ? '#/account' : '#/login');
+    }
   };
 
   const fetchMentorData = async (silent = false) => {
-    if (!mentorSession) return;
+    if (!mentorSession || !hasMentorAccess) return;
     if (!silent) setIsLoadingData(true);
     try {
       const res = await fetch(apiUrl('/api/mentor/data'), {
@@ -250,8 +223,7 @@ export const MentorPanel: React.FC = () => {
       });
       const data = await res.json().catch(() => null);
       if (res.status === 401 || res.status === 403) {
-        if (data?.mentorBlocked) setIsIpBlocked(true);
-        handleMentorLogout(data?.message || 'Session expired or IP changed.');
+        handleMentorLogout(data?.message || 'Mentor session expired or access revoked.');
         return;
       }
       if (res.ok && data?.success) {
@@ -284,7 +256,7 @@ export const MentorPanel: React.FC = () => {
   }, [mentorSession?.mentorId, mentorSession?.token]);
 
   const callMentorAction = async (op: string, payload: Record<string, any>) => {
-    if (!mentorSession) return null;
+    if (!mentorSession || !hasMentorAccess) return null;
     try {
       const res = await fetch(apiUrl('/api/mentor/action'), {
         method: 'POST',
@@ -298,12 +270,8 @@ export const MentorPanel: React.FC = () => {
       });
       const data = await res.json().catch(() => null);
       if (res.status === 401 || res.status === 403) {
-        if (data?.mentorBlocked) {
-          setIsIpBlocked(true);
-          handleMentorLogout(data.message);
-        } else {
-          showToast(data?.message || 'Action denied');
-        }
+        showToast(data?.message || 'Mentor access revoked or session expired');
+        if (res.status === 401) handleMentorLogout(data?.message);
         return null;
       }
       if (!res.ok || !data?.success) {
@@ -317,49 +285,8 @@ export const MentorPanel: React.FC = () => {
     }
   };
 
-  const handleLoginSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (isLoggingIn) return;
-    setLoginError(null);
-    setIsLoggingIn(true);
-    try {
-      const res = await fetch(apiUrl('/api/mentor/login'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          username: username.trim().replace(/^@+/, ''),
-          password
-        })
-      });
-      const data = await res.json().catch(() => null);
-      if (data?.ip) setDetectedIp(String(data.ip));
-      if (!res.ok || !data?.success || !data.token || !data.mentor) {
-        setIsIpBlocked(Boolean(data?.mentorBlocked));
-        setLoginError(data?.message || 'Authentication failed.');
-        return;
-      }
-      setIsIpBlocked(false);
-      const nextSess = {
-        mentorId: data.mentor.id,
-        token: data.token,
-        mentor: data.mentor
-      };
-      setMentorSession(nextSess);
-      try {
-        sessionStorage.setItem(SESSION_KEY, JSON.stringify(nextSess));
-      } catch {}
-      setUsername('');
-      setPassword('');
-      showToast(`Welcome, ${data.mentor.name}`);
-    } catch {
-      setLoginError('Unable to reach Mentor security server.');
-    } finally {
-      setIsLoggingIn(false);
-    }
-  };
-
   const handleAssignedUserEnter = async () => {
-    if (!user.isLoggedIn || !user.id || !user.isMentor || isLoggingIn) return;
+    if (!hasMentorAccess || !user.id || isLoggingIn) return;
     setLoginError(null);
     setIsLoggingIn(true);
     try {
@@ -372,7 +299,6 @@ export const MentorPanel: React.FC = () => {
         })
       });
       const data = await res.json().catch(() => null);
-      if (data?.ip) setDetectedIp(String(data.ip));
       if (!res.ok || !data?.success || !data.token || !data.mentor) {
         setLoginError(data?.message || 'Mentor authorization could not be verified.');
         return;
@@ -386,7 +312,6 @@ export const MentorPanel: React.FC = () => {
       try {
         sessionStorage.setItem(SESSION_KEY, JSON.stringify(nextSess));
       } catch {}
-      showToast(`Welcome, ${data.mentor.name}`);
     } catch {
       setLoginError('Unable to reach Mentor server.');
     } finally {
@@ -395,11 +320,27 @@ export const MentorPanel: React.FC = () => {
   };
 
   useEffect(() => {
-    if (!mentorSession && user.isLoggedIn && user.id && user.isMentor) {
+    if (!hasMentorAccess) {
+      if (mentorSession) {
+        setMentorSession(null);
+      }
+      try {
+        sessionStorage.removeItem(SESSION_KEY);
+      } catch {}
+      return;
+    }
+    if (mentorSession && expectedMentorId && mentorSession.mentorId !== expectedMentorId) {
+      setMentorSession(null);
+      try {
+        sessionStorage.removeItem(SESSION_KEY);
+      } catch {}
+      return;
+    }
+    if (!mentorSession && !isLoggingIn) {
       handleAssignedUserEnter();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mentorSession, user.isLoggedIn, user.id, user.isMentor]);
+  }, [hasMentorAccess, expectedMentorId, mentorSession?.mentorId]);
 
   // Support Threads Derived
   const supportThreads = useMemo(() => {
@@ -479,122 +420,86 @@ export const MentorPanel: React.FC = () => {
     );
   }, [users, userSearch]);
 
-  // =================== LOGIN VIEW (NO SELF SIGNUP) ===================
-  if (!mentorSession) {
+  // =================== STRICT PER-ID ACCESS GATE (NO IP / NO BACKDOOR) ===================
+  if (!hasMentorAccess) {
     return (
       <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col justify-center items-center p-4">
-        <div className="w-full max-w-md bg-white rounded-3xl p-6 shadow-sm border border-slate-200 space-y-5">
+        <div className="w-full max-w-md bg-white rounded-3xl p-6 shadow-sm border border-slate-200 space-y-5 text-center">
+          <div className="inline-flex mx-auto">
+            <Ewi777Logo height={44} logoUrl={adminSettings.appLogoUrl} />
+          </div>
+          <div className="w-14 h-14 rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center mx-auto">
+            <Lock className="w-6.5 h-6.5" />
+          </div>
+          <div className="space-y-1.5">
+            <h1 className="font-black text-lg tracking-tight text-slate-900">
+              MENTOR ACCESS RESTRICTED
+            </h1>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Mentor Panel can only be opened directly inside an authorized Mentor account. Please sign in with an ID granted Mentor access by the Admin.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (user?.isLoggedIn) {
+                setActiveTab('account', '#/account');
+              } else {
+                setActiveTab('login', '#/login');
+              }
+            }}
+            className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-black text-xs shadow-sm active:scale-95 transition-all"
+          >
+            {user?.isLoggedIn ? 'Return to Account' : 'Go to Login'}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!mentorSession || (expectedMentorId && mentorSession.mentorId !== expectedMentorId)) {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col justify-center items-center p-4">
+        <div className="w-full max-w-md bg-white rounded-3xl p-6 shadow-sm border border-cyan-100 space-y-5 text-center">
           <div className="flex items-center justify-between">
             <button
               type="button"
-              onClick={() => {
-                if (user?.isLoggedIn) {
-                  setActiveTab('account', '#/account');
-                } else {
-                  setActiveTab('home', '#/');
-                }
-              }}
+              onClick={() => setActiveTab('account', '#/account')}
               className="p-2 rounded-xl bg-slate-100 text-slate-600 hover:text-slate-900"
+              aria-label="Back to Account"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-50 border border-cyan-200">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#0891B2]" />
-              <span className="text-[11px] font-bold text-[#0891B2]">First-8 IP Match</span>
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-teal-50 border border-teal-200">
+              <ShieldCheck className="w-3.5 h-3.5 text-teal-700" />
+              <span className="text-[11px] font-bold text-teal-700">Authorized ID</span>
             </div>
           </div>
 
-          <div className="text-center space-y-2">
-            <div className="inline-flex mx-auto">
-              <Ewi777Logo height={44} logoUrl={adminSettings.appLogoUrl} />
-            </div>
-            <h1 className="font-black text-xl tracking-tight text-slate-900">MENTOR PORTAL</h1>
+          <div className="inline-flex mx-auto">
+            <Ewi777Logo height={44} logoUrl={adminSettings.appLogoUrl} />
+          </div>
+          <div className="space-y-1">
+            <h1 className="font-black text-lg tracking-tight text-slate-900">MENTOR PORTAL</h1>
             <p className="text-xs text-slate-500">
-              Authorized Mentors only. Accounts are provisioned by Admin with first 8 IP prefix matching.
+              Signed in as {user.nickname || user.uid || user.phone}
             </p>
-            {detectedIp && (
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 border border-slate-200 text-[11px] font-mono font-bold text-slate-700">
-                <span>Your Current IP:</span>
-                <span className="text-[#0891B2]">{detectedIp}</span>
-              </div>
-            )}
           </div>
 
-          {isIpBlocked && (
-            <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 flex items-start justify-between gap-2.5 text-xs text-rose-700">
-              <div className="flex items-start gap-2.5">
-                <ShieldAlert className="w-4 h-4 flex-shrink-0 mt-0.5" />
-                <div>
-                  <div className="font-black">IP PERMANENTLY BLOCKED</div>
-                  <div className="mt-0.5">
-                    Failed login or IP mismatch detected. Ask the Administrator to unblock your IP ({detectedIp || 'Current IP'}).
-                  </div>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => refreshIpStatus(true)}
-                className="px-2.5 py-1.5 rounded-lg bg-white border border-rose-200 text-rose-700 text-[10px] font-black flex-shrink-0"
-              >
-                Re-check
-              </button>
+          {loginError && (
+            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700">
+              {loginError}
             </div>
           )}
 
-          <form onSubmit={handleLoginSubmit} className="space-y-4">
-            <div>
-              <label className="text-[11px] font-bold text-slate-600 uppercase block mb-1">
-                Mentor Username
-              </label>
-              <input
-                type="text"
-                required
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="Enter assigned username"
-                className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-900 outline-none focus:border-cyan-600"
-              />
-            </div>
-
-            <div>
-              <label className="text-[11px] font-bold text-slate-600 uppercase block mb-1">
-                Mentor Password
-              </label>
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter assigned password"
-                className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-mono font-bold text-slate-900 outline-none focus:border-cyan-600"
-              />
-            </div>
-
-            {loginError && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700 text-center">
-                {loginError}
-              </div>
-            )}
-
-            {user.isLoggedIn && user.isMentor && (
-              <button
-                type="button"
-                onClick={handleAssignedUserEnter}
-                disabled={isLoggingIn}
-                className="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-black text-xs shadow-sm disabled:opacity-60"
-              >
-                {isLoggingIn ? 'Opening Mentor Portal...' : `Enter Mentor Portal as ${user.nickname || user.uid}`}
-              </button>
-            )}
-
-            <button
-              type="submit"
-              disabled={isLoggingIn}
-              className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-sm shadow-sm disabled:opacity-60"
-            >
-              {isLoggingIn ? 'Verifying IP & Credentials...' : 'Sign In to Mentor Portal'}
-            </button>
-          </form>
+          <button
+            type="button"
+            onClick={handleAssignedUserEnter}
+            disabled={isLoggingIn}
+            className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-sm shadow-sm disabled:opacity-60"
+          >
+            {isLoggingIn ? 'Opening Mentor Portal...' : `Open Mentor Panel (${user.nickname || user.uid})`}
+          </button>
         </div>
       </div>
     );
@@ -611,8 +516,7 @@ export const MentorPanel: React.FC = () => {
     { id: 'giftcodes', label: 'Gift Codes', icon: <Gift className="w-4 h-4" /> },
     { id: 'stats', label: 'Daily Counts', icon: <BarChart3 className="w-4 h-4" /> },
     { id: 'notices', label: 'Notices', icon: <Bell className="w-4 h-4" /> },
-    { id: 'users', label: 'Users List', icon: <Users className="w-4 h-4" /> },
-    { id: 'password', label: 'Password', icon: <KeyRound className="w-4 h-4" /> }
+    { id: 'users', label: 'Users List', icon: <Users className="w-4 h-4" /> }
   ];
 
   return (
@@ -627,7 +531,7 @@ export const MentorPanel: React.FC = () => {
               <span>MENTOR: {mentorSession.mentor.name}</span>
             </div>
             <div className="text-[10px] font-mono text-slate-500">
-              @{mentorSession.mentor.username} • Allowed IP {mentorSession.mentor.allowedIp} (First-8 Match)
+              UID: {user.uid || mentorSession.mentor.username} • Authorized Mentor Account
             </div>
           </div>
         </div>
@@ -643,11 +547,11 @@ export const MentorPanel: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => handleMentorLogout()}
+            onClick={() => handleMentorLogout(undefined, true)}
             className="px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-black flex items-center gap-1"
           >
             <LogOut className="w-3.5 h-3.5" />
-            <span>Logout</span>
+            <span>Exit</span>
           </button>
         </div>
       </header>
@@ -1530,78 +1434,6 @@ export const MentorPanel: React.FC = () => {
           </div>
         )}
 
-        {/* 7. PASSWORD SETTINGS */}
-        {activeTab === 'password' && (
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              if (newPass.trim().length < 6) {
-                showToast('New password must be at least 6 characters');
-                return;
-              }
-              if (newPass !== confirmNewPass) {
-                showToast('New passwords do not match');
-                return;
-              }
-              const res = await callMentorAction('change_password', {
-                currentPassword: curPass,
-                newPassword: newPass.trim()
-              });
-              if (res?.success) {
-                showToast('Mentor password updated!');
-                setCurPass('');
-                setNewPass('');
-                setConfirmNewPass('');
-              }
-            }}
-            className="max-w-md bg-white border border-slate-200 rounded-2xl p-5 space-y-3.5"
-          >
-            <h3 className="text-xs font-black text-[#0891B2] uppercase flex items-center gap-1.5">
-              <Lock className="w-4 h-4" />
-              <span>Change My Mentor Password</span>
-            </h3>
-            <div className="space-y-3 text-xs">
-              <div>
-                <label className="text-[11px] font-bold text-slate-500 block mb-1">Current Password</label>
-                <input
-                  type="password"
-                  required
-                  value={curPass}
-                  onChange={(e) => setCurPass(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono"
-                />
-              </div>
-              <div>
-                <label className="text-[11px] font-bold text-slate-500 block mb-1">New Password</label>
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  value={newPass}
-                  onChange={(e) => setNewPass(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono"
-                />
-              </div>
-              <div>
-                <label className="text-[11px] font-bold text-slate-500 block mb-1">Confirm New Password</label>
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  value={confirmNewPass}
-                  onChange={(e) => setConfirmNewPass(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono"
-                />
-              </div>
-              <button
-                type="submit"
-                className="w-full py-3 rounded-xl bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-black text-xs"
-              >
-                UPDATE MENTOR PASSWORD
-              </button>
-            </div>
-          </form>
-        )}
       </div>
     </div>
   );

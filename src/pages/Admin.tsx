@@ -15,6 +15,7 @@ import {
   Search,
   Download,
   Plus,
+  Minus,
   Edit3,
   Trash2,
   Power,
@@ -88,7 +89,6 @@ import {
   GiftCodeItem,
   K3Mode,
   MarketControlMode,
-  MentorAccount,
   MinesPatternMode,
   PaymentGatewaySlot,
   SupportCategory,
@@ -199,6 +199,7 @@ export const Admin: React.FC = () => {
     markDepositProcessing,
     rejectDeposit,
     updateWithdrawStatus,
+    adjustRejectedWithdrawBalance,
     supportMessages,
     supportTickets,
     sendSupportMessage,
@@ -535,17 +536,9 @@ export const Admin: React.FC = () => {
   const [minesPatternDraft, setMinesPatternDraft] = useState<MinesPatternMode>(adminSettings.minesPattern || 'RANDOM');
   const [binaryBiasDraft, setBinaryBiasDraft] = useState<'AUTO' | 'BULL' | 'BEAR'>(adminSettings.binaryNextCandleBias || 'AUTO');
 
-  // Mentor Provisioning State
-  const [mName, setMName] = useState('');
-  const [mUsername, setMUsername] = useState('');
-  const [mPassword, setMPassword] = useState('');
-  const [mAllowedIp, setMAllowedIp] = useState('');
-  const [mBudget, setMBudget] = useState('5000');
-  const [mentorBudgetEdits, setMentorBudgetEdits] = useState<Record<string, string>>({});
-  const [mentorIpEdits, setMentorIpEdits] = useState<Record<string, string>>({});
-  const [mentorPassEdits, setMentorPassEdits] = useState<Record<string, string>>({});
-  const [mentorNameEdits, setMentorNameEdits] = useState<Record<string, string>>({});
-  const [mentorUserEdits, setMentorUserEdits] = useState<Record<string, string>>({});
+  // User-ID Mentor Assignment & Rejected Withdraw Adjustment State
+  const [assignMentorQuery, setAssignMentorQuery] = useState('');
+  const [adjustingWithdrawId, setAdjustingWithdrawId] = useState<string | null>(null);
 
   // Unlimited Dynamic Payment Channels Editor State (bKash / Nagad / USDT / API Channels)
   const buildDefaultGateways = (list?: PaymentGatewaySlot[]): PaymentGatewaySlot[] => {
@@ -5856,6 +5849,23 @@ export const Admin: React.FC = () => {
                                     {w.rejectionReason || w.adminNote}
                                   </div>
                                 )}
+                                {w.status === 'rejected' && (
+                                  <div className="mt-1">
+                                    {Number(w.manualBalanceDelta || 0) > 0 ? (
+                                      <span className="inline-block px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[10px] font-mono font-bold text-emerald-700">
+                                        Added +৳{Number(w.manualBalanceDelta || 0).toFixed(0)}
+                                      </span>
+                                    ) : Number(w.manualBalanceDelta || 0) < 0 ? (
+                                      <span className="inline-block px-1.5 py-0.5 rounded bg-rose-50 border border-rose-200 text-[10px] font-mono font-bold text-rose-700">
+                                        Deducted -৳{Math.abs(Number(w.manualBalanceDelta || 0)).toFixed(0)}
+                                      </span>
+                                    ) : w.skipAutoRefund ? (
+                                      <span className="inline-block px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-[10px] font-mono font-bold text-slate-600">
+                                        No Auto-Refund
+                                      </span>
+                                    ) : null}
+                                  </div>
+                                )}
                               </td>
                               <td className="px-4 py-3 text-right">
                                 {w.status === 'pending' || w.status === 'processing' ? (
@@ -5890,6 +5900,43 @@ export const Admin: React.FC = () => {
                                       className="px-2 py-1 rounded-md bg-rose-600 text-white text-[10px] font-black"
                                     >
                                       REJECT
+                                    </button>
+                                  </div>
+                                ) : w.status === 'rejected' ? (
+                                  <div className="inline-flex items-center gap-1.5 justify-end">
+                                    <button
+                                      type="button"
+                                      disabled={adjustingWithdrawId === w.id}
+                                      onClick={async () => {
+                                        setAdjustingWithdrawId(w.id);
+                                        try {
+                                          await adjustRejectedWithdrawBalance(w.id, 'add');
+                                        } finally {
+                                          setAdjustingWithdrawId(null);
+                                        }
+                                      }}
+                                      title={`Add ৳${w.amount.toFixed(0)} back to user balance`}
+                                      className="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-[11px] font-black shadow-sm whitespace-nowrap"
+                                    >
+                                      <Plus className="w-3 h-3" />
+                                      <span>৳{w.amount.toFixed(0)}</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={adjustingWithdrawId === w.id}
+                                      onClick={async () => {
+                                        setAdjustingWithdrawId(w.id);
+                                        try {
+                                          await adjustRejectedWithdrawBalance(w.id, 'deduct');
+                                        } finally {
+                                          setAdjustingWithdrawId(null);
+                                        }
+                                      }}
+                                      title={`Deduct ৳${w.amount.toFixed(0)} from user balance`}
+                                      className="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-[11px] font-black shadow-sm whitespace-nowrap"
+                                    >
+                                      <Minus className="w-3 h-3" />
+                                      <span>৳{w.amount.toFixed(0)}</span>
                                     </button>
                                   </div>
                                 ) : (
@@ -7115,7 +7162,7 @@ export const Admin: React.FC = () => {
           {navTab === 'access_logs' && (
             <div className="space-y-4">
               {/* Active Admin Single-Session Lock & Global IP Unblock Controls */}
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
                 <div className="bg-white border border-cyan-200 rounded-2xl p-4 space-y-2.5">
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-black text-[#0891B2] uppercase tracking-wider flex items-center gap-1.5">
@@ -7167,44 +7214,6 @@ export const Admin: React.FC = () => {
                             className="text-[10px] px-1.5 py-0.5 rounded bg-white text-emerald-700 font-black"
                           >
                             Unban
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-2">
-                  <div className="text-[10px] font-black text-slate-700 uppercase tracking-wider">
-                    Mentor Blocked IPs ({(adminSettings.mentorBlockedIps || []).length})
-                  </div>
-                  {(adminSettings.mentorBlockedIps || []).length === 0 ? (
-                    <div className="text-xs text-slate-500">No Mentor IPs locked out.</div>
-                  ) : (
-                    <div className="space-y-1.5 max-h-24 overflow-y-auto">
-                      {(adminSettings.mentorBlockedIps || []).map((b) => (
-                        <div
-                          key={b.ip}
-                          className="flex items-center justify-between gap-2 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px]"
-                        >
-                          <div className="min-w-0">
-                            <div className="font-mono font-bold text-slate-900 truncate">{b.ip}</div>
-                            <div className="text-[9px] text-slate-500 truncate">{b.reason}</div>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              updateAdminSettings({
-                                mentorBlockedIps: (adminSettings.mentorBlockedIps || []).filter(
-                                  (x) => x.ip !== b.ip
-                                )
-                              });
-                              showToast(`Unblocked Mentor IP ${b.ip}`);
-                            }}
-                            className="px-2 py-1 rounded bg-emerald-600 text-white text-[10px] font-black flex-shrink-0 inline-flex items-center gap-1"
-                          >
-                            <Unlock className="w-3 h-3" />
-                            <span>Unblock</span>
                           </button>
                         </div>
                       ))}
@@ -7695,52 +7704,48 @@ export const Admin: React.FC = () => {
           {/* =================== MENTOR GOVERNANCE & A-TO-Z AUDIT =================== */}
           {navTab === 'mentors' && (
             <div className="space-y-4">
-              {/* Create Mentor Form */}
+              {/* Assign Mentor by User ID (No IP Lock) */}
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  const cleanUser = mUsername.trim().replace(/^@+/, '').toLowerCase();
-                  const cleanIp = mAllowedIp.trim().replace(/^::ffff:/i, '').replace(/^::1$/, '127.0.0.1');
-                  if (!mName.trim() || !cleanUser || !mPassword.trim() || !cleanIp) {
-                    showToast('Fill Mentor Name, Username, Password & Authorized IP');
+                  const q = assignMentorQuery.trim().toLowerCase();
+                  if (!q) {
+                    showToast('Enter Member UID, Phone number, or Nickname');
                     return;
                   }
-                  const curMentors = adminSettings.mentors || [];
-                  if (curMentors.some((m) => m.username.replace(/^@+/, '').toLowerCase() === cleanUser)) {
-                    showToast('Mentor username already exists!');
-                    return;
-                  }
-                  const created: MentorAccount = {
-                    id: `mnt_${Date.now()}`,
-                    name: mName.trim(),
-                    username: cleanUser,
-                    password: mPassword.trim(),
-                    allowedIp: cleanIp,
-                    giftCodeBudget: Math.max(0, Number(mBudget) || 0),
-                    giftCodeSpent: 0,
-                    active: true,
-                    createdAt: new Date().toLocaleString('en-GB')
-                  };
-                  const unblockedList = (adminSettings.mentorBlockedIps || []).filter(
-                    (b) => b.ip.trim().replace(/^::ffff:/i, '') !== cleanIp
+                  const normQ = normalizePhone(assignMentorQuery);
+                  const matched = allUsers.find(
+                    (u) =>
+                      String(u.uid || '').trim().toLowerCase() === q ||
+                      String(u.id || '').trim().toLowerCase() === q ||
+                      (normQ && normalizePhone(u.phone || '') === normQ) ||
+                      String(u.nickname || '').trim().toLowerCase() === q
                   );
-                  updateAdminSettings({ mentors: [created, ...curMentors], mentorBlockedIps: unblockedList });
-                  setMName('');
-                  setMUsername('');
-                  setMPassword('');
-                  setMAllowedIp('');
-                  setMBudget('5000');
-                  showToast(`Mentor ${created.name} created (Portal: /#/mentor-ewi777-panel)`);
+                  if (!matched) {
+                    showToast('No matching member found for that UID / Phone / Nickname');
+                    return;
+                  }
+                  if (matched.isBanned) {
+                    showToast('Cannot grant Mentor access to a banned account');
+                    return;
+                  }
+                  if (matched.isMentor) {
+                    showToast(`${matched.nickname || matched.uid} already has Mentor access`);
+                    return;
+                  }
+                  adminToggleUserMentor(matched.id, true);
+                  setAssignMentorQuery('');
                 }}
                 className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="text-xs font-black text-cyan-700 uppercase tracking-wider">
-                      Provision IP-Locked Mentor Account
+                      User-ID Restricted Mentor Access (No IP Lock)
                     </h3>
                     <p className="text-[11px] text-slate-500 mt-0.5">
-                      Mentor Login URL: <span className="font-mono font-bold text-[#0891B2]">/#/mentor-ewi777-panel</span> (First 8 IP digits/chars match required · Auto-syncs live)
+                      Only assigned user IDs (plus Super Admin) can see and enter{' '}
+                      <span className="font-mono font-bold text-[#0891B2]">/#/mentor-ewi777-panel</span> from Account.
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -7756,441 +7761,110 @@ export const Admin: React.FC = () => {
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        const url = `${window.location.origin}/#/mentor-ewi777-panel`;
-                        navigator.clipboard?.writeText(url).catch(() => {});
-                        showToast('Mentor Portal link copied!');
-                      }}
-                      className="px-3 py-1.5 rounded-lg bg-cyan-50 border border-cyan-200 text-[#0891B2] text-[11px] font-black"
+                      onClick={() => setNavTab('users')}
+                      className="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-black"
                     >
-                      Copy Mentor Link
-                    </button>
-                    {visitorIpInfo?.ip && visitorIpInfo.ip !== 'Unknown' && (
-                      <button
-                        type="button"
-                        onClick={() => setMAllowedIp(visitorIpInfo.ip)}
-                        className="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-bold"
-                      >
-                        Use My IP ({visitorIpInfo.ip})
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs">
-                  <input
-                    type="text"
-                    required
-                    value={mName}
-                    onChange={(e) => setMName(e.target.value)}
-                    placeholder="Display Name"
-                    className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-bold"
-                  />
-                  <input
-                    type="text"
-                    required
-                    value={mUsername}
-                    onChange={(e) => setMUsername(e.target.value)}
-                    placeholder="Username"
-                    className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono font-bold"
-                  />
-                  <input
-                    type="text"
-                    required
-                    value={mPassword}
-                    onChange={(e) => setMPassword(e.target.value)}
-                    placeholder="Initial Password"
-                    className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono font-bold"
-                  />
-                  <input
-                    type="text"
-                    required
-                    value={mAllowedIp}
-                    onChange={(e) => setMAllowedIp(e.target.value)}
-                    placeholder="Allowed IP (1st 8 Prefix)"
-                    className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono font-bold"
-                  />
-                  <input
-                    type="number"
-                    min={0}
-                    required
-                    value={mBudget}
-                    onChange={(e) => setMBudget(e.target.value)}
-                    placeholder="Gift Budget ৳"
-                    className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono font-bold"
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-black text-xs"
-                >
-                  + CREATE MENTOR ACCOUNT
-                </button>
-              </form>
-
-              {/* Mentor Blocked IPs Quick Unblock Panel */}
-              {(adminSettings.mentorBlockedIps || []).length > 0 && (
-                <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="text-[11px] font-black text-rose-700 uppercase tracking-wider">
-                      Mentor Blocked IPs ({(adminSettings.mentorBlockedIps || []).length}) — Unblock Required Before Login
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        updateAdminSettings({ mentorBlockedIps: [] });
-                        showToast('All Mentor blocked IPs cleared!');
-                      }}
-                      className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-black"
-                    >
-                      Unblock All
+                      Manage in All Users
                     </button>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {(adminSettings.mentorBlockedIps || []).map((b) => (
-                      <div
-                        key={b.ip}
-                        className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white border border-rose-200 text-xs"
-                      >
-                        <div className="min-w-0">
-                          <div className="font-mono font-bold text-slate-900 truncate">{b.ip}</div>
-                          <div className="text-[10px] text-slate-500 truncate">{b.reason}</div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            updateAdminSettings({
-                              mentorBlockedIps: (adminSettings.mentorBlockedIps || []).filter((x) => x.ip !== b.ip)
-                            });
-                            showToast(`Unblocked Mentor IP ${b.ip}`);
-                          }}
-                          className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-black flex-shrink-0 inline-flex items-center gap-1"
-                        >
-                          <Unlock className="w-3 h-3" />
-                          <span>Unblock</span>
-                        </button>
-                      </div>
-                    ))}
-                  </div>
                 </div>
-              )}
 
-              {/* User-Assigned Mentor Access */}
-              <div className="bg-white border border-teal-200 rounded-2xl p-4 space-y-2.5">
-                <div className="flex items-center justify-between flex-wrap gap-2">
-                  <div>
-                    <div className="text-xs font-black text-teal-800 uppercase">
-                      USER-ASSIGNED MENTORS ({allUsers.filter((u) => u.isMentor).length})
-                    </div>
-                    <p className="text-[11px] text-slate-500">
-                      Users granted Mentor Portal access appear below and automatically unlock Mentor Panel inside Account.
-                    </p>
-                  </div>
+                <div className="flex flex-col sm:flex-row gap-2.5 text-xs">
+                  <input
+                    type="text"
+                    value={assignMentorQuery}
+                    onChange={(e) => setAssignMentorQuery(e.target.value)}
+                    placeholder="Enter Member UID (e.g. 100425), Phone, or Nickname..."
+                    className="flex-1 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono font-bold text-slate-900"
+                  />
                   <button
-                    type="button"
-                    onClick={() => setNavTab('users')}
-                    className="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-black"
+                    type="submit"
+                    className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-black text-xs whitespace-nowrap"
                   >
-                    Manage in All Users
+                    + GRANT MENTOR ACCESS
                   </button>
                 </div>
-                {allUsers.filter((u) => u.isMentor).length > 0 && (
-                  <div className="flex flex-wrap gap-2">
-                    {allUsers
-                      .filter((u) => u.isMentor)
-                      .map((mu) => (
-                        <div
-                          key={mu.id}
-                          className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-teal-50 border border-teal-200 text-xs"
-                        >
-                          <span className="font-black text-teal-900">{mu.nickname || mu.uid}</span>
-                          <span className="font-mono text-[10px] text-teal-700">({mu.phone || mu.uid})</span>
-                          <button
-                            type="button"
-                            onClick={() => adminToggleUserMentor(mu.id, false)}
-                            className="px-2 py-0.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-[10px] font-black"
-                          >
-                            Revoke
-                          </button>
-                        </div>
-                      ))}
-                  </div>
-                )}
-              </div>
+              </form>
 
-              {/* Mentors Table */}
-              <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-                <div className="px-4 py-3 border-b border-slate-200 font-black text-xs text-slate-700 uppercase">
-                  Active Mentors ({(adminSettings.mentors || []).length}) — Edit Any Field &amp; Auto-Syncs Live
+              {/* Assigned Mentor Users Table */}
+              <div className="bg-white border border-teal-200 rounded-2xl overflow-hidden">
+                <div className="px-4 py-3 border-b border-teal-100 bg-teal-50/50 flex items-center justify-between gap-2">
+                  <span className="font-black text-xs text-teal-900 uppercase">
+                    Assigned Mentor Accounts ({allUsers.filter((u) => u.isMentor).length})
+                  </span>
+                  <span className="text-[10px] font-bold text-teal-700">
+                    Access tied directly to Member Account ID
+                  </span>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead className="bg-slate-50 text-[10px] font-black text-slate-500 uppercase border-b border-slate-200">
                       <tr>
-                        <th className="px-4 py-3">NAME / USERNAME / PASSWORD</th>
-                        <th className="px-4 py-3">ALLOWED IP (1ST 8 CHARS MATCH)</th>
-                        <th className="px-4 py-3">GIFT BUDGET &amp; SPENT</th>
-                        <th className="px-4 py-3">STATUS</th>
+                        <th className="px-4 py-3">MEMBER &amp; UID</th>
+                        <th className="px-4 py-3">PHONE / EMAIL</th>
+                        <th className="px-4 py-3">WALLET BALANCE</th>
+                        <th className="px-4 py-3">ACCESS STATUS</th>
                         <th className="px-4 py-3 text-right">CONTROLS</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200">
-                      {(adminSettings.mentors || []).length === 0 ? (
+                      {allUsers.filter((u) => u.isMentor).length === 0 ? (
                         <tr>
                           <td colSpan={5} className="py-8 text-center text-slate-500">
-                            No Mentors provisioned yet.
+                            No members assigned as Mentor yet. Grant access by UID/Phone above or inside All Users.
                           </td>
                         </tr>
                       ) : (
-                        (adminSettings.mentors || []).map((m) => {
-                          const draftName = mentorNameEdits[m.id] ?? m.name;
-                          const draftUser = mentorUserEdits[m.id] ?? m.username;
-                          const draftPass = mentorPassEdits[m.id] ?? m.password;
-                          const draftIp = mentorIpEdits[m.id] ?? m.allowedIp;
-                          const draftBudgetNum = Math.max(0, Number(mentorBudgetEdits[m.id] ?? m.giftCodeBudget) || 0);
-                          const adjustMentorBudget = (delta: number) => {
-                            const nextVal = Math.max(0, draftBudgetNum + delta);
-                            setMentorBudgetEdits((p) => ({ ...p, [m.id]: String(nextVal) }));
-                            updateAdminSettings({
-                              mentors: (adminSettings.mentors || []).map((x) =>
-                                x.id === m.id ? { ...x, giftCodeBudget: nextVal } : x
-                              )
-                            });
-                            showToast(`${m.name} budget updated to ৳${nextVal.toLocaleString()}`);
-                          };
-                          const saveAllMentorFields = () => {
-                            const nextName = String(draftName || '').trim();
-                            const nextUser = String(draftUser || '').trim().replace(/^@+/, '').toLowerCase();
-                            const nextPass = String(draftPass || '').trim();
-                            const nextIp = String(draftIp || '')
-                              .trim()
-                              .replace(/^::ffff:/i, '')
-                              .replace(/^::1$/, '127.0.0.1');
-                            if (!nextName || !nextUser || nextPass.length < 4 || !nextIp) {
-                              showToast('Provide valid Name, Username, 4+ char Password & IP');
-                              return;
-                            }
-                            const conflict = (adminSettings.mentors || []).some(
-                              (x) => x.id !== m.id && x.username.replace(/^@+/, '').toLowerCase() === nextUser
-                            );
-                            if (conflict) {
-                              showToast('Another Mentor already uses that username');
-                              return;
-                            }
-                            updateAdminSettings({
-                              mentors: (adminSettings.mentors || []).map((x) =>
-                                x.id === m.id
-                                  ? {
-                                      ...x,
-                                      name: nextName,
-                                      username: nextUser,
-                                      password: nextPass,
-                                      allowedIp: nextIp,
-                                      giftCodeBudget: draftBudgetNum
-                                    }
-                                  : x
-                              ),
-                              mentorBlockedIps: (adminSettings.mentorBlockedIps || []).filter(
-                                (b) => b.ip.trim().replace(/^::ffff:/i, '') !== nextIp
-                              )
-                            });
-                            showToast(`Saved all Mentor updates for ${nextName} (Auto-synced!)`);
-                          };
-                          return (
-                            <tr key={m.id} className="hover:bg-slate-50 align-top">
-                              <td className="px-4 py-3 space-y-1.5 min-w-[230px]">
-                                <input
-                                  type="text"
-                                  value={draftName}
-                                  onChange={(e) =>
-                                    setMentorNameEdits((p) => ({ ...p, [m.id]: e.target.value }))
-                                  }
-                                  placeholder="Display Name"
-                                  className="w-full px-2.5 py-1 rounded bg-slate-50 border border-slate-200 font-bold text-slate-900 text-xs"
-                                />
-                                <div className="flex items-center gap-1.5">
-                                  <input
-                                    type="text"
-                                    value={draftUser}
-                                    onChange={(e) =>
-                                      setMentorUserEdits((p) => ({ ...p, [m.id]: e.target.value }))
-                                    }
-                                    placeholder="Username"
-                                    className="w-28 px-2 py-1 rounded bg-slate-50 border border-slate-200 font-mono text-[11px] font-bold"
-                                  />
-                                  <input
-                                    type="text"
-                                    value={draftPass}
-                                    onChange={(e) =>
-                                      setMentorPassEdits((p) => ({ ...p, [m.id]: e.target.value }))
-                                    }
-                                    placeholder="Password"
-                                    className="w-28 px-2 py-1 rounded bg-slate-50 border border-slate-200 font-mono text-[11px]"
-                                  />
-                                </div>
-                              </td>
-                              <td className="px-4 py-3 min-w-[235px]">
-                                <div className="font-mono font-bold text-[#0891B2] mb-1">
-                                  {m.allowedIp}
-                                  <span className="ml-1.5 text-[10px] text-slate-500">
-                                    (1st 8: {m.allowedIp.replace(/[^0-9a-z]/gi, '').slice(0, 8)})
-                                  </span>
-                                </div>
-                                <div className="flex flex-wrap items-center gap-1">
-                                  <input
-                                    type="text"
-                                    value={draftIp}
-                                    onChange={(e) =>
-                                      setMentorIpEdits((p) => ({ ...p, [m.id]: e.target.value }))
-                                    }
-                                    placeholder="e.g. 103.135.89.12"
-                                    className="w-32 px-2 py-1 rounded bg-slate-50 border border-slate-200 font-mono text-[11px]"
-                                  />
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      const nextIp = String(draftIp || '')
-                                        .trim()
-                                        .replace(/^::ffff:/i, '')
-                                        .replace(/^::1$/, '127.0.0.1');
-                                      if (!nextIp) {
-                                        showToast('Please enter a valid Mentor IP address');
-                                        return;
-                                      }
-                                      const oldNorm = String(m.allowedIp || '')
-                                        .trim()
-                                        .replace(/^::ffff:/i, '');
-                                      setMentorIpEdits((p) => ({ ...p, [m.id]: nextIp }));
-                                      updateAdminSettings({
-                                        mentors: (adminSettings.mentors || []).map((x) =>
-                                          x.id === m.id ? { ...x, allowedIp: nextIp } : x
-                                        ),
-                                        mentorBlockedIps: (adminSettings.mentorBlockedIps || []).filter((b) => {
-                                          const bIp = String(b?.ip || '').trim().replace(/^::ffff:/i, '');
-                                          return bIp !== nextIp && bIp !== oldNorm;
-                                        })
-                                      });
-                                      showToast(`${m.name} IP updated to ${nextIp} (Auto-synced!)`);
-                                    }}
-                                    className="px-2 py-1 rounded bg-cyan-600 hover:bg-cyan-700 text-white text-[10px] font-black"
-                                  >
-                                    Save IP
-                                  </button>
-                                  {visitorIpInfo?.ip && visitorIpInfo.ip !== 'Unknown' && (
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setMentorIpEdits((p) => ({ ...p, [m.id]: visitorIpInfo.ip }))
-                                      }
-                                      className="px-2 py-1 rounded bg-cyan-50 border border-cyan-200 text-[#0891B2] text-[10px] font-bold"
-                                    >
-                                      My IP
-                                    </button>
-                                  )}
-                                </div>
-                              </td>
-                              <td className="px-4 py-3 min-w-[230px]">
-                                <div className="font-mono font-bold text-slate-900 tabular-nums">
-                                  Spent ৳{Number(m.giftCodeSpent || 0).toFixed(0)} / Cap ৳{Number(m.giftCodeBudget || 0).toFixed(0)}
-                                </div>
-                                <div className="flex items-center gap-1 mt-1">
-                                  <input
-                                    type="number"
-                                    min={0}
-                                    value={mentorBudgetEdits[m.id] ?? String(m.giftCodeBudget || 0)}
-                                    onChange={(e) =>
-                                      setMentorBudgetEdits((p) => ({ ...p, [m.id]: e.target.value }))
-                                    }
-                                    className="w-24 px-2 py-1 rounded bg-slate-50 border border-slate-200 font-mono text-[11px]"
-                                  />
-                                  <button
-                                    type="button"
-                                    onClick={() => adjustMentorBudget(0)}
-                                    className="px-2 py-1 rounded bg-cyan-600 text-white text-[10px] font-black"
-                                  >
-                                    Save
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      updateAdminSettings({
-                                        mentors: (adminSettings.mentors || []).map((x) =>
-                                          x.id === m.id ? { ...x, giftCodeSpent: 0 } : x
-                                        )
-                                      });
-                                      showToast(`Reset gift code spent to ৳0 for ${m.name}`);
-                                    }}
-                                    className="px-2 py-1 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-black"
-                                  >
-                                    Reset Spent
-                                  </button>
-                                </div>
-                                <div className="flex flex-wrap gap-1 mt-1.5">
-                                  {[-1000, 1000, 5000, 10000].map((delta) => (
-                                    <button
-                                      key={delta}
-                                      type="button"
-                                      onClick={() => adjustMentorBudget(delta)}
-                                      className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-black border ${
-                                        delta < 0
-                                          ? 'bg-rose-50 border-rose-200 text-rose-700'
-                                          : 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                                      }`}
-                                    >
-                                      {delta > 0 ? `+৳${delta.toLocaleString()}` : `-৳${Math.abs(delta).toLocaleString()}`}
-                                    </button>
-                                  ))}
+                        allUsers
+                          .filter((u) => u.isMentor)
+                          .map((mu) => (
+                            <tr key={mu.id} className="hover:bg-slate-50">
+                              <td className="px-4 py-3">
+                                <div className="font-black text-slate-900">{mu.nickname || 'Member'}</div>
+                                <div className="font-mono text-[10px] text-[#0891B2] font-bold">
+                                  UID: {mu.uid || mu.id}
                                 </div>
                               </td>
                               <td className="px-4 py-3">
+                                <div className="font-mono text-xs font-bold text-slate-800">{mu.phone || '—'}</div>
+                                {mu.verifiedEmail && (
+                                  <div className="text-[10px] text-emerald-700 font-medium">{mu.verifiedEmail}</div>
+                                )}
+                              </td>
+                              <td className="px-4 py-3 font-mono font-bold text-slate-900 tabular-nums">
+                                ৳{Number(mu.balance || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                              </td>
+                              <td className="px-4 py-3">
                                 <span
-                                  className={`px-2 py-0.5 rounded text-[10px] font-black ${
-                                    m.active !== false ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
+                                  className={`px-2 py-0.5 rounded text-[10px] font-black uppercase ${
+                                    mu.isBanned
+                                      ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                                      : 'bg-teal-50 text-teal-800 border border-teal-200'
                                   }`}
                                 >
-                                  {m.active !== false ? 'ACTIVE' : 'PAUSED'}
+                                  {mu.isBanned ? 'BANNED' : 'MENTOR ACTIVE'}
                                 </span>
                               </td>
                               <td className="px-4 py-3 text-right">
-                                <div className="inline-flex flex-wrap justify-end gap-1.5">
+                                <div className="inline-flex items-center gap-1.5">
                                   <button
                                     type="button"
-                                    onClick={saveAllMentorFields}
-                                    className="px-2.5 py-1 rounded bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white text-[10px] font-black"
+                                    onClick={() => setControlUser(mu)}
+                                    className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-black"
                                   >
-                                    Save All
+                                    Inspect
                                   </button>
                                   <button
                                     type="button"
-                                    onClick={() => {
-                                      updateAdminSettings({
-                                        mentors: (adminSettings.mentors || []).map((x) =>
-                                          x.id === m.id ? { ...x, active: x.active === false } : x
-                                        )
-                                      });
-                                    }}
-                                    className="px-2.5 py-1 rounded bg-slate-100 text-slate-800 text-[10px] font-black"
+                                    onClick={() => adminToggleUserMentor(mu.id, false)}
+                                    className="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-[10px] font-black"
                                   >
-                                    {m.active !== false ? 'Pause' : 'Enable'}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      updateAdminSettings({
-                                        mentors: (adminSettings.mentors || []).filter((x) => x.id !== m.id)
-                                      });
-                                      showToast(`Deleted Mentor ${m.name}`);
-                                    }}
-                                    className="px-2.5 py-1 rounded bg-rose-50 text-rose-700 text-[10px] font-black"
-                                  >
-                                    Delete
+                                    Revoke Mentor
                                   </button>
                                 </div>
                               </td>
                             </tr>
-                          );
-                        })
+                          ))
                       )}
                     </tbody>
                   </table>
@@ -8209,14 +7883,13 @@ export const Admin: React.FC = () => {
                         <th className="px-4 py-2.5">MENTOR</th>
                         <th className="px-4 py-2.5">ACTION</th>
                         <th className="px-4 py-2.5">DETAILS</th>
-                        <th className="px-4 py-2.5">IP</th>
                         <th className="px-4 py-2.5">TIME</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200">
                       {(adminSettings.mentorLogs || []).length === 0 ? (
                         <tr>
-                          <td colSpan={5} className="py-8 text-center text-slate-500">
+                          <td colSpan={4} className="py-8 text-center text-slate-500">
                             No Mentor audit logs recorded yet.
                           </td>
                         </tr>
@@ -8239,7 +7912,6 @@ export const Admin: React.FC = () => {
                               </span>
                             </td>
                             <td className="px-4 py-2.5 text-slate-700">{log.detail}</td>
-                            <td className="px-4 py-2.5 font-mono text-[11px] text-[#0891B2]">{log.ip}</td>
                             <td className="px-4 py-2.5 font-mono text-[11px] text-slate-500">{log.time}</td>
                           </tr>
                         ))
@@ -11374,7 +11046,10 @@ export const Admin: React.FC = () => {
                 User: <strong className="text-slate-900">{rejectWithdrawModal.userName}</strong>
               </div>
               <div>
-                Refund Amount: <strong className="font-mono text-emerald-600">৳{rejectWithdrawModal.amount.toFixed(2)}</strong>
+                Withdraw Amount: <strong className="font-mono text-rose-600">৳{rejectWithdrawModal.amount.toFixed(2)}</strong>
+              </div>
+              <div className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+                Auto-refund is disabled. After rejecting, use the <strong>+</strong> or <strong>-</strong> button on the rejected row to add or deduct balance.
               </div>
             </div>
             <div>
@@ -11410,22 +11085,24 @@ export const Admin: React.FC = () => {
               >
                 Cancel
               </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const reason = rejectWithdrawReason.trim() || 'আপনি কিছুক্ষণ পর আবার চেষ্টা করুন ধন্যবাদ';
-                    const penalty = Math.max(0, Number(rejectTurnoverPenalty) || 0);
-                    updateWithdrawStatus(rejectWithdrawModal.id, 'rejected', reason, penalty > 0 ? penalty : undefined);
-                    setRejectWithdrawModal(null);
-                  }}
-                  className="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs"
-                >
-                  Confirm Reject
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const reason = rejectWithdrawReason.trim() || 'আপনি কিছুক্ষণ পর আবার চেষ্টা করুন ধন্যবাদ';
+                  const penalty = Math.max(0, Number(rejectTurnoverPenalty) || 0);
+                  updateWithdrawStatus(rejectWithdrawModal.id, 'rejected', reason, penalty > 0 ? penalty : undefined, {
+                    skipAutoRefund: true
+                  });
+                  setRejectWithdrawModal(null);
+                }}
+                className="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs"
+              >
+                Confirm Reject
+              </button>
             </div>
           </div>
-        )}
+        </div>
+      )}
 
       {/* 15. REJECT DEPOSIT WITH REASON MODAL */}
       {rejectDepositModal && (

@@ -542,6 +542,8 @@ export interface WithdrawRequest {
   payoutTrxId?: string;
   userMessage?: string;
   rejectionReason?: string;
+  skipAutoRefund?: boolean;
+  manualBalanceDelta?: number;
 }
 
 export interface GameItem {
@@ -671,7 +673,7 @@ export interface MentorAccount {
   name: string;
   username: string;
   password: string;
-  allowedIp: string;
+  allowedIp?: string;
   giftCodeBudget: number;
   giftCodeSpent: number;
   active: boolean;
