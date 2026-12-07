@@ -27,7 +27,9 @@ import {
   Mail,
   BadgeCheck,
   Users,
-  X
+  X,
+  Calendar,
+  Shield
 } from 'lucide-react';
 import { connectGmailWithPopup } from '../lib/firebase';
 import { getLanguageBadge, getTranslation } from '../utils/i18n';
@@ -41,6 +43,8 @@ import {
 import { getVipBadgeImage } from '../constants/vipTiers';
 import { BeginnerGuideModal } from '../components/GuideAndPolicyModals';
 import { PinkSafePlateLogo, LanguageFlagBadge } from '../components/BrandLogos';
+import { ProfitCalendarModal } from '../components/ProfitCalendarModal';
+import { SecurityCenterModal } from '../components/SecurityCenterModal';
 
 interface AccountProps {
   onOpenLanguage?: () => void;
@@ -73,6 +77,8 @@ export const Account: React.FC<AccountProps> = () => {
   const [gmailError, setGmailError] = useState('');
 
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const [showProfitCalendar, setShowProfitCalendar] = useState(false);
+  const [showSecurityCenter, setShowSecurityCenter] = useState(false);
 
   const handleConnectGmailPopup = async () => {
     if (gmailBusy) return;
@@ -192,6 +198,20 @@ export const Account: React.FC<AccountProps> = () => {
       label: getTranslation(language, 'gameStatistics'),
       icon: BarChart2,
       onClick: () => go('game-statistics')
+    },
+    {
+      id: 'profit-calendar',
+      label: 'Profit Calendar (P&L)',
+      icon: Calendar,
+      onClick: () => setShowProfitCalendar(true),
+      rightText: 'Monthly'
+    },
+    {
+      id: 'security-center',
+      label: 'Security & Login Sessions',
+      icon: Shield,
+      onClick: () => setShowSecurityCenter(true),
+      rightText: user.gmailVerified ? 'Protected' : 'Check'
     },
     {
       id: 'activity',
@@ -333,37 +353,37 @@ export const Account: React.FC<AccountProps> = () => {
               <div className="text-base font-black text-slate-900 tracking-tight truncate">
                 {getTranslation(language, 'helloGreeting')} <span className="uppercase">{user.nickname || user.phone || 'MEMBER'}</span>
               </div>
-              <div className="flex items-center gap-2 mt-1 flex-wrap">
+              <div className="flex items-center gap-2 mt-1 flex-wrap text-[11px]">
                 <button
                   type="button"
                   onClick={() => go('vip')}
-                  className="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-cyan-500 to-teal-500 text-white font-black text-[11px] flex items-center gap-1 shadow-xs active:scale-95"
+                  className="px-2 py-0.5 rounded-lg bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-black flex items-center gap-1 shadow-2xs active:scale-95"
                 >
                   <img
                     src={user.vipLevel >= 1 ? getVipBadgeImage(user.vipLevel) : '/assets/media/image_b85a3980.png'}
                     alt={`VIP${user.vipLevel}`}
                     className={
                       user.vipLevel >= 1
-                        ? 'w-4 h-4 object-contain'
-                        : 'w-4 h-4 object-cover [clip-path:polygon(50%_2%,94%_22%,86%_73%,50%_98%,14%_73%,6%_22%)]'
+                        ? 'w-3.5 h-3.5 object-contain'
+                        : 'w-3.5 h-3.5 object-cover [clip-path:polygon(50%_2%,94%_22%,86%_73%,50%_98%,14%_73%,6%_22%)]'
                     }
                   />
                   <span>VIP{user.vipLevel}</span>
                 </button>
 
-                <div className="px-2.5 py-0.5 rounded-full bg-cyan-50 border border-cyan-200 text-[11px] font-bold text-cyan-800 flex items-center gap-1.5">
-                  <span className="tabular-nums">UID {user.uid || 'N/A'}</span>
+                <span className="inline-flex items-center gap-1 font-bold text-slate-600 tabular-nums">
+                  <span>UID {user.uid || 'N/A'}</span>
                   {user.uid && (
                     <button
                       type="button"
                       onClick={copyUid}
                       aria-label="Copy UID"
-                      className="text-cyan-700 hover:opacity-80 active:scale-90"
+                      className="p-0.5 rounded text-cyan-700 hover:bg-cyan-50 active:scale-90"
                     >
                       <Copy className="w-3 h-3" />
                     </button>
                   )}
-                </div>
+                </span>
 
                 <button
                   type="button"
@@ -373,10 +393,10 @@ export const Account: React.FC<AccountProps> = () => {
                       setShowGmailVerifyModal(true);
                     }
                   }}
-                  className={`px-2.5 py-0.5 rounded-full border text-[11px] font-black flex items-center gap-1 transition-all ${
+                  className={`inline-flex items-center gap-1 font-black transition-colors ${
                     user.gmailVerified
-                      ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                      : 'bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100 active:scale-95'
+                      ? 'text-emerald-700'
+                      : 'text-amber-700 hover:underline active:scale-95'
                   }`}
                 >
                   {user.gmailVerified ? (
@@ -387,7 +407,7 @@ export const Account: React.FC<AccountProps> = () => {
                   ) : (
                     <>
                       <ShieldAlert className="w-3.5 h-3.5" />
-                      <span>Unverified</span>
+                      <span>Verify ID</span>
                     </>
                   )}
                 </button>
@@ -785,6 +805,24 @@ export const Account: React.FC<AccountProps> = () => {
           </div>
         </div>
       )}
+      <ProfitCalendarModal
+        isOpen={showProfitCalendar}
+        onClose={() => setShowProfitCalendar(false)}
+      />
+
+      <SecurityCenterModal
+        isOpen={showSecurityCenter}
+        onClose={() => setShowSecurityCenter(false)}
+        onChangePassword={() => {
+          setShowSecurityCenter(false);
+          go('change-login-password');
+        }}
+        onVerifyGmail={() => {
+          setShowSecurityCenter(false);
+          setGmailError('');
+          setShowGmailVerifyModal(true);
+        }}
+      />
     </div>
   );
 };

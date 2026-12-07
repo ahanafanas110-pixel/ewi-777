@@ -428,9 +428,8 @@ export const HomeLiveBoard: React.FC = () => {
               {getTranslation(language, 'winningInformation')}
             </h3>
           </div>
-          <span className="text-[10px] font-black tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full flex items-center gap-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            <span>LIVE</span>
+          <span className="text-[10px] font-black tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-md">
+            LIVE FEED
           </span>
         </div>
 
@@ -674,26 +673,28 @@ export const HomeLiveBoard: React.FC = () => {
             </div>
 
             {/* Ranks #4 to #10 White Rows */}
-            {restTopTen.map((entry) => (
-              <div
-                key={entry.id}
-                className="bg-white rounded-2xl px-3.5 py-2.5 border border-slate-200/80 shadow-[0_3px_10px_rgba(15,23,42,0.03)] flex items-center justify-between gap-2.5"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className="w-5 text-center font-black text-sm text-slate-400 tabular-nums">
-                    {entry.rank}
-                  </span>
-                  {renderAvatar(entry.avatar, entry.displayName, entry.rank, 'w-9 h-9 border border-slate-200')}
-                  <span className="text-xs font-extrabold text-slate-700 truncate">
-                    {entry.displayName}
+            <div className="space-y-2 pb-4">
+              {restTopTen.map((entry) => (
+                <div
+                  key={entry.id}
+                  className="bg-white rounded-2xl px-3.5 py-2.5 border border-slate-200/80 shadow-2xs flex items-center justify-between gap-2.5"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="w-5 text-center font-black text-sm text-slate-400 tabular-nums">
+                      {entry.rank}
+                    </span>
+                    {renderAvatar(entry.avatar, entry.displayName, entry.rank, 'w-9 h-9 border border-slate-200')}
+                    <span className="text-xs font-extrabold text-slate-800 truncate">
+                      {entry.displayName}
+                    </span>
+                  </div>
+
+                  <span className="text-xs font-black text-[#0891B2] tabular-nums flex-shrink-0">
+                    ৳{entry.balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>
-
-                <span className="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-black text-[11px] tabular-nums shadow-2xs flex-shrink-0">
-                  ৳{entry.balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </span>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         )}
       </section>

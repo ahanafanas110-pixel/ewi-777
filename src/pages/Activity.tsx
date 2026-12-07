@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { Header } from '../components/Header';
-import { ChevronRight, X, Award, MessageCircle } from 'lucide-react';
+import { ChevronRight, X, Award, MessageCircle, Sparkles, Zap } from 'lucide-react';
 import { getTranslation } from '../utils/i18n';
 import { PinkGiftIllustration, PinkAttendanceIllustration } from '../components/PinkActivityIllustrations';
 import {
@@ -10,6 +10,7 @@ import {
   SuperJackpotSquircleIcon,
   FirstGiftSquircleIcon
 } from '../components/AccountIcons';
+import { LuckySpinModal } from '../components/LuckySpinModal';
 
 export const Activity: React.FC = () => {
   const {
@@ -17,8 +18,19 @@ export const Activity: React.FC = () => {
     transactions,
     setActiveTab,
     language,
+    adminSettings,
+    claimFlashPromo,
+    showToast
   } = useApp();
   const [showAviatorModal, setShowAviatorModal] = useState(false);
+  const [showLuckySpin, setShowLuckySpin] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!adminSettings.flashPromo?.active) return;
+    const iv = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(iv);
+  }, [adminSettings.flashPromo?.active]);
 
   const aviatorRewardTiers = [
     { mult: '15x', reward: '৳500' },
@@ -156,6 +168,69 @@ export const Activity: React.FC = () => {
           </button>
         </div>
 
+        {/* Active Flash Bonus Drop Banner (when launched by Admin) */}
+        {(() => {
+          const promo = adminSettings.flashPromo;
+          if (!promo || !promo.active) return null;
+          const remSec = Math.max(0, Math.floor((promo.expiresAtMs - nowMs) / 1000));
+          const slotsLeft = Math.max(0, Number(promo.maxClaims || 0) - Number(promo.claimedCount || 0));
+          if (remSec <= 0 || slotsLeft <= 0) return null;
+          const alreadyClaimed = user.claimedFlashPromoId === promo.id;
+          const mm = String(Math.floor(remSec / 60)).padStart(2, '0');
+          const ss = String(remSec % 60).padStart(2, '0');
+          return (
+            <div className="rounded-3xl bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] p-4 text-white shadow-sm border border-cyan-400/30 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-amber-300">
+                  <Zap className="w-3.5 h-3.5" />
+                  <span>Flash Bonus Drop · {mm}:{ss}</span>
+                </div>
+                <div className="text-sm font-black truncate mt-0.5">{promo.title}</div>
+                <div className="text-[11px] text-cyan-100 font-semibold tabular-nums">
+                  Instant credit ৳{promo.amount} · {slotsLeft} slots left
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={alreadyClaimed}
+                onClick={() => {
+                  const res = claimFlashPromo();
+                  showToast(res.message);
+                }}
+                className={`px-4 py-2 rounded-xl font-black text-xs whitespace-nowrap flex-shrink-0 transition-all ${
+                  alreadyClaimed
+                    ? 'bg-white/20 text-white/80 cursor-not-allowed'
+                    : 'bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-xs active:scale-95'
+                }`}
+              >
+                {alreadyClaimed ? 'Claimed ✓' : `Claim ৳${promo.amount}`}
+              </button>
+            </div>
+          );
+        })()}
+
+        {/* Daily Lucky Spin Trigger Card */}
+        <button
+          type="button"
+          onClick={() => setShowLuckySpin(true)}
+          className="w-full text-left rounded-3xl bg-white border border-amber-200 p-4 shadow-2xs hover:border-amber-300 active:scale-[0.99] transition-all flex items-center justify-between gap-3"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center flex-shrink-0 shadow-xs">
+              <Sparkles className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-sm font-black text-slate-900">Daily Lucky Spin Wheel</div>
+              <div className="text-[11px] font-semibold text-slate-500 truncate">
+                Win up to ৳500 instant wallet bonus once every day
+              </div>
+            </div>
+          </div>
+          <span className="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-black whitespace-nowrap flex-shrink-0">
+            Spin Now
+          </span>
+        </button>
+
         {/* Gifts & Daily Check-In Feature Cards */}
         <div className="grid grid-cols-2 gap-3.5">
           <div
@@ -167,9 +242,6 @@ export const Activity: React.FC = () => {
           >
             <div className="w-full h-28 sm:h-32 relative overflow-hidden flex items-center justify-center bg-slate-100">
               <PinkGiftIllustration className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-              <span className="absolute top-2 right-2 bg-white/95 backdrop-blur-xs px-2 py-0.5 rounded-full text-[9px] font-black text-cyan-700 shadow-xs">
-                HOT
-              </span>
             </div>
 
             <div className="p-3 bg-white flex flex-col justify-between flex-1">
@@ -197,9 +269,6 @@ export const Activity: React.FC = () => {
           >
             <div className="w-full h-28 sm:h-32 relative overflow-hidden flex items-center justify-center bg-slate-100">
               <PinkAttendanceIllustration className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-              <span className="absolute top-2 right-2 bg-white/95 backdrop-blur-xs px-2 py-0.5 rounded-full text-[9px] font-black text-cyan-700 shadow-xs">
-                DAILY
-              </span>
             </div>
 
             <div className="p-3 bg-white flex flex-col justify-between flex-1">
@@ -346,6 +415,8 @@ export const Activity: React.FC = () => {
           </div>
         </div>
       )}
+
+      <LuckySpinModal isOpen={showLuckySpin} onClose={() => setShowLuckySpin(false)} />
     </div>
   );
 };

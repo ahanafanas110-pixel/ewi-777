@@ -21,6 +21,7 @@ import {
   buildLotteryOrderNumber,
   fallbackOrderTimestamp
 } from '../components/LotteryTradeDetailCard';
+import { WingoRoadmapPanel } from '../components/WingoRoadmapPanel';
 
 export const WinGo: React.FC = () => {
   const {
@@ -66,7 +67,7 @@ export const WinGo: React.FC = () => {
   const [baseUnit, setBaseUnit] = useState<number>(10);
   const [amountInput, setAmountInput] = useState<string>('10');
   const [multiplier, setMultiplier] = useState<number>(1);
-  const [activeHistoryTab, setActiveHistoryTab] = useState<'game' | 'my'>('game');
+  const [activeHistoryTab, setActiveHistoryTab] = useState<'game' | 'chart' | 'my'>('game');
   const [expandedBetId, setExpandedBetId] = useState<string | null>(null);
   const [showRulesModal, setShowRulesModal] = useState(false);
   const [showBetSuccessOverlay, setShowBetSuccessOverlay] = useState(false);
@@ -408,7 +409,17 @@ export const WinGo: React.FC = () => {
                   : 'border-transparent text-slate-500'
               }`}
             >
-              Game History ({activeWingoMode})
+              History ({activeWingoMode})
+            </button>
+            <button
+              onClick={() => setActiveHistoryTab('chart')}
+              className={`flex-1 pb-2.5 text-xs font-bold text-center border-b-2 transition-all ${
+                activeHistoryTab === 'chart'
+                  ? 'border-[#0891B2] text-[#0891B2]'
+                  : 'border-transparent text-slate-500'
+              }`}
+            >
+              Trend Chart
             </button>
             <button
               onClick={() => setActiveHistoryTab('my')}
@@ -422,7 +433,9 @@ export const WinGo: React.FC = () => {
             </button>
           </div>
 
-          {activeHistoryTab === 'game' ? (
+          {activeHistoryTab === 'chart' ? (
+            <WingoRoadmapPanel results={historyResults} />
+          ) : activeHistoryTab === 'game' ? (
             <div className="space-y-2.5">
               <div className="overflow-x-auto">
                 <table className="w-full text-xs text-left">

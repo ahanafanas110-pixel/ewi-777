@@ -68,6 +68,8 @@ export interface User {
   dailyReferBonusTierAwarded?: number;
   claimedWingoRefunds?: string[];
   claimedRebateVolume?: number;
+  lastLuckySpinDate?: string;
+  claimedFlashPromoId?: string;
   minesRoundSeq?: number;
   attendanceState?: {
     claimedDays: number[];
@@ -663,12 +665,25 @@ export interface AdminSettings {
   sportsMatches?: SportsMatch[];
   activeAdminSession?: ActiveAdminSession | null;
   membersResetEpoch?: number;
+  flashPromo?: FlashPromoCampaign | null;
   adminPhone?: string;
   adminPassword?: string;
   adminPhoneHash?: string;
   adminPasswordHash?: string;
   adminPhoneCustom?: boolean;
   adminPasswordCustom?: boolean;
+}
+
+export interface FlashPromoCampaign {
+  id: string;
+  title: string;
+  amount: number;
+  maxClaims: number;
+  claimedCount: number;
+  expiresAtMs: number;
+  active: boolean;
+  verifiedOnly?: boolean;
+  createdAt: string;
 }
 
 export interface MentorAccount {
