@@ -255,17 +255,15 @@ export const Deposit: React.FC = () => {
         senderNumber: user.phone || user.uid || 'Wallet'
       });
       if (res.success && res.autoCompleted) {
-        showToast(res.message || `Deposit ৳${effectiveBdtBase} completed automatically!`);
+        // Balance updates live in card without blocking toast
       } else if (res.success && res.checkoutUrl) {
         setActiveCheckoutUrl(res.checkoutUrl);
         if (res.orderId) setPollingOrderId(res.orderId);
-        showToast(`Opening ${activeChannelObj?.name || 'Payment'} checkout...`);
         setTimeout(() => {
           window.location.href = res.checkoutUrl!;
         }, 350);
       } else if (res.success) {
         if (res.orderId) setPollingOrderId(res.orderId);
-        showToast('Payment order created — awaiting automatic gateway confirmation.');
       } else {
         showToast(res.message || 'Unable to start channel checkout');
       }
@@ -307,7 +305,7 @@ export const Deposit: React.FC = () => {
             <span>{getTranslation(language, 'totalBalance')}</span>
             <button
               type="button"
-              onClick={() => showToast('Balance synced')}
+              onClick={() => {}}
               className="p-1.5 rounded-full bg-white/20 hover:bg-white/30 active:rotate-180 transition-transform"
             >
               <RefreshCw className="w-3.5 h-3.5" />

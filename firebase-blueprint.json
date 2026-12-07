@@ -97,7 +97,7 @@
         "isMentor": { "type": "boolean" },
         "isDemo": { "type": "boolean" },
         "tradeCurrency": { "type": "string", "enum": ["BDT", "USD", "PKR"] },
-        "role": { "type": "string", "enum": ["USER", "VIP", "ADMIN"] }
+        "role": { "type": "string", "enum": ["USER", "AGENT", "LEADER", "VIP", "ADMIN"] }
       },
       "required": ["id", "balance"]
     },

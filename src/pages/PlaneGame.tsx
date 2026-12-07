@@ -1053,7 +1053,6 @@ export const PlaneGame: React.FC = () => {
     if (phase !== 'waiting') {
       playSound('click');
       updateSlot(slotId, { queuedForNext: !sl.queuedForNext });
-      showToast(!sl.queuedForNext ? `Bet ${slotId} queued for next takeoff` : `Bet ${slotId} queue cancelled`);
       return;
     }
 
@@ -1123,7 +1122,6 @@ export const PlaneGame: React.FC = () => {
       playSound('crash');
       setPhase('crashed');
       setMultiplier(res.crashPoint || cashMult);
-      showToast(`Flew away @ ${(res.crashPoint || cashMult).toFixed(2)}x!`);
     }
   };
 

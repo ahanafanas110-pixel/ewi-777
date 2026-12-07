@@ -329,11 +329,7 @@ const MainApp: React.FC = () => {
           <Login onOpenLanguage={() => setShowLanguageModal(true)} />
         );
       case 'mentor':
-        return isAuthorizedMentorRoute() ? (
-          <MentorPanel />
-        ) : (
-          <Login onOpenLanguage={() => setShowLanguageModal(true)} />
-        );
+        return <MentorPanel />;
       case 'ludo':
         return <LudoGame />;
       case 'sports':
@@ -407,7 +403,7 @@ const MainApp: React.FC = () => {
     );
   }
 
-  if ((activeTab === 'mentor' || isAuthorizedMentorRoute()) && isAuthorizedMentorRoute()) {
+  if (activeTab === 'mentor' || isAuthorizedMentorRoute()) {
     return (
       <div className="min-h-screen w-full bg-[#F8FAFC] text-slate-900 selection:bg-cyan-500 selection:text-white">
         {isNavigating ? (

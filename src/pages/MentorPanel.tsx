@@ -135,9 +135,14 @@ function inferMentorSupportCat(m: { category?: SupportCategory; text?: string })
 const SESSION_KEY = 'ewi777_mentor_session';
 
 export const MentorPanel: React.FC = () => {
-  const { user, adminSettings, showToast, setActiveTab } = useApp();
-  const hasMentorAccess = canUserAccessMentorPanel(user);
-  const expectedMentorId = user.id ? `usr_mnt_${user.id}` : '';
+  const { user, isAdminLoggedIn, adminSettings, showToast, setActiveTab } = useApp();
+  const hasMentorAccess = canUserAccessMentorPanel(user) || isAdminLoggedIn;
+  const expectedMentorId =
+    user.id && canUserAccessMentorPanel(user)
+      ? `usr_mnt_${user.id}`
+      : isAdminLoggedIn
+      ? 'usr_mnt_ADMIN001'
+      : '';
 
   const [mentorSession, setMentorSession] = useState<{
     mentorId: string;
@@ -286,17 +291,32 @@ export const MentorPanel: React.FC = () => {
   };
 
   const handleAssignedUserEnter = async () => {
-    if (!hasMentorAccess || !user.id || isLoggingIn) return;
+    const canAdminFallback = isAdminLoggedIn && !user.id;
+    if (!hasMentorAccess || (!user.id && !canAdminFallback) || isLoggingIn) return;
     setLoginError(null);
     setIsLoggingIn(true);
     try {
+      let adminToken = '';
+      let adminSid = '';
+      let adminPhone = '';
+      try {
+        adminToken = sessionStorage.getItem('ewi777_admin_token') || localStorage.getItem('ewi777_admin_token') || '';
+        adminSid = sessionStorage.getItem('ewi777_admin_session_id') || localStorage.getItem('ewi777_admin_session_id') || '';
+        adminPhone = sessionStorage.getItem('ewi777_admin_phone') || localStorage.getItem('ewi777_admin_phone') || '';
+      } catch {}
       const res = await fetch(apiUrl('/api/mentor/login'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(isAdminLoggedIn && adminToken ? { 'x-admin-session': adminToken, Authorization: `Bearer ${adminToken}` } : {}),
+          ...(isAdminLoggedIn && adminSid ? { 'x-admin-session-id': adminSid } : {}),
+          ...(isAdminLoggedIn && adminPhone ? { 'x-admin-phone': adminPhone } : {})
+        },
         body: JSON.stringify({
-          userId: user.id,
-          userUid: user.uid || '',
-          userPhone: user.phone || ''
+          userId: user.id || (isAdminLoggedIn ? 'ADMIN001' : ''),
+          userUid: user.uid || (isAdminLoggedIn ? 'ADMIN001' : ''),
+          userPhone: user.phone || (isAdminLoggedIn ? '0199' : ''),
+          adminPortalOpen: isAdminLoggedIn
         })
       });
       const data = await res.json().catch(() => null);
@@ -465,7 +485,11 @@ export const MentorPanel: React.FC = () => {
           <div className="flex items-center justify-between">
             <button
               type="button"
-              onClick={() => setActiveTab('account', '#/account')}
+              onClick={() =>
+                isAdminLoggedIn && !user?.isLoggedIn
+                  ? setActiveTab('admin', '#/admin-ewi777-panel-009')
+                  : setActiveTab('account', '#/account')
+              }
               className="p-2 rounded-xl bg-slate-100 text-slate-600 hover:text-slate-900"
               aria-label="Back to Account"
             >

@@ -51,7 +51,7 @@ export interface User {
   illegalBetCount?: number;
   isBanned?: boolean;
   banReason?: string;
-  role?: 'USER' | 'VIP' | 'ADMIN';
+  role?: 'USER' | 'AGENT' | 'LEADER' | 'VIP' | 'ADMIN';
   isMentor?: boolean;
   isDemo?: boolean;
   totalWithdrawn?: number;

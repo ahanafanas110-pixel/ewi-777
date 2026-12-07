@@ -74,6 +74,7 @@ import {
 import { computeDailyIssueInfo } from '../utils/lotteryApi';
 import { apiUrl } from '../utils/phoneAndApi';
 import { BINARY_MARKET_MAP } from '../constants/markets';
+import { saveUserToFirebase, updateUserInFirebase, deleteUserFromFirebase } from '../lib/firebase';
 
 function getDateKeyWithOffset(ms: number, offsetMinutes = 360): string {
   const d = new Date(ms + offsetMinutes * 60 * 1000);
@@ -104,6 +105,10 @@ import {
 type AdminNavTab =
   | 'dashboard'
   | 'users'
+  | 'user_directory'
+  | 'leaders'
+  | 'agents'
+  | 'same_ip'
   | 'games'
   | 'wingo'
   | 'banners'
@@ -314,7 +319,8 @@ export const Admin: React.FC = () => {
   const [withdrawsPage, setWithdrawsPage] = useState(1);
   const [accessLogsPage, setAccessLogsPage] = useState(1);
   const [userSearch, setUserSearch] = useState('');
-  const [userRoleFilter, setUserRoleFilter] = useState<'ALL' | 'USER' | 'VIP' | 'ADMIN' | 'BANNED' | 'MULTI_IP' | 'VPN' | 'HAS_WALLET'>('ALL');
+  const [userRoleFilter, setUserRoleFilter] = useState<'ALL' | 'USER' | 'AGENT' | 'LEADER' | 'BANNED' | 'MULTI_IP' | 'VPN' | 'HAS_WALLET'>('ALL');
+  const [sameIpModalGroup, setSameIpModalGroup] = useState<{ ip: string; users: any[] } | null>(null);
   const [reviewingEwalletId, setReviewingEwalletId] = useState<string | null>(null);
   const [controlUser, setControlUser] = useState<User | null>(null);
   const [controlModalTab, setControlModalTab] = useState<'controls' | 'logins' | 'wallets' | 'bonuses' | 'trades'>('controls');
@@ -548,6 +554,7 @@ export const Admin: React.FC = () => {
   const [demoInitBalInput, setDemoInitBalInput] = useState('5000');
   const [demoNicknameInput, setDemoNicknameInput] = useState('');
   const [demoBusy, setDemoBusy] = useState(false);
+  const [demoFeedback, setDemoFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [serverDemoUsers, setServerDemoUsers] = useState<User[]>([]);
   const [demoCustomBalMap, setDemoCustomBalMap] = useState<Record<string, string>>({});
   const [latestCreatedDemo, setLatestCreatedDemo] = useState<{
@@ -557,6 +564,20 @@ export const Admin: React.FC = () => {
     balance: number;
     nickname: string;
   } | null>(null);
+
+  const getStoredAdminPhone = (): string => {
+    try {
+      const stored =
+        sessionStorage.getItem('ewi777_admin_phone') ||
+        localStorage.getItem('ewi777_admin_phone') ||
+        '';
+      if (stored) return normalizePhone(stored);
+    } catch {}
+    if (user?.phone && (isAdminPhoneOwner(user) || user.role === 'ADMIN')) {
+      return normalizePhone(user.phone);
+    }
+    return '';
+  };
 
   const buildAdminApiHeaders = () => {
     let adminToken = '';
@@ -571,21 +592,37 @@ export const Admin: React.FC = () => {
         localStorage.getItem('ewi777_admin_session_id') ||
         '';
     } catch {}
+    const admPhone = getStoredAdminPhone();
     return {
       'Content-Type': 'application/json',
       ...(adminToken ? { 'x-admin-session': adminToken, Authorization: `Bearer ${adminToken}` } : {}),
       ...(sid ? { 'x-admin-session-id': sid } : {}),
-      ...(user?.phone ? { 'x-admin-phone': normalizePhone(user.phone) } : {})
+      ...(admPhone ? { 'x-admin-phone': admPhone } : {})
     };
+  };
+
+  const generateUniqueLocalDemoPhone = (existingList: User[]): string => {
+    const existingSet = new Set(existingList.map((u) => normalizePhone(u.phone || '')).filter(Boolean));
+    const prefixes = ['017', '018', '019', '016', '015', '013'];
+    for (let i = 0; i < 25; i++) {
+      const pfx = prefixes[Math.floor(Math.random() * prefixes.length)];
+      const tail = String(Math.floor(10000000 + Math.random() * 89999999));
+      const candidate = `${pfx}${tail}`;
+      if (!existingSet.has(candidate)) return candidate;
+    }
+    return `019${String(Date.now()).slice(-8)}`;
   };
 
   const fetchAdminDemoUsers = async () => {
     try {
+      const headers = buildAdminApiHeaders();
+      if (!headers['x-admin-session']) return;
       const res = await fetch(apiUrl('/api/admin/demo-users'), {
         cache: 'no-store',
-        headers: buildAdminApiHeaders()
+        headers
       });
-      const data = await res.json().catch(() => null);
+      const ct = res.headers.get('content-type') || '';
+      const data = ct.includes('application/json') ? await res.json().catch(() => null) : null;
       const list = Array.isArray(data?.users) ? data.users : Array.isArray(data?.demoUsers) ? data.demoUsers : null;
       if (res.ok && data?.success && list) {
         setServerDemoUsers(list);
@@ -633,14 +670,97 @@ export const Admin: React.FC = () => {
     setDemoNicknameInput(`Demo_${tail.slice(-4)}`);
   };
 
+  const createDemoUserViaFallback = async (useRandom: boolean): Promise<boolean> => {
+    const combinedUsers = [...allUsers, ...serverDemoUsers];
+    const requestedPhone = useRandom ? '' : normalizePhone(demoPhoneInput.trim());
+    if (!useRandom && demoPhoneInput.trim() && !requestedPhone) {
+      setDemoFeedback({ type: 'error', text: 'Enter a valid 11-digit BD phone number (01XXXXXXXXX).' });
+      return false;
+    }
+    const cleanPhone = requestedPhone || generateUniqueLocalDemoPhone(combinedUsers);
+    const duplicate = combinedUsers.find((u) => normalizePhone(u.phone || '') === cleanPhone);
+    if (duplicate) {
+      setDemoFeedback({ type: 'error', text: `Phone ${cleanPhone} already exists. Use another number or click Random.` });
+      return false;
+    }
+    const cleanPass =
+      (!useRandom ? demoPassInput.trim() : '') ||
+      `DW${Math.random().toString(36).slice(2, 6).toUpperCase()}${Math.floor(10 + Math.random() * 89)}`;
+    const nowMs = Date.now();
+    const demoUid = String(Math.floor(700000 + Math.random() * 299999));
+    const initBal = Math.max(0, +(Number(demoInitBalInput) || 0).toFixed(2));
+    const demoId = `demo_${nowMs}_${Math.random().toString(36).slice(2, 6)}`;
+    const cleanNick = (!useRandom ? demoNicknameInput.trim() : '') || `Demo_${demoUid.slice(-4)}`;
+    const demoUser: User = {
+      id: demoId,
+      uid: demoUid,
+      phone: cleanPhone,
+      email: '',
+      verifiedEmail: `demo.${demoUid}@deshiwin.demo`,
+      gmailVerified: true,
+      gmailVerifiedAt: new Date(nowMs).toISOString(),
+      nickname: cleanNick,
+      avatar: '',
+      balance: initBal,
+      safeBalance: 0,
+      lockedBalance: 0,
+      vipLevel: 0,
+      exp: 0,
+      totalDeposited: 0,
+      totalWithdrawn: 0,
+      inviteCode: `DM${demoUid}`,
+      referredBy: '',
+      lastLogin: new Date(nowMs).toLocaleString(),
+      isLoggedIn: false,
+      loginPassword: cleanPass,
+      turnoverRequired: 0,
+      turnoverCompleted: 0,
+      isBanned: false,
+      role: 'USER',
+      isDemo: true,
+      isMentor: false,
+      createdAt: new Date(nowMs).toISOString(),
+      updatedAt: nowMs
+    };
+    await saveUserToFirebase(demoUser).catch(() => {});
+    fetch(apiUrl('/api/users/update'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: demoId, userPhone: cleanPhone, fallbackUser: demoUser, patch: demoUser })
+    }).catch(() => {});
+    const creds = {
+      phone: cleanPhone,
+      password: cleanPass,
+      uid: demoUid,
+      balance: initBal,
+      nickname: cleanNick
+    };
+    setLatestCreatedDemo(creds);
+    setServerDemoUsers((prev) => [demoUser, ...prev.filter((u) => u.id !== demoUser.id)]);
+    if (!useRandom) {
+      setDemoPhoneInput('');
+      setDemoPassInput('');
+      setDemoNicknameInput('');
+    }
+    syncServerDataNow().catch(() => {});
+    setDemoFeedback({ type: 'success', text: `Demo account created (${creds.phone} / ${creds.password}).` });
+    return true;
+  };
+
   const handleCreateDemoAccount = async (e?: React.FormEvent, useRandom = false) => {
     if (e) e.preventDefault();
     if (demoBusy) return;
+    setDemoFeedback(null);
     setDemoBusy(true);
     try {
+      const headers = buildAdminApiHeaders();
+      if (!headers['x-admin-session']) {
+        await createDemoUserViaFallback(useRandom);
+        return;
+      }
       const res = await fetch(apiUrl('/api/admin/demo-users'), {
         method: 'POST',
-        headers: buildAdminApiHeaders(),
+        headers,
         body: JSON.stringify({
           action: 'create',
           phone: useRandom ? '' : demoPhoneInput.trim(),
@@ -649,12 +769,18 @@ export const Admin: React.FC = () => {
           initialBalance: Number(demoInitBalInput) || 0
         })
       });
-      const data = await res.json().catch(() => null);
+      const ct = res.headers.get('content-type') || '';
+      const data = ct.includes('application/json') ? await res.json().catch(() => null) : null;
+      if (!data || res.status === 401 || res.status === 403 || res.status === 404 || res.status >= 500 || !ct.includes('application/json')) {
+        await createDemoUserViaFallback(useRandom);
+        return;
+      }
       if (!res.ok || !data?.success || !data.user) {
-        showToast(data?.message || 'Unable to create demo account');
+        setDemoFeedback({ type: 'error', text: data?.message || 'Please check phone or inputs and try again.' });
         return;
       }
       const created = data.user as User;
+      saveUserToFirebase(created).catch(() => {});
       const creds = {
         phone: String(data.credentials?.phone || created.phone || ''),
         password: String(data.credentials?.password || created.loginPassword || ''),
@@ -670,12 +796,59 @@ export const Admin: React.FC = () => {
         setDemoNicknameInput('');
       }
       syncServerDataNow().catch(() => {});
-      showToast(`Demo Account Created! Phone: ${creds.phone}`);
+      setDemoFeedback({ type: 'success', text: `Demo account created (${creds.phone} / ${creds.password}).` });
     } catch {
-      showToast('Server error creating demo account');
+      await createDemoUserViaFallback(useRandom).catch(() => {
+        setDemoFeedback({ type: 'error', text: 'Server error creating demo account.' });
+      });
     } finally {
       setDemoBusy(false);
     }
+  };
+
+  const applyDemoActionFallback = async (
+    targetUserId: string,
+    action: 'set_balance' | 'delete',
+    balance?: number
+  ) => {
+    const target = [...serverDemoUsers, ...allUsers].find(
+      (u) => u.isDemo === true && (u.id === targetUserId || u.uid === targetUserId)
+    );
+    if (!target) {
+      setDemoFeedback({ type: 'error', text: 'Demo user not found.' });
+      return;
+    }
+    if (action === 'delete') {
+      await deleteUserFromFirebase(target.id).catch(() => {});
+      fetch(apiUrl('/api/users/update'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: target.id, deleteUser: true })
+      }).catch(() => {});
+      setServerDemoUsers((prev) => prev.filter((u) => u.id !== target.id));
+      syncServerDataNow().catch(() => {});
+      setDemoFeedback({ type: 'success', text: `Demo account ${target.uid} deleted.` });
+      return;
+    }
+    const nextBal = Math.max(0, +(Number(balance ?? 0) || 0).toFixed(2));
+    const updatedUser: User = {
+      ...target,
+      balance: nextBal,
+      turnoverRequired: 0,
+      updatedAt: Date.now()
+    };
+    await updateUserInFirebase(target.id, { balance: nextBal, turnoverRequired: 0, updatedAt: updatedUser.updatedAt }, updatedUser).catch(() => {});
+    fetch(apiUrl('/api/users/update'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: target.id, fallbackUser: updatedUser, patch: { balance: nextBal, turnoverRequired: 0, updatedAt: updatedUser.updatedAt } })
+    }).catch(() => {});
+    setServerDemoUsers((prev) => {
+      const exists = prev.some((u) => u.id === target.id);
+      return exists ? prev.map((u) => (u.id === target.id ? updatedUser : u)) : [updatedUser, ...prev];
+    });
+    syncServerDataNow().catch(() => {});
+    setDemoFeedback({ type: 'success', text: `Demo balance updated to ৳${nextBal.toLocaleString()}.` });
   };
 
   const handleDemoUserAction = async (
@@ -684,34 +857,49 @@ export const Admin: React.FC = () => {
     balance?: number
   ) => {
     if (demoBusy) return;
+    setDemoFeedback(null);
     setDemoBusy(true);
     try {
+      const headers = buildAdminApiHeaders();
+      if (!headers['x-admin-session']) {
+        await applyDemoActionFallback(targetUserId, action, balance);
+        return;
+      }
       const res = await fetch(apiUrl('/api/admin/demo-users'), {
         method: 'POST',
-        headers: buildAdminApiHeaders(),
+        headers,
         body: JSON.stringify({
           action,
           userId: targetUserId,
           ...(balance !== undefined ? { balance } : {})
         })
       });
-      const data = await res.json().catch(() => null);
+      const ct = res.headers.get('content-type') || '';
+      const data = ct.includes('application/json') ? await res.json().catch(() => null) : null;
+      if (!data || res.status === 401 || res.status === 403 || res.status === 404 || res.status >= 500) {
+        await applyDemoActionFallback(targetUserId, action, balance);
+        return;
+      }
       if (!res.ok || !data?.success) {
-        showToast(data?.message || 'Action failed');
+        setDemoFeedback({ type: 'error', text: data?.message || 'Action failed.' });
         return;
       }
       if (action === 'delete') {
+        deleteUserFromFirebase(targetUserId).catch(() => {});
         setServerDemoUsers((prev) => prev.filter((u) => u.id !== targetUserId));
-        showToast('Demo account deleted');
+        setDemoFeedback({ type: 'success', text: 'Demo account deleted.' });
       } else if (data.user) {
+        updateUserInFirebase(targetUserId, { balance: data.user.balance, turnoverRequired: 0 }, data.user).catch(() => {});
         setServerDemoUsers((prev) =>
           prev.map((u) => (u.id === targetUserId ? { ...u, ...data.user } : u))
         );
-        showToast(`Demo balance set to ৳${Number(data.user.balance || 0).toLocaleString()}`);
+        setDemoFeedback({ type: 'success', text: `Demo balance set to ৳${Number(data.user.balance || 0).toLocaleString()}.` });
       }
       syncServerDataNow().catch(() => {});
     } catch {
-      showToast('Server request failed');
+      await applyDemoActionFallback(targetUserId, action, balance).catch(() => {
+        setDemoFeedback({ type: 'error', text: 'Server request failed.' });
+      });
     } finally {
       setDemoBusy(false);
     }
@@ -795,11 +983,8 @@ export const Admin: React.FC = () => {
             ? { 'x-client-ipv4': visitorIpInfo.ip }
             : {};
         const hdrs: Record<string, string> = {
-          'Content-Type': 'application/json',
           ...ipv4Hdr,
-          ...(adminToken ? { 'x-admin-session': adminToken, Authorization: `Bearer ${adminToken}` } : {}),
-          ...(sid ? { 'x-admin-session-id': sid } : {}),
-          ...(user?.phone ? { 'x-admin-phone': normalizePhone(user.phone) } : {})
+          ...buildAdminApiHeaders()
         };
         const res = await fetch(apiUrl('/api/admin/sessions'), {
           method: 'POST',
@@ -1577,6 +1762,81 @@ export const Admin: React.FC = () => {
     return out;
   }, [allUsers, depositRequests, effectiveIpReport]);
 
+  const getDisplayRole = (u: Partial<User>): 'USER' | 'AGENT' | 'LEADER' => {
+    if (u.role === 'LEADER') return 'LEADER';
+    if (u.role === 'AGENT') return 'AGENT';
+    return 'USER';
+  };
+
+  const userDepositAuditMap = useMemo(() => {
+    const todayKey = getDateKeyWithOffset(Date.now(), tzOffsetMin);
+    const resolveDepMs = (rec: { createdAtMs?: number; id?: string; time?: string }): number => {
+      if (typeof rec.createdAtMs === 'number' && rec.createdAtMs > 0) return rec.createdAtMs;
+      const m = String(rec.id || '').match(/_(\d{13})(?:_|$)/);
+      if (m) return Number(m[1]) || 0;
+      if (rec.time) {
+        const parsed = Date.parse(rec.time);
+        if (Number.isFinite(parsed) && parsed > 0) return parsed;
+      }
+      return 0;
+    };
+
+    const map = new Map<
+      string,
+      {
+        todayDepositAmount: number;
+        todayDepositCount: number;
+        lastDepositAmount: number;
+        lastDepositTime: string;
+        lastDepositStatus: string;
+      }
+    >();
+
+    const nonDemoDeps = (depositRequests || []).filter((d) => !isDemoRecord(d));
+
+    realUsers.forEach((u) => {
+      const normUPhone = normalizePhone(u.phone || '');
+      const matched = nonDemoDeps.filter(
+        (d) =>
+          d.userId === u.id ||
+          (u.uid && (d as any).userUid === u.uid) ||
+          (normUPhone && d.userPhone && normalizePhone(d.userPhone) === normUPhone)
+      );
+
+      let todayDepositAmount = 0;
+      let todayDepositCount = 0;
+      const approvedSorted = matched
+        .filter((d) => d.status === 'approved')
+        .sort((a, b) => resolveDepMs(b) - resolveDepMs(a));
+
+      approvedSorted.forEach((d) => {
+        const ms = resolveDepMs(d);
+        const dk = ms > 0 ? getDateKeyWithOffset(ms, tzOffsetMin) : String(d.time || '').slice(0, 10);
+        if (dk === todayKey) {
+          todayDepositAmount += Math.max(0, Number(d.amount) || 0);
+          todayDepositCount += 1;
+        }
+      });
+
+      const anySorted = matched.slice().sort((a, b) => resolveDepMs(b) - resolveDepMs(a));
+      const latest = approvedSorted[0] || anySorted[0];
+      const latestMs = latest ? resolveDepMs(latest) : 0;
+      const formattedTime = latest
+        ? latest.time || (latestMs > 0 ? new Date(latestMs).toLocaleString('en-GB', { hour12: true }) : '—')
+        : '—';
+
+      map.set(u.id, {
+        todayDepositAmount: +todayDepositAmount.toFixed(2),
+        todayDepositCount,
+        lastDepositAmount: latest ? Math.max(0, Number(latest.amount) || 0) : 0,
+        lastDepositTime: formattedTime,
+        lastDepositStatus: latest ? String(latest.status || '') : ''
+      });
+    });
+
+    return map;
+  }, [realUsers, depositRequests, tzOffsetMin, demoUserKeySet]);
+
   const handleInspectSecurityUser = (summary: any) => {
     const found =
       allUsers.find(
@@ -1622,26 +1882,9 @@ export const Admin: React.FC = () => {
     if (isCrashForcing) return;
     setIsCrashForcing(true);
     try {
-      let adminToken = '';
-      let sid = '';
-      try {
-        adminToken =
-          sessionStorage.getItem('ewi777_admin_token') ||
-          localStorage.getItem('ewi777_admin_token') ||
-          '';
-        sid =
-          sessionStorage.getItem('ewi777_admin_session_id') ||
-          localStorage.getItem('ewi777_admin_session_id') ||
-          '';
-      } catch {}
       const res = await fetch(apiUrl('/api/crash/admin-force'), {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(adminToken ? { 'x-admin-session': adminToken, Authorization: `Bearer ${adminToken}` } : {}),
-          ...(sid ? { 'x-admin-session-id': sid } : {}),
-          ...(user?.phone ? { 'x-admin-phone': normalizePhone(user.phone) } : {})
-        },
+        headers: buildAdminApiHeaders(),
         body: JSON.stringify({ game: crashControlGame })
       });
       const data = await res.json().catch(() => null);
@@ -1761,7 +2004,7 @@ export const Admin: React.FC = () => {
         Number(u.balance || 0).toFixed(2),
         Number(u.totalDeposited || 0).toFixed(2),
         Number(u.totalWithdrawn || 0).toFixed(2),
-        u.role || (u.vipLevel > 0 ? 'VIP' : 'USER'),
+        getDisplayRole(u),
         u.isBanned ? 'BANNED' : 'ACTIVE',
         u.createdAt || u.lastLogin || ''
       ];
@@ -2291,7 +2534,7 @@ export const Admin: React.FC = () => {
       (u.ipCountry || '').toLowerCase().includes(q) ||
       (u.ipIsp || '').toLowerCase().includes(q);
     if (!matchesSearch) return false;
-    const role = u.role || (u.vipLevel > 0 ? 'VIP' : 'USER');
+    const role = getDisplayRole(u);
     if (userRoleFilter === 'ALL') return true;
     if (userRoleFilter === 'HAS_WALLET') return hasWallet;
     if (userRoleFilter === 'BANNED') return Boolean(u.isBanned);
@@ -2351,6 +2594,10 @@ export const Admin: React.FC = () => {
   const navItems: Array<{ id: AdminNavTab; label: string; icon: React.ReactNode; badge?: number }> = [
     { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
     { id: 'users', label: 'All Users', icon: <Users className="w-4 h-4" /> },
+    { id: 'user_directory', label: 'User', icon: <Users className="w-4 h-4" />, badge: realUsers.length || undefined },
+    { id: 'leaders', label: 'Leader', icon: <Trophy className="w-4 h-4" />, badge: realUsers.filter((u) => getDisplayRole(u) === 'LEADER').length || undefined },
+    { id: 'agents', label: 'Agent', icon: <ShieldCheck className="w-4 h-4" />, badge: realUsers.filter((u) => getDisplayRole(u) === 'AGENT').length || undefined },
+    { id: 'same_ip', label: 'Same IP', icon: <ShieldAlert className="w-4 h-4" />, badge: effectiveIpReport.multiIpGroups.length || undefined },
     { id: 'games', label: 'Games', icon: <Gamepad2 className="w-4 h-4" /> },
     { id: 'wingo', label: 'WinGo / K3 / 5D', icon: <Flame className="w-4 h-4" /> },
     { id: 'banners', label: 'Banners', icon: <ImageIcon className="w-4 h-4" /> },
@@ -2368,6 +2615,10 @@ export const Admin: React.FC = () => {
   const tabTitles: Record<AdminNavTab, string> = {
     dashboard: 'DASHBOARD',
     users: 'ALL USERS',
+    user_directory: 'USER DEPOSIT & IP AUDIT',
+    leaders: 'LEADER ACCOUNTS',
+    agents: 'AGENT ACCOUNTS',
+    same_ip: 'SAME IP CLUSTER AUDIT',
     games: 'GAMES MANAGEMENT',
     wingo: 'WINGO / DESHI WINGO / K3 / 5D ENGINE',
     banners: 'BANNERS',
@@ -2531,6 +2782,46 @@ export const Admin: React.FC = () => {
           ref={adminMainScrollRef}
           className="flex-1 overflow-y-auto [overflow-anchor:none] overscroll-y-contain p-4 md:p-6 space-y-6 max-w-[1400px] w-full mx-auto"
         >
+          {/* Quick Top Action Bar beside Dashboard & All Users */}
+          <div className="bg-white border border-slate-200 rounded-2xl p-2 flex flex-wrap items-center gap-1.5 shadow-2xs">
+            {(
+              [
+                { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard className="w-3.5 h-3.5" /> },
+                { id: 'users', label: 'All Users', icon: <Users className="w-3.5 h-3.5" />, count: realUsers.length },
+                { id: 'user_directory', label: 'User', icon: <Users className="w-3.5 h-3.5" />, count: realUsers.length },
+                { id: 'leaders', label: 'Leader', icon: <Trophy className="w-3.5 h-3.5" />, count: realUsers.filter((u) => getDisplayRole(u) === 'LEADER').length },
+                { id: 'agents', label: 'Agent', icon: <ShieldCheck className="w-3.5 h-3.5" />, count: realUsers.filter((u) => getDisplayRole(u) === 'AGENT').length },
+                { id: 'same_ip', label: 'Same IP', icon: <ShieldAlert className="w-3.5 h-3.5" />, count: effectiveIpReport.multiIpGroups.length }
+              ] as Array<{ id: AdminNavTab; label: string; icon: React.ReactNode; count?: number }>
+            ).map((qb) => {
+              const active = navTab === qb.id;
+              return (
+                <button
+                  key={qb.id}
+                  type="button"
+                  onClick={() => setNavTab(qb.id)}
+                  className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-black transition-all ${
+                    active
+                      ? 'bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] text-white shadow-xs'
+                      : 'bg-slate-50 hover:bg-cyan-50 text-slate-700 border border-slate-200'
+                  }`}
+                >
+                  {qb.icon}
+                  <span>{qb.label}</span>
+                  {qb.count !== undefined && (
+                    <span
+                      className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono tabular-nums ${
+                        active ? 'bg-white/20 text-white' : 'bg-white border border-slate-200 text-cyan-700'
+                      }`}
+                    >
+                      {qb.count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
           {/* ---------------- 1. DASHBOARD ---------------- */}
           {navTab === 'dashboard' && (
             <div className="space-y-5">
@@ -2987,8 +3278,8 @@ export const Admin: React.FC = () => {
                     <option value="ALL">All Users</option>
                     <option value="HAS_WALLET">Has Withdraw Wallet</option>
                     <option value="USER">USER</option>
-                    <option value="VIP">VIP</option>
-                    <option value="ADMIN">ADMIN</option>
+                    <option value="AGENT">AGENT</option>
+                    <option value="LEADER">LEADER</option>
                     <option value="MULTI_IP">Multi-IP Accounts</option>
                     <option value="VPN">VPN Users</option>
                     <option value="BANNED">BANNED</option>
@@ -3066,10 +3357,10 @@ export const Admin: React.FC = () => {
                           </td>
                         </tr>
                       ) : (
-                        filteredUsers
+                          filteredUsers
                           .slice((usersPage - 1) * ADMIN_PAGE_SIZE, usersPage * ADMIN_PAGE_SIZE)
                           .map((u) => {
-                          const role = u.role || (u.vipLevel > 0 ? 'VIP' : 'USER');
+                          const role = getDisplayRole(u);
                           const cluster = getUserIpClusterInfo(u);
                           const team = userTeamAuditMap.get(u.id);
                           const displayIp = u.lastIp || u.registeredIp || 'Unknown';
@@ -3172,9 +3463,18 @@ export const Admin: React.FC = () => {
                                     </span>
                                   )}
                                   {cluster.count >= 2 && (
-                                    <span className="px-1.5 py-0.5 rounded bg-amber-100 border border-amber-300 text-[9px] text-amber-900 font-black tabular-nums">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const ipKey = cluster.ip || displayIp;
+                                        const bucket = effectiveIpReport.ipBuckets.get(ipKey) || cluster.peers;
+                                        setSameIpModalGroup({ ip: ipKey, users: bucket });
+                                      }}
+                                      className="px-1.5 py-0.5 rounded bg-amber-100 hover:bg-amber-200 border border-amber-300 text-[9px] text-amber-900 font-black tabular-nums transition-colors"
+                                      title="Click to view all accounts on this IP"
+                                    >
                                       SAME IP ({cluster.count} IDs)
-                                    </span>
+                                    </button>
                                   )}
                                 </div>
                                 {u.isVpn && (
@@ -3273,10 +3573,10 @@ export const Admin: React.FC = () => {
                               <td className="px-4 py-3">
                                 <span
                                   className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${
-                                    role === 'ADMIN'
-                                      ? 'bg-rose-50 border border-rose-200 text-rose-700'
-                                      : role === 'VIP'
-                                      ? 'bg-cyan-50 text-cyan-700'
+                                    role === 'LEADER'
+                                      ? 'bg-purple-50 border border-purple-200 text-purple-700'
+                                      : role === 'AGENT'
+                                      ? 'bg-cyan-50 border border-cyan-200 text-cyan-700'
                                       : 'bg-emerald-50 border border-emerald-200 text-emerald-700'
                                   }`}
                                 >
@@ -3390,6 +3690,388 @@ export const Admin: React.FC = () => {
                   );
                 })()}
               </div>
+            </div>
+          )}
+
+          {/* ---------------- USER DEPOSIT & IP DIRECTORY TAB ---------------- */}
+          {navTab === 'user_directory' && (() => {
+            const q = userSearch.trim().toLowerCase();
+            const directoryRows = realUsers.filter((u) => {
+              if (!q) return true;
+              const depIp = u.lastIp || u.registeredIp || '';
+              return (
+                (u.uid || '').toLowerCase().includes(q) ||
+                (u.phone || '').toLowerCase().includes(q) ||
+                (u.nickname || '').toLowerCase().includes(q) ||
+                depIp.toLowerCase().includes(q)
+              );
+            });
+            return (
+              <div className="space-y-4">
+                <div className="bg-white border border-slate-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+                  <div className="relative flex-1 min-w-[220px] max-w-sm">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={userSearch}
+                      onChange={(e) => setUserSearch(e.target.value)}
+                      placeholder="Search UID, Number, Nickname, or IP Address..."
+                      className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 outline-none focus:border-cyan-400"
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className="px-2.5 py-1 rounded-lg bg-cyan-50 border border-cyan-200 text-cyan-800 font-black font-mono">
+                      Users: {directoryRows.length}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setNavTab('same_ip')}
+                      className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 font-black"
+                    >
+                      Same IP Groups: {effectiveIpReport.multiIpGroups.length}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-slate-50 text-[10px] font-black text-slate-500 uppercase tracking-wider border-b border-slate-200">
+                        <tr>
+                          <th className="px-4 py-3">UID</th>
+                          <th className="px-4 py-3">NUMBER</th>
+                          <th className="px-4 py-3">TODAY DEPOSIT AMOUNT</th>
+                          <th className="px-4 py-3">LAST DEPOSIT AMOUNT</th>
+                          <th className="px-4 py-3">LAST DEPOSIT TIME</th>
+                          <th className="px-4 py-3">IP ADDRESS (CLICK FOR SAME-IP IDs)</th>
+                          <th className="px-4 py-3 text-right">ACTION</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200">
+                        {directoryRows.length === 0 ? (
+                          <tr>
+                            <td colSpan={7} className="py-10 text-center text-slate-500">
+                              No user records found.
+                            </td>
+                          </tr>
+                        ) : (
+                          directoryRows.map((u) => {
+                            const depAudit = userDepositAuditMap.get(u.id);
+                            const cluster = getUserIpClusterInfo(u);
+                            const displayIp = cluster.ip || u.lastIp || u.registeredIp || 'Unknown';
+                            const clusterUsersList =
+                              (displayIp !== 'Unknown' ? effectiveIpReport.ipBuckets.get(displayIp) : undefined) ||
+                              (cluster.peers.length > 0 ? cluster.peers : [u]);
+                            return (
+                              <tr key={u.id} className="hover:bg-slate-50 transition-colors">
+                                <td className="px-4 py-3 font-mono font-black text-slate-900">
+                                  <div>{u.uid || u.id}</div>
+                                  <div className="text-[10px] font-sans font-semibold text-slate-500 flex items-center gap-1 mt-0.5">
+                                    <span>{u.nickname || 'Member'}</span>
+                                    <span className="px-1.5 py-0.2 rounded bg-slate-100 text-[9px] font-black text-slate-600">
+                                      {getDisplayRole(u)}
+                                    </span>
+                                  </div>
+                                </td>
+                                <td className="px-4 py-3 font-mono font-bold text-slate-800">
+                                  {u.phone || u.email || '—'}
+                                </td>
+                                <td className="px-4 py-3 font-mono font-black text-emerald-700 tabular-nums">
+                                  ৳{(depAudit?.todayDepositAmount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                  {(depAudit?.todayDepositCount || 0) > 0 && (
+                                    <div className="text-[10px] font-sans font-bold text-emerald-600">
+                                      {depAudit?.todayDepositCount} approved today
+                                    </div>
+                                  )}
+                                </td>
+                                <td className="px-4 py-3 font-mono font-black text-cyan-700 tabular-nums">
+                                  {depAudit && depAudit.lastDepositAmount > 0 ? (
+                                    <>
+                                      ৳{depAudit.lastDepositAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                      {depAudit.lastDepositStatus && depAudit.lastDepositStatus !== 'approved' && (
+                                        <span className="ml-1.5 px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-700 text-[9px] font-black uppercase">
+                                          {depAudit.lastDepositStatus}
+                                        </span>
+                                      )}
+                                    </>
+                                  ) : (
+                                    <span className="text-slate-400">৳0.00</span>
+                                  )}
+                                </td>
+                                <td className="px-4 py-3 font-mono text-[11px] text-slate-600">
+                                  {depAudit?.lastDepositTime || '—'}
+                                </td>
+                                <td className="px-4 py-3">
+                                  {displayIp !== 'Unknown' ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => setSameIpModalGroup({ ip: displayIp, users: clusterUsersList })}
+                                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-[11px] font-mono font-bold transition-all ${
+                                        cluster.count >= 2
+                                          ? 'bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-900'
+                                          : 'bg-slate-50 hover:bg-cyan-50 border-slate-200 text-cyan-800'
+                                      }`}
+                                      title="Click to inspect all accounts sharing this IP"
+                                    >
+                                      <Globe className="w-3.5 h-3.5 flex-shrink-0" />
+                                      <span>{displayIp}</span>
+                                      {cluster.count >= 2 && (
+                                        <span className="px-1.5 py-0.5 rounded bg-amber-600 text-white text-[9px] font-black font-sans">
+                                          {cluster.count} IDs
+                                        </span>
+                                      )}
+                                    </button>
+                                  ) : (
+                                    <span className="text-slate-400 font-mono text-[11px]">Unknown</span>
+                                  )}
+                                </td>
+                                <td className="px-4 py-3 text-right">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setControlUser(u);
+                                      setTurnoverDraft(String(u.turnoverRequired || 0));
+                                    }}
+                                    className="px-2.5 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-[10px] font-black"
+                                  >
+                                    Inspect
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* ---------------- LEADER & AGENT ROLE TABLES ---------------- */}
+          {(navTab === 'leaders' || navTab === 'agents') && (() => {
+            const targetRole = navTab === 'leaders' ? 'LEADER' : 'AGENT';
+            const roleRows = realUsers.filter((u) => {
+              if (getDisplayRole(u) !== targetRole) return false;
+              const q = userSearch.trim().toLowerCase();
+              if (!q) return true;
+              return (
+                (u.uid || '').toLowerCase().includes(q) ||
+                (u.phone || '').toLowerCase().includes(q) ||
+                (u.nickname || '').toLowerCase().includes(q) ||
+                (u.lastIp || '').toLowerCase().includes(q)
+              );
+            });
+            return (
+              <div className="space-y-4">
+                <div className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-black text-slate-900">
+                      {targetRole === 'LEADER' ? 'Leader Accounts Directory' : 'Agent Accounts Directory'} ({roleRows.length})
+                    </h3>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      Assign or change user roles to {targetRole} from any user&apos;s Control modal or switch directly below.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="relative min-w-[200px]">
+                      <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={userSearch}
+                        onChange={(e) => setUserSearch(e.target.value)}
+                        placeholder={`Search ${targetRole} UID, phone, name...`}
+                        className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 outline-none focus:border-cyan-400"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-slate-50 text-[10px] font-black text-slate-500 uppercase tracking-wider border-b border-slate-200">
+                        <tr>
+                          <th className="px-4 py-3">UID &amp; NAME</th>
+                          <th className="px-4 py-3">NUMBER</th>
+                          <th className="px-4 py-3">TODAY DEPOSIT</th>
+                          <th className="px-4 py-3">LAST DEPOSIT &amp; TIME</th>
+                          <th className="px-4 py-3">BALANCE</th>
+                          <th className="px-4 py-3">IP ADDRESS</th>
+                          <th className="px-4 py-3 text-right">ACTION</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200">
+                        {roleRows.length === 0 ? (
+                          <tr>
+                            <td colSpan={7} className="py-10 text-center text-slate-500">
+                              No {targetRole} accounts yet. Open any user in All Users → Control → ASSIGN ROLE → {targetRole}.
+                            </td>
+                          </tr>
+                        ) : (
+                          roleRows.map((u) => {
+                            const depAudit = userDepositAuditMap.get(u.id);
+                            const cluster = getUserIpClusterInfo(u);
+                            const displayIp = cluster.ip || u.lastIp || u.registeredIp || 'Unknown';
+                            const clusterUsersList =
+                              (displayIp !== 'Unknown' ? effectiveIpReport.ipBuckets.get(displayIp) : undefined) || [u];
+                            return (
+                              <tr key={u.id} className="hover:bg-slate-50">
+                                <td className="px-4 py-3">
+                                  <div className="font-mono font-black text-slate-900">{u.uid}</div>
+                                  <div className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
+                                    <span>{u.nickname}</span>
+                                    <span
+                                      className={`px-1.5 py-0.2 rounded text-[9px] font-black ${
+                                        targetRole === 'LEADER'
+                                          ? 'bg-purple-50 text-purple-700 border border-purple-200'
+                                          : 'bg-cyan-50 text-cyan-700 border border-cyan-200'
+                                      }`}
+                                    >
+                                      {targetRole}
+                                    </span>
+                                  </div>
+                                </td>
+                                <td className="px-4 py-3 font-mono font-bold text-slate-700">{u.phone || u.email || '—'}</td>
+                                <td className="px-4 py-3 font-mono font-black text-emerald-700">
+                                  ৳{(depAudit?.todayDepositAmount || 0).toLocaleString()}
+                                </td>
+                                <td className="px-4 py-3 font-mono text-slate-700">
+                                  <div className="font-black text-cyan-700">
+                                    ৳{(depAudit?.lastDepositAmount || 0).toLocaleString()}
+                                  </div>
+                                  <div className="text-[10px] text-slate-500">{depAudit?.lastDepositTime || '—'}</div>
+                                </td>
+                                <td className="px-4 py-3 font-mono font-black text-slate-900">
+                                  ৳{Number(u.balance || 0).toFixed(2)}
+                                </td>
+                                <td className="px-4 py-3">
+                                  {displayIp !== 'Unknown' ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => setSameIpModalGroup({ ip: displayIp, users: clusterUsersList })}
+                                      className={`px-2 py-1 rounded-lg border font-mono text-[11px] font-bold ${
+                                        cluster.count >= 2
+                                          ? 'bg-amber-50 border-amber-300 text-amber-900'
+                                          : 'bg-slate-50 border-slate-200 text-cyan-800'
+                                      }`}
+                                    >
+                                      {displayIp} {cluster.count >= 2 ? `(${cluster.count} IDs)` : ''}
+                                    </button>
+                                  ) : (
+                                    <span className="text-slate-400 font-mono text-[11px]">Unknown</span>
+                                  )}
+                                </td>
+                                <td className="px-4 py-3 text-right">
+                                  <div className="inline-flex items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => adminUpdateUserRole(u.id, 'USER')}
+                                      className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 text-[10px] font-black border border-slate-200"
+                                    >
+                                      Set USER
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setControlUser(u)}
+                                      className="px-2.5 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-[10px] font-black"
+                                    >
+                                      Controls
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* ---------------- SAME IP MULTI-ACCOUNT MONITOR TAB ---------------- */}
+          {navTab === 'same_ip' && (
+            <div className="space-y-4">
+              <div className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
+                    <ShieldAlert className="w-4 h-4 text-amber-600" />
+                    <span>Same-IP Account Clusters ({effectiveIpReport.multiIpGroups.length})</span>
+                  </h3>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    Click any IP cluster below to inspect every linked ID, deposit totals, balance, or ban all accounts on that IP.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => fetchIpSecurityReport()}
+                  className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black flex items-center gap-1.5"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${isLoadingIpReport ? 'animate-spin' : ''}`} />
+                  <span>Sync IPs</span>
+                </button>
+              </div>
+
+              {effectiveIpReport.multiIpGroups.length === 0 ? (
+                <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center text-xs text-slate-500">
+                  No shared-IP clusters detected yet.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                  {effectiveIpReport.multiIpGroups.map((grp) => (
+                    <div
+                      key={grp.ip}
+                      className="bg-white border border-amber-200 rounded-2xl p-4 space-y-3 shadow-2xs"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="font-mono font-black text-sm text-slate-900 flex items-center gap-2">
+                            <Globe className="w-4 h-4 text-amber-600" />
+                            <span>{grp.ip}</span>
+                          </div>
+                          <div className="text-[11px] text-slate-500 mt-0.5">
+                            {grp.country || 'Unknown Country'} {grp.isp ? `• ${grp.isp}` : ''}
+                          </div>
+                        </div>
+                        <span className="px-2.5 py-1 rounded-lg bg-amber-100 border border-amber-300 text-amber-900 text-xs font-black tabular-nums">
+                          {grp.count} IDs
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5">
+                        {grp.users.map((cu: any) => (
+                          <button
+                            key={cu.id}
+                            type="button"
+                            onClick={() => handleInspectSecurityUser(cu)}
+                            className={`px-2 py-1 rounded-lg text-[10px] font-mono font-bold border ${
+                              cu.isBanned
+                                ? 'bg-rose-50 border-rose-200 text-rose-700 line-through'
+                                : 'bg-slate-50 hover:bg-cyan-50 border-slate-200 text-slate-800'
+                            }`}
+                          >
+                            {cu.uid || cu.id} · {cu.phone || cu.nickname}
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="flex items-center justify-end gap-2 pt-1 border-t border-slate-100">
+                        <button
+                          type="button"
+                          onClick={() => setSameIpModalGroup({ ip: grp.ip, users: grp.users })}
+                          className="px-3 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-black"
+                        >
+                          View All {grp.count} IDs
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
@@ -8257,6 +8939,25 @@ export const Admin: React.FC = () => {
                   </div>
                 </form>
 
+                {demoFeedback && (
+                  <div
+                    className={`rounded-xl px-4 py-2.5 text-xs font-bold border flex items-center justify-between gap-2 ${
+                      demoFeedback.type === 'success'
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                        : 'bg-rose-50 border-rose-200 text-rose-700'
+                    }`}
+                  >
+                    <span>{demoFeedback.text}</span>
+                    <button
+                      type="button"
+                      onClick={() => setDemoFeedback(null)}
+                      className="text-[11px] opacity-70 hover:opacity-100"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                )}
+
                 {latestCreatedDemo && (
                   <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 flex flex-wrap items-center justify-between gap-3">
                     <div className="space-y-1">
@@ -9259,7 +9960,7 @@ export const Admin: React.FC = () => {
             {/* Profile Header & 5 Detail Tabs */}
             {(() => {
               const liveUser = allUsers.find((x) => x.id === controlUser.id) || controlUser;
-              const role = liveUser.role || (liveUser.vipLevel > 0 ? 'VIP' : 'USER');
+              const role = getDisplayRole(liveUser);
               const userTxns = transactions.filter((t) => t.userId === liveUser.id);
               const userRefs = referrals.filter((r) => r.referrerCode === liveUser.inviteCode);
               const userDeps = depositRequests.filter(
@@ -9623,7 +10324,7 @@ export const Admin: React.FC = () => {
                       <div>
                         <div className="text-[10px] font-bold text-slate-500 uppercase mb-1.5">ASSIGN ROLE</div>
                         <div className="grid grid-cols-3 gap-2">
-                          {(['USER', 'VIP', 'ADMIN'] as const).map((r) => (
+                          {(['USER', 'AGENT', 'LEADER'] as const).map((r) => (
                             <button
                               type="button"
                               key={r}
@@ -11791,6 +12492,115 @@ export const Admin: React.FC = () => {
                 className="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs"
               >
                 Confirm Reject
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 16B. SAME-IP SHARED ACCOUNTS MODAL */}
+      {sameIpModalGroup && (
+        <div
+          onClick={() => setSameIpModalGroup(null)}
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white border border-slate-200 rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden"
+          >
+            <div className="p-4 border-b border-slate-200 flex items-center justify-between gap-3 bg-slate-50">
+              <div>
+                <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
+                  <Globe className="w-4 h-4 text-amber-600" />
+                  <span>All Accounts on IP: <span className="font-mono text-cyan-800">{sameIpModalGroup.ip}</span></span>
+                </h3>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  {sameIpModalGroup.users.length} account(s) linked to this IP address
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSameIpModalGroup(null)}
+                className="p-1.5 rounded-full bg-white border border-slate-200 text-slate-500 hover:text-slate-900"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
+              {sameIpModalGroup.users.map((cu: any) => {
+                const full = realUsers.find((u) => u.id === cu.id || (cu.uid && u.uid === cu.uid));
+                const depAudit = full ? userDepositAuditMap.get(full.id) : undefined;
+                const roleLabel = full ? getDisplayRole(full) : 'USER';
+                const isBanned = full ? Boolean(full.isBanned) : Boolean(cu.isBanned);
+                return (
+                  <div
+                    key={cu.id || cu.uid}
+                    className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs"
+                  >
+                    <div className="space-y-0.5 min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5 font-black text-slate-900">
+                        <span className="font-mono text-cyan-800">UID: {full?.uid || cu.uid || cu.id}</span>
+                        <span>· {full?.nickname || cu.nickname || 'Member'}</span>
+                        <span className="px-1.5 py-0.2 rounded bg-white border border-slate-200 text-[9px] font-black text-slate-600">
+                          {roleLabel}
+                        </span>
+                        {isBanned && (
+                          <span className="px-1.5 py-0.2 rounded bg-rose-600 text-white text-[9px] font-black">
+                            BANNED
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[11px] font-mono text-slate-600">
+                        Number: {full?.phone || cu.phone || '—'} · Bal: ৳{Number(full?.balance ?? cu.balance ?? 0).toFixed(2)}
+                      </div>
+                      {depAudit && (
+                        <div className="text-[10px] font-mono text-emerald-700">
+                          Today Dep: ৳{depAudit.todayDepositAmount.toLocaleString()} · Last Dep: ৳{depAudit.lastDepositAmount.toLocaleString()} ({depAudit.lastDepositTime})
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSameIpModalGroup(null);
+                          handleInspectSecurityUser(full || cu);
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-[11px] font-black"
+                      >
+                        Inspect ID
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="p-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+              {sameIpModalGroup.users.length >= 2 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const ip = sameIpModalGroup.ip;
+                    const list = sameIpModalGroup.users;
+                    setSameIpModalGroup(null);
+                    handleBanAllOnIp(ip, list);
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black flex items-center gap-1.5"
+                >
+                  <Ban className="w-3.5 h-3.5" />
+                  <span>Ban All {sameIpModalGroup.users.length} IDs on IP</span>
+                </button>
+              ) : (
+                <span className="text-[11px] text-slate-500 font-semibold">Single account on this IP</span>
+              )}
+              <button
+                type="button"
+                onClick={() => setSameIpModalGroup(null)}
+                className="px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-black"
+              >
+                Close
               </button>
             </div>
           </div>

@@ -2048,9 +2048,9 @@ async function startServer() {
           ? { lockedBalance: Math.max(0, Number(patch.lockedBalance) || 0) }
           : {})
       };
-      store.users[idx] = { ...store.users[idx], ...normalizedPatch, updatedAt: Date.now() };
+      store.users[idx] = { ...store.users[idx], ...normalizedPatch, updatedAt: Number(normalizedPatch.updatedAt || Date.now()) };
       saveStore(store);
-      patchFirestoreDoc('users', String(store.users[idx].id), store.users[idx]).catch(() => false);
+      await patchFirestoreDoc('users', String(store.users[idx].id), store.users[idx]).catch(() => false);
     }
     res.json({ success: true, user: idx >= 0 ? store.users[idx] : null });
   });
@@ -3165,6 +3165,86 @@ async function startServer() {
 
   let lastMentorDataFbHydrateAt = 0;
 
+  const fetchAndMergeUserForMentorServer = async (
+    targetId?: string,
+    targetUid?: string,
+    targetPhone?: string
+  ): Promise<any | null> => {
+    const cleanId = String(targetId || '').trim();
+    const cleanUid = String(targetUid || '').trim();
+    const normP = normalizePhoneServer(String(targetPhone || ''));
+
+    const localIdx = (store.users || []).findIndex(
+      (x: any) =>
+        (cleanId && (x.id === cleanId || x.uid === cleanId)) ||
+        (cleanUid && x.uid === cleanUid) ||
+        (normP && normalizePhoneServer(x.phone || '') === normP)
+    );
+    const localUser = localIdx >= 0 ? store.users[localIdx] : null;
+
+    let fbDoc: any = null;
+    if (cleanId) {
+      fbDoc = (await getFirestoreDoc('users', cleanId).catch(() => null)) as any;
+      if (!fbDoc) {
+        const sanitized = cleanId.replace(/[^a-zA-Z0-9_-]/g, '_');
+        if (sanitized !== cleanId) {
+          fbDoc = (await getFirestoreDoc('users', sanitized).catch(() => null)) as any;
+        }
+      }
+    }
+    if (!fbDoc && (cleanUid || (localUser && localUser.uid))) {
+      const uidLookup = cleanUid || String(localUser.uid);
+      const qUid = await runFirestoreQuery({
+        from: [{ collectionId: 'users' }],
+        where: { fieldFilter: { field: { fieldPath: 'uid' }, op: 'EQUAL', value: { stringValue: uidLookup } } },
+        limit: 1
+      }).catch(() => []);
+      if (qUid[0]?.data) fbDoc = { ...qUid[0].data, id: String(qUid[0].data.id || qUid[0].id) };
+    }
+    if (!fbDoc && (normP || (localUser && localUser.phone))) {
+      const phoneLookup = normP || normalizePhoneServer(String(localUser.phone || ''));
+      if (phoneLookup) {
+        const qPh = await runFirestoreQuery({
+          from: [{ collectionId: 'users' }],
+          where: { fieldFilter: { field: { fieldPath: 'phone' }, op: 'EQUAL', value: { stringValue: phoneLookup } } },
+          limit: 1
+        }).catch(() => []);
+        if (qPh[0]?.data) fbDoc = { ...qPh[0].data, id: String(qPh[0].data.id || qPh[0].id) };
+      }
+    }
+    if (!fbDoc && !localUser) {
+      const fbList = await listFirestoreCollection('users', 400).catch(() => []);
+      const found = fbList.find((row: any) => {
+        const d = row.data || {};
+        return (
+          (cleanId && (row.id === cleanId || d.id === cleanId || d.uid === cleanId)) ||
+          (cleanUid && d.uid === cleanUid) ||
+          (normP && normalizePhoneServer(d.phone || '') === normP)
+        );
+      });
+      if (found?.data) fbDoc = { ...found.data, id: String(found.data.id || found.id) };
+    }
+
+    let merged: any = null;
+    if (localUser && fbDoc) {
+      const localTs = Number(localUser.updatedAt || 0);
+      const fbTs = Number(fbDoc.updatedAt || 0);
+      merged = fbTs >= localTs ? { ...localUser, ...fbDoc, id: String(fbDoc.id || localUser.id) } : { ...fbDoc, ...localUser, id: String(localUser.id || fbDoc.id) };
+    } else {
+      merged = fbDoc || localUser;
+    }
+
+    if (merged) {
+      if (localIdx >= 0) {
+        store.users[localIdx] = merged;
+      } else {
+        store.users.push(merged);
+      }
+      saveStore(store);
+    }
+    return merged;
+  };
+
   const resolveAuthorizedMentor = async (
     _settingsDoc: Record<string, any>,
     mentorId: string,
@@ -3178,20 +3258,11 @@ async function startServer() {
     if (!targetUserId) return null;
     if (signMentorToken(cleanId, 'USER_MENTOR_AUTH') !== token) return null;
 
-    let u = (store.users || []).find(
-      (x: any) => x.id === targetUserId || x.uid === targetUserId
-    );
-    if (!u) {
-      u = (await getFirestoreDoc('users', targetUserId).catch(() => null)) as any;
-      if (!u) {
-        const fbList = await listFirestoreCollection('users', 400).catch(() => []);
-        const found = fbList.find((row: any) => row.id === targetUserId || row.data?.id === targetUserId || row.data?.uid === targetUserId);
-        if (found?.data) u = { ...found.data, id: String(found.data.id || found.id) };
-      }
-      if (u && !store.users.some((x: any) => x.id === u.id)) {
-        store.users.push(u);
-      }
-    }
+    const u =
+      (await fetchAndMergeUserForMentorServer(targetUserId, targetUserId)) ||
+      (targetUserId === 'ADMIN001'
+        ? { id: 'ADMIN001', uid: 'ADMIN001', phone: '0199', nickname: 'Super Admin', role: 'ADMIN', isMentor: true }
+        : null);
     if (!isUserMentorEligibleServer(u)) return null;
 
     return {
@@ -3219,34 +3290,12 @@ async function startServer() {
       });
     }
 
-    let matchedUser = findUserServer(autoUserId, autoUserUid, autoUserPhone);
-    if (!matchedUser && autoUserId) {
-      matchedUser = (await getFirestoreDoc('users', autoUserId).catch(() => null)) as any;
-    }
-    if (!matchedUser && autoUserUid) {
-      const qUid = await runFirestoreQuery({
-        from: [{ collectionId: 'users' }],
-        where: { fieldFilter: { field: { fieldPath: 'uid' }, op: 'EQUAL', value: { stringValue: autoUserUid } } },
-        limit: 1
-      }).catch(() => []);
-      if (qUid[0]?.data) matchedUser = { ...qUid[0].data, id: String(qUid[0].data.id || qUid[0].id) };
-    }
-    if (!matchedUser) {
-      const fbList = await listFirestoreCollection('users', 400).catch(() => []);
-      const normP = normalizePhoneServer(autoUserPhone);
-      const found = fbList.find((row: any) => {
-        const d = row.data || {};
-        return (
-          (autoUserId && (row.id === autoUserId || d.id === autoUserId || d.uid === autoUserId)) ||
-          (autoUserUid && d.uid === autoUserUid) ||
-          (normP && normalizePhoneServer(d.phone || '') === normP)
-        );
-      });
-      if (found?.data) matchedUser = { ...found.data, id: String(found.data.id || found.id) };
-    }
-    if (matchedUser && !store.users.some((x: any) => x.id === matchedUser.id)) {
-      store.users.push(matchedUser);
-      saveStore(store);
+    const adminReqOk = isAuthorizedAdminRequest(req, store.settings);
+    let matchedUser = await fetchAndMergeUserForMentorServer(autoUserId, autoUserUid, autoUserPhone);
+    if (!matchedUser && (adminReqOk || autoUserId === 'ADMIN001' || normalizePhoneServer(autoUserPhone) === '0199')) {
+      if (adminReqOk) {
+        matchedUser = { id: 'ADMIN001', uid: 'ADMIN001', phone: '0199', nickname: 'Super Admin', role: 'ADMIN', isMentor: true };
+      }
     }
     if (!matchedUser || !isUserMentorEligibleServer(matchedUser)) {
       return res.status(403).json({
@@ -6853,102 +6902,136 @@ async function startServer() {
     return String(Math.floor(700000 + Math.random() * 299999));
   };
 
-  app.get('/api/admin/demo-users', (req, res) => {
+  app.get('/api/admin/demo-users', async (req, res) => {
     if (!isAuthorizedAdminRequest(req, store.settings)) {
       return res.status(403).json({ success: false, message: 'Admin authorization required' });
     }
-    const demos = (store.users || [])
-      .filter((u: any) => u && u.isDemo === true)
-      .map(({ loginPasswordHash: _h, ...safe }: any) => safe);
-    res.json({ success: true, users: demos, demoUsers: demos });
+    try {
+      if (!Array.isArray(store.users)) store.users = [];
+      const fbDemos = await runFirestoreQuery({
+        from: [{ collectionId: 'users' }],
+        where: {
+          fieldFilter: {
+            field: { fieldPath: 'isDemo' },
+            op: 'EQUAL',
+            value: { booleanValue: true }
+          }
+        },
+        limit: 200
+      }).catch(() => []);
+      if (fbDemos.length > 0) {
+        const localIds = new Set((store.users || []).map((u: any) => String(u.id)));
+        let mergedNew = false;
+        for (const item of fbDemos) {
+          const cand = { ...item.data, id: String(item.data?.id || item.id) };
+          if (!localIds.has(cand.id)) {
+            store.users.push(cand);
+            localIds.add(cand.id);
+            mergedNew = true;
+          }
+        }
+        if (mergedNew) saveStore(store);
+      }
+      const demos = (store.users || [])
+        .filter((u: any) => u && u.isDemo === true)
+        .map(({ loginPasswordHash: _h, ...safe }: any) => safe);
+      res.json({ success: true, users: demos, demoUsers: demos });
+    } catch (err: any) {
+      res.status(500).json({ success: false, message: err?.message || 'Failed to load demo accounts' });
+    }
   });
 
   app.post('/api/admin/demo-users', async (req, res) => {
     if (!isAuthorizedAdminRequest(req, store.settings)) {
       return res.status(403).json({ success: false, message: 'Admin authorization required' });
     }
-    const { action = 'create', phone, password, initialBalance, nickname, userId, balance } = req.body || {};
+    try {
+      if (!Array.isArray(store.users)) store.users = [];
+      const { action = 'create', phone, password, initialBalance, nickname, userId, balance } = req.body || {};
 
-    if (action === 'set_balance') {
-      const targetIdx = store.users.findIndex((u: any) => u.isDemo === true && (u.id === userId || u.uid === userId));
-      if (targetIdx < 0) {
-        return res.status(404).json({ success: false, message: 'Demo user not found' });
+      if (action === 'set_balance') {
+        const targetIdx = store.users.findIndex((u: any) => u.isDemo === true && (u.id === userId || u.uid === userId));
+        if (targetIdx < 0) {
+          return res.status(404).json({ success: false, message: 'Demo user not found' });
+        }
+        const nextBal = Math.max(0, +(Number(balance ?? initialBalance ?? 0) || 0).toFixed(2));
+        store.users[targetIdx].balance = nextBal;
+        store.users[targetIdx].turnoverRequired = 0;
+        store.users[targetIdx].updatedAt = Date.now();
+        saveStore(store);
+        patchFirestoreDoc('users', String(store.users[targetIdx].id), store.users[targetIdx]).catch(() => false);
+        const { loginPasswordHash: _h, ...safeUser } = store.users[targetIdx];
+        return res.json({ success: true, user: safeUser });
       }
-      const nextBal = Math.max(0, +(Number(balance ?? initialBalance ?? 0) || 0).toFixed(2));
-      store.users[targetIdx].balance = nextBal;
-      store.users[targetIdx].turnoverRequired = 0;
-      store.users[targetIdx].updatedAt = Date.now();
-      saveStore(store);
-      patchFirestoreDoc('users', String(store.users[targetIdx].id), store.users[targetIdx]).catch(() => false);
-      const { loginPasswordHash: _h, ...safeUser } = store.users[targetIdx];
-      return res.json({ success: true, user: safeUser });
-    }
 
-    if (action === 'delete') {
-      const target = store.users.find((u: any) => u.isDemo === true && (u.id === userId || u.uid === userId));
-      if (!target) {
-        return res.status(404).json({ success: false, message: 'Demo user not found' });
+      if (action === 'delete') {
+        const target = store.users.find((u: any) => u.isDemo === true && (u.id === userId || u.uid === userId));
+        if (!target) {
+          return res.status(404).json({ success: false, message: 'Demo user not found' });
+        }
+        store.users = store.users.filter((u: any) => u.id !== target.id);
+        saveStore(store);
+        deleteFirestoreDoc('users', String(target.id)).catch(() => false);
+        return res.json({ success: true, deletedId: target.id });
       }
-      store.users = store.users.filter((u: any) => u.id !== target.id);
+
+      const cleanPhone = normalizePhoneServer(String(phone || '')) || generateUniqueDemoPhone();
+      const existingWithPhone = findUserServer(undefined, undefined, cleanPhone);
+      if (existingWithPhone) {
+        return res.status(409).json({ success: false, message: `Phone ${cleanPhone} already exists! Use another number or Random.` });
+      }
+      const cleanPass =
+        String(password || '').trim() ||
+        `DW${Math.random().toString(36).slice(2, 6).toUpperCase()}${Math.floor(10 + Math.random() * 89)}`;
+      const nowMs = Date.now();
+      const demoUid = generateUniqueDemoUid();
+      const initBal = Math.max(0, +(Number(initialBalance || 0) || 0).toFixed(2));
+      const demoId = `demo_${nowMs}_${Math.random().toString(36).slice(2, 6)}`;
+      const demoUser = {
+        id: demoId,
+        uid: demoUid,
+        phone: cleanPhone,
+        email: '',
+        verifiedEmail: `demo.${demoUid}@deshiwin.demo`,
+        gmailVerified: true,
+        gmailVerifiedAt: new Date(nowMs).toISOString(),
+        nickname: String(nickname || '').trim() || `Demo_${demoUid.slice(-4)}`,
+        avatar: '',
+        balance: initBal,
+        safeBalance: 0,
+        lockedBalance: 0,
+        vipLevel: 0,
+        exp: 0,
+        totalDeposited: 0,
+        totalWithdrawn: 0,
+        inviteCode: `DM${demoUid}`,
+        referredBy: '',
+        lastLogin: new Date(nowMs).toLocaleString(),
+        isLoggedIn: false,
+        loginPassword: cleanPass,
+        loginPasswordHash: sha256HexServer(cleanPass),
+        turnoverRequired: 0,
+        turnoverCompleted: 0,
+        isBanned: false,
+        role: 'USER',
+        isDemo: true,
+        isMentor: false,
+        createdAt: new Date(nowMs).toISOString(),
+        updatedAt: nowMs
+      };
+
+      store.users.unshift(demoUser);
       saveStore(store);
-      deleteFirestoreDoc('users', String(target.id)).catch(() => false);
-      return res.json({ success: true, deletedId: target.id });
+      await patchFirestoreDoc('users', String(demoUser.id), demoUser).catch(() => false);
+      const { loginPasswordHash: _h, ...safeDemo } = demoUser;
+      res.json({
+        success: true,
+        user: safeDemo,
+        credentials: { phone: cleanPhone, password: cleanPass, uid: demoUid }
+      });
+    } catch (err: any) {
+      res.status(500).json({ success: false, message: err?.message || 'Unable to create demo account' });
     }
-
-    const cleanPhone = normalizePhoneServer(String(phone || '')) || generateUniqueDemoPhone();
-    const existingWithPhone = findUserServer(undefined, undefined, cleanPhone);
-    if (existingWithPhone) {
-      return res.status(409).json({ success: false, message: `Phone ${cleanPhone} already exists! Use another number or Random.` });
-    }
-    const cleanPass =
-      String(password || '').trim() ||
-      `DW${Math.random().toString(36).slice(2, 6).toUpperCase()}${Math.floor(10 + Math.random() * 89)}`;
-    const nowMs = Date.now();
-    const demoUid = generateUniqueDemoUid();
-    const initBal = Math.max(0, +(Number(initialBalance || 0) || 0).toFixed(2));
-    const demoId = `demo_${nowMs}_${Math.random().toString(36).slice(2, 6)}`;
-    const demoUser = {
-      id: demoId,
-      uid: demoUid,
-      phone: cleanPhone,
-      email: '',
-      verifiedEmail: `demo.${demoUid}@deshiwin.demo`,
-      gmailVerified: true,
-      gmailVerifiedAt: new Date(nowMs).toISOString(),
-      nickname: String(nickname || '').trim() || `Demo_${demoUid.slice(-4)}`,
-      avatar: '',
-      balance: initBal,
-      safeBalance: 0,
-      lockedBalance: 0,
-      vipLevel: 0,
-      exp: 0,
-      totalDeposited: 0,
-      totalWithdrawn: 0,
-      inviteCode: `DM${demoUid}`,
-      referredBy: '',
-      lastLogin: new Date(nowMs).toLocaleString(),
-      isLoggedIn: false,
-      loginPassword: cleanPass,
-      loginPasswordHash: sha256HexServer(cleanPass),
-      turnoverRequired: 0,
-      turnoverCompleted: 0,
-      isBanned: false,
-      role: 'USER',
-      isDemo: true,
-      isMentor: false,
-      createdAt: new Date(nowMs).toISOString(),
-      updatedAt: nowMs
-    };
-
-    store.users.unshift(demoUser);
-    saveStore(store);
-    await patchFirestoreDoc('users', String(demoUser.id), demoUser).catch(() => false);
-    const { loginPasswordHash: _h, ...safeDemo } = demoUser;
-    res.json({
-      success: true,
-      user: safeDemo,
-      credentials: { phone: cleanPhone, password: cleanPass, uid: demoUid }
-    });
   });
 
   app.post('/api/channels/withdraw', async (req, res) => {

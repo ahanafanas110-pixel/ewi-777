@@ -274,7 +274,6 @@ export const EwiWinGo: React.FC = () => {
           type="button"
           onClick={() => {
             setNowMs(Date.now());
-            showToast('Market synced');
           }}
           className="p-2 rounded-full bg-white/15 hover:bg-white/25 active:rotate-180 transition-transform"
           aria-label="Refresh"

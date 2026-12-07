@@ -180,7 +180,6 @@ export const MinesGame: React.FC = () => {
       setHitMineIdx(idx);
       setGameActive(false);
       setRoundEnded('lost');
-      showToast('BOOM! You hit a hidden mine.');
       setHistory((prev) => [
         {
           id: `mn_${Date.now()}`,
@@ -240,7 +239,6 @@ export const MinesGame: React.FC = () => {
           <button
             onClick={() => {
               syncServerDataNow();
-              showToast('Wallet balance synced');
             }}
             className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/30 backdrop-blur-xs border border-cyan-300/35 text-xs font-black tabular-nums active:scale-95"
           >

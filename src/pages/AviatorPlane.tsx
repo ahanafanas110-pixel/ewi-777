@@ -587,7 +587,6 @@ export const AviatorPlane: React.FC = () => {
 
     if (phase !== 'waiting') {
       updateSlot(slotId, { queuedForNext: !sl.queuedForNext });
-      showToast(!sl.queuedForNext ? `Slot #${slotId} queued for next round` : `Slot #${slotId} queue cancelled`);
       return;
     }
 
@@ -651,7 +650,6 @@ export const AviatorPlane: React.FC = () => {
       serverStateRef.current.crashPoint = res.crashPoint || cashMult;
       setPhase('crashed');
       setMultiplier(res.crashPoint || cashMult);
-      showToast(`Flew away @ ${(res.crashPoint || cashMult).toFixed(2)}x!`);
     }
   };
 
@@ -686,7 +684,7 @@ export const AviatorPlane: React.FC = () => {
         <div className="relative z-10 flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => showToast('Balance synced')}
+            onClick={() => {}}
             className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-cyan-50 border border-cyan-200 text-xs font-black font-mono tabular-nums text-cyan-800 active:scale-95"
           >
             <span>৳{Math.max(0, (user.balance || 0) - (user.lockedBalance || 0)).toFixed(0)}</span>

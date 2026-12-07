@@ -637,7 +637,6 @@ export const LuckyJetGame: React.FC = () => {
     // Queue for Next Round if mid-flight or crashed
     if (phase !== 'waiting') {
       updateSlot(slotId, { queuedForNext: !sl.queuedForNext });
-      showToast(!sl.queuedForNext ? `Slot #${slotId} queued for next flight` : `Slot #${slotId} queue cancelled`);
       return;
     }
 
@@ -701,7 +700,6 @@ export const LuckyJetGame: React.FC = () => {
       serverStateRef.current.crashPoint = res.crashPoint || cashMult;
       setPhase('crashed');
       setMultiplier(res.crashPoint || cashMult);
-      showToast(`Lucky Joe flew away @ ${(res.crashPoint || cashMult).toFixed(2)}x!`);
     }
   };
 
@@ -745,7 +743,7 @@ export const LuckyJetGame: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => showToast('Balance synced')}
+            onClick={() => {}}
             className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-cyan-50 border border-cyan-200 text-xs font-black font-mono tabular-nums text-cyan-800 active:scale-95"
           >
             <span>৳{Math.max(0, (user.balance || 0) - (user.lockedBalance || 0)).toFixed(0)}</span>

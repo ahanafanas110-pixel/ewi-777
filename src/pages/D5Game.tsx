@@ -275,7 +275,6 @@ export const D5Game: React.FC = () => {
       showToast(res.message);
       return;
     }
-    showToast(`Deshi 5D Bet placed: ${selectedPos} ${betSlip.label}`);
     setBetSlip(null);
   };
 
@@ -357,7 +356,7 @@ export const D5Game: React.FC = () => {
             >
               <CustomerServiceLogo size={24} />
             </button>
-            <button onClick={() => showToast('Game audio toggled')} className="p-1 text-white/90">
+            <button type="button" aria-label="Sound" className="p-1 text-white/90">
               <Volume2 className="w-5 h-5" />
             </button>
           </div>
@@ -371,7 +370,6 @@ export const D5Game: React.FC = () => {
             <button
               onClick={() => {
                 syncServerDataNow();
-                showToast('Wallet balance refreshed');
               }}
               className="text-slate-400 hover:text-[#0891B2] active:rotate-180 transition-transform"
             >

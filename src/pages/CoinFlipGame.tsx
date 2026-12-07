@@ -172,7 +172,7 @@ export const CoinFlipGame: React.FC = () => {
         <div className="relative z-10 flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => showToast('Wallet synced')}
+            onClick={() => {}}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/30 border border-cyan-300/35 text-xs font-black font-mono tabular-nums text-cyan-100"
           >
             <span>৳{Math.max(0, (user.balance || 0) - (user.lockedBalance || 0)).toFixed(2)}</span>

@@ -1694,7 +1694,6 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
       setPendingOrders((prev) => [entry, ...prev]);
       setPendingTradeMode(false);
       setOrderModalDirection(null);
-      showToast(`Pending ${orderModalDirection === 'UP' ? 'BUY' : 'SELL'} scheduled for ${pendingClockStr}`);
       return;
     }
 
@@ -1730,7 +1729,6 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
     setPendingOrders((prev) => [entry, ...prev]);
     setTimerModalOpen(false);
     setPendingTradeMode(false);
-    showToast(`Pending ${pendingDirection === 'UP' ? 'BUY' : 'SELL'} scheduled for ${pendingClockStr}`);
   };
 
   const handleExit = () => {
@@ -2215,7 +2213,6 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                         type="button"
                         onClick={() => {
                           setPendingOrders((prev) => prev.filter((x) => x.id !== p.id));
-                          showToast('Cancelled pending trade');
                         }}
                         className="p-1.5 rounded-lg bg-white border border-rose-200 text-rose-600"
                         aria-label="Cancel pending trade"

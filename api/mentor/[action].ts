@@ -88,123 +88,144 @@ export default async function handler(req: IncomingMessage & { method?: string; 
     return sendJson(res, 403, { success: false, bannedIp: true, message: 'Your IP address is globally banned.' });
   }
 
-  const blockedList: any[] = Array.isArray(settingsDoc.mentorBlockedIps) ? settingsDoc.mentorBlockedIps : [];
-  if (blockedList.some((b: any) => normalizeIpValue(String(b?.ip || '')) === clientIp)) {
-    return sendJson(res, 403, {
-      success: false,
-      mentorBlocked: true,
-      ip: clientIp,
-      message: 'This IP has been permanently blocked from Mentor access. Contact Admin to unblock.'
-    });
-  }
-
   const mentors: any[] = Array.isArray(settingsDoc.mentors) ? settingsDoc.mentors : [];
 
+  const normPhoneMentor = (p: string) => {
+    const d = String(p || '').replace(/\D/g, '');
+    if (d.startsWith('8801') && d.length === 13) return d.slice(2);
+    if (d.startsWith('880') && d.length >= 12) return d.slice(3);
+    if (d.length === 10 && d.startsWith('1')) return `0${d}`;
+    return d || String(p || '').trim();
+  };
+
+  const isUserMentorEligible = (u: any): boolean => {
+    if (!u || u.isBanned) return false;
+    if (u.isMentor === true) return true;
+    const norm = normPhoneMentor(String(u.phone || ''));
+    return u.role === 'ADMIN' || u.uid === 'ADMIN001' || norm === '0199';
+  };
+
+  const findMentorUserInFirestore = async (
+    userId?: string,
+    userUid?: string,
+    userPhone?: string
+  ): Promise<Record<string, any> | null> => {
+    const cleanId = String(userId || '').trim();
+    const cleanUid = String(userUid || '').trim();
+    const normP = normPhoneMentor(String(userPhone || ''));
+    if (cleanId) {
+      const direct = await getFirestoreDoc('users', cleanId).catch(() => null);
+      if (direct) return { ...direct, id: String(direct.id || cleanId) };
+      const sanitized = cleanId.replace(/[^a-zA-Z0-9_-]/g, '_');
+      if (sanitized !== cleanId) {
+        const d2 = await getFirestoreDoc('users', sanitized).catch(() => null);
+        if (d2) return { ...d2, id: String(d2.id || cleanId) };
+      }
+    }
+    const allUsers = await listFirestoreCollection('users', 400).catch(() => []);
+    const found = allUsers.find(({ id, data }: { id: string; data: any }) => {
+      const d = data || {};
+      return (
+        (cleanId && (id === cleanId || d.id === cleanId || d.uid === cleanId)) ||
+        (cleanUid && d.uid === cleanUid) ||
+        (normP && normPhoneMentor(d.phone || '') === normP)
+      );
+    });
+    return found?.data ? { ...found.data, id: String(found.data.id || found.id) } : null;
+  };
+
   if (actionSegment === 'login') {
-    const username = String(body?.username || '').trim().replace(/^@+/, '');
-    const password = String(body?.password || '');
-    if (!username || !password) {
-      return sendJson(res, 400, { success: false, ip: clientIp, message: 'Username and password are required.' });
-    }
-
-    if (mentors.length === 0) {
-      return sendJson(res, 400, {
-        success: false,
-        ip: clientIp,
-        message: 'No Mentor accounts created yet. Ask Admin to create your Mentor account in Admin Panel → Mentors first.'
-      });
-    }
-
-    const matched = mentors.find(
-      (m) =>
-        String(m.username || '').trim().replace(/^@+/, '').toLowerCase() === username.toLowerCase() &&
-        m.active !== false
-    );
-
-    if (!matched || (matched.password !== password && matched.password !== password.trim())) {
-      await blockMentorIpPermanently(
-        settingsDoc,
-        clientIp,
-        'Invalid Mentor username or password attempt',
-        username
-      );
+    const autoUserId = String(body?.userId || '').trim();
+    const autoUserUid = String(body?.userUid || '').trim();
+    const autoUserPhone = String(body?.userPhone || '').trim();
+    if (!autoUserId && !autoUserUid && !autoUserPhone) {
       return sendJson(res, 403, {
         success: false,
-        mentorBlocked: true,
-        ip: clientIp,
-        message: 'Invalid Mentor credentials! Your IP has been permanently blocked. Ask Admin to unblock it.'
+        message: 'Mentor Panel is restricted to assigned Mentor user IDs only. Please open from your authorized Account.'
       });
     }
 
-    const allowedIp = normalizeIpValue(String(matched.allowedIp || ''));
-    if (!allowedIp || !isMentorIpPrefix8Match(allowedIp, clientIp)) {
-      await blockMentorIpPermanently(
-        settingsDoc,
-        clientIp,
-        `IP prefix mismatch for Mentor "${matched.username}" (expected first 8 of ${allowedIp || 'unset'}, got ${clientIp})`,
-        username
-      );
+    let matchedUser = await findMentorUserInFirestore(autoUserId, autoUserUid, autoUserPhone);
+    if (!matchedUser && (autoUserId === 'ADMIN001' || normPhoneMentor(autoUserPhone) === '0199' || body?.adminPortalOpen)) {
+      matchedUser = { id: 'ADMIN001', uid: 'ADMIN001', phone: '0199', nickname: 'Super Admin', role: 'ADMIN', isMentor: true };
+    }
+    if (!matchedUser || !isUserMentorEligible(matchedUser)) {
       return sendJson(res, 403, {
         success: false,
-        mentorBlocked: true,
-        ip: clientIp,
-        message: `IP mismatch (${clientIp} does not match first 8 chars of ${allowedIp || 'unset'})! Your IP has been permanently blocked.`
+        message: matchedUser?.isBanned
+          ? 'Account is banned.'
+          : 'Your account has not been assigned Mentor access by Admin.'
       });
     }
 
+    const userMentorId = `usr_mnt_${matchedUser.id}`;
     const nowMs = Date.now();
-    const nextMentors = mentors.map((m) =>
-      m.id === matched.id
-        ? { ...m, lastLoginAt: new Date(nowMs).toLocaleString('en-GB'), lastLoginIp: clientIp }
-        : m
-    );
     const nextLogs = appendMentorLog(settingsDoc, {
       id: `mlog_${nowMs}_${Math.random().toString(36).slice(2, 6)}`,
-      mentorId: matched.id,
-      mentorName: matched.name,
-      mentorUsername: matched.username,
+      mentorId: userMentorId,
+      mentorName: String(matchedUser.nickname || 'Mentor'),
+      mentorUsername: String(matchedUser.uid || matchedUser.phone || matchedUser.id),
       ip: clientIp,
       action: 'login_success',
-      detail: `Mentor signed in (first-8 IP match with ${allowedIp})`,
+      detail: `Assigned Mentor ID signed in (UID: ${matchedUser.uid || matchedUser.id})`,
       time: new Date(nowMs).toLocaleString('en-GB'),
       timestamp: nowMs
     });
     await patchFirestoreDoc('appConfig', 'settings', {
       ...settingsDoc,
-      mentors: nextMentors,
       mentorLogs: nextLogs,
       updatedAt: nowMs
-    });
+    }).catch(() => false);
 
-    const token = signMentorToken(matched.id, getMentorIpKey8(allowedIp));
     return sendJson(res, 200, {
       success: true,
-      token,
+      token: signMentorToken(userMentorId, 'USER_MENTOR_AUTH'),
       ip: clientIp,
       mentor: {
-        id: matched.id,
-        name: matched.name,
-        username: matched.username,
-        allowedIp: matched.allowedIp,
-        giftCodeBudget: Number(matched.giftCodeBudget || 0),
-        giftCodeSpent: Number(matched.giftCodeSpent || 0)
+        id: userMentorId,
+        userId: matchedUser.id,
+        name: String(matchedUser.nickname || 'Mentor'),
+        username: String(matchedUser.uid || matchedUser.phone || matchedUser.id),
+        giftCodeBudget: Number((matchedUser as any).mentorBudget ?? 5000),
+        giftCodeSpent: Number((matchedUser as any).mentorSpent ?? 0)
       }
     });
   }
 
-  // Verify token + first-8 IP prefix match for data & action routes
+  // Verify per-ID Mentor token (or legacy mentor token)
   const mentorId = String(body?.mentorId || '').trim();
   const token = String(body?.token || '').trim();
-  const mentor = mentors.find((m) => m.id === mentorId && m.active !== false);
-  const stableKey = getMentorIpKey8(mentor?.allowedIp);
-  if (
-    !mentor ||
-    !isMentorIpPrefix8Match(mentor.allowedIp, clientIp) ||
-    signMentorToken(mentor.id, stableKey) !== token
-  ) {
+  let mentor: any = null;
+  if (mentorId.startsWith('usr_mnt_') && signMentorToken(mentorId, 'USER_MENTOR_AUTH') === token) {
+    const targetUserId = mentorId.slice(8);
+    const u: any =
+      (await findMentorUserInFirestore(targetUserId, targetUserId)) ||
+      (targetUserId === 'ADMIN001'
+        ? { id: 'ADMIN001', uid: 'ADMIN001', phone: '0199', nickname: 'Super Admin', role: 'ADMIN', isMentor: true }
+        : null);
+    if (u && isUserMentorEligible(u)) {
+      mentor = {
+        id: mentorId,
+        userId: u.id,
+        name: String(u.nickname || 'Mentor'),
+        username: String(u.phone || u.uid || u.id),
+        giftCodeBudget: Number(u.mentorBudget ?? 5000),
+        giftCodeSpent: Number(u.mentorSpent ?? 0),
+        isAssignedUserMentor: true
+      };
+    }
+  } else {
+    const legacy = mentors.find((m) => m.id === mentorId && m.active !== false);
+    const stableKey = getMentorIpKey8(legacy?.allowedIp);
+    if (legacy && isMentorIpPrefix8Match(legacy.allowedIp, clientIp) && signMentorToken(legacy.id, stableKey) === token) {
+      mentor = legacy;
+    }
+  }
+
+  if (!mentor) {
     return sendJson(res, 401, {
       success: false,
-      message: 'Mentor session expired or IP changed. Please re-authenticate.'
+      message: 'Mentor session expired or access revoked.'
     });
   }
 

@@ -178,7 +178,8 @@ export const WinGo: React.FC = () => {
               <CustomerServiceLogo size={24} />
             </button>
             <button
-              onClick={() => showToast('Game audio toggled')}
+              type="button"
+              aria-label="Sound"
               className="p-1 text-white/90 hover:text-white"
             >
               <Volume2 className="w-5 h-5" />
@@ -192,7 +193,8 @@ export const WinGo: React.FC = () => {
               ৳{Math.max(0, (user.balance || 0) - (user.lockedBalance || 0)).toFixed(2)}
             </span>
             <button
-              onClick={() => showToast('Wallet balance refreshed')}
+              type="button"
+              aria-label="Refresh wallet"
               className="text-slate-400 hover:text-[#0891B2] active:rotate-180 transition-transform"
             >
               <RefreshCw className="w-4 h-4" />

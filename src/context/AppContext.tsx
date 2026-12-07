@@ -430,7 +430,7 @@ interface AppContextType {
   adminModifyUserBalance: (userId: string, action: 'add' | 'deduct' | 'set', amount: number, reason?: string, opts?: { locked?: boolean; turnover?: number }) => { success: boolean; message: string };
   holdUserBalance: (userId: string, amount?: number, reason?: string) => { success: boolean; message: string };
   releaseLockedBalance: (userId: string, amount?: number, addTurnover?: number) => { success: boolean; message: string };
-  adminUpdateUserRole: (userId: string, role: 'USER' | 'VIP' | 'ADMIN') => void;
+  adminUpdateUserRole: (userId: string, role: 'USER' | 'AGENT' | 'LEADER' | 'VIP' | 'ADMIN') => void;
   adminToggleUserMentor: (userId: string, enable: boolean) => void;
   adminDeleteUser: (userId: string) => void;
   adminSendUserNotice: (userId: string, message: string) => void;
@@ -1987,6 +1987,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const getAdminAuthHeaders = (): Record<string, string> => {
     let token = '';
     let sid = '';
+    let savedAdminPhone = '';
     try {
       token =
         sessionStorage.getItem('ewi777_admin_token') ||
@@ -1996,13 +1997,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         sessionStorage.getItem('ewi777_admin_session_id') ||
         localStorage.getItem('ewi777_admin_session_id') ||
         '';
+      savedAdminPhone =
+        sessionStorage.getItem('ewi777_admin_phone') ||
+        localStorage.getItem('ewi777_admin_phone') ||
+        '';
     } catch {}
-    const phone = normalizePhone(userRef.current?.phone || '');
+    const memberPhone = normalizePhone(userRef.current?.phone || '');
+    const resolvedAdminPhone =
+      savedAdminPhone || (memberPhone === '0199' || userRef.current?.role === 'ADMIN' ? memberPhone : '');
     return {
       ...getAdminIpv4Header(),
       ...(token ? { 'x-admin-session': token, Authorization: `Bearer ${token}` } : {}),
       ...(sid ? { 'x-admin-session-id': sid } : {}),
-      ...(phone === '0199' || userRef.current?.role === 'ADMIN' ? { 'x-admin-phone': phone || '0199' } : {})
+      ...(resolvedAdminPhone ? { 'x-admin-phone': resolvedAdminPhone } : {})
     };
   };
   const loginInFlightRef = useRef<Promise<{ success: boolean; message: string }> | null>(null);
@@ -3295,7 +3302,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             }
             if (serverCreditedAny) {
               await syncServerUserSnapshot();
-              showToast('Deposit completed and added to wallet!');
             }
 
             // Also poll per-order verify endpoint for pending channel deposits of current user
@@ -4250,7 +4256,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setTransactions((txs) => [winTx, ...txs]);
         saveTransactionToFirebase(winTx).catch(() => {});
         confetti({ particleCount: 75, spread: 65 });
-        showToast(`WinGo ${mode} Won! +৳${userWinTotal.toFixed(2)}`);
       }
 
       setWingoResultPopup({
@@ -4439,12 +4444,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       return;
     }
-    if (!canUserAccessMentorPanel(user)) {
+    if (!canUserAccessMentorPanel(user) && !isAdminLoggedIn) {
       try {
         sessionStorage.removeItem('ewi777_mentor_session');
       } catch {}
     }
-  }, [user.isLoggedIn, user.id, user.isMentor, user.role, user.phone, activeTab]);
+  }, [user.isLoggedIn, user.id, user.isMentor, user.role, user.phone, activeTab, isAdminLoggedIn]);
 
   // Instant, race-free Tab Switcher with strict login & mentor guards, clean pathname normalization & back stack
   const navigateToTab = (tab: string, pushHistory = true, customHash?: string) => {
@@ -4453,7 +4458,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (targetTab !== tab) {
       showToast('Please login or register first to access Deshi Win!');
     }
-    if (targetTab === 'mentor' && !canUserAccessMentorPanel(userRef.current)) {
+    if (targetTab === 'mentor' && !canUserAccessMentorPanel(userRef.current) && !isAdminLoggedInRef.current) {
       try {
         sessionStorage.removeItem('ewi777_mentor_session');
       } catch {}
@@ -4776,7 +4781,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setTransactions((txs) => [winTx, ...txs]);
           saveTransactionToFirebase(winTx).catch(() => {});
           confetti({ particleCount: 70, spread: 60 });
-          showToast(`Binary Trade Won! +৳${balanceDelta.toFixed(2)}`);
         }
 
         return updated;
@@ -5670,6 +5674,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             try {
               sessionStorage.setItem('ewi777_admin_token', String(data.sessionToken));
               localStorage.setItem('ewi777_admin_token', String(data.sessionToken));
+              sessionStorage.setItem('ewi777_admin_phone', cleanPhone);
+              localStorage.setItem('ewi777_admin_phone', cleanPhone);
               localStorage.setItem('win777_admin_auth', 'true');
             } catch {}
           }
@@ -5736,6 +5742,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         try {
           sessionStorage.setItem('ewi777_admin_session_id', sessionId);
           localStorage.setItem('ewi777_admin_session_id', sessionId);
+          sessionStorage.setItem('ewi777_admin_phone', cleanPhone);
+          localStorage.setItem('ewi777_admin_phone', cleanPhone);
           localStorage.setItem('win777_admin_auth', 'true');
         } catch {}
         saveAppSettingsToFirebase({ ...adminSettingsRef.current, activeAdminSession: nextSession, updatedAt: nowMs }).catch(() => {});
@@ -5802,6 +5810,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           try {
             sessionStorage.setItem('ewi777_admin_token', String(data.sessionToken));
             localStorage.setItem('ewi777_admin_token', String(data.sessionToken));
+            sessionStorage.setItem('ewi777_admin_phone', cleanPhone);
+            localStorage.setItem('ewi777_admin_phone', cleanPhone);
             localStorage.setItem('win777_admin_auth', 'true');
           } catch {}
         }
@@ -5815,7 +5825,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       logAdminAccessEntry('login_failed', cleanPhone).catch(() => {});
       return { success: false, message: data.message || 'Invalid or expired 2FA code!' };
     } catch {
-      return { success: false, message: 'Unable to reach 2FA verification server.' };
+      return { success: false, message: 'Unable to reach 2FA verification server!' };
     }
   };
 
@@ -5835,6 +5845,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     try {
       sessionStorage.removeItem('ewi777_admin_token');
       localStorage.removeItem('ewi777_admin_token');
+      sessionStorage.removeItem('ewi777_admin_phone');
+      localStorage.removeItem('ewi777_admin_phone');
       localStorage.setItem('win777_admin_auth', 'false');
     } catch {}
     if (sid) {
@@ -6220,7 +6232,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setTransactions((prev) => [pendingTx, ...prev]);
     saveTransactionToFirebase(pendingTx).catch(() => {});
 
-    showToast('Deposit submitted! Verification in progress.');
     return { success: true, message: 'Submitted' };
   };
 
@@ -6427,7 +6438,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               .catch(() => {});
           }
           confetti({ particleCount: 70, spread: 60 });
-          showToast(`Deposit ৳${dep.amount} completed & credited!`);
         }
         return { status: 'approved', autoCompleted: true };
       }
@@ -7214,7 +7224,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     saveTransactionToFirebase(vipClaimTx).catch(() => {});
 
     confetti({ particleCount: 75, spread: 70 });
-    showToast(`VIP${level} Bonus of ৳${amount.toLocaleString()} auto-added to your wallet!`);
     return { success: true, message: 'Claimed' };
   };
 
@@ -7360,15 +7369,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setTransactions((prev) => [newTx, ...prev]);
     saveTransactionToFirebase(newTx).catch(() => {});
-    showToast(
-      isDemoUser
-        ? isUsdt
-          ? `Demo USDT withdrawal (${computedUsd} USDT / ৳${amount}) completed automatically!`
-          : `Demo ${method} withdrawal ৳${amount} completed automatically!`
-        : isUsdt
-        ? `USDT withdrawal (${computedUsd} USDT / ৳${amount}) submitted!`
-        : `Withdrawal of ৳${amount} submitted! Status: Pending`
-    );
+    if (!isDemoUser) {
+      showToast(
+        isUsdt
+          ? `USDT withdrawal (${computedUsd} USDT / ৳${amount}) submitted!`
+          : `Withdrawal of ৳${amount} submitted! Status: Pending`
+      );
+    }
     return { success: true, message: isDemoUser ? 'Completed Instantly' : 'Success' };
   };
 
@@ -7649,7 +7656,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     saveTransactionToFirebase(giftTx).catch(() => {});
 
     confetti({ particleCount: 80, spread: 70, origin: { y: 0.5 } });
-    showToast(`Received ৳${bonus.toFixed(2)}!${reasonText ? ` (${reasonText})` : ''}`);
     return { success: true, message: 'Success' };
   };
 
@@ -7720,7 +7726,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setTransactions((prev) => [attTx, ...prev]);
     saveTransactionToFirebase(attTx).catch(() => {});
 
-    showToast(`Collected Day ${day} attendance bonus ৳${target.amount.toFixed(2)}!`);
     confetti({ particleCount: 60, spread: 65 });
     return { success: true, message: 'Claimed' };
   };
@@ -7882,7 +7887,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
     }
 
-    showToast(`WinGo ${mode} bet placed successfully!`);
     setTransactions((prev) => [...txs, ...prev]);
     txs.forEach((tx) => saveTransactionToFirebase(tx).catch(() => {}));
     return { success: true, message: 'Success' };
@@ -8010,7 +8014,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setTransactions((prev) => [tx, ...prev]);
     saveTransactionToFirebase(tx).catch(() => {});
 
-    showToast(`Binary Trade Placed: ${asset} ${direction} @ ${entryPrice.toFixed(decimals)}`);
     return { success: true, message: 'Success' };
   };
 
@@ -8153,7 +8156,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     }
 
-    showToast(`${label} Bet Placed: ৳${amount}`);
     return { success: true, message: 'Bet placed', betId };
   };
 
@@ -8196,7 +8198,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         saveCrashStateToFirebase(nextPool).catch(() => {});
       }
     }
-    showToast(`Bet cancelled & ৳${target.amount} refunded`);
     return { success: true, message: 'Bet cancelled' };
   };
 
@@ -8320,7 +8321,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     saveTransactionToFirebase(tx).catch(() => {});
 
     confetti({ particleCount: 70, spread: 60 });
-    showToast(`Cashed Out @ ${multiplier.toFixed(2)}x! +৳${winAmount.toFixed(2)}`);
     return { success: true, winAmount };
   };
 
@@ -8391,7 +8391,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setTransactions((prev) => [tx, ...prev]);
     saveTransactionToFirebase(tx).catch(() => {});
 
-    showToast(`Aviator Bet Placed: ৳${amount}`);
     return { success: true, message: 'Bet placed', betId };
   };
 
@@ -8431,7 +8430,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     saveTransactionToFirebase(tx).catch(() => {});
 
     confetti({ particleCount: 70, spread: 60 });
-    showToast(`Cashed Out @ ${multiplier.toFixed(2)}x! +৳${winAmount.toFixed(2)}`);
     return { success: true, winAmount };
   };
 
@@ -8514,7 +8512,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setTransactions((prev) => [tx, ...prev]);
     saveTransactionToFirebase(tx).catch(() => {});
     confetti({ particleCount: 65, spread: 60 });
-    showToast(`Mines 777 Win! +৳${winAmount.toFixed(2)} (${multiplier.toFixed(2)}x)`);
     return { success: true, winAmount };
   };
 
@@ -8572,7 +8569,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
     setTransactions((prev) => [tx, ...prev]);
     saveTransactionToFirebase(tx).catch(() => {});
-    showToast(`Coin Flip ${side} (Deshi Win) placed: ৳${amount}`);
     return { success: true, message: 'Bet placed', betId };
   };
 
@@ -8613,7 +8609,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setTransactions((prev) => [tx, ...prev]);
       saveTransactionToFirebase(tx).catch(() => {});
       confetti({ particleCount: 70, spread: 60 });
-      showToast(`Coin Flip Won (${resultSide})! +৳${totalWin.toFixed(2)}`);
     }
     if (roundBetCount > 0) {
       setWingoResultPopup({
@@ -8710,7 +8705,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setTransactions((prev) => [actTx, ...prev]);
     saveTransactionToFirebase(actTx).catch(() => {});
     confetti({ particleCount: 70, spread: 60 });
-    showToast(`Activity Award +৳${rewardAmount.toFixed(2)} credited!`);
     return { success: true, message: 'Award credited' };
   };
 
@@ -9102,7 +9096,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setTransactions((prev) => [fdTx, ...prev]);
     saveTransactionToFirebase(fdTx).catch(() => {});
     confetti({ particleCount: 75, spread: 60 });
-    showToast(`+৳${bonusAmount.toFixed(2)} Extra First Deposit Bonus collected!`);
     return { success: true, message: 'Bonus collected' };
   };
 
@@ -9336,7 +9329,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setTransactions((prev) => [k3WinTx, ...prev]);
       saveTransactionToFirebase(k3WinTx).catch(() => {});
       confetti({ particleCount: 70, spread: 60 });
-      showToast(`Deshi K3 Won +৳${totalWinCredit.toFixed(2)}!`);
     }
 
     setWingoResultPopup({
@@ -9512,7 +9504,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setTransactions((prev) => [d5WinTx, ...prev]);
       saveTransactionToFirebase(d5WinTx).catch(() => {});
       confetti({ particleCount: 70, spread: 60 });
-      showToast(`Deshi 5D Won +৳${totalWinCredit.toFixed(2)}!`);
     }
 
     const isSumBig = sum >= 23;
@@ -9684,7 +9675,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     setTransactions((prev) => [...txs, ...prev]);
     txs.forEach((t) => saveTransactionToFirebase(t).catch(() => {}));
-    showToast(`Deshi WinGo ${mode} bet placed!`);
     return { success: true, message: 'Bet placed' };
   };
 
@@ -9772,7 +9762,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setTransactions((prev) => [winTx, ...prev]);
       saveTransactionToFirebase(winTx).catch(() => {});
       confetti({ particleCount: 75, spread: 65 });
-      showToast(`Deshi WinGo ${mode} Won! +৳${totalWin.toFixed(2)}`);
     }
 
     setWingoResultPopup({
@@ -9849,7 +9838,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setTransactions((prev) => [tx, ...prev]);
     saveTransactionToFirebase(tx).catch(() => {});
     confetti({ particleCount: 70, spread: 60 });
-    showToast(`WinGo Win Streak Bonus +৳${bonus} credited!`);
     return { success: true, message: `Credited ৳${bonus}!` };
   };
 
@@ -9891,7 +9879,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setTransactions((prev) => [tx, ...prev]);
     saveTransactionToFirebase(tx).catch(() => {});
     confetti({ particleCount: 70, spread: 60 });
-    showToast(`100% 6-Step Refund +৳${totalLoss.toFixed(2)} credited!`);
     return { success: true, message: `Refunded ৳${totalLoss.toFixed(2)}!` };
   };
 
@@ -10220,7 +10207,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return { success: true, message: 'Hold released' };
   };
 
-  const adminUpdateUserRole = (userId: string, role: 'USER' | 'VIP' | 'ADMIN') => {
+  const adminUpdateUserRole = (userId: string, role: 'USER' | 'AGENT' | 'LEADER' | 'VIP' | 'ADMIN') => {
     const mutationTs = Date.now();
     lastUsersMutationAtRef.current = mutationTs + 2000;
     const target =
@@ -10969,11 +10956,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       };
       setTransactions((prev) => [tx, ...prev]);
       saveTransactionToFirebase(tx).catch(() => {});
-      if (isRefund) {
-        showToast(`Ludo Refund Credited +৳${cleanWin.toFixed(2)} (90% of ৳${stake})`);
-      } else {
+      if (!isRefund) {
         confetti({ particleCount: 75, spread: 65 });
-        showToast(`Deshi Ludo Won +৳${cleanWin.toFixed(2)}!`);
       }
     }
   };
@@ -11032,7 +11016,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setTransactions((prev) => [tx, ...prev]);
     saveTransactionToFirebase(tx).catch(() => {});
     confetti({ particleCount: 45, spread: 55 });
-    showToast(`Claimed ৳${rebateAmount.toFixed(2)} betting rebate!`);
     return { success: true, amount: rebateAmount, message: 'Rebate claimed successfully' };
   };
 
@@ -11603,7 +11586,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setTransactions((prev) => [tx, ...prev]);
       saveTransactionToFirebase(tx).catch(() => {});
       confetti({ particleCount: 85, spread: 70 });
-      showToast(`Sports Win Auto Credited +৳${totalCredit.toFixed(2)}!`);
     }
   }, [sportsMatches, sportsBets, user.id]);
 

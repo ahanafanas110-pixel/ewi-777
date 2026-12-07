@@ -417,7 +417,6 @@ export const K3Game: React.FC = () => {
       showToast(res.message);
       return;
     }
-    showToast(`Deshi K3 Bet placed: ${betSlip.label} (৳${(betBaseAmount * betMultiplier).toFixed(2)})`);
     setBetSlip(null);
     setSelected2Match([]);
     setSelected2PairTop([]);
@@ -516,7 +515,7 @@ export const K3Game: React.FC = () => {
             >
               <CustomerServiceLogo size={24} />
             </button>
-            <button onClick={() => showToast('Game audio toggled')} className="p-1 text-white/90">
+            <button type="button" aria-label="Sound" className="p-1 text-white/90">
               <Volume2 className="w-5 h-5" />
             </button>
           </div>
@@ -530,7 +529,6 @@ export const K3Game: React.FC = () => {
             <button
               onClick={() => {
                 syncServerDataNow();
-                showToast('Wallet balance refreshed');
               }}
               className="text-slate-400 hover:text-[#0891B2] active:rotate-180 transition-transform"
             >

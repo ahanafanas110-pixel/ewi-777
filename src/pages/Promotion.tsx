@@ -73,6 +73,7 @@ export const Promotion: React.FC = () => {
   const whatsappUrl = `https://api.whatsapp.com/send?text=${shareText}`;
   const telegramUrl = `https://t.me/share/url?url=${encodeURIComponent(inviteLink)}&text=${shareText}`;
   const facebookUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(inviteLink)}`;
+  const twitterUrl = `https://twitter.com/intent/tweet?text=${shareText}`;
 
   const navigateRoute = (tab: string, hashPath: string) => {
     setActiveTab(tab);
@@ -321,8 +322,18 @@ export const Promotion: React.FC = () => {
           </div>
 
           <div className="bg-slate-50 rounded-2xl p-3 border border-slate-200 space-y-2">
-            <div className="text-[11px] font-semibold text-slate-500">
-              {getTranslation(language, 'invitationLink')}
+            <div className="flex items-center justify-between">
+              <div className="text-[11px] font-semibold text-slate-500">
+                {getTranslation(language, 'invitationLink')}
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowQrModal(true)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 text-cyan-700 text-[10px] font-extrabold active:scale-95 transition-all"
+              >
+                <QrCode className="w-3 h-3" />
+                <span>QR Code</span>
+              </button>
             </div>
             <div className="text-xs text-slate-700 font-mono break-all bg-white p-2.5 rounded-xl border border-slate-200 select-all">
               {inviteLink}
@@ -337,60 +348,76 @@ export const Promotion: React.FC = () => {
             <span>{getTranslation(language, 'copyInvitationLink')}</span>
           </button>
 
-          <div className="grid grid-cols-4 gap-2 pt-1">
+          <div className="grid grid-cols-5 gap-1.5 pt-2 pb-1">
             <a
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="py-2.5 px-1 rounded-2xl bg-[#25D366]/10 text-[#128C7E] hover:bg-[#25D366]/20 font-bold text-[11px] flex flex-col items-center justify-center gap-1.5 active:scale-95 transition-all"
+              className="flex flex-col items-center gap-1.5 group active:scale-95 transition-transform"
             >
-              <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
-                <circle cx="16" cy="16" r="16" fill="#25D366" />
-                <path
-                  d="M23.1 8.85C21.2 6.95 18.68 5.9 15.98 5.9C10.42 5.9 5.9 10.42 5.9 15.98C5.9 17.76 6.36 19.5 7.25 21.02L5.82 26.25L11.17 24.85C12.64 25.65 14.3 26.07 15.98 26.07C21.54 26.07 26.06 21.55 26.06 15.99C26.06 13.3 25.01 10.76 23.1 8.85ZM15.98 24.37C14.48 24.37 13.01 23.97 11.72 23.21L11.42 23.03L8.24 23.86L9.09 20.76L8.89 20.44C8.05 19.1 7.6 17.56 7.6 15.98C7.6 11.36 11.36 7.6 15.98 7.6C18.22 7.6 20.32 8.47 21.9 10.05C23.48 11.63 24.35 13.74 24.35 15.98C24.36 20.61 20.6 24.37 15.98 24.37Z"
-                  fill="white"
-                />
-              </svg>
-              <span>WhatsApp</span>
+              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#F472B6] via-[#A855F7] to-[#3B82F6] text-white shadow-[0_6px_16px_rgba(168,85,247,0.28)] flex items-center justify-center group-hover:brightness-105">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+                  <path d="M9.5 9.2c.2-.4.4-.4.6-.4h.5c.2 0 .4 0 .5.4l.7 1.6c.1.2 0 .4-.1.5l-.4.5c-.1.1-.2.3-.1.5.4.8 1.2 1.6 2 2 .2.1.4 0 .5-.1l.5-.4c.2-.1.4-.2.6-.1l1.5.7c.3.1.4.3.4.5v.5c0 .3-.2.6-.5.8-.5.3-1.4.4-2.5-.1-1.4-.6-3.1-2-4-3.7-.5-1-.5-1.9-.2-2.6z" fill="white" stroke="none" />
+                </svg>
+              </div>
+              <span className="text-[11px] font-bold text-slate-600 text-center leading-tight">Whatsapp</span>
             </a>
+
             <a
               href={telegramUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="py-2.5 px-1 rounded-2xl bg-[#229ED9]/10 text-[#007AB8] hover:bg-[#229ED9]/20 font-bold text-[11px] flex flex-col items-center justify-center gap-1.5 active:scale-95 transition-all"
+              className="flex flex-col items-center gap-1.5 group active:scale-95 transition-transform"
             >
-              <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
-                <circle cx="16" cy="16" r="16" fill="#229ED9" />
-                <path
-                  d="M23.38 9.64L20.66 22.46C20.45 23.36 19.91 23.58 19.15 23.16L15 20.1L13 22.02C12.78 22.24 12.59 22.43 12.16 22.43L12.46 18.2L20.16 11.24C20.49 10.94 20.09 10.78 19.64 11.08L10.12 17.07L6.03 15.79C5.14 15.51 5.12 14.9 6.22 14.47L22.22 8.31C22.96 8.04 23.61 8.49 23.38 9.64Z"
-                  fill="white"
-                />
-              </svg>
-              <span>Telegram</span>
+              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#F472B6] via-[#A855F7] to-[#3B82F6] text-white shadow-[0_6px_16px_rgba(168,85,247,0.28)] flex items-center justify-center group-hover:brightness-105">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="white">
+                  <path d="M21.42 4.24a1.1 1.1 0 0 0-1.15-.17L2.63 11.12a1 1 0 0 0 .08 1.88l4.52 1.44 1.72 5.41a.9.9 0 0 0 1.54.34l2.49-2.55 4.46 3.29a1.15 1.15 0 0 0 1.8-.68L22.1 5.4a1.1 1.1 0 0 0-.68-1.16ZM9.3 14.37l-.34 3.41-1.1-3.48 9.95-6.25-8.51 6.32Z" />
+                </svg>
+              </div>
+              <span className="text-[11px] font-bold text-slate-600 text-center leading-tight">Telegram</span>
             </a>
+
             <a
               href={facebookUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="py-2.5 px-1 rounded-2xl bg-[#1877F2]/10 text-[#1877F2] hover:bg-[#1877F2]/20 font-bold text-[11px] flex flex-col items-center justify-center gap-1.5 active:scale-95 transition-all"
+              className="flex flex-col items-center gap-1.5 group active:scale-95 transition-transform"
             >
-              <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
-                <circle cx="16" cy="16" r="16" fill="#1877F2" />
-                <path
-                  d="M21.05 20.62L21.75 16.02H17.34V13.03C17.34 11.77 17.96 10.54 19.93 10.54H21.94V6.62C21.94 6.62 20.12 6.31 18.37 6.31C14.73 6.31 12.35 8.52 12.35 12.51V16.02H8.31V20.62H12.35V31.74C13.16 31.87 13.99 31.94 14.84 31.94C15.7 31.94 16.53 31.87 17.34 31.74V20.62H21.05Z"
-                  fill="white"
-                />
-              </svg>
-              <span>Facebook</span>
-            </a>
-            <button
-              onClick={() => setShowQrModal(true)}
-              className="py-2.5 px-1 rounded-2xl bg-cyan-50 text-cyan-700 hover:bg-cyan-100 font-bold text-[11px] flex flex-col items-center justify-center gap-1.5 active:scale-95 transition-all"
-            >
-              <div className="w-[26px] h-[26px] rounded-full bg-cyan-600 text-white flex items-center justify-center">
-                <QrCode className="w-3.5 h-3.5 stroke-[2.4]" />
+              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#F472B6] via-[#A855F7] to-[#3B82F6] text-white shadow-[0_6px_16px_rgba(168,85,247,0.28)] flex items-center justify-center group-hover:brightness-105">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="white">
+                  <path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5Z" />
+                </svg>
               </div>
-              <span>QR Code</span>
+              <span className="text-[11px] font-bold text-slate-600 text-center leading-tight">Facebook</span>
+            </a>
+
+            <a
+              href={twitterUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex flex-col items-center gap-1.5 group active:scale-95 transition-transform"
+            >
+              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#F472B6] via-[#A855F7] to-[#3B82F6] text-white shadow-[0_6px_16px_rgba(168,85,247,0.28)] flex items-center justify-center group-hover:brightness-105">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="white">
+                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                </svg>
+              </div>
+              <span className="text-[11px] font-bold text-slate-600 text-center leading-tight">X</span>
+            </a>
+
+            <button
+              type="button"
+              onClick={copyInviteLink}
+              className="flex flex-col items-center gap-1.5 group active:scale-95 transition-transform"
+            >
+              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#F472B6] via-[#A855F7] to-[#3B82F6] text-white shadow-[0_6px_16px_rgba(168,85,247,0.28)] flex items-center justify-center group-hover:brightness-105">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                </svg>
+              </div>
+              <span className="text-[10.5px] font-bold text-slate-600 text-center leading-tight">লিংক কপি করুন</span>
             </button>
           </div>
         </div>
