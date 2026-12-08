@@ -56,11 +56,7 @@ import {
   PhoneCall,
   Calendar,
   Wrench,
-  Dices,
-  Zap,
-  BarChart3,
-  TrendingUp,
-  Sparkles
+  Dices
 } from 'lucide-react';
 import { Ewi777Logo } from '../components/BrandLogos';
 import { resolveGamePosterImage } from '../components/DashboardArtwork';
@@ -420,19 +416,6 @@ export const Admin: React.FC = () => {
   const [popupMsgDraft, setPopupMsgDraft] = useState(adminSettings.popupMessage || '');
   const [popupImageDraft, setPopupImageDraft] = useState(adminSettings.popupImageUrl || '');
   const [popupEnabledDraft, setPopupEnabledDraft] = useState(Boolean(adminSettings.enableSystemPopup));
-  const [flashTitleDraft, setFlashTitleDraft] = useState(
-    adminSettings.flashPromo?.title || 'Flash Cash Rain'
-  );
-  const [flashAmountDraft, setFlashAmountDraft] = useState(
-    String(adminSettings.flashPromo?.amount || 50)
-  );
-  const [flashMaxClaimsDraft, setFlashMaxClaimsDraft] = useState(
-    String(adminSettings.flashPromo?.maxClaims || 50)
-  );
-  const [flashDurationMinDraft, setFlashDurationMinDraft] = useState('30');
-  const [flashVerifiedOnlyDraft, setFlashVerifiedOnlyDraft] = useState(
-    Boolean(adminSettings.flashPromo?.verifiedOnly)
-  );
 
   // =================== DEPOSITS & WITHDRAWS FILTER STATE ===================
   const [depSearch, setDepSearch] = useState('');
@@ -3040,130 +3023,6 @@ export const Admin: React.FC = () => {
                     </div>
                   </div>
                 )}
-
-                {/* 14-Day Revenue & Deposit/Withdraw SVG Analytics Chart */}
-                {financialStats.dailyRows.length > 0 && (() => {
-                  const chartRows = [...financialStats.dailyRows].slice(0, 14).reverse();
-                  const maxVal = Math.max(
-                    100,
-                    ...chartRows.map((r) => Math.max(r.depAmount, r.wdAmount))
-                  );
-                  const chartW = Math.max(360, chartRows.length * 44);
-                  const chartH = 148;
-                  const padL = 10;
-                  const padB = 24;
-                  const plotH = chartH - padB - 14;
-                  return (
-                    <div className="bg-slate-50/70 border border-slate-200 rounded-xl p-3 space-y-2.5">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5 text-[11px] font-black text-slate-800 uppercase tracking-wider">
-                          <BarChart3 className="w-3.5 h-3.5 text-cyan-700" />
-                          <span>14-Day Cashflow Analytics</span>
-                        </div>
-                        <div className="flex items-center gap-3 text-[10px] font-bold text-slate-600">
-                          <span className="flex items-center gap-1">
-                            <span className="w-2.5 h-2.5 rounded-xs bg-emerald-500 inline-block" />
-                            <span>Deposits</span>
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <span className="w-2.5 h-2.5 rounded-xs bg-rose-500 inline-block" />
-                            <span>Withdraws</span>
-                          </span>
-                          <span className="text-cyan-700 hidden sm:inline">(Click any day to inspect)</span>
-                        </div>
-                      </div>
-
-                      <div className="w-full overflow-x-auto no-scrollbar">
-                        <svg
-                          viewBox={`0 0 ${chartW} ${chartH}`}
-                          className="w-full min-w-[340px] h-36 select-none"
-                        >
-                          {[0.25, 0.5, 0.75, 1].map((pct) => {
-                            const y = 14 + plotH * (1 - pct);
-                            return (
-                              <line
-                                key={pct}
-                                x1={padL}
-                                y1={y}
-                                x2={chartW - 8}
-                                y2={y}
-                                stroke="#E2E8F0"
-                                strokeWidth="1"
-                                strokeDasharray="3 3"
-                              />
-                            );
-                          })}
-                          <line
-                            x1={padL}
-                            y1={14 + plotH}
-                            x2={chartW - 8}
-                            y2={14 + plotH}
-                            stroke="#CBD5E1"
-                            strokeWidth="1"
-                          />
-                          {chartRows.map((row, idx) => {
-                            const slotW = (chartW - padL - 12) / chartRows.length;
-                            const gx = padL + idx * slotW + slotW * 0.16;
-                            const barW = Math.max(6, Math.min(13, slotW * 0.28));
-                            const depH = Math.max(2, (row.depAmount / maxVal) * plotH);
-                            const wdH = Math.max(2, (row.wdAmount / maxVal) * plotH);
-                            const selected = row.dateKey === financialStats.targetDateKey;
-                            return (
-                              <g
-                                key={row.dateKey}
-                                onClick={() => setFinanceDateDraft(row.dateKey)}
-                                className="cursor-pointer"
-                              >
-                                {selected && (
-                                  <rect
-                                    x={padL + idx * slotW + 2}
-                                    y={6}
-                                    width={slotW - 4}
-                                    height={plotH + 10}
-                                    rx="6"
-                                    fill="#ECFEFF"
-                                    stroke="#06B6D4"
-                                    strokeWidth="1"
-                                  />
-                                )}
-                                <rect
-                                  x={gx}
-                                  y={14 + plotH - depH}
-                                  width={barW}
-                                  height={depH}
-                                  rx="3"
-                                  fill="#10B981"
-                                >
-                                  <title>{`${row.dateKey} Deposit: ৳${row.depAmount.toLocaleString()}`}</title>
-                                </rect>
-                                <rect
-                                  x={gx + barW + 3}
-                                  y={14 + plotH - wdH}
-                                  width={barW}
-                                  height={wdH}
-                                  rx="3"
-                                  fill="#F43F5E"
-                                >
-                                  <title>{`${row.dateKey} Withdraw: ৳${row.wdAmount.toLocaleString()}`}</title>
-                                </rect>
-                                <text
-                                  x={padL + idx * slotW + slotW / 2}
-                                  y={chartH - 6}
-                                  textAnchor="middle"
-                                  fontSize="9"
-                                  fontWeight={selected ? '800' : '600'}
-                                  fill={selected ? '#0E7490' : '#64748B'}
-                                >
-                                  {row.dateKey.slice(5)}
-                                </text>
-                              </g>
-                            );
-                          })}
-                        </svg>
-                      </div>
-                    </div>
-                  );
-                })()}
 
                 {/* Day-by-Day Historical Breakdown Table */}
                 {financialStats.dailyRows.length > 0 && (
@@ -6344,42 +6203,6 @@ export const Admin: React.FC = () => {
                   <h3 className="text-xs font-black text-cyan-700 tracking-wider">SEND BROADCAST</h3>
                   <div className="space-y-2.5">
                     <div>
-                      <div className="flex flex-wrap gap-1.5 mb-2">
-                        {[
-                          {
-                            label: 'Payouts Active',
-                            title: 'Instant Withdrawals Active',
-                            msg: 'All bKash & Nagad withdrawal channels are running fast. Verified IDs receive instant payouts.'
-                          },
-                          {
-                            label: 'Flash Drop Alert',
-                            title: 'Flash Cash Rain Live!',
-                            msg: 'Limited Flash Bonus Drop is open on Home & Activity right now. Claim before slots run out!'
-                          },
-                          {
-                            label: 'Maintenance',
-                            title: 'Scheduled Upgrade Notice',
-                            msg: 'Quick server optimization in progress for 10 minutes. All balances and active rounds remain safe.'
-                          },
-                          {
-                            label: 'Security',
-                            title: 'Account Protection Reminder',
-                            msg: 'Verify your @gmail.com in Account to keep withdrawals unlocked and protect your wallet.'
-                          }
-                        ].map((tpl) => (
-                          <button
-                            key={tpl.label}
-                            type="button"
-                            onClick={() => {
-                              setBrdTitle(tpl.title);
-                              setBrdMessage(tpl.msg);
-                            }}
-                            className="px-2 py-1 rounded-lg bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 text-[10px] font-bold text-cyan-800"
-                          >
-                            + {tpl.label}
-                          </button>
-                        ))}
-                      </div>
                       <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">TITLE</label>
                       <input
                         type="text"
@@ -6501,140 +6324,6 @@ export const Admin: React.FC = () => {
                       className="w-full py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-black"
                     >
                       SAVE POPUP &amp; CONFIG
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Flash Bonus / Promo Rain Campaign Builder */}
-              <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h3 className="text-xs font-black text-cyan-700 tracking-wider uppercase flex items-center gap-1.5">
-                      <Zap className="w-4 h-4 text-amber-500" />
-                      <span>FLASH BONUS / PROMO RAIN CAMPAIGN BUILDER</span>
-                    </h3>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
-                      Launch a limited-time instant cash drop displayed live on Home &amp; Activity pages.
-                    </p>
-                  </div>
-                  {adminSettings.flashPromo?.active && adminSettings.flashPromo.expiresAtMs > Date.now() && (
-                    <span className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-black tabular-nums">
-                      LIVE · {adminSettings.flashPromo.claimedCount}/{adminSettings.flashPromo.maxClaims} Claimed
-                    </span>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-                  <div>
-                    <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
-                      Campaign Title
-                    </label>
-                    <input
-                      type="text"
-                      value={flashTitleDraft}
-                      onChange={(e) => setFlashTitleDraft(e.target.value)}
-                      placeholder="Flash Cash Rain"
-                      className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-bold text-slate-900"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
-                      Bonus Amount (৳)
-                    </label>
-                    <input
-                      type="number"
-                      min={5}
-                      max={10000}
-                      value={flashAmountDraft}
-                      onChange={(e) => setFlashAmountDraft(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-bold text-slate-900 tabular-nums"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
-                      Max Claim Slots
-                    </label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={5000}
-                      value={flashMaxClaimsDraft}
-                      onChange={(e) => setFlashMaxClaimsDraft(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-bold text-slate-900 tabular-nums"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
-                      Duration (Minutes)
-                    </label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={1440}
-                      value={flashDurationMinDraft}
-                      onChange={(e) => setFlashDurationMinDraft(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-bold text-slate-900 tabular-nums"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                  <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={flashVerifiedOnlyDraft}
-                      onChange={(e) => setFlashVerifiedOnlyDraft(e.target.checked)}
-                      className="rounded"
-                    />
-                    <span>Require Gmail ID Verified to claim</span>
-                  </label>
-
-                  <div className="flex items-center gap-2">
-                    {adminSettings.flashPromo?.active && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          updateAdminSettings({
-                            flashPromo: {
-                              ...adminSettings.flashPromo!,
-                              active: false
-                            }
-                          });
-                          showToast('Flash Bonus campaign ended.');
-                        }}
-                        className="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-black"
-                      >
-                        End Campaign
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const title = flashTitleDraft.trim() || 'Flash Cash Rain';
-                        const amount = Math.max(5, Math.min(10000, Number(flashAmountDraft) || 50));
-                        const maxClaims = Math.max(1, Math.min(5000, Number(flashMaxClaimsDraft) || 50));
-                        const mins = Math.max(1, Math.min(1440, Number(flashDurationMinDraft) || 30));
-                        const now = Date.now();
-                        updateAdminSettings({
-                          flashPromo: {
-                            id: `fp_${now}`,
-                            title,
-                            amount,
-                            maxClaims,
-                            claimedCount: 0,
-                            createdAt: new Date(now).toISOString(),
-                            expiresAtMs: now + mins * 60_000,
-                            active: true,
-                            verifiedOnly: flashVerifiedOnlyDraft
-                          }
-                        });
-                        showToast(`Flash Bonus "${title}" (৳${amount}) launched for ${mins}m!`);
-                      }}
-                      className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] text-white text-xs font-black shadow-xs hover:brightness-110 active:scale-98 flex items-center gap-1.5"
-                    >
-                      <Zap className="w-3.5 h-3.5 text-amber-300" />
-                      <span>Launch Flash Drop</span>
                     </button>
                   </div>
                 </div>

@@ -27,9 +27,7 @@ import {
   Mail,
   BadgeCheck,
   Users,
-  X,
-  Calendar,
-  Shield
+  X
 } from 'lucide-react';
 import { connectGmailWithPopup } from '../lib/firebase';
 import { getLanguageBadge, getTranslation } from '../utils/i18n';
@@ -43,8 +41,6 @@ import {
 import { getVipBadgeImage } from '../constants/vipTiers';
 import { BeginnerGuideModal } from '../components/GuideAndPolicyModals';
 import { PinkSafePlateLogo, LanguageFlagBadge } from '../components/BrandLogos';
-import { ProfitCalendarModal } from '../components/ProfitCalendarModal';
-import { SecurityCenterModal } from '../components/SecurityCenterModal';
 
 interface AccountProps {
   onOpenLanguage?: () => void;
@@ -77,8 +73,6 @@ export const Account: React.FC<AccountProps> = () => {
   const [gmailError, setGmailError] = useState('');
 
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
-  const [showProfitCalendar, setShowProfitCalendar] = useState(false);
-  const [showSecurityCenter, setShowSecurityCenter] = useState(false);
 
   const handleConnectGmailPopup = async () => {
     if (gmailBusy) return;
@@ -198,20 +192,6 @@ export const Account: React.FC<AccountProps> = () => {
       label: getTranslation(language, 'gameStatistics'),
       icon: BarChart2,
       onClick: () => go('game-statistics')
-    },
-    {
-      id: 'profit-calendar',
-      label: 'Profit Calendar (P&L)',
-      icon: Calendar,
-      onClick: () => setShowProfitCalendar(true),
-      rightText: 'Monthly'
-    },
-    {
-      id: 'security-center',
-      label: 'Security & Login Sessions',
-      icon: Shield,
-      onClick: () => setShowSecurityCenter(true),
-      rightText: user.gmailVerified ? 'Protected' : 'Check'
     },
     {
       id: 'activity',
@@ -805,24 +785,6 @@ export const Account: React.FC<AccountProps> = () => {
           </div>
         </div>
       )}
-      <ProfitCalendarModal
-        isOpen={showProfitCalendar}
-        onClose={() => setShowProfitCalendar(false)}
-      />
-
-      <SecurityCenterModal
-        isOpen={showSecurityCenter}
-        onClose={() => setShowSecurityCenter(false)}
-        onChangePassword={() => {
-          setShowSecurityCenter(false);
-          go('change-login-password');
-        }}
-        onVerifyGmail={() => {
-          setShowSecurityCenter(false);
-          setGmailError('');
-          setShowGmailVerifyModal(true);
-        }}
-      />
     </div>
   );
 };

@@ -8,11 +8,7 @@ import {
   Plus,
   Headphones,
   Megaphone,
-  ChevronRight,
-  Star,
-  Sparkles,
-  Zap,
-  Clock
+  ChevronRight
 } from 'lucide-react';
 import { Ewi777Logo, LanguageFlagBadge } from '../components/BrandLogos';
 import {
@@ -29,7 +25,6 @@ import {
 } from '../components/DashboardArtwork';
 import { GameMaintenanceModal } from '../components/GameMaintenanceModal';
 import { HomeLiveBoard } from '../components/HomeLiveBoard';
-import { LuckySpinModal } from '../components/LuckySpinModal';
 import { GameItem } from '../types';
 import { getLanguageBadge, getTranslation } from '../utils/i18n';
 
@@ -74,9 +69,7 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
     user,
     language,
     setActiveTab,
-    adminSettings,
-    claimFlashPromo,
-    showToast
+    adminSettings
   } = useApp();
   const langBadge = getLanguageBadge(language);
 
@@ -84,77 +77,6 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
   const [activeCustomGame, setActiveCustomGame] = useState<GameItem | null>(null);
   const [maintenanceGame, setMaintenanceGame] = useState<GameItem | null>(null);
   const [wingoExpanded, setWingoExpanded] = useState<boolean>(false);
-  const [showLuckySpin, setShowLuckySpin] = useState<boolean>(false);
-  const [flashNowMs, setFlashNowMs] = useState<number>(() => Date.now());
-
-  const userKeySuffix = user.id || 'guest';
-  const [favTabs, setFavTabs] = useState<string[]>(() => {
-    try {
-      const raw = localStorage.getItem(`deshi_fav_games_${userKeySuffix}`);
-      return raw ? JSON.parse(raw) : ['wingo', 'binary'];
-    } catch {
-      return ['wingo', 'binary'];
-    }
-  });
-  const [recentTabs, setRecentTabs] = useState<string[]>(() => {
-    try {
-      const raw = localStorage.getItem(`deshi_recent_games_${userKeySuffix}`);
-      return raw ? JSON.parse(raw) : [];
-    } catch {
-      return [];
-    }
-  });
-
-  useEffect(() => {
-    try {
-      const f = localStorage.getItem(`deshi_fav_games_${userKeySuffix}`);
-      if (f) setFavTabs(JSON.parse(f));
-      const r = localStorage.getItem(`deshi_recent_games_${userKeySuffix}`);
-      if (r) setRecentTabs(JSON.parse(r));
-    } catch {}
-  }, [userKeySuffix]);
-
-  useEffect(() => {
-    if (!adminSettings.flashPromo?.active) return;
-    const iv = window.setInterval(() => setFlashNowMs(Date.now()), 1000);
-    return () => window.clearInterval(iv);
-  }, [adminSettings.flashPromo?.active]);
-
-  const QUICK_GAME_CATALOG: Array<{ tab: string; label: string; badge: string }> = [
-    { tab: 'wingo', label: 'WinGo', badge: '30s–5m' },
-    { tab: 'ewi-wingo', label: 'Deshi WinGo', badge: '15s+' },
-    { tab: 'k3', label: 'Deshi K3', badge: 'Dice' },
-    { tab: '5d', label: 'Deshi 5D', badge: '5D' },
-    { tab: 'binary', label: 'Binary Pro', badge: 'Up/Down' },
-    { tab: 'gold-market', label: 'Gold XAU', badge: 'Live' },
-    { tab: 'slots', label: 'Slots & Crash', badge: 'Instant' },
-    { tab: 'casino', label: 'Casino', badge: 'Live' },
-    { tab: 'ludo', label: 'Deshi Ludo', badge: 'Rooms' }
-  ];
-
-  const toggleFavTab = (e: React.MouseEvent, tabId: string) => {
-    e.stopPropagation();
-    setFavTabs((prev) => {
-      const next = prev.includes(tabId)
-        ? prev.filter((x) => x !== tabId)
-        : [tabId, ...prev].slice(0, 6);
-      try {
-        localStorage.setItem(`deshi_fav_games_${userKeySuffix}`, JSON.stringify(next));
-      } catch {}
-      return next;
-    });
-  };
-
-  const trackRecentTab = (tabId: string) => {
-    if (!QUICK_GAME_CATALOG.some((g) => g.tab === tabId)) return;
-    setRecentTabs((prev) => {
-      const next = [tabId, ...prev.filter((x) => x !== tabId)].slice(0, 5);
-      try {
-        localStorage.setItem(`deshi_recent_games_${userKeySuffix}`, JSON.stringify(next));
-      } catch {}
-      return next;
-    });
-  };
 
   interface BannerItem {
     id: string;
@@ -286,7 +208,6 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
     .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
 
   const goTab = (tab: string) => {
-    trackRecentTab(tab);
     setActiveTab(tab);
     window.location.hash = `#/${tab === 'home' ? '' : tab}`;
   };
@@ -523,81 +444,6 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
           </button>
         </div>
 
-        {/* Active Flash Bonus Drop Banner (Controlled by Admin) */}
-        {(() => {
-          const promo = adminSettings.flashPromo;
-          if (!promo || !promo.active) return null;
-          const remSec = Math.max(0, Math.floor((promo.expiresAtMs - flashNowMs) / 1000));
-          const slotsLeft = Math.max(0, Number(promo.maxClaims || 0) - Number(promo.claimedCount || 0));
-          if (remSec <= 0 || slotsLeft <= 0) return null;
-          const alreadyClaimed = user.claimedFlashPromoId === promo.id;
-          const mm = String(Math.floor(remSec / 60)).padStart(2, '0');
-          const ss = String(remSec % 60).padStart(2, '0');
-          return (
-            <div className="rounded-2xl bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] p-3.5 text-white shadow-sm border border-cyan-400/30 flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-amber-300">
-                  <Zap className="w-3.5 h-3.5" />
-                  <span>Flash Bonus Drop · {mm}:{ss}</span>
-                </div>
-                <div className="text-sm font-black truncate mt-0.5">{promo.title}</div>
-                <div className="text-[11px] text-cyan-100 font-semibold tabular-nums">
-                  Reward: ৳{promo.amount} · {slotsLeft} slots left
-                </div>
-              </div>
-              <button
-                type="button"
-                disabled={alreadyClaimed}
-                onClick={() => {
-                  const res = claimFlashPromo();
-                  showToast(res.message);
-                }}
-                className={`px-3.5 py-2 rounded-xl font-black text-xs whitespace-nowrap flex-shrink-0 transition-all ${
-                  alreadyClaimed
-                    ? 'bg-white/20 text-white/80 cursor-not-allowed'
-                    : 'bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-xs active:scale-95'
-                }`}
-              >
-                {alreadyClaimed ? 'Claimed ✓' : `Claim ৳${promo.amount}`}
-              </button>
-            </div>
-          );
-        })()}
-
-        {/* Favorites, Recently Played & Daily Lucky Spin Bar */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-          <button
-            type="button"
-            onClick={() => setShowLuckySpin(true)}
-            className="flex-shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs font-black shadow-xs active:scale-95 transition-transform whitespace-nowrap"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Lucky Spin</span>
-          </button>
-          {Array.from(new Set([...favTabs, ...recentTabs]))
-            .slice(0, 6)
-            .map((tabId) => {
-              const info = QUICK_GAME_CATALOG.find((g) => g.tab === tabId);
-              if (!info) return null;
-              const isFav = favTabs.includes(tabId);
-              return (
-                <button
-                  key={tabId}
-                  type="button"
-                  onClick={() => goTab(tabId)}
-                  className="flex-shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-white border border-slate-200 hover:border-cyan-300 text-xs font-bold text-slate-800 shadow-2xs active:scale-95 transition-all whitespace-nowrap"
-                >
-                  {isFav ? (
-                    <Star className="w-3 h-3 text-amber-500 fill-amber-400" />
-                  ) : (
-                    <Clock className="w-3 h-3 text-cyan-600" />
-                  )}
-                  <span>{info.label}</span>
-                </button>
-              );
-            })}
-        </div>
-
         {/* Row 1: Unified WINGO TRADING Hub (Expands Inline Below) */}
         {showWingoHub && (
           <div className="space-y-2.5">
@@ -672,25 +518,15 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
           <div className="grid grid-cols-2 gap-3">
             {/* Card 1: Binary */}
             {showBinaryCard && (
-              <div
-                role="button"
-                tabIndex={0}
+              <button
+                type="button"
                 onClick={handleBinaryClick}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleBinaryClick(); } }}
-                className="group relative overflow-hidden rounded-3xl p-3.5 min-h-[116px] text-left bg-gradient-to-br from-[#D5F2FF] via-[#ECF9FF] to-white border border-sky-200/90 shadow-xs active:scale-[0.98] transition-all flex flex-col justify-between cursor-pointer"
+                className="group relative overflow-hidden rounded-3xl p-3.5 min-h-[116px] text-left bg-gradient-to-br from-[#D5F2FF] via-[#ECF9FF] to-white border border-sky-200/90 shadow-xs active:scale-[0.98] transition-all flex flex-col justify-between"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="w-7 h-7 rounded-full bg-white shadow-2xs border border-sky-100 flex items-center justify-center text-sky-700">
                     <ChevronRight className="w-4 h-4 stroke-[2.8]" />
                   </div>
-                  <button
-                    type="button"
-                    aria-label="Favorite Binary"
-                    onClick={(e) => toggleFavTab(e, 'binary')}
-                    className="p-1 rounded-full bg-white/80 text-slate-400 hover:text-amber-500"
-                  >
-                    <Star className={`w-3.5 h-3.5 ${favTabs.includes('binary') ? 'text-amber-500 fill-amber-400' : ''}`} />
-                  </button>
                 </div>
                 <div className="flex items-end justify-between gap-2 mt-2">
                   <div className="min-w-0">
@@ -705,30 +541,20 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                     <img src={CatCrash3dImg} alt="Binary & Crash" className="w-full h-full object-cover block" />
                   </div>
                 </div>
-              </div>
+              </button>
             )}
 
             {/* Card 2: Slots / Crash */}
             {showSlotsCard && (
-              <div
-                role="button"
-                tabIndex={0}
+              <button
+                type="button"
                 onClick={() => goTab('slots')}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goTab('slots'); } }}
-                className="group relative overflow-hidden rounded-3xl p-3.5 min-h-[116px] text-left bg-gradient-to-br from-[#E6E0FF] via-[#F2EEFF] to-white border border-violet-200/90 shadow-xs active:scale-[0.98] transition-all flex flex-col justify-between cursor-pointer"
+                className="group relative overflow-hidden rounded-3xl p-3.5 min-h-[116px] text-left bg-gradient-to-br from-[#E6E0FF] via-[#F2EEFF] to-white border border-violet-200/90 shadow-xs active:scale-[0.98] transition-all flex flex-col justify-between"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="w-7 h-7 rounded-full bg-white shadow-2xs border border-violet-100 flex items-center justify-center text-violet-700">
                     <ChevronRight className="w-4 h-4 stroke-[2.8]" />
                   </div>
-                  <button
-                    type="button"
-                    aria-label="Favorite Slots"
-                    onClick={(e) => toggleFavTab(e, 'slots')}
-                    className="p-1 rounded-full bg-white/80 text-slate-400 hover:text-amber-500"
-                  >
-                    <Star className={`w-3.5 h-3.5 ${favTabs.includes('slots') ? 'text-amber-500 fill-amber-400' : ''}`} />
-                  </button>
                 </div>
                 <div className="flex items-end justify-between gap-2 mt-2">
                   <div className="min-w-0">
@@ -743,30 +569,20 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                     <img src={CatSlots3dImg} alt="Slots & Jackpot" className="w-full h-full object-cover block" />
                   </div>
                 </div>
-              </div>
+              </button>
             )}
 
             {/* Card 3: Gold Market */}
             {showGoldCard && (
-              <div
-                role="button"
-                tabIndex={0}
+              <button
+                type="button"
                 onClick={handleGoldMarketClick}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleGoldMarketClick(); } }}
-                className="group relative overflow-hidden rounded-3xl p-3.5 min-h-[116px] text-left bg-gradient-to-br from-[#CCFBF1] via-[#E6FFFA] to-white border border-teal-200/90 shadow-xs active:scale-[0.98] transition-all flex flex-col justify-between cursor-pointer"
+                className="group relative overflow-hidden rounded-3xl p-3.5 min-h-[116px] text-left bg-gradient-to-br from-[#CCFBF1] via-[#E6FFFA] to-white border border-teal-200/90 shadow-xs active:scale-[0.98] transition-all flex flex-col justify-between"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="w-7 h-7 rounded-full bg-white shadow-2xs border border-teal-100 flex items-center justify-center text-teal-700">
                     <ChevronRight className="w-4 h-4 stroke-[2.8]" />
                   </div>
-                  <button
-                    type="button"
-                    aria-label="Favorite Gold Market"
-                    onClick={(e) => toggleFavTab(e, 'gold-market')}
-                    className="p-1 rounded-full bg-white/80 text-slate-400 hover:text-amber-500"
-                  >
-                    <Star className={`w-3.5 h-3.5 ${favTabs.includes('gold-market') ? 'text-amber-500 fill-amber-400' : ''}`} />
-                  </button>
                 </div>
                 <div className="flex items-end justify-between gap-2 mt-2">
                   <div className="min-w-0">
@@ -781,30 +597,20 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                     <img src={CatWingo3dImg} alt="Gold Trading" className="w-full h-full object-cover block" />
                   </div>
                 </div>
-              </div>
+              </button>
             )}
 
             {/* Card 4: Casino & Live Tables */}
             {showCasinoCard && (
-              <div
-                role="button"
-                tabIndex={0}
+              <button
+                type="button"
                 onClick={() => goTab('casino')}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goTab('casino'); } }}
-                className="group relative overflow-hidden rounded-3xl p-3.5 min-h-[116px] text-left bg-gradient-to-br from-[#FFE0E6] via-[#FFF0F3] to-white border border-rose-200/90 shadow-xs active:scale-[0.98] transition-all flex flex-col justify-between cursor-pointer"
+                className="group relative overflow-hidden rounded-3xl p-3.5 min-h-[116px] text-left bg-gradient-to-br from-[#FFE0E6] via-[#FFF0F3] to-white border border-rose-200/90 shadow-xs active:scale-[0.98] transition-all flex flex-col justify-between"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="w-7 h-7 rounded-full bg-white shadow-2xs border border-rose-100 flex items-center justify-center text-rose-600">
                     <ChevronRight className="w-4 h-4 stroke-[2.8]" />
                   </div>
-                  <button
-                    type="button"
-                    aria-label="Favorite Casino"
-                    onClick={(e) => toggleFavTab(e, 'casino')}
-                    className="p-1 rounded-full bg-white/80 text-slate-400 hover:text-amber-500"
-                  >
-                    <Star className={`w-3.5 h-3.5 ${favTabs.includes('casino') ? 'text-amber-500 fill-amber-400' : ''}`} />
-                  </button>
                 </div>
                 <div className="flex items-end justify-between gap-2 mt-2">
                   <div className="min-w-0">
@@ -819,7 +625,7 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                     <img src={CatCasino3dImg} alt="Casino & Tables" className="w-full h-full object-cover block" />
                   </div>
                 </div>
-              </div>
+              </button>
             )}
           </div>
         )}
@@ -945,8 +751,6 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
         onClose={() => setMaintenanceGame(null)}
         onOpenSupport={() => goTab('customer-service')}
       />
-
-      <LuckySpinModal isOpen={showLuckySpin} onClose={() => setShowLuckySpin(false)} />
     </div>
   );
 };

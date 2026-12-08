@@ -294,8 +294,6 @@ interface AppContextType {
     isRefund?: boolean
   ) => void;
   claimBettingRebate: (category?: string) => { success: boolean; amount: number; message: string };
-  claimDailyLuckySpin: (prizeAmount: number, prizeLabel: string) => { success: boolean; message: string };
-  claimFlashPromo: () => { success: boolean; message: string };
   sportsMatches: SportsMatch[];
   sportsBets: SportsBet[];
   placeSportsBet: (matchId: string, selectedTeam: 'teamA' | 'teamB', amount: number) => Promise<{ success: boolean; message: string }>;
@@ -10992,12 +10990,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       .toFixed(2);
     const alreadyClaimedVolume = Math.min(totalEligibleVolume, Math.max(0, Number(curUser.claimedRebateVolume || 0)));
     const unclaimedVolume = Math.max(0, +(totalEligibleVolume - alreadyClaimedVolume).toFixed(2));
-    const vipLv = Math.min(10, Math.max(0, Number(curUser.vipLevel || 0)));
-    const rebateRate = +(0.002 + vipLv * 0.0005).toFixed(4);
-    const rebatePctLabel = `${(rebateRate * 100).toFixed(2)}%`;
-    const rebateAmount = +(unclaimedVolume * rebateRate).toFixed(2);
+    const rebateAmount = +(unclaimedVolume * 0.002).toFixed(2);
     if (rebateAmount < 0.01) {
-      showToast(`No claimable rebate yet. Place bets to earn ${rebatePctLabel} VIP${vipLv} rebate!`);
+      showToast('No claimable rebate yet. Place bets to earn 0.2% rebate!');
       return { success: false, amount: 0, message: 'No claimable rebate available yet.' };
     }
     const nextBal = +(Number(curUser.balance || 0) + rebateAmount).toFixed(2);
@@ -11011,8 +11006,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       id: `tx_${Date.now()}_rebate`,
       userId: curUser.id,
       type: 'rebate',
-      title: `VIP${vipLv} Betting Rebate (${category})`,
-      detail: `${rebatePctLabel} instant rebate on ৳${unclaimedVolume.toFixed(0)} betting turnover`,
+      title: `Betting Rebate (${category})`,
+      detail: `0.2% instant rebate on ৳${unclaimedVolume.toFixed(0)} betting turnover`,
       amount: rebateAmount,
       balanceAfter: nextBal,
       time: new Date().toLocaleString(),
@@ -11022,111 +11017,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     saveTransactionToFirebase(tx).catch(() => {});
     confetti({ particleCount: 45, spread: 55 });
     return { success: true, amount: rebateAmount, message: 'Rebate claimed successfully' };
-  };
-
-  // Daily Lucky Spin Wheel Claim (once per day)
-  const claimDailyLuckySpin = (prizeAmount: number, prizeLabel: string): { success: boolean; message: string } => {
-    const curUser = userRef.current;
-    if (!curUser.isLoggedIn || !curUser.id) {
-      return { success: false, message: 'Please log in first to spin the wheel.' };
-    }
-    const offsetMin = typeof adminSettingsRef.current.timezoneOffsetMinutes === 'number'
-      ? adminSettingsRef.current.timezoneOffsetMinutes
-      : 360;
-    const todayKey = getLocalDateStr(new Date(), offsetMin);
-    if (curUser.lastLuckySpinDate === todayKey) {
-      return { success: false, message: 'Already spun today! Come back tomorrow.' };
-    }
-    const cleanAmt = Math.max(0, +Number(prizeAmount || 0).toFixed(2));
-    const nextBal = +(Number(curUser.balance || 0) + cleanAmt).toFixed(2);
-    const nextTurn = +(Number(curUser.turnoverRequired || 0) + cleanAmt).toFixed(2);
-    const updatedUser = syncUserEverywhere({
-      ...curUser,
-      balance: nextBal,
-      turnoverRequired: nextTurn,
-      lastLuckySpinDate: todayKey
-    });
-    setUser(updatedUser);
-    if (cleanAmt > 0) {
-      const tx: Transaction = {
-        id: `tx_${Date.now()}_spin`,
-        userId: curUser.id,
-        type: 'activity_award',
-        title: `Daily Lucky Spin (${prizeLabel})`,
-        detail: `Won ৳${cleanAmt.toFixed(2)} from Daily Lucky Wheel`,
-        amount: cleanAmt,
-        balanceAfter: nextBal,
-        time: new Date().toLocaleString(),
-        status: 'success'
-      };
-      setTransactions((prev) => [tx, ...prev]);
-      saveTransactionToFirebase(tx).catch(() => {});
-      confetti({ particleCount: 60, spread: 70 });
-    }
-    return {
-      success: true,
-      message: cleanAmt > 0 ? `Won ৳${cleanAmt.toFixed(2)}! Credited to wallet.` : 'Better luck tomorrow!'
-    };
-  };
-
-  // Live Flash Bonus / Promo Rain Campaign Claim
-  const claimFlashPromo = (): { success: boolean; message: string } => {
-    const curUser = userRef.current;
-    if (!curUser.isLoggedIn || !curUser.id) {
-      return { success: false, message: 'Please log in first to claim this Flash Bonus.' };
-    }
-    const promo = adminSettingsRef.current.flashPromo;
-    if (!promo || !promo.active) {
-      return { success: false, message: 'No active Flash Bonus right now.' };
-    }
-    if (Date.now() > promo.expiresAtMs) {
-      return { success: false, message: 'This Flash Bonus campaign has expired.' };
-    }
-    if (promo.claimedCount >= promo.maxClaims) {
-      return { success: false, message: 'All Flash Bonus slots have been claimed!' };
-    }
-    if (promo.verifiedOnly && !curUser.gmailVerified) {
-      return { success: false, message: 'Verify your Gmail in Account first to claim this Flash Bonus.' };
-    }
-    if (curUser.claimedFlashPromoId === promo.id) {
-      return { success: false, message: 'You already claimed this Flash Bonus.' };
-    }
-    const rewardAmt = Math.max(1, +Number(promo.amount || 0).toFixed(2));
-    const nextBal = +(Number(curUser.balance || 0) + rewardAmt).toFixed(2);
-    const nextTurn = +(Number(curUser.turnoverRequired || 0) + rewardAmt).toFixed(2);
-    const updatedUser = syncUserEverywhere({
-      ...curUser,
-      balance: nextBal,
-      turnoverRequired: nextTurn,
-      claimedFlashPromoId: promo.id
-    });
-    setUser(updatedUser);
-    const nextPromo = { ...promo, claimedCount: Number(promo.claimedCount || 0) + 1 };
-    const nextSettings: AdminSettings = { ...adminSettingsRef.current, flashPromo: nextPromo };
-    adminSettingsRef.current = nextSettings;
-    setAdminSettings(nextSettings);
-    saveAppSettingsToFirebase(nextSettings).catch(() => {});
-    fetchWithTimeout(apiUrl('/api/settings'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ settings: nextSettings })
-    }, 8000).catch(() => {});
-
-    const tx: Transaction = {
-      id: `tx_${Date.now()}_flash`,
-      userId: curUser.id,
-      type: 'gift',
-      title: `Flash Drop: ${promo.title}`,
-      detail: `Claimed limited-time Flash Bonus ৳${rewardAmt.toFixed(2)}`,
-      amount: rewardAmt,
-      balanceAfter: nextBal,
-      time: new Date().toLocaleString(),
-      status: 'success'
-    };
-    setTransactions((prev) => [tx, ...prev]);
-    saveTransactionToFirebase(tx).catch(() => {});
-    confetti({ particleCount: 55, spread: 65 });
-    return { success: true, message: `Claimed ৳${rewardAmt.toFixed(2)} Flash Bonus!` };
   };
 
   // USDT Address Self-Service Submission & Admin Approval
@@ -11929,8 +11819,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         placeLudoBet,
         settleLudoMatch,
         claimBettingRebate,
-        claimDailyLuckySpin,
-        claimFlashPromo,
         sportsMatches,
         sportsBets,
         placeSportsBet,

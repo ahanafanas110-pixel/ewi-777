@@ -499,49 +499,6 @@ export const Salary: React.FC = () => {
           </div>
 
           <div className="pt-2 space-y-2 border-t border-slate-100">
-            {nextTier && (
-              <div className="bg-cyan-50/60 border border-cyan-100 rounded-xl p-3 space-y-2 tabular-nums">
-                <div className="flex items-center justify-between text-[11px] font-black text-cyan-900">
-                  <span>Next Tier Target: ৳{nextTier.salary.toLocaleString()}/day</span>
-                  <span className="text-cyan-700">
-                    {Math.min(100, Math.round((rechargeMembersCount / nextTier.members) * 100))}%
-                  </span>
-                </div>
-                <div className="space-y-1">
-                  <div className="flex justify-between text-[10px] font-bold text-slate-600">
-                    <span>Recharge Members ({rechargeMembersCount}/{nextTier.members})</span>
-                    <span>{membersNeeded > 0 ? `${membersNeeded} left` : 'Met ✓'}</span>
-                  </div>
-                  <div className="w-full h-1.5 bg-white rounded-full overflow-hidden border border-cyan-100">
-                    <div
-                      className="h-full bg-gradient-to-r from-[#0891B2] to-[#0D9488] rounded-full transition-all"
-                      style={{
-                        width: `${Math.min(100, (rechargeMembersCount / nextTier.members) * 100)}%`
-                      }}
-                    />
-                  </div>
-                </div>
-                <div className="space-y-1">
-                  <div className="flex justify-between text-[10px] font-bold text-slate-600">
-                    <span>Team Deposit (৳{teamRechargeTotal.toLocaleString()}/৳{(nextTier.salary * 10).toLocaleString()})</span>
-                    <span>
-                      {teamRechargeTotal >= nextTier.salary * 10
-                        ? 'Met ✓'
-                        : `৳${(nextTier.salary * 10 - teamRechargeTotal).toLocaleString()} left`}
-                    </span>
-                  </div>
-                  <div className="w-full h-1.5 bg-white rounded-full overflow-hidden border border-cyan-100">
-                    <div
-                      className="h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full transition-all"
-                      style={{
-                        width: `${Math.min(100, (teamRechargeTotal / (nextTier.salary * 10)) * 100)}%`
-                      }}
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-
             <p className="text-xs font-bold text-slate-800">
               {matchedFullTier
                 ? `Unlocked ৳${matchedFullTier.salary.toLocaleString()} Tier Salary — Ready to Apply!`

@@ -8,14 +8,11 @@ import {
   Lock,
   Smartphone,
   AlertTriangle,
-  Mail,
-  Calendar,
-  Coins
+  Mail
 } from 'lucide-react';
 import { BkashLogo, NagadLogo } from '../components/PaymentLogos';
 import { getTranslation } from '../utils/i18n';
 import { PinkSafePlateLogo } from '../components/BrandLogos';
-import { ProfitCalendarModal } from '../components/ProfitCalendarModal';
 import {
   DepositPastelIcon,
   WithdrawPastelIcon,
@@ -52,7 +49,6 @@ export const Wallet: React.FC = () => {
   const [bindPassword, setBindPassword] = useState('');
   const [bindError, setBindError] = useState<string | null>(null);
   const [isBinding, setIsBinding] = useState(false);
-  const [showProfitCalendar, setShowProfitCalendar] = useState(false);
 
   const remainingTurnover = Math.max(0, (user?.turnoverRequired || 0) - (user?.turnoverCompleted || 0));
 
@@ -364,38 +360,6 @@ export const Wallet: React.FC = () => {
             </div>
           </button>
 
-          <button
-            type="button"
-            onClick={() => setShowProfitCalendar(true)}
-            className="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-2xs flex items-center gap-3 text-left hover:border-cyan-300 active:scale-98 transition-all"
-          >
-            <div className="w-9 h-9 rounded-xl bg-cyan-50 border border-cyan-200 flex items-center justify-center text-cyan-700 flex-shrink-0">
-              <Calendar className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="font-extrabold text-xs text-slate-900 truncate">Profit Calendar</div>
-              <div className="text-[10px] text-slate-500 truncate">Monthly P&amp;L</div>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('betting-rebate');
-              window.location.hash = '#/betting-rebate';
-            }}
-            className="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-2xs flex items-center gap-3 text-left hover:border-cyan-300 active:scale-98 transition-all"
-          >
-            <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 flex-shrink-0">
-              <Coins className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="font-extrabold text-xs text-slate-900 truncate">VIP Cashback</div>
-              <div className="text-[10px] text-slate-500 truncate">
-                {`${(0.2 + Math.min(10, Math.max(0, user?.vipLevel || 0)) * 0.05).toFixed(2)}% Rate`}
-              </div>
-            </div>
-          </button>
         </div>
 
         <div className="bg-white rounded-3xl p-4 border border-slate-200 shadow-2xs">
@@ -709,10 +673,6 @@ export const Wallet: React.FC = () => {
           </div>
         </div>
       )}
-      <ProfitCalendarModal
-        isOpen={showProfitCalendar}
-        onClose={() => setShowProfitCalendar(false)}
-      />
     </div>
   );
 };

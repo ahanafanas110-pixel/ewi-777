@@ -933,9 +933,64 @@ function resolveListenPort(): number {
   return Number.isFinite(defaultPort) && defaultPort > 0 ? defaultPort : 3000;
 }
 
+function ensureOwnerUserInMemory() {
+  const ownerIdx = store.users.findIndex((u: any) => normalizePhoneServer(u.phone || '') === '0199');
+  if (ownerIdx >= 0) {
+    const owner = store.users[ownerIdx];
+    let touched = false;
+    if (owner.role !== 'ADMIN') {
+      owner.role = 'ADMIN';
+      touched = true;
+    }
+    if (owner.isBanned) {
+      owner.isBanned = false;
+      touched = true;
+    }
+    if (!owner.loginPassword && !owner.loginPasswordHash) {
+      owner.loginPasswordHash = DEFAULT_ADMIN_PASS_HASH;
+      touched = true;
+    }
+    if (touched) {
+      saveStore(store);
+      patchFirestoreDoc('users', String(owner.id), owner).catch(() => false);
+    }
+  } else {
+    const nowIso = new Date().toISOString();
+    const ownerUser = {
+      id: 'owner_0199',
+      uid: '1874467',
+      nickname: 'Deshi Win Owner',
+      phone: '0199',
+      email: '',
+      role: 'ADMIN',
+      inviteCode: '1874467',
+      referredBy: '',
+      avatar: '',
+      vipLevel: 0,
+      exp: 0,
+      balance: 0,
+      safeBalance: 0,
+      lockedBalance: 0,
+      totalDeposited: 0,
+      turnoverRequired: 0,
+      turnoverCompleted: 0,
+      minesRoundSeq: 0,
+      isBanned: false,
+      loginPasswordHash: DEFAULT_ADMIN_PASS_HASH,
+      createdAt: nowIso
+    };
+    store.users.unshift(ownerUser);
+    saveStore(store);
+    patchFirestoreDoc('users', String(ownerUser.id), ownerUser).catch(() => false);
+  }
+}
+
 async function hydrateStoreAndEnsureOwner() {
   try {
-    const fbSettings = await getFirestoreDoc('appConfig', 'settings').catch(() => null);
+    const [fbSettings, fbUsers] = await Promise.all([
+      getFirestoreDoc('appConfig', 'settings').catch(() => null),
+      listFirestoreCollection('users', 400).catch(() => [])
+    ]);
     if (fbSettings && typeof fbSettings === 'object') {
       const { adminPhone: _ap, adminPassword: _apw, carromForcedUids: _cf, ...cleanFb } = fbSettings;
       const localTs = Number(store.settings?.updatedAt || 0);
@@ -966,7 +1021,6 @@ async function hydrateStoreAndEnsureOwner() {
       }
     }
 
-    const fbUsers = await listFirestoreCollection('users', 400).catch(() => []);
     if (fbUsers.length > 0) {
       const seenIds = new Set(store.users.map((u: any) => String(u.id)));
       const seenPhones = new Set(store.users.map((u: any) => normalizePhoneServer(u.phone || '')).filter(Boolean));
@@ -989,62 +1043,14 @@ async function hydrateStoreAndEnsureOwner() {
       }
     }
 
-    const ownerIdx = store.users.findIndex((u: any) => normalizePhoneServer(u.phone || '') === '0199');
-    if (ownerIdx >= 0) {
-      const owner = store.users[ownerIdx];
-      let touched = false;
-      if (owner.role !== 'ADMIN') {
-        owner.role = 'ADMIN';
-        touched = true;
-      }
-      if (owner.isBanned) {
-        owner.isBanned = false;
-        touched = true;
-      }
-      if (!owner.loginPassword && !owner.loginPasswordHash) {
-        owner.loginPasswordHash = DEFAULT_ADMIN_PASS_HASH;
-        touched = true;
-      }
-      if (touched) {
-        saveStore(store);
-        patchFirestoreDoc('users', String(owner.id), owner).catch(() => false);
-      }
-    } else {
-      const nowIso = new Date().toISOString();
-      const ownerUser = {
-        id: 'owner_0199',
-        uid: '1874467',
-        nickname: 'Deshi Win Owner',
-        phone: '0199',
-        email: '',
-        role: 'ADMIN',
-        inviteCode: '1874467',
-        referredBy: '',
-        avatar: '',
-        vipLevel: 0,
-        exp: 0,
-        balance: 0,
-        safeBalance: 0,
-        lockedBalance: 0,
-        totalDeposited: 0,
-        turnoverRequired: 0,
-        turnoverCompleted: 0,
-        minesRoundSeq: 0,
-        isBanned: false,
-        loginPasswordHash: DEFAULT_ADMIN_PASS_HASH,
-        createdAt: nowIso
-      };
-      store.users.unshift(ownerUser);
-      saveStore(store);
-      patchFirestoreDoc('users', String(ownerUser.id), ownerUser).catch(() => false);
-    }
+    ensureOwnerUserInMemory();
   } catch (err) {
     console.error('Firestore boot hydration warning:', err);
   }
 }
 
 async function startServer() {
-  await hydrateStoreAndEnsureOwner();
+  ensureOwnerUserInMemory();
   const app = express();
   const PORT = resolveListenPort();
 
@@ -8211,12 +8217,16 @@ async function startServer() {
     res.status(200).json({ ok: true });
   });
 
+  app.get('/api/health', (_req, res) => {
+    res.status(200).json({ ok: true });
+  });
+
   // =================== VITE MIDDLEWARE / STATIC FILES ===================
   const hasDistIndex = fs.existsSync(path.join(__dirname, 'dist', 'index.html'));
-  const isDevRunner = process.env.npm_lifecycle_event === 'dev' || process.env.DISABLE_HMR === 'true';
-  const isProduction =
-    hasDistIndex &&
-    (process.env.NODE_ENV === 'production' || process.env.npm_lifecycle_event === 'start' || !isDevRunner);
+  const isProdCommand =
+    process.env.npm_lifecycle_event === 'start' ||
+    (process.env.NODE_ENV === 'production' && process.env.npm_lifecycle_event !== 'dev');
+  const isProduction = hasDistIndex && isProdCommand;
 
   if (isProduction) {
     app.use(express.static(path.join(__dirname, 'dist')));
@@ -8224,9 +8234,12 @@ async function startServer() {
       res.sendFile(path.join(__dirname, 'dist', 'index.html'));
     });
   } else {
+    if (!process.env.DISABLE_HMR) {
+      process.env.DISABLE_HMR = 'true';
+    }
     const vitePromise = import('vite').then(({ createServer: createViteServer }) =>
       createViteServer({
-        server: { middlewareMode: true, hmr: false },
+        server: { middlewareMode: true, hmr: false, watch: null },
         appType: 'spa'
       })
     );
@@ -8245,6 +8258,7 @@ async function startServer() {
 
   const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`Deshi Win Full-Stack Server active on http://0.0.0.0:${PORT}`);
+    void hydrateStoreAndEnsureOwner();
   });
   server.requestTimeout = 30000;
   server.headersTimeout = 35000;

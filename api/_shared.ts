@@ -61,7 +61,9 @@ function checkResponseForQuotaExhaustion(status: number, bodyText: string): bool
 export async function getFirestoreDoc(col: string, docId: string): Promise<Record<string, any> | null> {
   if (isServerFirestoreCooldownActive()) return null;
   try {
-    const res = await fetch(`${getBaseFirestoreDocUrl()}/${col}/${encodeURIComponent(docId)}`);
+    const res = await fetch(`${getBaseFirestoreDocUrl()}/${col}/${encodeURIComponent(docId)}`, {
+      signal: AbortSignal.timeout(4500)
+    });
     if (!res.ok) {
       if (res.status === 429) {
         const errTxt = await res.text().catch(() => '');
@@ -89,7 +91,8 @@ export async function runFirestoreQuery(structuredQuery: Record<string, any>): P
     const res = await fetch(`${getBaseFirestoreDocUrl()}:runQuery`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ structuredQuery })
+      body: JSON.stringify({ structuredQuery }),
+      signal: AbortSignal.timeout(4500)
     });
     if (!res.ok) {
       const errTxt = await res.text().catch(() => '');
@@ -125,7 +128,8 @@ export async function patchFirestoreDoc(col: string, docId: string, fullObj: Rec
     const res = await fetch(`${getBaseFirestoreDocUrl()}/${col}/${encodeURIComponent(docId)}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fields })
+      body: JSON.stringify({ fields }),
+      signal: AbortSignal.timeout(4500)
     });
     if (!res.ok && res.status === 429) {
       const errTxt = await res.text().catch(() => '');
@@ -141,7 +145,8 @@ export async function deleteFirestoreDoc(col: string, docId: string): Promise<bo
   if (isServerFirestoreCooldownActive()) return false;
   try {
     const res = await fetch(`${getBaseFirestoreDocUrl()}/${col}/${encodeURIComponent(docId)}`, {
-      method: 'DELETE'
+      method: 'DELETE',
+      signal: AbortSignal.timeout(4500)
     });
     if (!res.ok && res.status === 429) {
       const errTxt = await res.text().catch(() => '');

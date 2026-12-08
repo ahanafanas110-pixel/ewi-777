@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useApp, getLocalDateStr } from '../context/AppContext';
-import { ArrowLeft, ShieldCheck, Coins, Award, Clock } from 'lucide-react';
+import { ArrowLeft, Coins, Clock } from 'lucide-react';
 
 type RebateCategory = 'All' | 'Lottery' | 'Casino' | 'Slots' | 'Trading';
 
@@ -37,9 +37,6 @@ export const BettingRebate: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<RebateCategory>('All');
   const [isClaiming, setIsClaiming] = useState(false);
 
-  const vipLevel = Math.min(10, Math.max(0, Number(user?.vipLevel || 0)));
-  const rebateRate = +(0.002 + vipLevel * 0.0005).toFixed(4);
-  const rebatePctLabel = `${(rebateRate * 100).toFixed(2)}%`;
   const todayKey = getLocalDateStr();
 
   const {
@@ -67,7 +64,7 @@ export const BettingRebate: React.FC = () => {
 
     const claimedVol = Math.min(eligibleVol, Math.max(0, Number(user.claimedRebateVolume || 0)));
     const unclaimedVol = Math.max(0, +(eligibleVol - claimedVol).toFixed(2));
-    const claimable = +(unclaimedVol * rebateRate).toFixed(2);
+    const claimable = +(unclaimedVol * 0.002).toFixed(2);
 
     const rebates = userTxs.filter((t) => t.type === 'rebate');
     const totalClaimed = +rebates.reduce((sum, t) => sum + Math.max(0, Number(t.amount) || 0), 0).toFixed(2);
@@ -90,7 +87,7 @@ export const BettingRebate: React.FC = () => {
       totalRebate: totalClaimed,
       rebateHistory: rebates
     };
-  }, [transactions, user.id, user.claimedRebateVolume, selectedCategory, todayKey, rebateRate]);
+  }, [transactions, user.id, user.claimedRebateVolume, selectedCategory, todayKey]);
 
   const handleClaimRebate = () => {
     if (isClaiming) return;
@@ -117,7 +114,7 @@ export const BettingRebate: React.FC = () => {
         >
           <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
         </button>
-        <h1 className="text-sm font-black text-slate-900 tracking-tight">VIP Cashback &amp; Rebate</h1>
+        <h1 className="text-sm font-black text-slate-900 tracking-tight">Betting Rebate</h1>
         <div className="w-7" />
       </div>
 
@@ -151,10 +148,7 @@ export const BettingRebate: React.FC = () => {
             <div className="text-sm font-black text-slate-900">
               {selectedCategory === 'All' ? 'All-Total betting rebate' : `${selectedCategory}-Total betting rebate`}
             </div>
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-cyan-50 border border-cyan-200 text-cyan-700 text-[10px] font-black whitespace-nowrap">
-              <ShieldCheck className="w-3.5 h-3.5 text-cyan-600" />
-              <span>VIP{vipLevel} Rate: {rebatePctLabel}</span>
-            </span>
+            <span className="text-xs font-black text-cyan-700 tabular-nums">0.2%</span>
           </div>
 
           <div className="flex items-baseline justify-between gap-3">
@@ -167,21 +161,10 @@ export const BettingRebate: React.FC = () => {
                   ৳{claimableRebate.toFixed(2)}
                 </div>
                 <div className="text-[11px] font-semibold text-slate-500 tabular-nums">
-                  {selectedCategory} volume: ৳{categoryVolume.toLocaleString()} · Rate: {rebatePctLabel}
+                  {selectedCategory} volume: ৳{categoryVolume.toLocaleString()} · Rate: 0.2%
                 </div>
               </div>
             </div>
-            <div className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 font-black text-xs tabular-nums">
-              {rebatePctLabel}
-            </div>
-          </div>
-
-          <div className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/80 text-[11px] font-semibold text-slate-600 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
-              <Award className="w-3.5 h-3.5 text-cyan-600 flex-shrink-0" />
-              <span>VIP0 0.20% → VIP10 0.70% (+0.05%/level)</span>
-            </div>
-            <span className="text-cyan-700 font-black whitespace-nowrap">VIP{vipLevel}</span>
           </div>
 
           {/* Today Rebate & Total Rebate */}
