@@ -14,6 +14,7 @@ import { WelcomeLanding } from './components/WelcomeLanding';
 
 const Activity = lazy(() => import('./pages/Activity').then((m) => ({ default: m.Activity })));
 const Promotion = lazy(() => import('./pages/Promotion').then((m) => ({ default: m.Promotion })));
+const LuckyWheel = lazy(() => import('./pages/LuckyWheel').then((m) => ({ default: m.LuckyWheel })));
 const PartnerRewards = lazy(() => import('./pages/PromotionPages').then((m) => ({ default: m.PartnerRewards })));
 const SubordinateData = lazy(() => import('./pages/PromotionPages').then((m) => ({ default: m.SubordinateData })));
 const CommissionDetail = lazy(() => import('./pages/PromotionPages').then((m) => ({ default: m.CommissionDetail })));
@@ -282,6 +283,8 @@ const MainApp: React.FC = () => {
         return <Activity />;
       case 'promotion':
         return <Promotion />;
+      case 'lucky-wheel':
+        return <LuckyWheel />;
       case 'partners-reward':
         return <PartnerRewards />;
       case 'subordinate-data':

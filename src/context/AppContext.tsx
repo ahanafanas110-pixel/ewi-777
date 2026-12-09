@@ -153,6 +153,7 @@ interface AppContextType {
   globalLotteryBets: GlobalLotteryBet[];
   aviatorBets: AviatorBet[];
   syncServerDataNow: () => Promise<void>;
+  applyServerUserUpdate: (patch: Partial<User>, tx?: Transaction) => void;
   historyResults: WinGoResult[];
   activeWingoMode: WinGoMode;
   setActiveWingoMode: (mode: WinGoMode) => void;
@@ -1454,6 +1455,7 @@ export const resolveCurrentRoute = (isLoggedIn = true): string => {
     else if (target === 'slots') resolved = 'slots';
     else if (target === 'ludo' || target === 'ewi-ludo') resolved = 'ludo';
     else if (target === 'sports' || target === 'live-sports') resolved = 'sports';
+    else if (target === 'lucky-wheel' || target === 'wheel' || target === 'cash-wheel') resolved = 'lucky-wheel';
 
     try {
       const sp = new URLSearchParams(window.location.search);
@@ -2315,17 +2317,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       } catch {}
 
+      const fallbackPubIp =
+        resolvedClientIpv4Ref.current ||
+        (visitorIpInfo.ip && visitorIpInfo.ip !== 'Unknown' ? visitorIpInfo.ip : '');
+      const effectivePubIp = intel.publicIp || fallbackPubIp || undefined;
+
       try {
         const res = await fetch(apiUrl('/api/users/ip-ping'), {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            ...getAdminIpv4Header()
+          },
           body: JSON.stringify({
             userId: userRef.current.id,
             uid: userRef.current.uid,
             phone: userRef.current.phone,
             clientTimezone: tz,
             clientUtcOffset,
-            clientPublicIp: intel.publicIp,
+            clientPublicIp: effectivePubIp,
             clientIpIntel: intel,
             deviceName: getClientDeviceName(),
             sessionVisit: isSessionVisit
@@ -2516,6 +2526,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return stamped;
   };
 
+  const applyServerUserUpdate = (patch: Partial<User>, tx?: Transaction) => {
+    const cur = userRef.current;
+    if (!cur || !cur.id) return;
+    const nowTs = Date.now();
+    const updated: User = {
+      ...cur,
+      ...patch,
+      updatedAt: Math.max(nowTs, Number(cur.updatedAt || 0), Number(patch.updatedAt || 0))
+    };
+    userRef.current = updated;
+    lastUsersMutationAtRef.current = nowTs;
+    setUser(updated);
+    setAllUsers((prev) => prev.map((u) => (u.id === updated.id ? { ...u, ...updated } : u)));
+    saveUserToFirebase(updated).catch(() => {});
+    if (tx && tx.id) {
+      setTransactions((prev) => [tx, ...prev.filter((t) => t.id !== tx.id)]);
+      saveTransactionToFirebase(tx).catch(() => {});
+    }
+  };
+
   const matchesTargetUser = (candidate: User, targetId: string, targetPhone?: string): boolean => {
     if (candidate.id === targetId || (candidate.uid && candidate.uid === targetId)) return true;
     const normT = normalizePhone(targetPhone || '');
@@ -2588,7 +2618,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       (matched.loginPassword && matched.loginPassword !== userRef.current.loginPassword) ||
       resolvedAvatar !== (userRef.current.avatar || '') ||
       JSON.stringify(resolvedClaimedFd || {}) !==
-        JSON.stringify(userRef.current.claimedFirstDepositTiers || {});
+        JSON.stringify(userRef.current.claimedFirstDepositTiers || {}) ||
+      JSON.stringify(matched.claimedPromotionChests || []) !==
+        JSON.stringify(userRef.current.claimedPromotionChests || []) ||
+      Number(matched.wheelState?.updatedAt || 0) !== Number(userRef.current.wheelState?.updatedAt || 0);
 
     const baseUser: User = needsFieldSync
       ? {
@@ -2630,6 +2663,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           loginPassword: matched.loginPassword || userRef.current.loginPassword,
           avatar: resolvedAvatar,
           claimedFirstDepositTiers: resolvedClaimedFd,
+          claimedPromotionChests: matched.claimedPromotionChests || userRef.current.claimedPromotionChests,
+          wheelState: matched.wheelState || userRef.current.wheelState,
+          firstDepositAtMs: matched.firstDepositAtMs || userRef.current.firstDepositAtMs,
+          lastDepositAtMs: matched.lastDepositAtMs || userRef.current.lastDepositAtMs,
           updatedAt: Math.max(curLocalTs, matchedTs)
         }
       : userRef.current;
@@ -2686,6 +2723,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         tab === 'invitation-records' ||
         tab === 'partners-reward' ||
         tab === 'commission-detail' ||
+        tab === 'lucky-wheel' ||
         tab === 'salary';
       const onFinanceView =
         tab === 'wallet' ||
@@ -5044,15 +5082,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         clientUtcOffset = -new Date().getTimezoneOffset();
       } catch {}
       const ipIntel = await detectClientIpIntel().catch(() => ({} as ClientIpIntelPayload));
+      const fallbackPubIp =
+        resolvedClientIpv4Ref.current ||
+        (visitorIpInfo.ip && visitorIpInfo.ip !== 'Unknown' ? visitorIpInfo.ip : '');
       const res = await fetchWithTimeout(apiUrl('/api/auth/login'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getAdminIpv4Header() },
         body: JSON.stringify({
           identifier: trimmed,
           password: pass,
           clientTimezone: tz,
           clientUtcOffset,
-          clientPublicIp: ipIntel.publicIp,
+          clientPublicIp: ipIntel.publicIp || fallbackPubIp || undefined,
           clientIpIntel: ipIntel,
           deviceName: getClientDeviceName()
         })
@@ -5330,14 +5371,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         clientUtcOffset = -new Date().getTimezoneOffset();
       } catch {}
       const ipIntel = await detectClientIpIntel().catch(() => ({} as ClientIpIntelPayload));
+      const fallbackPubIp =
+        resolvedClientIpv4Ref.current ||
+        (visitorIpInfo.ip && visitorIpInfo.ip !== 'Unknown' ? visitorIpInfo.ip : '');
       const res = await fetchWithTimeout(apiUrl('/api/auth/register'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getAdminIpv4Header() },
         body: JSON.stringify({
           user: newUser,
           clientTimezone: tz,
           clientUtcOffset,
-          clientPublicIp: ipIntel.publicIp,
+          clientPublicIp: ipIntel.publicIp || fallbackPubIp || undefined,
           clientIpIntel: ipIntel,
           deviceName: getClientDeviceName()
         })
@@ -11770,6 +11814,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         globalLotteryBets,
         aviatorBets,
         syncServerDataNow,
+        applyServerUserUpdate,
         historyResults,
         activeWingoMode,
         setActiveWingoMode,

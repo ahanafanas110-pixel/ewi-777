@@ -984,7 +984,7 @@ export const RebateRatio: React.FC = () => {
 // 6. /invitation-records (Light Mode Daily Invitation Records)
 export const InvitationRecords: React.FC = () => {
   const { user, allUsers, referrals, depositRequests, adminSettings, language, goBack } = useApp();
-  const [dayMode, setDayMode] = useState<'all' | 'today' | 'yesterday' | 'custom'>('all');
+  const [dayMode, setDayMode] = useState<'all' | 'today' | 'yesterday' | 'custom'>('today');
   const [selectedDate, setSelectedDate] = useState('');
   const [levelFilter, setLevelFilter] = useState<'all' | 1 | 2 | 3>('all');
   const [searchQuery, setSearchQuery] = useState('');

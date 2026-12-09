@@ -1,5 +1,6 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { useApp } from '../context/AppContext';
+import { apiUrl } from '../utils/phoneAndApi';
 import { buildThreeLevelTeamSummary } from '../utils/referralTree';
 import {
   Copy,
@@ -14,9 +15,149 @@ import {
   BookOpen,
   Headphones,
   Coins,
-  Banknote
+  Banknote,
+  Gift,
+  HelpCircle,
+  Check,
+  X,
+  ArrowRight,
+  ArrowLeft,
+  ArrowDown
 } from 'lucide-react';
 import { getTranslation } from '../utils/i18n';
+
+interface ChestMilestone {
+  target: number;
+  reward: number;
+}
+
+const PROMOTION_CHEST_ROWS: Array<{ dir: 'ltr' | 'rtl'; items: ChestMilestone[] }> = [
+  {
+    dir: 'ltr',
+    items: [
+      { target: 1, reward: 90 },
+      { target: 2, reward: 100 },
+      { target: 3, reward: 110 },
+      { target: 5, reward: 240 }
+    ]
+  },
+  {
+    dir: 'rtl',
+    items: [
+      { target: 10, reward: 650 },
+      { target: 15, reward: 700 },
+      { target: 20, reward: 750 },
+      { target: 30, reward: 1600 }
+    ]
+  },
+  {
+    dir: 'ltr',
+    items: [
+      { target: 50, reward: 3400 },
+      { target: 75, reward: 4500 },
+      { target: 100, reward: 4750 },
+      { target: 150, reward: 10000 }
+    ]
+  },
+  {
+    dir: 'rtl',
+    items: [
+      { target: 200, reward: 10500 },
+      { target: 300, reward: 22000 },
+      { target: 500, reward: 46000 },
+      { target: 750, reward: 60000 }
+    ]
+  },
+  {
+    dir: 'ltr',
+    items: [
+      { target: 1000, reward: 62500 },
+      { target: 1500, reward: 130000 },
+      { target: 2000, reward: 135000 },
+      { target: 3000, reward: 280000 }
+    ]
+  },
+  {
+    dir: 'rtl',
+    items: [
+      { target: 4000, reward: 290000 },
+      { target: 5000, reward: 300000 },
+      { target: 6000, reward: 310000 },
+      { target: 7500, reward: 480000 }
+    ]
+  },
+  {
+    dir: 'ltr',
+    items: [{ target: 10000, reward: 825000 }]
+  }
+];
+
+const TreasureChestSvg: React.FC<{ state: 'locked' | 'ready' | 'claimed' }> = ({ state }) => {
+  const isReady = state === 'ready';
+  const isClaimed = state === 'claimed';
+  const bodyPrimary = isClaimed ? '#94A3B8' : isReady ? '#0891B2' : '#0EA5E9';
+  const bodyDark = isClaimed ? '#64748B' : isReady ? '#0E7490' : '#0369A1';
+  const trimGold = isClaimed ? '#CBD5E1' : '#F59E0B';
+  const trimHighlight = isClaimed ? '#E2E8F0' : '#FDE68A';
+
+  return (
+    <svg width="42" height="38" viewBox="0 0 48 44" fill="none" aria-hidden="true">
+      {/* Soft glow base */}
+      <ellipse
+        cx="24"
+        cy="39"
+        rx="16"
+        ry="3.5"
+        fill={isReady ? '#06B6D4' : '#94A3B8'}
+        fillOpacity={isReady ? '0.28' : '0.18'}
+      />
+      {/* Chest lid */}
+      <path
+        d={
+          isClaimed || isReady
+            ? 'M8 17C8 10.5 13 7 24 7C35 7 40 10.5 40 17H8Z'
+            : 'M8 19C8 12.5 13 9 24 9C35 9 40 12.5 40 19H8Z'
+        }
+        fill={bodyPrimary}
+        stroke={bodyDark}
+        strokeWidth="1.6"
+      />
+      {/* Lid metallic straps */}
+      <rect x="13" y={isClaimed || isReady ? '8' : '10'} width="4" height="9" rx="1.2" fill={trimGold} />
+      <rect x="31" y={isClaimed || isReady ? '8' : '10'} width="4" height="9" rx="1.2" fill={trimGold} />
+      {/* Open interior glow for ready chests */}
+      {isReady && (
+        <rect x="10" y="16" width="28" height="5" rx="1.5" fill="#FEF08A" />
+      )}
+      {/* Chest lower body */}
+      <rect
+        x="8"
+        y="19"
+        width="32"
+        height="17"
+        rx="3.5"
+        fill={bodyDark}
+        stroke={bodyDark}
+        strokeWidth="1.5"
+      />
+      {/* Front highlight panel */}
+      <rect x="10" y="21" width="28" height="13" rx="2" fill={bodyPrimary} />
+      {/* Vertical gold bands */}
+      <rect x="13" y="19" width="4" height="17" fill={trimGold} />
+      <rect x="31" y="19" width="4" height="17" fill={trimGold} />
+      {/* Center clasp */}
+      <rect x="20" y="16.5" width="8" height="8" rx="2" fill={trimHighlight} stroke={trimGold} strokeWidth="1.4" />
+      <circle cx="24" cy="20.5" r="1.4" fill={bodyDark} />
+      {/* Sparkle star when ready */}
+      {isReady && (
+        <path
+          d="M39 5L40.2 8.2L43.5 9.4L40.2 10.6L39 13.8L37.8 10.6L34.5 9.4L37.8 8.2L39 5Z"
+          fill="#F59E0B"
+        />
+      )}
+    </svg>
+  );
+};
 
 export const Promotion: React.FC = () => {
   const {
@@ -27,20 +168,27 @@ export const Promotion: React.FC = () => {
     adminSettings,
     language,
     setActiveTab,
+    applyServerUserUpdate,
+    showToast,
     copyInviteLink,
     copyInviteCode,
-    getInviteLink,
+    getInviteLink
   } = useApp();
 
   const [activeSubTab, setActiveSubTab] = useState<'members' | 'tiers' | 'rules'>('members');
   const [levelFilter, setLevelFilter] = useState<'all' | 1 | 2 | 3>('all');
+  const [carouselSlide, setCarouselSlide] = useState<0 | 1>(0);
   const [showQrModal, setShowQrModal] = useState(false);
+  const [showChestRules, setShowChestRules] = useState(false);
+  const [claimingTarget, setClaimingTarget] = useState<number | null>(null);
+  const [serverValidRefs, setServerValidRefs] = useState<number | null>(null);
   const rulesSectionRef = useRef<HTMLDivElement | null>(null);
+  const touchStartXRef = useRef<number | null>(null);
 
   const tzOffset =
     typeof adminSettings.timezoneOffsetMinutes === 'number' ? adminSettings.timezoneOffsetMinutes : 360;
 
-  // Build deduplicated 3-Level tree (Level 1 -> Level 2 -> Level 3) & exact live stats
+  // Build deduplicated 3-Level tree (Level 1 -> Level 2 -> Level 3) & exact yesterday + overall stats
   const {
     level1,
     level2,
@@ -48,10 +196,43 @@ export const Promotion: React.FC = () => {
     allLevels,
     thisWeekCount,
     totalCommission,
-    yesterdayCommission
+    yesterdayCommission,
+    yesterdayStats
   } = useMemo(
     () => buildThreeLevelTeamSummary(user, allUsers, referrals, tzOffset, depositRequests),
     [user, allUsers, referrals, tzOffset, depositRequests]
+  );
+
+  const fetchValidReferralTelemetry = useCallback(async () => {
+    if (!user.id) return;
+    try {
+      const qs = `userId=${encodeURIComponent(user.id)}${user.uid ? `&uid=${encodeURIComponent(user.uid)}` : ''}${user.phone ? `&phone=${encodeURIComponent(user.phone)}` : ''}`;
+      const res = await fetch(apiUrl(`/api/wheel/state?${qs}`), { cache: 'no-store' });
+      const ct = res.headers.get('content-type') || '';
+      if (res.ok && ct.includes('application/json')) {
+        const data = await res.json().catch(() => null);
+        if (data?.success && data.wheelState) {
+          setServerValidRefs(Number(data.wheelState.validDepositingReferrals || 0));
+        }
+      }
+    } catch {
+      // keep local fallback
+    }
+  }, [user.id, user.uid, user.phone]);
+
+  useEffect(() => {
+    fetchValidReferralTelemetry();
+  }, [fetchValidReferralTelemetry]);
+
+  const localValidDepositingRefs = useMemo(
+    () => level1.filter((m) => !m.isDemo && Number(m.depositAmount || 0) > 0).length,
+    [level1]
+  );
+  const validDepositingRefs = Math.max(serverValidRefs ?? 0, localValidDepositingRefs);
+
+  const claimedChestTargets = useMemo(
+    () => new Set((user.claimedPromotionChests || []).map((n) => Number(n))),
+    [user.claimedPromotionChests]
   );
 
   const filteredMembers = useMemo(() => {
@@ -62,9 +243,6 @@ export const Promotion: React.FC = () => {
   const l1Deposit = level1.reduce((sum, m) => sum + m.depositAmount, 0);
   const l2Deposit = level2.reduce((sum, m) => sum + m.depositAmount, 0);
   const l3Deposit = level3.reduce((sum, m) => sum + m.depositAmount, 0);
-  const teamDeposit = +(l1Deposit + l2Deposit + l3Deposit).toFixed(2);
-  const directDepositorsCount = level1.filter((m) => m.depositAmount > 0).length;
-  const teamDepositorsCount = allLevels.filter((m) => m.depositAmount > 0).length;
 
   const inviteLink = getInviteLink();
   const shareText = encodeURIComponent(
@@ -80,6 +258,68 @@ export const Promotion: React.FC = () => {
     window.location.hash = `#/${hashPath}`;
   };
 
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    touchStartXRef.current = e.touches[0]?.clientX ?? null;
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (touchStartXRef.current === null) return;
+    const endX = e.changedTouches[0]?.clientX ?? touchStartXRef.current;
+    const delta = endX - touchStartXRef.current;
+    if (delta <= -36) setCarouselSlide(1);
+    else if (delta >= 36) setCarouselSlide(0);
+    touchStartXRef.current = null;
+  };
+
+  const handleClaimChest = async (chest: ChestMilestone) => {
+    if (claimingTarget !== null) return;
+    if (claimedChestTargets.has(chest.target)) {
+      showToast(`Chest +${chest.target} already claimed.`);
+      return;
+    }
+    if (validDepositingRefs < chest.target) {
+      showToast(
+        `Need ${chest.target} valid depositing referrals (${validDepositingRefs}/${chest.target} completed).`
+      );
+      return;
+    }
+
+    setClaimingTarget(chest.target);
+    try {
+      const res = await fetch(apiUrl('/api/promotion/claim-chest'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: user.id,
+          uid: user.uid,
+          phone: user.phone,
+          targetCount: chest.target
+        })
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        showToast(data?.message || 'Unable to claim chest reward right now.');
+        return;
+      }
+
+      applyServerUserUpdate(
+        {
+          balance: Number(data.newBalance ?? user.balance + chest.reward),
+          turnoverRequired: Number(data.newTurnoverRequired ?? user.turnoverRequired),
+          claimedPromotionChests: Array.isArray(data.claimedPromotionChests)
+            ? data.claimedPromotionChests
+            : [...(user.claimedPromotionChests || []), chest.target]
+        },
+        data.transaction
+      );
+      showToast(`Claimed ৳${Number(data.reward || chest.reward).toLocaleString()} Invitation Chest reward!`);
+    } catch {
+      showToast('Network error — please try again.');
+    } finally {
+      setClaimingTarget(null);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-28">
       {/* Agency Header Bar */}
@@ -89,8 +329,8 @@ export const Promotion: React.FC = () => {
         <button
           type="button"
           onClick={() => navigateRoute('invitation-records', 'invitation-records')}
-          aria-label={language === 'bn' ? 'আমন্ত্রণের রেকর্ড' : 'Invitation records'}
-          title={language === 'bn' ? 'আমন্ত্রণের রেকর্ড' : 'Invitation records'}
+          aria-label="Daily invitation records"
+          title="Daily invitation records"
           className="min-w-[44px] min-h-[44px] flex items-center justify-end active:scale-95 transition-transform"
         >
           <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#F0ABFC] via-[#C084FC] to-[#9333EA] text-white shadow-sm flex items-center justify-center">
@@ -113,7 +353,7 @@ export const Promotion: React.FC = () => {
             {yesterdayCommission === 0 ? '0' : `৳${yesterdayCommission.toFixed(2)}`}
           </div>
           <div className="inline-flex items-center px-5 py-1 rounded-full bg-white text-[#0891B2] text-xs font-extrabold shadow-xs">
-            {getTranslation(language, 'yesterdayCommission')}
+            Yesterday&apos;s total commission
           </div>
           <p className="text-[11px] font-medium text-cyan-100">
             Upgrade the level to increase commission income
@@ -121,72 +361,153 @@ export const Promotion: React.FC = () => {
         </div>
       </div>
 
-      {/* Overlapping Direct / Team Subordinates Card + INVITATION LINK CTA */}
-      <div className="px-4 -mt-12 mb-4 space-y-3.5 relative z-20">
-        <div className="bg-white rounded-3xl overflow-hidden shadow-sm border border-slate-200">
-          <div className="bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white grid grid-cols-2 text-center py-3 text-xs font-extrabold">
-            <div className="border-r border-white/20 px-2">Direct subordinates</div>
-            <div className="px-2">Team subordinates</div>
-          </div>
+      {/* Overlapping 2-Slide Interactive Carousel + 2 Dots + Primary Lucky Wheel CTA */}
+      <div className="px-4 -mt-12 mb-4 space-y-3 relative z-20">
+        <div
+          className="bg-white rounded-3xl overflow-hidden shadow-sm border border-slate-200 select-none"
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+        >
+          <div
+            className="flex transition-transform duration-300 ease-out"
+            style={{ transform: `translateX(-${carouselSlide * 100}%)` }}
+          >
+            {/* Slide 1: Yesterday's Direct & Team Subordinates */}
+            <div className="w-full shrink-0">
+              <div className="bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white grid grid-cols-2 text-center py-3 text-xs font-extrabold">
+                <div className="border-r border-white/20 px-2">Direct subordinates</div>
+                <div className="px-2">Team subordinates</div>
+              </div>
 
-          <div className="grid grid-cols-2 divide-x divide-slate-100 py-4 text-center tabular-nums">
-            {/* Left Column: Direct Subordinates */}
-            <div className="px-2 space-y-3">
-              <div>
-                <div className="text-base font-black text-slate-900">{level1.length}</div>
-                <div className="text-[11px] font-medium text-slate-500">Number of register</div>
-              </div>
-              <div>
-                <div className="text-base font-black text-emerald-600">{directDepositorsCount}</div>
-                <div className="text-[11px] font-medium text-slate-500">Deposit number</div>
-              </div>
-              <div>
-                <div className="text-base font-black text-amber-500">
-                  {l1Deposit === 0 ? '0' : `৳${l1Deposit.toLocaleString()}`}
+              <div className="grid grid-cols-2 divide-x divide-slate-100 py-4 text-center tabular-nums">
+                {/* Left Column: Direct Subordinates (Yesterday) */}
+                <div className="px-2 space-y-3">
+                  <div>
+                    <div className="text-base font-black text-slate-900">
+                      {yesterdayStats.direct.registers}
+                    </div>
+                    <div className="text-[11px] font-medium text-slate-500">Number of register</div>
+                  </div>
+                  <div>
+                    <div className="text-base font-black text-emerald-600">
+                      {yesterdayStats.direct.depositCount}
+                    </div>
+                    <div className="text-[11px] font-medium text-slate-500">Deposit number</div>
+                  </div>
+                  <div>
+                    <div className="text-base font-black text-amber-500">
+                      {yesterdayStats.direct.depositAmount === 0
+                        ? '0'
+                        : `৳${yesterdayStats.direct.depositAmount.toLocaleString()}`}
+                    </div>
+                    <div className="text-[11px] font-medium text-slate-500">Deposit amount</div>
+                  </div>
+                  <div>
+                    <div className="text-base font-black text-slate-900">
+                      {yesterdayStats.direct.firstDepositCount}
+                    </div>
+                    <div className="text-[11px] font-medium text-slate-500 leading-snug px-1">
+                      Number of people making first deposit
+                    </div>
+                  </div>
                 </div>
-                <div className="text-[11px] font-medium text-slate-500">Deposit amount</div>
-              </div>
-              <div>
-                <div className="text-base font-black text-slate-900">{directDepositorsCount}</div>
-                <div className="text-[11px] font-medium text-slate-500 leading-snug px-1">
-                  Number of people making first deposit
+
+                {/* Right Column: Team Subordinates (Yesterday) */}
+                <div className="px-2 space-y-3">
+                  <div>
+                    <div className="text-base font-black text-slate-900">
+                      {yesterdayStats.team.registers}
+                    </div>
+                    <div className="text-[11px] font-medium text-slate-500">Number of register</div>
+                  </div>
+                  <div>
+                    <div className="text-base font-black text-emerald-600">
+                      {yesterdayStats.team.depositCount}
+                    </div>
+                    <div className="text-[11px] font-medium text-slate-500">Deposit number</div>
+                  </div>
+                  <div>
+                    <div className="text-base font-black text-amber-500">
+                      {yesterdayStats.team.depositAmount === 0
+                        ? '0'
+                        : `৳${yesterdayStats.team.depositAmount.toLocaleString()}`}
+                    </div>
+                    <div className="text-[11px] font-medium text-slate-500">Deposit amount</div>
+                  </div>
+                  <div>
+                    <div className="text-base font-black text-slate-900">
+                      {yesterdayStats.team.firstDepositCount}
+                    </div>
+                    <div className="text-[11px] font-medium text-slate-500 leading-snug px-1">
+                      Number of people making first deposit
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
 
-            {/* Right Column: Team Subordinates */}
-            <div className="px-2 space-y-3">
-              <div>
-                <div className="text-base font-black text-slate-900">{allLevels.length}</div>
-                <div className="text-[11px] font-medium text-slate-500">Number of register</div>
+            {/* Slide 2: Promotion Overview (This Week / Total Commission / Direct Invites / Team Invites) */}
+            <div className="w-full shrink-0">
+              <div className="bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] text-white text-center py-3 text-xs font-extrabold tracking-wide">
+                Promotion Overview
               </div>
-              <div>
-                <div className="text-base font-black text-emerald-600">{teamDepositorsCount}</div>
-                <div className="text-[11px] font-medium text-slate-500">Deposit number</div>
-              </div>
-              <div>
-                <div className="text-base font-black text-amber-500">
-                  {teamDeposit === 0 ? '0' : `৳${teamDeposit.toLocaleString()}`}
+
+              <div className="grid grid-cols-2 divide-x divide-slate-100 py-6 text-center tabular-nums">
+                <div className="px-3 space-y-5">
+                  <div>
+                    <div className="text-xl font-black text-slate-900">{thisWeekCount}</div>
+                    <div className="text-[11px] font-medium text-slate-500 mt-0.5">This Week</div>
+                  </div>
+                  <div>
+                    <div className="text-xl font-black text-cyan-700">{level1.length}</div>
+                    <div className="text-[11px] font-medium text-slate-500 mt-0.5">Direct Invites</div>
+                  </div>
                 </div>
-                <div className="text-[11px] font-medium text-slate-500">Deposit amount</div>
-              </div>
-              <div>
-                <div className="text-base font-black text-slate-900">{teamDepositorsCount}</div>
-                <div className="text-[11px] font-medium text-slate-500 leading-snug px-1">
-                  Number of people making first deposit
+
+                <div className="px-3 space-y-5">
+                  <div>
+                    <div className="text-xl font-black text-emerald-600">
+                      {totalCommission === 0 ? '0' : `৳${totalCommission.toFixed(2)}`}
+                    </div>
+                    <div className="text-[11px] font-medium text-slate-500 mt-0.5">Total Commission</div>
+                  </div>
+                  <div>
+                    <div className="text-xl font-black text-teal-700">{allLevels.length}</div>
+                    <div className="text-[11px] font-medium text-slate-500 mt-0.5">Team Invites</div>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Full-Width INVITATION LINK Gradient Button */}
+        {/* Interactive 2-Dot Carousel Indicators */}
+        <div className="flex items-center justify-center gap-2 py-0.5">
+          {[0, 1].map((idx) => (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => setCarouselSlide(idx as 0 | 1)}
+              aria-label={`Slide ${idx + 1}`}
+              className="min-w-[28px] min-h-[28px] flex items-center justify-center"
+            >
+              <span
+                className={`h-2 rounded-full transition-all duration-200 ${
+                  carouselSlide === idx ? 'w-6 bg-[#0891B2]' : 'w-2 bg-slate-300'
+                }`}
+              />
+            </button>
+          ))}
+        </div>
+
+        {/* Full-Width Primary Button Directly Under Dots -> Opens Lucky Cash Wheel */}
         <button
           type="button"
-          onClick={copyInviteLink}
-          className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-sm tracking-wide shadow-md hover:brightness-105 active:scale-98 transition-all uppercase"
+          onClick={() => navigateRoute('lucky-wheel', 'lucky-wheel')}
+          className="w-full min-h-[48px] py-3.5 px-4 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-sm tracking-wide shadow-md hover:brightness-105 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
         >
-          INVITATION LINK
+          <Gift className="w-4 h-4" />
+          <span>Invite Friends to Earn Cash</span>
         </button>
 
         {/* Dedicated 3-Level Tree Breakdown */}
@@ -276,6 +597,139 @@ export const Promotion: React.FC = () => {
 
       {/* MAIN BODY */}
       <div className="px-4 space-y-4">
+        {/* 25-Stage Invitation Rewards Treasure Chests (Deshi Win Light Mode + English) */}
+        <div className="bg-white rounded-3xl p-4 shadow-xs border border-slate-200 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-black text-slate-900">Invitation Rewards</h2>
+              <p className="text-[11px] font-medium text-slate-500 mt-0.5 tabular-nums">
+                {validDepositingRefs} valid depositing {validDepositingRefs === 1 ? 'referral' : 'referrals'} completed
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowChestRules(true)}
+              aria-label="Invitation chest rules"
+              className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center active:scale-95 transition-all"
+            >
+              <HelpCircle className="w-5 h-5" />
+            </button>
+          </div>
+
+          <div className="space-y-3">
+            {PROMOTION_CHEST_ROWS.map((row, rowIndex) => {
+              const isRtl = row.dir === 'rtl';
+              const hasNextRow = rowIndex < PROMOTION_CHEST_ROWS.length - 1;
+              return (
+                <div key={rowIndex} className="space-y-2">
+                  <div
+                    className={`grid grid-cols-4 gap-2 ${isRtl ? 'direction-rtl' : ''}`}
+                    style={isRtl ? { direction: 'rtl' } : undefined}
+                  >
+                    {row.items.map((chest, itemIndex) => {
+                      const isClaimed = claimedChestTargets.has(chest.target);
+                      const isUnlocked = validDepositingRefs >= chest.target;
+                      const isReady = isUnlocked && !isClaimed;
+                      const isClaiming = claimingTarget === chest.target;
+                      const chestState: 'locked' | 'ready' | 'claimed' = isClaimed
+                        ? 'claimed'
+                        : isReady
+                        ? 'ready'
+                        : 'locked';
+
+                      const showSideArrow = itemIndex < row.items.length - 1;
+
+                      return (
+                        <div
+                          key={chest.target}
+                          className="relative"
+                          style={isRtl ? { direction: 'ltr' } : undefined}
+                        >
+                          <button
+                            type="button"
+                            disabled={isClaiming}
+                            onClick={() => handleClaimChest(chest)}
+                            className={`w-full min-h-[104px] rounded-2xl px-1.5 py-2.5 border flex flex-col items-center justify-between text-center transition-all active:scale-95 ${
+                              isReady
+                                ? 'bg-gradient-to-b from-cyan-50 to-teal-50 border-cyan-500 shadow-sm ring-1 ring-cyan-300'
+                                : isClaimed
+                                ? 'bg-slate-100 border-slate-200 opacity-75'
+                                : 'bg-slate-50/90 border-slate-200 hover:border-cyan-300'
+                            }`}
+                          >
+                            <span
+                              className={`text-[11px] font-black tabular-nums ${
+                                isReady
+                                  ? 'text-cyan-700'
+                                  : isClaimed
+                                  ? 'text-slate-500'
+                                  : 'text-slate-700'
+                              }`}
+                            >
+                              +{chest.target}
+                            </span>
+
+                            <div className="my-0.5 flex items-center justify-center relative">
+                              <TreasureChestSvg state={chestState} />
+                              {isClaimed && (
+                                <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-xs">
+                                  <Check className="w-2.5 h-2.5 stroke-[3]" />
+                                </span>
+                              )}
+                            </div>
+
+                            <span
+                              className={`text-[11px] font-black tabular-nums leading-none ${
+                                isReady
+                                  ? 'text-emerald-700'
+                                  : isClaimed
+                                  ? 'text-slate-400 line-through'
+                                  : 'text-amber-600'
+                              }`}
+                            >
+                              ৳{chest.reward.toLocaleString()}
+                            </span>
+                          </button>
+
+                          {/* Horizontal connector arrow between chests */}
+                          {showSideArrow && (
+                            <span
+                              aria-hidden="true"
+                              className={`hidden sm:flex absolute top-1/2 -translate-y-1/2 z-10 w-4 h-4 rounded-full bg-white border border-slate-200 text-cyan-600 items-center justify-center shadow-2xs pointer-events-none ${
+                                isRtl ? '-left-3' : '-right-3'
+                              }`}
+                            >
+                              {isRtl ? (
+                                <ArrowLeft className="w-2.5 h-2.5" />
+                              ) : (
+                                <ArrowRight className="w-2.5 h-2.5" />
+                              )}
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Serpentine drop connector arrow to next row */}
+                  {hasNextRow && (
+                    <div
+                      className={`flex ${
+                        isRtl ? 'justify-start pl-6' : 'justify-end pr-6'
+                      }`}
+                    >
+                      <span className="w-5 h-5 rounded-full bg-cyan-50 border border-cyan-200 text-cyan-600 flex items-center justify-center">
+                        <ArrowDown className="w-3 h-3" />
+                      </span>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* 3-Level Monthly Salary Banner */}
         <button
           onClick={() => {
             setActiveTab('salary');
@@ -324,7 +778,7 @@ export const Promotion: React.FC = () => {
             </div>
             <button
               onClick={copyInviteCode}
-              className="px-4 py-2 rounded-xl bg-cyan-100 hover:bg-cyan-200 text-cyan-800 font-bold text-xs flex items-center gap-1.5 active:scale-95 transition-all"
+              className="min-h-[40px] px-4 py-2 rounded-xl bg-cyan-100 hover:bg-cyan-200 text-cyan-800 font-bold text-xs flex items-center gap-1.5 active:scale-95 transition-all"
             >
               <Copy className="w-3.5 h-3.5" />
               <span>{getTranslation(language, 'copyCode')}</span>
@@ -352,7 +806,7 @@ export const Promotion: React.FC = () => {
 
           <button
             onClick={copyInviteLink}
-            className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-extrabold text-sm shadow-sm active:scale-98 transition-all hover:brightness-105 flex items-center justify-center gap-2"
+            className="w-full min-h-[46px] py-3.5 rounded-2xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-extrabold text-sm shadow-sm active:scale-98 transition-all hover:brightness-105 flex items-center justify-center gap-2"
           >
             <Copy className="w-4 h-4" />
             <span>{getTranslation(language, 'copyInvitationLink')}</span>
@@ -427,12 +881,14 @@ export const Promotion: React.FC = () => {
                   <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
                 </svg>
               </div>
-              <span className="text-[10.5px] font-bold text-slate-600 text-center leading-tight">লিংক কপি করুন</span>
+              <span className="text-[11px] font-bold text-slate-600 text-center leading-tight">
+                Copy Link
+              </span>
             </button>
           </div>
         </div>
 
-        {/* Agency Promotion Menu List (7 Rows, Deshi Win Cyan/Teal Theme) */}
+        {/* Agency Promotion Menu List */}
         <div className="space-y-2.5">
           {[
             {
@@ -506,7 +962,7 @@ export const Promotion: React.FC = () => {
           ))}
         </div>
 
-        {/* Promotion Data 2x2 Summary Card (100% Real Computed Values, 0 Initially) */}
+        {/* Promotion Data 2x2 Summary Card */}
         <div className="bg-white rounded-3xl p-4 shadow-xs border border-slate-200 space-y-4">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#0891B2] to-[#0D9488] text-white flex items-center justify-center shadow-2xs">
@@ -708,6 +1164,46 @@ export const Promotion: React.FC = () => {
         </div>
       </div>
 
+      {/* Invitation Chest Rules Modal */}
+      {showChestRules && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+          <div className="bg-white rounded-3xl p-5 w-full max-w-sm shadow-2xl border border-slate-200 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-black text-slate-900">Invitation Rewards Guide</h3>
+              <button
+                type="button"
+                onClick={() => setShowChestRules(false)}
+                className="w-9 h-9 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center active:scale-95"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="space-y-2.5 text-xs text-slate-600 leading-relaxed">
+              <p>
+                1. Every direct friend who registers through your invite link and completes a verified deposit counts as 1 valid depositing referral.
+              </p>
+              <p>
+                2. Unlock each milestone treasure chest (+1 up to +10,000) and tap it to instantly credit the reward directly to your wallet.
+              </p>
+              <p>
+                3. Depositing referrals also unlock free Cash Wheel spins awarding up to ৳58 per spin — cash out ৳1,000 after 20 valid referrals.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setShowChestRules(false);
+                navigateRoute('lucky-wheel', 'lucky-wheel');
+              }}
+              className="w-full min-h-[44px] py-2.5 rounded-2xl bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-bold text-xs active:scale-95 transition-all"
+            >
+              Open Cash Wheel
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* QR Code Modal */}
       {showQrModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
           <div className="bg-white rounded-3xl p-6 w-full max-w-xs text-center shadow-2xl border border-slate-200 space-y-4">
@@ -748,8 +1244,3 @@ export const Promotion: React.FC = () => {
     </div>
   );
 };
-
-function adminInfoRate(vipLevel: number): string {
-  const pct = (0.5 + vipLevel * 0.05).toFixed(2);
-  return `${pct}%`;
-}

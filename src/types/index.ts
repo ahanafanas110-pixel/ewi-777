@@ -100,6 +100,44 @@ export interface User {
     time: string;
     timestamp: number;
   }>;
+  wheelState?: LuckyWheelState;
+  claimedPromotionChests?: number[];
+  firstDepositAtMs?: number;
+  lastDepositAtMs?: number;
+  updatedAt?: number;
+}
+
+export interface LuckyWheelRecord {
+  id: string;
+  userId: string;
+  maskPhone: string;
+  kind: 'loss_spin' | 'deposit_spin' | 'free_spin' | 'cashout';
+  amount: number;
+  sliceLabel?: string;
+  time: string;
+  timestamp: number;
+}
+
+export interface LuckyWheelState {
+  initialized?: boolean;
+  wheelBalance: number;
+  totalCashedOut: number;
+  cashoutThreshold: number;
+  minDepositingReferrals: number;
+  validDepositingReferrals: number;
+  totalDownlineLoss: number;
+  consumedLossTotal: number;
+  pendingLossAmount: number;
+  nextLossTierTarget: number;
+  nextLossTierReward: number;
+  queuedLossSpins: Array<{ sliceIndex: number; amount: number; lossUsed: number }>;
+  queuedDepositSpins: number;
+  rewardedDepositMemberIds: string[];
+  freeSpinsAvailable: number;
+  availableSpins: number;
+  nextFreeSpinAtMs: number;
+  cycleEndsAtMs: number;
+  records: LuckyWheelRecord[];
   updatedAt?: number;
 }
 
@@ -229,6 +267,11 @@ export interface ReferralMember {
   turnoverAmount?: number;
   commission: number;
   depositAmount: number;
+  yesterdayDepositCount?: number;
+  yesterdayDepositAmount?: number;
+  firstDepositDate?: string;
+  yesterdayCommission?: number;
+  isDemo?: boolean;
   level: 1 | 2 | 3;
   status: 'active' | 'pending';
 }
@@ -284,7 +327,9 @@ export interface Transaction {
     | 'admin_adjust'
     | 'admin_hold'
     | 'admin_release'
-    | 'withdraw_refund';
+    | 'withdraw_refund'
+    | 'wheel_cashout'
+    | 'chest_reward';
   title: string;
   detail?: string;
   amount: number;

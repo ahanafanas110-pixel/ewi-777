@@ -14,8 +14,20 @@ export interface TeamMemberNode {
   turnoverAmount: number;
   commission: number;
   depositAmount: number;
+  yesterdayDepositCount: number;
+  yesterdayDepositAmount: number;
+  firstDepositDate: string;
+  yesterdayCommission: number;
+  isDemo?: boolean;
   level: 1 | 2 | 3;
   viaName?: string;
+}
+
+export interface YesterdaySubordinateCounts {
+  registers: number;
+  depositCount: number;
+  depositAmount: number;
+  firstDepositCount: number;
 }
 
 export interface ThreeLevelTeamSummary {
@@ -28,6 +40,11 @@ export interface ThreeLevelTeamSummary {
   yesterdayCommission: number;
   directDeposit: number;
   teamDeposit: number;
+  yesterdayDate: string;
+  yesterdayStats: {
+    direct: YesterdaySubordinateCounts;
+    team: YesterdaySubordinateCounts;
+  };
 }
 
 function parseRegDateMs(dateStr?: string): number {
@@ -50,7 +67,6 @@ export function formatRegDateTimeFull(rawDate?: string, tzOffsetMinutes = 360): 
   }
   const ms = parseRegDateMs(s);
   if (ms > 0) {
-    // If input had only YYYY-MM-DD without time, preserve date cleanly with 00:00:00
     if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
       return `${s} 00:00:00`;
     }
@@ -68,6 +84,7 @@ export function buildThreeLevelTeamSummary(
 ): ThreeLevelTeamSummary {
   const normalize = (v?: string) => String(v || '').trim().toUpperCase();
   const myCodes = new Set([normalize(user.inviteCode), normalize(user.uid)].filter(Boolean));
+  const yesterdayStr = new Date(Date.now() + tzOffsetMinutes * 60000 - 86400000).toISOString().slice(0, 10);
 
   const userByCode = new Map<string, User>();
   allUsers.forEach((u) => {
@@ -79,23 +96,27 @@ export function buildThreeLevelTeamSummary(
     if (c3) userByCode.set(c3, u);
   });
 
-  // Pre-index approved deposits chronologically per userId / userPhone so 1st/2nd/3rd deposits resolve in O(1)
-  const depositsByUserKey = new Map<string, Array<{ amount: number; ts: number }>>();
+  // Pre-index approved deposits chronologically per userId / userPhone so tiers & yesterday counts resolve in O(1)
+  const depositsByUserKey = new Map<string, Array<{ amount: number; ts: number; dateStr: string }>>();
   for (const d of depositRequests || []) {
-    if (!d || d.status !== 'approved') continue;
+    if (!d || d.status !== 'approved' || d.isDemo) continue;
     const amt = Number(d.amount || 0);
     if (amt <= 0) continue;
     const ts = Number(d.createdAtMs || Date.parse(String(d.time || '')) || 0);
+    const dateStr =
+      ts > 0
+        ? new Date(ts + tzOffsetMinutes * 60000).toISOString().slice(0, 10)
+        : String(d.time || '').slice(0, 10);
     const uidKey = normalize(d.userId);
     const phoneKey = String(d.userPhone || '').replace(/\D/g, '').slice(-10);
     if (uidKey) {
       const arr = depositsByUserKey.get(uidKey) || [];
-      arr.push({ amount: amt, ts });
+      arr.push({ amount: amt, ts, dateStr });
       depositsByUserKey.set(uidKey, arr);
     }
     if (phoneKey) {
       const arr = depositsByUserKey.get(`P:${phoneKey}`) || [];
-      arr.push({ amount: amt, ts });
+      arr.push({ amount: amt, ts, dateStr });
       depositsByUserKey.set(`P:${phoneKey}`, arr);
     }
   }
@@ -103,8 +124,17 @@ export function buildThreeLevelTeamSummary(
 
   const resolveDepositTiers = (
     matchedUser?: User,
-    refRec?: ReferralMember
-  ): { first: number; second: number; third: number; total: number } => {
+    refRec?: ReferralMember,
+    registeredDateStr?: string
+  ): {
+    first: number;
+    second: number;
+    third: number;
+    total: number;
+    yDepCount: number;
+    yDepAmount: number;
+    firstDepDate: string;
+  } => {
     let first = Number(refRec?.firstDepositAmount ?? matchedUser?.firstDepositAmount ?? 0) || 0;
     let second = Number(refRec?.secondDepositAmount ?? 0) || 0;
     let third = Number(refRec?.thirdDepositAmount ?? 0) || 0;
@@ -112,6 +142,15 @@ export function buildThreeLevelTeamSummary(
       Number(refRec?.depositAmount) || 0,
       Number(matchedUser?.totalDeposited) || 0
     );
+
+    let yDepCount = Number(refRec?.yesterdayDepositCount || 0) || 0;
+    let yDepAmount = Number(refRec?.yesterdayDepositAmount || 0) || 0;
+    let firstDepDate = String(
+      refRec?.firstDepositDate ||
+        (matchedUser?.firstDepositAtMs
+          ? new Date(Number(matchedUser.firstDepositAtMs) + tzOffsetMinutes * 60000).toISOString().slice(0, 10)
+          : '')
+    ).trim();
 
     const candidateKeys = [
       normalize(matchedUser?.id),
@@ -124,9 +163,18 @@ export function buildThreeLevelTeamSummary(
     for (const k of candidateKeys) {
       const list = depositsByUserKey.get(k);
       if (list && list.length > 0) {
-        if (list[0]) first = Math.max(first, list[0].amount);
+        if (list[0]) {
+          first = Math.max(first, list[0].amount);
+          if (!firstDepDate && list[0].dateStr) firstDepDate = list[0].dateStr;
+        }
         if (list[1]) second = Math.max(second, list[1].amount);
         if (list[2]) third = Math.max(third, list[2].amount);
+
+        const yList = list.filter((x) => x.dateStr === yesterdayStr);
+        if (yList.length > 0) {
+          yDepCount = Math.max(yDepCount, yList.length);
+          yDepAmount = Math.max(yDepAmount, yList.reduce((s, x) => s + x.amount, 0));
+        }
         break;
       }
     }
@@ -134,12 +182,20 @@ export function buildThreeLevelTeamSummary(
     if (first === 0 && total > 0) {
       first = total;
     }
+    if (!firstDepDate && first > 0 && registeredDateStr === yesterdayStr) {
+      firstDepDate = yesterdayStr;
+      if (yDepCount === 0) yDepCount = 1;
+      if (yDepAmount === 0) yDepAmount = first;
+    }
 
     return {
       first: +first.toFixed(2),
       second: +second.toFixed(2),
       third: +third.toFixed(2),
-      total: +Math.max(total, first).toFixed(2)
+      total: +Math.max(total, first).toFixed(2),
+      yDepCount,
+      yDepAmount: +yDepAmount.toFixed(2),
+      firstDepDate
     };
   };
 
@@ -172,6 +228,11 @@ export function buildThreeLevelTeamSummary(
         thirdDepositAmount: Math.max(existing.thirdDepositAmount, node.thirdDepositAmount),
         turnoverAmount: Math.max(existing.turnoverAmount, node.turnoverAmount),
         commission: Math.max(existing.commission, node.commission),
+        yesterdayDepositCount: Math.max(existing.yesterdayDepositCount, node.yesterdayDepositCount),
+        yesterdayDepositAmount: Math.max(existing.yesterdayDepositAmount, node.yesterdayDepositAmount),
+        firstDepositDate: existing.firstDepositDate || node.firstDepositDate,
+        yesterdayCommission: Math.max(existing.yesterdayCommission, node.yesterdayCommission),
+        isDemo: Boolean(existing.isDemo || node.isDemo),
         registrationDate: existing.registrationDate || node.registrationDate,
         registeredAtFull: nextRegFull,
         viaName: existing.viaName || node.viaName
@@ -187,18 +248,28 @@ export function buildThreeLevelTeamSummary(
   ): TeamMemberNode => {
     const regRaw = matchedUser?.createdAt || r.createdAt || r.registrationDate;
     const registeredAtFull = formatRegDateTimeFull(regRaw, tzOffsetMinutes);
-    const tiers = resolveDepositTiers(matchedUser, r);
+    const regDateStr = registeredAtFull.slice(0, 10);
+    const tiers = resolveDepositTiers(matchedUser, r, regDateStr);
     const turnover = Math.max(
       Number(r.turnoverAmount || 0),
       Number(matchedUser?.turnoverCompleted || 0)
     );
+    const rate = level === 1 ? 0.006 : level === 2 ? 0.0018 : 0.0005;
+    const estYesterdayComm =
+      r.yesterdayCommission !== undefined
+        ? Number(r.yesterdayCommission || 0)
+        : tiers.yDepAmount > 0
+        ? +(tiers.yDepAmount * rate).toFixed(2)
+        : regDateStr === yesterdayStr
+        ? Number(r.commission || 0)
+        : 0;
     return {
       id: r.id,
       uid: r.uid || matchedUser?.uid || r.id,
       phone: r.phone || matchedUser?.phone || 'Member',
       nickname: matchedUser?.nickname || r.nickname || 'Member',
       inviteCode: normalize(matchedUser?.inviteCode || r.uid),
-      registrationDate: registeredAtFull.slice(0, 10),
+      registrationDate: regDateStr,
       registeredAtFull,
       firstDepositAmount: tiers.first,
       secondDepositAmount: tiers.second,
@@ -206,6 +277,11 @@ export function buildThreeLevelTeamSummary(
       turnoverAmount: +turnover.toFixed(2),
       commission: Number(r.commission || 0),
       depositAmount: tiers.total,
+      yesterdayDepositCount: tiers.yDepCount,
+      yesterdayDepositAmount: tiers.yDepAmount,
+      firstDepositDate: tiers.firstDepDate,
+      yesterdayCommission: +estYesterdayComm.toFixed(2),
+      isDemo: Boolean(matchedUser?.isDemo || r.isDemo),
       level,
       ...(viaName ? { viaName } : {})
     };
@@ -213,14 +289,17 @@ export function buildThreeLevelTeamSummary(
 
   const buildFromUser = (u: User, level: 1 | 2 | 3, viaName?: string): TeamMemberNode => {
     const registeredAtFull = formatRegDateTimeFull(u.createdAt, tzOffsetMinutes);
-    const tiers = resolveDepositTiers(u, undefined);
+    const regDateStr = registeredAtFull.slice(0, 10);
+    const tiers = resolveDepositTiers(u, undefined, regDateStr);
+    const rate = level === 1 ? 0.006 : level === 2 ? 0.0018 : 0.0005;
+    const estYesterdayComm = tiers.yDepAmount > 0 ? +(tiers.yDepAmount * rate).toFixed(2) : 0;
     return {
       id: `u_${u.id}`,
       uid: u.uid || u.id,
       phone: u.phone || u.email || 'Member',
       nickname: u.nickname || 'Member',
       inviteCode: normalize(u.inviteCode || u.uid),
-      registrationDate: registeredAtFull.slice(0, 10),
+      registrationDate: regDateStr,
       registeredAtFull,
       firstDepositAmount: tiers.first,
       secondDepositAmount: tiers.second,
@@ -228,6 +307,11 @@ export function buildThreeLevelTeamSummary(
       turnoverAmount: +Math.max(0, Number(u.turnoverCompleted || 0)).toFixed(2),
       commission: 0,
       depositAmount: tiers.total,
+      yesterdayDepositCount: tiers.yDepCount,
+      yesterdayDepositAmount: tiers.yDepAmount,
+      firstDepositDate: tiers.firstDepDate,
+      yesterdayCommission: estYesterdayComm,
+      isDemo: Boolean(u.isDemo),
       level,
       ...(viaName ? { viaName } : {})
     };
@@ -268,7 +352,7 @@ export function buildThreeLevelTeamSummary(
     }
   });
 
-  // Pass 2: Level 2 (either stored directly under myCodes with level=2 OR under l1Codes with level=1)
+  // Pass 2: Level 2
   referrals.forEach((r) => {
     const refC = normalize(r.referrerCode);
     const rLevel = Number(r.level || 1);
@@ -309,7 +393,7 @@ export function buildThreeLevelTeamSummary(
     }
   });
 
-  // Pass 3: Level 3 (stored under myCodes with level=3 OR under l2Codes with level=1)
+  // Pass 3: Level 3
   referrals.forEach((r) => {
     const refC = normalize(r.referrerCode);
     const rLevel = Number(r.level || 1);
@@ -352,10 +436,36 @@ export function buildThreeLevelTeamSummary(
   }).length;
 
   const totalCommission = +allLevels.reduce((sum, r) => sum + Number(r.commission || 0), 0).toFixed(2);
-  const yesterdayStr = new Date(Date.now() + tzOffsetMinutes * 60000 - 86400000).toISOString().slice(0, 10);
+
+  const calcYesterdayCounts = (nodes: TeamMemberNode[]): YesterdaySubordinateCounts => {
+    let registers = 0;
+    let depositCount = 0;
+    let depositAmount = 0;
+    let firstDepositCount = 0;
+    for (const m of nodes) {
+      if (m.isDemo) continue;
+      const regDay = String(m.registeredAtFull || m.registrationDate || '').slice(0, 10);
+      if (regDay === yesterdayStr) registers++;
+      depositCount += Number(m.yesterdayDepositCount || 0);
+      depositAmount += Number(m.yesterdayDepositAmount || 0);
+      if (m.firstDepositDate === yesterdayStr) firstDepositCount++;
+    }
+    return {
+      registers,
+      depositCount,
+      depositAmount: +depositAmount.toFixed(2),
+      firstDepositCount
+    };
+  };
+
+  const yesterdayStats = {
+    direct: calcYesterdayCounts(level1),
+    team: calcYesterdayCounts(allLevels)
+  };
+
   const yesterdayCommission = +allLevels
-    .filter((r) => String(r.registrationDate || '').startsWith(yesterdayStr))
-    .reduce((sum, r) => sum + Number(r.commission || 0), 0)
+    .filter((m) => !m.isDemo)
+    .reduce((sum, r) => sum + Number(r.yesterdayCommission || 0), 0)
     .toFixed(2);
 
   const directDeposit = +level1.reduce((sum, m) => sum + m.depositAmount, 0).toFixed(2);
@@ -370,6 +480,8 @@ export function buildThreeLevelTeamSummary(
     totalCommission,
     yesterdayCommission,
     directDeposit,
-    teamDeposit
+    teamDeposit,
+    yesterdayDate: yesterdayStr,
+    yesterdayStats
   };
 }

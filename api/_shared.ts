@@ -257,9 +257,19 @@ export async function readBodyJson(req: any): Promise<any> {
 }
 
 export function isPrivateOrLoopbackIpShared(ip: string): boolean {
-  const clean = String(ip || '').trim();
-  if (!clean || clean === 'Unknown' || clean === '::1' || clean === '127.0.0.1' || clean === 'localhost') return true;
-  return /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|127\.|169\.254\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|fc00:|fd00:|fe80:)/i.test(clean);
+  const clean = normalizeIpValue(String(ip || ''));
+  if (
+    !clean ||
+    clean === 'Unknown' ||
+    clean === '::1' ||
+    clean === '::' ||
+    clean === '127.0.0.1' ||
+    clean === '0.0.0.0' ||
+    clean.toLowerCase() === 'localhost'
+  ) {
+    return true;
+  }
+  return /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|127\.|169\.254\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|0\.|fc[0-9a-f]{2}:|fd[0-9a-f]{2}:|fe80:)/i.test(clean);
 }
 
 export function extractClientIpNode(req: IncomingMessage): string {
@@ -295,6 +305,13 @@ export function extractClientIpNode(req: IncomingMessage): string {
   }
   pushTo(forwardedCandidates, req.socket?.remoteAddress);
 
+  const isPubV4 = (c: string) => /^\d{1,3}(?:\.\d{1,3}){3}$/.test(c) && !isPrivateOrLoopbackIpShared(c);
+  const firstPriorityPubV4 = priorityCandidates.find(isPubV4);
+  if (firstPriorityPubV4) return firstPriorityPubV4;
+
+  const firstForwardedPubV4 = forwardedCandidates.find(isPubV4);
+  if (firstForwardedPubV4) return firstForwardedPubV4;
+
   const firstPriorityPublic = priorityCandidates.find((c) => !isPrivateOrLoopbackIpShared(c));
   if (firstPriorityPublic) return firstPriorityPublic;
 
@@ -305,14 +322,16 @@ export function extractClientIpNode(req: IncomingMessage): string {
 }
 
 export function resolveEffectiveSecurityIp(req: IncomingMessage, hintIpv4?: unknown): string {
-  const serverIp = extractClientIpNode(req);
-  const isServerPublicIpv4 = /^\d{1,3}(?:\.\d{1,3}){3}$/.test(serverIp) && !isPrivateOrLoopbackIpShared(serverIp);
-  if (isServerPublicIpv4) return serverIp;
-  const hint = normalizeIpValue(String(hintIpv4 || ''));
-  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(hint) && !isPrivateOrLoopbackIpShared(hint)) {
-    return hint;
-  }
-  return serverIp;
+  const serverIp = normalizeIpValue(extractClientIpNode(req));
+  const isPubV4 = (val: string) => /^\d{1,3}(?:\.\d{1,3}){3}$/.test(val) && !isPrivateOrLoopbackIpShared(val);
+  if (isPubV4(serverIp)) return serverIp;
+  const headerHint = normalizeIpValue(String(req.headers?.['x-client-ipv4'] || ''));
+  const hint = normalizeIpValue(String(hintIpv4 || '')) || headerHint;
+  if (isPubV4(hint)) return hint;
+  if (isPubV4(headerHint)) return headerHint;
+  if (serverIp && serverIp !== 'Unknown' && !isPrivateOrLoopbackIpShared(serverIp)) return serverIp;
+  if (hint && hint !== 'Unknown' && !isPrivateOrLoopbackIpShared(hint)) return hint;
+  return serverIp || 'Unknown';
 }
 
 export function parseDeviceNameNode(userAgent?: string): string {
@@ -357,11 +376,24 @@ export function parseDeviceNameNode(userAgent?: string): string {
 }
 
 export function normalizeIpValue(ip: string): string {
-  let cleaned = String(ip || '').trim().replace(/^::ffff:/i, '');
+  let cleaned = String(ip || '').trim().replace(/^"+|"+$/g, '');
+  if (!cleaned) return '';
+  if (cleaned.startsWith('[')) {
+    const bracketEnd = cleaned.indexOf(']');
+    if (bracketEnd > 0) {
+      cleaned = cleaned.slice(1, bracketEnd);
+    }
+  }
+  cleaned = cleaned.replace(/^::ffff:/i, '');
   if (/^\d{1,3}(?:\.\d{1,3}){3}:\d+$/.test(cleaned)) {
     cleaned = cleaned.replace(/:\d+$/, '');
   }
-  if (cleaned === '::1' || cleaned === '0:0:0:0:0:0:0:1') return '127.0.0.1';
+  const lower = cleaned.toLowerCase();
+  if (!lower || lower === 'unknown' || lower === 'undefined' || lower === 'null' || lower === 'localhost') {
+    return lower === 'localhost' ? '127.0.0.1' : '';
+  }
+  if (lower === '::1' || lower === '0:0:0:0:0:0:0:1') return '127.0.0.1';
+  if (lower.includes(':')) return lower;
   return cleaned;
 }
 

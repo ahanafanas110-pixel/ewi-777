@@ -72,8 +72,9 @@ const ipIntelInFlight = new Map<string, Promise<IpIntelResult>>();
 const VPN_ISP_REGEX = /(vpn|proxy|tor\s|exit\s?node|mullvad|nordvpn|expressvpn|surfshark|proton|cyberghost|windscribe|private\s?internet|pia\b|wireguard|openvpn|shadowsocks|v2ray|torguard|ipvanish|hide\.me|hotspot\s?shield|zenmate|psiphon|tunnelbear|purevpn|privatevpn|airvpn|strongvpn|ivpn|urban\s?vpn|cloudflare\s?warp|digitalocean|amazon|aws\b|google\s?cloud|gcp\b|microsoft\s?azure|linode|akamai|vultr|hetzner|ovh|choopa|datacamp|m247|leaseweb|contabo|oracle\s?cloud|alibaba\s?cloud|tencent|scaleway|kamatera|upcloud|cogent|psychz|quadranet|colocrossing|cdn77|fastly)/i;
 
 function isPrivateOrLoopbackIp(ip: string): boolean {
-  if (!ip || ip === 'Unknown' || ip === '::1' || ip === '127.0.0.1' || ip === 'localhost') return true;
-  if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|127\.|169\.254\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|fc00:|fd00:|fe80:)/i.test(ip)) return true;
+  const clean = normalizeIpValue(String(ip || ''));
+  if (!clean || clean === 'Unknown' || clean === '::1' || clean === '::' || clean === '127.0.0.1' || clean === '0.0.0.0' || clean.toLowerCase() === 'localhost') return true;
+  if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|127\.|169\.254\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|0\.|fc[0-9a-f]{2}:|fd[0-9a-f]{2}:|fe80:)/i.test(clean)) return true;
   return false;
 }
 
@@ -81,17 +82,31 @@ function isValidPublicIpString(raw: unknown): string {
   const clean = normalizeIpValue(String(raw || '').trim());
   if (!clean || clean === 'Unknown' || isPrivateOrLoopbackIp(clean)) return '';
   if (/^(\d{1,3}\.){3}\d{1,3}$/.test(clean)) return clean;
-  if (/^[0-9a-f:]{4,}$/i.test(clean) && clean.includes(':')) return clean;
+  if (/^[0-9a-f:]{3,}$/i.test(clean) && clean.includes(':')) return clean;
   return '';
 }
 
+function isPublicIpv4String(raw: unknown): string {
+  const clean = isValidPublicIpString(raw);
+  return clean && /^(\d{1,3}\.){3}\d{1,3}$/.test(clean) ? clean : '';
+}
+
 function resolveBestClientIp(req: express.Request, clientPublicIp?: unknown): string {
-  const headerIp = extractClientIp(req);
+  const headerIp = normalizeIpValue(extractClientIp(req));
   const bodyIp = isValidPublicIpString(clientPublicIp);
-  if (headerIp && headerIp !== 'Unknown' && !isPrivateOrLoopbackIp(headerIp)) {
-    return headerIp;
-  }
+  const headerHintIp = isValidPublicIpString(req.headers?.['x-client-ipv4']);
+
+  const headerPubV4 = isPublicIpv4String(headerIp);
+  if (headerPubV4) return headerPubV4;
+
+  const clientPubV4 = isPublicIpv4String(bodyIp) || isPublicIpv4String(headerHintIp);
+  if (clientPubV4) return clientPubV4;
+
+  const headerPub = isValidPublicIpString(headerIp);
+  if (headerPub) return headerPub;
+
   if (bodyIp) return bodyIp;
+  if (headerHintIp) return headerHintIp;
   return headerIp || 'Unknown';
 }
 
@@ -335,6 +350,8 @@ interface ServerStore {
   recentWins: any[];
   notifications: any[];
   crashRolling?: { wagered: number; paidOut: number };
+  wheelStates?: Record<string, any>;
+  wheelGlobalRecords?: any[];
   settings: any;
 }
 
@@ -387,6 +404,8 @@ const DEFAULT_STORE: ServerStore = {
   recentWins: [],
   notifications: [],
   crashRolling: { wagered: 0, paidOut: 0 },
+  wheelStates: {},
+  wheelGlobalRecords: [],
   settings: {
     bkashNumber: '',
     nagadNumber: '',
@@ -605,6 +624,8 @@ function loadStore(): ServerStore {
                 paidOut: Math.max(0, Number(parsed.crashRolling.paidOut) || 0)
               }
             : { wagered: 0, paidOut: 0 },
+        wheelStates: parsed.wheelStates && typeof parsed.wheelStates === 'object' ? parsed.wheelStates : {},
+        wheelGlobalRecords: Array.isArray(parsed.wheelGlobalRecords) ? parsed.wheelGlobalRecords : [],
         settings: {
           ...DEFAULT_STORE.settings,
           ...cleanSaved,
@@ -1379,9 +1400,14 @@ async function startServer() {
       targetUser.balance = +(Number(targetUser.balance || 0) + depAmt + usdtAutoBonus + giftBonusCredit).toFixed(2);
       targetUser.exp = Number(targetUser.exp || 0) + depAmt;
       targetUser.totalDeposited = +(Number(targetUser.totalDeposited || 0) + depAmt).toFixed(2);
+      const depTimeMs = Number(dep.createdAtMs || Date.now());
       if (!targetUser.firstDepositAmount || Number(targetUser.firstDepositAmount) <= 0) {
         targetUser.firstDepositAmount = depAmt;
       }
+      if (!targetUser.firstDepositAtMs) {
+        targetUser.firstDepositAtMs = depTimeMs;
+      }
+      targetUser.lastDepositAtMs = Math.max(Number(targetUser.lastDepositAtMs || 0), depTimeMs);
       if (targetUser.isDemo === true) {
         dep.isDemo = true;
       } else {
@@ -1593,8 +1619,12 @@ async function startServer() {
     }
 
     if (opts?.deviceName) target.deviceName = opts.deviceName;
-    target.isVpn = Boolean(intel.isVpn || target.isVpn);
-    if (intel.isVpn && intel.vpnReason) {
+    if (hasPublicIp) {
+      target.isVpn = Boolean(intel.isVpn);
+    } else {
+      target.isVpn = Boolean(intel.isVpn || target.isVpn);
+    }
+    if (target.isVpn && intel.vpnReason) {
       target.vpnReason = intel.vpnReason;
     } else if (!target.isVpn) {
       delete target.vpnReason;
@@ -2057,8 +2087,9 @@ async function startServer() {
   });
 
   app.post('/api/users/sync', (req, res) => {
-    const clientUser = req.body.user;
-    const clientIp = resolveBestClientIp(req, clientUser?.lastIp);
+    const clientUser = req.body?.user;
+    const reqPubIp = resolveBestClientIp(req, req.body?.clientPublicIp || clientUser?.lastIp);
+    const reqCleanPub = isValidPublicIpString(reqPubIp);
     if (clientUser && (clientUser.phone || clientUser.email || clientUser.id)) {
       const normPhone = normalizePhoneServer(clientUser.phone || '');
       const idx = store.users.findIndex(
@@ -2076,35 +2107,40 @@ async function startServer() {
         }
         const preservedAvatar = clientUser.avatar || existing.avatar || '';
         const mergedTs = Math.max(existingTs, clientTs || Date.now());
-        // Keep lockedBalance server-authoritative so stale client snapshots never clear an admin Hold
         const authoritativeLocked =
           existing.lockedBalance !== undefined
             ? Math.max(0, Number(existing.lockedBalance) || 0)
             : Math.max(0, Number(clientUser.lockedBalance) || 0);
         const mergedIpHist = Array.from(
-          new Set([
-            ...(Array.isArray(existing.ipHistory) ? existing.ipHistory : []),
-            ...(Array.isArray(clientUser.ipHistory) ? clientUser.ipHistory : []),
-            ...(existing.lastIp && !isPrivateOrLoopbackIp(existing.lastIp) ? [existing.lastIp] : []),
-            ...(existing.registeredIp && !isPrivateOrLoopbackIp(existing.registeredIp) ? [existing.registeredIp] : [])
-          ].filter((x) => x && x !== 'Unknown' && !isPrivateOrLoopbackIp(x)))
+          new Set(
+            [
+              ...(reqCleanPub ? [reqCleanPub] : []),
+              ...(Array.isArray(existing.ipHistory) ? existing.ipHistory : []),
+              ...(Array.isArray(clientUser.ipHistory) ? clientUser.ipHistory : []),
+              existing.lastIp,
+              clientUser.lastIp,
+              existing.registeredIp,
+              clientUser.registeredIp
+            ]
+              .map((x) => isValidPublicIpString(x))
+              .filter(Boolean)
+          )
         ).slice(0, 25);
 
         const resolvedRegIp =
-          existing.registeredIp && !isPrivateOrLoopbackIp(existing.registeredIp)
-            ? existing.registeredIp
-            : clientUser.registeredIp && !isPrivateOrLoopbackIp(clientUser.registeredIp)
-            ? clientUser.registeredIp
-            : existing.registeredIp || clientUser.registeredIp || (clientIp !== 'Unknown' ? clientIp : undefined);
+          isValidPublicIpString(existing.registeredIp) ||
+          isValidPublicIpString(clientUser.registeredIp) ||
+          reqCleanPub ||
+          normalizeIpValue(String(existing.registeredIp || clientUser.registeredIp || reqPubIp || '')) ||
+          undefined;
 
         const resolvedLastIp =
-          existing.lastIp && !isPrivateOrLoopbackIp(existing.lastIp)
-            ? existing.lastIp
-            : clientUser.lastIp && !isPrivateOrLoopbackIp(clientUser.lastIp)
-            ? clientUser.lastIp
-            : existing.lastIp || clientUser.lastIp || (clientIp !== 'Unknown' ? clientIp : undefined);
+          reqCleanPub ||
+          isValidPublicIpString(clientUser.lastIp) ||
+          isValidPublicIpString(existing.lastIp) ||
+          normalizeIpValue(String(clientUser.lastIp || existing.lastIp || reqPubIp || '')) ||
+          undefined;
 
-        // Keep admin-assigned privilege flags server-authoritative so stale client snapshots never clear Mentor or Demo state
         const authoritativeMentor =
           existing.isMentor !== undefined ? Boolean(existing.isMentor) : Boolean(clientUser.isMentor);
         const authoritativeDemo =
@@ -2137,12 +2173,16 @@ async function startServer() {
           updatedAt: mergedTs
         };
       } else {
+        const cleanReg = isValidPublicIpString(clientUser.registeredIp) || reqCleanPub || normalizeIpValue(String(clientUser.registeredIp || reqPubIp || ''));
+        const cleanLast = reqCleanPub || isValidPublicIpString(clientUser.lastIp) || cleanReg;
+        const initHist = Array.from(new Set([cleanLast, cleanReg].filter((x) => Boolean(isValidPublicIpString(x)))));
         store.users.push({
           ...clientUser,
           balance: Math.max(0, Number(clientUser.balance) || 0),
           lockedBalance: Math.max(0, Number(clientUser.lockedBalance) || 0),
-          registeredIp: clientUser.registeredIp || (clientIp !== 'Unknown' ? clientIp : undefined),
-          lastIp: clientUser.lastIp || (clientIp !== 'Unknown' ? clientIp : undefined),
+          registeredIp: cleanReg || undefined,
+          lastIp: cleanLast || undefined,
+          ...(initHist.length > 0 ? { ipHistory: initHist } : {}),
           updatedAt: Number(clientUser.updatedAt || Date.now())
         });
       }
@@ -3508,7 +3548,7 @@ async function startServer() {
   };
 
   app.post('/api/mentor/login', async (req, res) => {
-    const clientIp = normalizeIpValue(extractClientIp(req)) || 'Unknown';
+    const clientIp = normalizeIpValue(resolveBestClientIp(req, req.body?.clientPublicIp)) || 'Unknown';
     const settingsDoc = await getSyncedMentorSettingsDoc();
 
     const autoUserId = String(req.body?.userId || '').trim();
@@ -3572,7 +3612,7 @@ async function startServer() {
   });
 
   app.post('/api/mentor/data', async (req, res) => {
-    const clientIp = normalizeIpValue(extractClientIp(req)) || 'Unknown';
+    const clientIp = normalizeIpValue(resolveBestClientIp(req, req.body?.clientPublicIp)) || 'Unknown';
     const { mentorId, token } = req.body || {};
     const settingsDoc = await getSyncedMentorSettingsDoc();
     const mentor = await resolveAuthorizedMentor(settingsDoc, String(mentorId || ''), String(token || ''), clientIp);
@@ -3640,6 +3680,7 @@ async function startServer() {
 
     const ipPeersMap = new Map<string, string[]>();
     mergedUsers.forEach((u) => {
+      if (u?.isDemo) return;
       const uidLabel = String(u.uid || u.id || '');
       const rawIps = [u.lastIp, u.registeredIp, ...(Array.isArray(u.ipHistory) ? u.ipHistory : [])];
       const uniq = new Set(rawIps.map((x: any) => isValidPublicIpString(x)).filter(Boolean));
@@ -3651,9 +3692,28 @@ async function startServer() {
     });
 
     const enrichedUsers = mergedUsers.map((u) => {
-      const primaryIp = normalizeIpValue(String(u.lastIp || u.registeredIp || 'Unknown'));
-      const cleanPub = isValidPublicIpString(primaryIp) || isValidPublicIpString(u.registeredIp);
-      const sameIpUids = cleanPub ? ipPeersMap.get(cleanPub) || [] : [];
+      const regIpClean = normalizeIpValue(String(u.registeredIp || ''));
+      const lastIpClean = normalizeIpValue(String(u.lastIp || ''));
+      const primaryIp =
+        isValidPublicIpString(lastIpClean) ||
+        isValidPublicIpString(regIpClean) ||
+        lastIpClean ||
+        regIpClean ||
+        'Unknown';
+      const userPublicIps = Array.from(
+        new Set(
+          [lastIpClean, regIpClean, ...(Array.isArray(u.ipHistory) ? u.ipHistory : [])]
+            .map((x: any) => isValidPublicIpString(x))
+            .filter(Boolean)
+        )
+      );
+      const sameIpPeerSet = new Set<string>();
+      for (const pubIp of userPublicIps) {
+        for (const peerUid of ipPeersMap.get(pubIp) || []) {
+          sameIpPeerSet.add(peerUid);
+        }
+      }
+      const sameIpUids = u?.isDemo ? [] : Array.from(sameIpPeerSet);
       const teamAudit = auditSalaryDownlineIpVpnServer(u, mergedUsers, mergedRefs, mergedDeposits);
       return {
         id: u.id,
@@ -3667,14 +3727,14 @@ async function startServer() {
         vipLevel: Number(u.vipLevel || 0),
         inviteCode: u.inviteCode || '',
         referredBy: u.referredBy || '',
-        registeredIp: normalizeIpValue(String(u.registeredIp || '')) || 'Unknown',
+        registeredIp: regIpClean || primaryIp || 'Unknown',
         lastIp: primaryIp || 'Unknown',
         deviceName: u.deviceName || 'Unknown Device',
         isVpn: Boolean(u.isVpn),
         vpnReason: u.vpnReason || '',
         ipCountry: u.ipCountry || '',
         ipIsp: u.ipIsp || '',
-        sameIpCount: Math.max(1, sameIpUids.length),
+        sameIpCount: u?.isDemo ? 0 : Math.max(1, sameIpUids.length),
         sameIpUids,
         hasHoldingBalance: Number(u.lockedBalance || 0) > 0,
         turnoverRequired: Number(u.turnoverRequired || 0),
@@ -8020,29 +8080,35 @@ async function startServer() {
       const seen = new Set<string>(myCodes);
       const resultMap = new Map<string, any>();
 
-      // Build fast 1st/2nd/3rd deposit tiers only when requested
-      const depMap = new Map<string, Array<{ amount: number; ts: number }>>();
+      const yesterdayStr = new Date(Date.now() + tzOffset * 60000 - 86400000).toISOString().slice(0, 10);
+
+      // Build fast 1st/2nd/3rd deposit tiers + yesterday counts only when requested
+      const depMap = new Map<string, Array<{ amount: number; ts: number; dateStr: string }>>();
       for (const d of store.deposits || []) {
-        if (!d || d.status !== 'approved') continue;
+        if (!d || d.status !== 'approved' || d.isDemo) continue;
         const amt = Number(d.amount || 0);
         if (amt <= 0) continue;
         const ts = Number(d.createdAtMs || Date.parse(String(d.time || '')) || 0);
+        const dateStr =
+          ts > 0
+            ? new Date(ts + tzOffset * 60000).toISOString().slice(0, 10)
+            : String(d.time || '').slice(0, 10);
         const uKey = normalize(d.userId);
         const pKey = normalizePhoneServer(String(d.userPhone || ''));
         if (uKey) {
           const arr = depMap.get(uKey);
-          if (arr) arr.push({ amount: amt, ts });
-          else depMap.set(uKey, [{ amount: amt, ts }]);
+          if (arr) arr.push({ amount: amt, ts, dateStr });
+          else depMap.set(uKey, [{ amount: amt, ts, dateStr }]);
         }
         if (pKey) {
           const arr = depMap.get(`P:${pKey}`);
-          if (arr) arr.push({ amount: amt, ts });
-          else depMap.set(`P:${pKey}`, [{ amount: amt, ts }]);
+          if (arr) arr.push({ amount: amt, ts, dateStr });
+          else depMap.set(`P:${pKey}`, [{ amount: amt, ts, dateStr }]);
         }
       }
       depMap.forEach((arr) => arr.sort((a, b) => a.ts - b.ts));
 
-      const enrichMemberTiers = (baseRec: any, uObj: any) => {
+      const enrichMemberTiers = (baseRec: any, uObj: any, lvlOverride?: 1 | 2 | 3) => {
         const uKey = normalize(uObj?.id || uObj?.uid || baseRec?.uid);
         const uidKey = normalize(uObj?.uid || baseRec?.uid);
         const pKey = normalizePhoneServer(String(uObj?.phone || baseRec?.phone || ''));
@@ -8051,20 +8117,42 @@ async function startServer() {
           (uidKey && depMap.get(uidKey)) ||
           (pKey && depMap.get(`P:${pKey}`)) ||
           [];
-        const totalDep = Math.max(Number(baseRec?.depositAmount || 0), Number(uObj?.totalDeposited || 0));
-        const firstDep = tiers[0]?.amount ?? (Number(uObj?.firstDepositAmount || 0) || (totalDep > 0 ? totalDep : 0));
-        const secondDep = tiers[1]?.amount ?? 0;
-        const thirdDep = tiers[2]?.amount ?? 0;
+        const isDemoMember = Boolean(uObj?.isDemo);
+        const totalDep = isDemoMember ? 0 : Math.max(Number(baseRec?.depositAmount || 0), Number(uObj?.totalDeposited || 0));
+        const firstDep = isDemoMember ? 0 : (tiers[0]?.amount ?? (Number(uObj?.firstDepositAmount || 0) || (totalDep > 0 ? totalDep : 0)));
+        const secondDep = isDemoMember ? 0 : (tiers[1]?.amount ?? 0);
+        const thirdDep = isDemoMember ? 0 : (tiers[2]?.amount ?? 0);
         const fullCreatedAt = formatFullRegTs(uObj?.createdAt || baseRec?.createdAt || baseRec?.registrationDate);
+        const regDay = fullCreatedAt.slice(0, 10);
+        let yDepCount = 0;
+        let yDepAmount = 0;
+        let firstDepositDate = tiers[0]?.dateStr || (uObj?.firstDepositAtMs ? new Date(Number(uObj.firstDepositAtMs) + tzOffset * 60000).toISOString().slice(0, 10) : '');
+        if (!isDemoMember && tiers.length > 0) {
+          const yTiers = tiers.filter((t) => t.dateStr === yesterdayStr);
+          yDepCount = yTiers.length;
+          yDepAmount = yTiers.reduce((s, t) => s + t.amount, 0);
+        } else if (!isDemoMember && totalDep > 0 && regDay === yesterdayStr) {
+          yDepCount = 1;
+          yDepAmount = totalDep;
+          if (!firstDepositDate) firstDepositDate = yesterdayStr;
+        }
+        const mLevel = Number(lvlOverride || baseRec?.level || 1);
+        const rate = mLevel === 1 ? 0.006 : mLevel === 2 ? 0.0018 : 0.0005;
+        const yComm = !isDemoMember && yDepAmount > 0 ? +(yDepAmount * rate).toFixed(2) : !isDemoMember && regDay === yesterdayStr ? Number(baseRec?.commission || 0) : 0;
         return {
           ...baseRec,
           nickname: uObj?.nickname || baseRec.nickname || 'Member',
-          registrationDate: fullCreatedAt.slice(0, 10),
+          registrationDate: regDay,
           createdAt: fullCreatedAt,
           depositAmount: +totalDep.toFixed(2),
           firstDepositAmount: +Number(firstDep || 0).toFixed(2),
           secondDepositAmount: +Number(secondDep || 0).toFixed(2),
           thirdDepositAmount: +Number(thirdDep || 0).toFixed(2),
+          yesterdayDepositCount: yDepCount,
+          yesterdayDepositAmount: +yDepAmount.toFixed(2),
+          firstDepositDate,
+          yesterdayCommission: yComm,
+          isDemo: isDemoMember,
           turnoverAmount: +Math.max(Number(baseRec?.turnoverAmount || 0), Number(uObj?.turnoverCompleted || 0)).toFixed(2)
         };
       };
@@ -8196,6 +8284,539 @@ async function startServer() {
     store.referrals = [r, ...(store.referrals || []).filter((x: any) => x.id !== r.id)].slice(0, 5000);
     saveStore(store);
     res.json({ success: true, referral: r });
+  });
+
+  // 7b. Lucky Cash Wheel & 25-Stage Invitation Treasure Chests Engine
+  const PROMOTION_CHEST_MILESTONES: Array<{ target: number; reward: number }> = [
+    { target: 1, reward: 90 },
+    { target: 2, reward: 100 },
+    { target: 3, reward: 110 },
+    { target: 5, reward: 240 },
+    { target: 10, reward: 650 },
+    { target: 15, reward: 700 },
+    { target: 20, reward: 750 },
+    { target: 30, reward: 1600 },
+    { target: 50, reward: 3400 },
+    { target: 75, reward: 4500 },
+    { target: 100, reward: 4750 },
+    { target: 150, reward: 10000 },
+    { target: 200, reward: 10500 },
+    { target: 300, reward: 22000 },
+    { target: 500, reward: 46000 },
+    { target: 750, reward: 60000 },
+    { target: 1000, reward: 62500 },
+    { target: 1500, reward: 130000 },
+    { target: 2000, reward: 135000 },
+    { target: 3000, reward: 280000 },
+    { target: 4000, reward: 290000 },
+    { target: 5000, reward: 300000 },
+    { target: 6000, reward: 310000 },
+    { target: 7500, reward: 480000 },
+    { target: 10000, reward: 825000 }
+  ];
+
+  // Clockwise 8 wheel slices matching exact video positions
+  // 0: ৳44, 1: ৳58, 2: ৳14, 3: ৳22, 4: ৳34, 5: ৳0-20, 6: ৳8, 7: ৳12
+  const WHEEL_LOSS_TIERS = [
+    { minLoss: 4830, amount: 58, sliceIndex: 1 },
+    { minLoss: 3660, amount: 44, sliceIndex: 0 },
+    { minLoss: 2830, amount: 34, sliceIndex: 4 },
+    { minLoss: 1830, amount: 22, sliceIndex: 3 },
+    { minLoss: 1160, amount: 14, sliceIndex: 2 },
+    { minLoss: 1000, amount: 12, sliceIndex: 7 },
+    { minLoss: 650, amount: 8, sliceIndex: 6 }
+  ];
+
+  const FREE_SPIN_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+  const WHEEL_CYCLE_DURATION_MS = 72 * 60 * 60 * 1000;
+
+  const maskContactWheel = (raw?: string): string => {
+    const s = String(raw || '').trim();
+    if (!s) return 'Member';
+    if (s.includes('@')) {
+      const [u, d] = s.split('@');
+      return `${u.slice(0, 2)}***@${d}`;
+    }
+    return s.length >= 7 ? `${s.slice(0, 3)}***${s.slice(-4)}` : `${s.slice(0, 2)}***`;
+  };
+
+  const computeUserWheelTelemetry = (targetUser: any) => {
+    const nowMs = Date.now();
+    if (!store.wheelStates || typeof store.wheelStates !== 'object') {
+      store.wheelStates = {};
+    }
+    const uidKey = String(targetUser.id);
+    const existingRaw = store.wheelStates[uidKey] || targetUser.wheelState || {};
+
+    const normCode = (v?: unknown) => String(v || '').trim().toUpperCase();
+    const myCodes = new Set([normCode(targetUser.inviteCode), normCode(targetUser.uid)].filter(Boolean));
+    const idx = ensureUserIndexes();
+
+    // Real non-demo users only
+    const realUsers = (store.users || []).filter((u: any) => u && !u.isDemo);
+    const realByKey = new Map<string, any>();
+    for (const u of realUsers) {
+      if (u.id) realByKey.set(normCode(u.id), u);
+      if (u.uid) realByKey.set(normCode(u.uid), u);
+      if (u.inviteCode) realByKey.set(normCode(u.inviteCode), u);
+    }
+
+    // Index approved deposits & completed withdrawals per member (real non-demo)
+    const depTotals = new Map<string, number>();
+    for (const d of store.deposits || []) {
+      if (!d || d.status !== 'approved' || d.isDemo) continue;
+      const amt = Number(d.amount || 0);
+      if (amt <= 0) continue;
+      if (d.userId) depTotals.set(normCode(d.userId), (depTotals.get(normCode(d.userId)) || 0) + amt);
+      const p = normalizePhoneServer(String(d.userPhone || ''));
+      if (p) depTotals.set(`P:${p}`, (depTotals.get(`P:${p}`) || 0) + amt);
+    }
+    const wdTotals = new Map<string, number>();
+    for (const w of store.withdraws || []) {
+      if (!w || w.status !== 'completed' || w.isDemo) continue;
+      const amt = Number(w.amount || 0);
+      if (amt <= 0) continue;
+      if (w.userId) wdTotals.set(normCode(w.userId), (wdTotals.get(normCode(w.userId)) || 0) + amt);
+      const p = normalizePhoneServer(String(w.userPhone || ''));
+      if (p) wdTotals.set(`P:${p}`, (wdTotals.get(`P:${p}`) || 0) + amt);
+    }
+
+    const getMemberDepAndLoss = (m: any): { dep: number; loss: number } => {
+      if (!m || m.isDemo) return { dep: 0, loss: 0 };
+      const p = normalizePhoneServer(String(m.phone || ''));
+      const ledgerDep = Math.max(
+        depTotals.get(normCode(m.id)) || 0,
+        depTotals.get(normCode(m.uid)) || 0,
+        p ? depTotals.get(`P:${p}`) || 0 : 0
+      );
+      const dep = Math.max(Number(m.totalDeposited || 0), Number(m.depositAmount || 0), ledgerDep);
+      const ledgerWd = Math.max(
+        wdTotals.get(normCode(m.id)) || 0,
+        wdTotals.get(normCode(m.uid)) || 0,
+        p ? wdTotals.get(`P:${p}`) || 0 : 0
+      );
+      const wd = Math.max(Number(m.totalWithdrawn || 0), ledgerWd);
+      const curBal = Math.max(0, Number(m.balance || 0) + Number(m.safeBalance || 0));
+      const loss = dep > 0 ? Math.max(0, +(dep - wd - curBal).toFixed(2)) : 0;
+      return { dep, loss };
+    };
+
+    // Traverse L1 -> L2 -> L3 real non-demo referrals under targetUser
+    const seenMemberIds = new Set<string>([String(targetUser.id), ...Array.from(myCodes)]);
+    const l1Members: any[] = [];
+    const allDownlineMembers: any[] = [];
+
+    const collectFrontier = (codesSet: Set<string>, level: 1 | 2 | 3): Set<string> => {
+      const nextCodes = new Set<string>();
+      for (const u of realUsers) {
+        if (!u?.id) continue;
+        const refBy = normCode(u.referredBy);
+        if (!refBy || !codesSet.has(refBy)) continue;
+        const uk = String(u.id);
+        const udk = normCode(u.uid);
+        if (seenMemberIds.has(uk) || (udk && seenMemberIds.has(udk))) continue;
+        seenMemberIds.add(uk);
+        if (udk) seenMemberIds.add(udk);
+        if (u.inviteCode) {
+          seenMemberIds.add(normCode(u.inviteCode));
+          nextCodes.add(normCode(u.inviteCode));
+        }
+        if (udk) nextCodes.add(udk);
+        if (level === 1) l1Members.push(u);
+        allDownlineMembers.push(u);
+      }
+      for (const r of store.referrals || []) {
+        if (!r) continue;
+        const refC = normCode(r.referrerCode);
+        if (!refC || !codesSet.has(refC)) continue;
+        const matched = realByKey.get(normCode(r.uid));
+        if (matched?.isDemo) continue;
+        const mem = matched || r;
+        const uk = String(mem.id || r.id || '');
+        const udk = normCode(mem.uid || r.uid);
+        if ((uk && seenMemberIds.has(uk)) || (udk && seenMemberIds.has(udk))) continue;
+        if (uk) seenMemberIds.add(uk);
+        if (udk) seenMemberIds.add(udk);
+        if (mem.inviteCode) nextCodes.add(normCode(mem.inviteCode));
+        if (udk) nextCodes.add(udk);
+        if (level === 1 && Number(r.level || 1) === 1) l1Members.push(mem);
+        allDownlineMembers.push(mem);
+      }
+      return nextCodes;
+    };
+
+    const l1Next = collectFrontier(myCodes, 1);
+    const l2Next = collectFrontier(l1Next, 2);
+    collectFrontier(l2Next, 3);
+
+    // Count valid L1 non-demo depositing referrals & total downline deposit loss
+    const l1DepositorIds: string[] = [];
+    for (const m of l1Members) {
+      const { dep } = getMemberDepAndLoss(m);
+      const key = String(m.id || m.uid || '');
+      if (dep > 0 && key && !l1DepositorIds.includes(key)) {
+        l1DepositorIds.push(key);
+      }
+    }
+
+    let totalDownlineLoss = 0;
+    for (const m of allDownlineMembers) {
+      const { loss } = getMemberDepAndLoss(m);
+      totalDownlineLoss += loss;
+    }
+    totalDownlineLoss = +totalDownlineLoss.toFixed(2);
+
+    const state = {
+      initialized: true,
+      wheelBalance: Math.max(0, +(Number(existingRaw.wheelBalance || 0)).toFixed(2)),
+      totalCashedOut: Math.max(0, +(Number(existingRaw.totalCashedOut || 0)).toFixed(2)),
+      cashoutThreshold: 1000,
+      minDepositingReferrals: 20,
+      validDepositingReferrals: l1DepositorIds.length,
+      totalDownlineLoss,
+      consumedLossTotal: Math.max(0, +(Number(existingRaw.consumedLossTotal || 0)).toFixed(2)),
+      pendingLossAmount: 0,
+      nextLossTierTarget: 1000,
+      nextLossTierReward: 12,
+      queuedLossSpins: Array.isArray(existingRaw.queuedLossSpins) ? [...existingRaw.queuedLossSpins] : [],
+      queuedDepositSpins: Math.max(0, Number(existingRaw.queuedDepositSpins || 0)),
+      rewardedDepositMemberIds: Array.isArray(existingRaw.rewardedDepositMemberIds)
+        ? [...existingRaw.rewardedDepositMemberIds]
+        : [],
+      freeSpinsAvailable:
+        existingRaw.freeSpinsAvailable !== undefined
+          ? Math.max(0, Number(existingRaw.freeSpinsAvailable || 0))
+          : 1,
+      availableSpins: 0,
+      nextFreeSpinAtMs: Number(existingRaw.nextFreeSpinAtMs || 0),
+      cycleEndsAtMs:
+        Number(existingRaw.cycleEndsAtMs || 0) > nowMs
+          ? Number(existingRaw.cycleEndsAtMs)
+          : nowMs + WHEEL_CYCLE_DURATION_MS,
+      records: Array.isArray(existingRaw.records) ? [...existingRaw.records] : [],
+      updatedAt: nowMs
+    };
+
+    // 1. Grant +1 normal (0-20) spin per newly depositing real L1 referral
+    const rewardedSet = new Set(state.rewardedDepositMemberIds);
+    let dirty = !existingRaw.initialized;
+    for (const depId of l1DepositorIds) {
+      if (!rewardedSet.has(depId)) {
+        rewardedSet.add(depId);
+        state.rewardedDepositMemberIds.push(depId);
+        state.queuedDepositSpins += 1;
+        dirty = true;
+      }
+    }
+
+    // 2. Grant proportional Loss Spins (e.g., ৳1,000 loss -> ৳12 win; scaled across WHEEL_LOSS_TIERS)
+    let unconsumedLoss = Math.max(0, +(totalDownlineLoss - state.consumedLossTotal).toFixed(2));
+    while (unconsumedLoss >= 650) {
+      const tier = WHEEL_LOSS_TIERS.find((t) => unconsumedLoss >= t.minLoss);
+      if (!tier) break;
+      state.queuedLossSpins.push({
+        sliceIndex: tier.sliceIndex,
+        amount: tier.amount,
+        lossUsed: tier.minLoss
+      });
+      state.consumedLossTotal = +(state.consumedLossTotal + tier.minLoss).toFixed(2);
+      unconsumedLoss = Math.max(0, +(totalDownlineLoss - state.consumedLossTotal).toFixed(2));
+      dirty = true;
+    }
+
+    // 3. Refresh Daily Free Spin if 24h cooldown elapsed
+    if (state.nextFreeSpinAtMs > 0 && nowMs >= state.nextFreeSpinAtMs && state.freeSpinsAvailable === 0) {
+      state.freeSpinsAvailable = 1;
+      state.nextFreeSpinAtMs = 0;
+      dirty = true;
+    }
+
+    state.pendingLossAmount = unconsumedLoss;
+    const nextTierAsc = [...WHEEL_LOSS_TIERS].reverse().find((t) => t.minLoss > unconsumedLoss) || WHEEL_LOSS_TIERS[5];
+    state.nextLossTierTarget = nextTierAsc.minLoss;
+    state.nextLossTierReward = nextTierAsc.amount;
+    state.availableSpins = state.queuedLossSpins.length + state.queuedDepositSpins + state.freeSpinsAvailable;
+
+    store.wheelStates[uidKey] = state;
+    if (dirty) {
+      targetUser.wheelState = state;
+      targetUser.updatedAt = nowMs;
+      saveStore(store);
+    }
+
+    // Combine user records + anonymized recent platform records
+    const combinedRecords = [
+      ...state.records,
+      ...(Array.isArray(store.wheelGlobalRecords) ? store.wheelGlobalRecords : []).filter(
+        (r: any) => !state.records.some((ur: any) => ur.id === r.id)
+      )
+    ]
+      .sort((a: any, b: any) => Number(b.timestamp || 0) - Number(a.timestamp || 0))
+      .slice(0, 30);
+
+    return {
+      state: {
+        ...state,
+        records: combinedRecords
+      }
+    };
+  };
+
+  app.get('/api/wheel/state', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const userId = String(req.query.userId || '').trim();
+    const uid = String(req.query.uid || '').trim();
+    const phone = String(req.query.phone || '').trim();
+    const target = findUserServer(userId, uid, phone);
+    if (!target) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+    const { state } = computeUserWheelTelemetry(target);
+    res.json({
+      success: true,
+      wheelState: state,
+      claimedPromotionChests: Array.isArray(target.claimedPromotionChests) ? target.claimedPromotionChests : []
+    });
+  });
+
+  app.post('/api/wheel/spin', (req, res) => {
+    const { userId, uid, phone } = req.body || {};
+    const target = findUserServer(userId, uid, phone);
+    if (!target) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+    if (target.isBanned) {
+      return res.status(403).json({ success: false, message: 'Account is banned' });
+    }
+    const { state } = computeUserWheelTelemetry(target);
+    const liveState = store.wheelStates![String(target.id)];
+    const nowMs = Date.now();
+    if (liveState.availableSpins <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'No spins left! Invite friends who deposit or reach downline deposit milestones to unlock spins.',
+        wheelState: state
+      });
+    }
+
+    let spinKind: 'loss_spin' | 'deposit_spin' | 'free_spin' = 'free_spin';
+    let sliceIndex = 5; // ৳0-20 slice
+    let rewardAmount = 0;
+
+    if (liveState.queuedLossSpins.length > 0) {
+      const item = liveState.queuedLossSpins.shift()!;
+      spinKind = 'loss_spin';
+      sliceIndex = Number(item.sliceIndex);
+      rewardAmount = Number(item.amount);
+    } else if (liveState.queuedDepositSpins > 0) {
+      liveState.queuedDepositSpins -= 1;
+      spinKind = 'deposit_spin';
+      sliceIndex = 5;
+      // Normal referral deposit reward: ৳0 to ৳20 (realistic weighted decimals like 0.56 - 20.00)
+      const rolls = [0, 0.56, 1.25, 2.4, 3.8, 5.2, 7.5, 10.0, 12.5, 15.0, 18.0, 20.0];
+      const rawPick = rolls[Math.floor(Math.random() * rolls.length)] + Math.random() * 1.4;
+      rewardAmount = Math.min(20, +rawPick.toFixed(2));
+      if (liveState.validDepositingReferrals < 20 && liveState.wheelBalance + rewardAmount >= 999.5) {
+        rewardAmount = Math.max(0, +(Math.min(0.45, Math.max(0, 999.4 - liveState.wheelBalance))).toFixed(2));
+      }
+    } else {
+      liveState.freeSpinsAvailable = Math.max(0, liveState.freeSpinsAvailable - 1);
+      liveState.nextFreeSpinAtMs = nowMs + FREE_SPIN_COOLDOWN_MS;
+      spinKind = 'free_spin';
+      sliceIndex = 5;
+      const baseFree = liveState.wheelBalance < 100 ? 12 + Math.random() * 8 : 0.4 + Math.random() * 3.8;
+      rewardAmount = Math.min(20, +baseFree.toFixed(2));
+      if (liveState.validDepositingReferrals < 20 && liveState.wheelBalance + rewardAmount >= 999.5) {
+        rewardAmount = Math.max(0, +(Math.min(0.35, Math.max(0, 999.3 - liveState.wheelBalance))).toFixed(2));
+      }
+    }
+
+    liveState.wheelBalance = +(liveState.wheelBalance + rewardAmount).toFixed(2);
+    liveState.availableSpins =
+      liveState.queuedLossSpins.length + liveState.queuedDepositSpins + liveState.freeSpinsAvailable;
+    liveState.updatedAt = nowMs;
+
+    const tzOffset = typeof store.settings?.timezoneOffsetMinutes === 'number' ? store.settings.timezoneOffsetMinutes : 360;
+    const formattedTime = new Date(nowMs + tzOffset * 60000).toISOString().replace('T', ' ').slice(0, 19);
+    const sliceLabels = ['৳44', '৳58', '৳14', '৳22', '৳34', '৳0-20', '৳8', '৳12'];
+    const rec = {
+      id: `whl_${nowMs}_${Math.random().toString(36).slice(2, 6)}`,
+      userId: String(target.id),
+      maskPhone: maskContactWheel(target.phone || target.email || target.uid),
+      kind: spinKind,
+      amount: rewardAmount,
+      sliceLabel: sliceLabels[sliceIndex] || '৳0-20',
+      time: formattedTime,
+      timestamp: nowMs
+    };
+    liveState.records = [rec, ...(liveState.records || [])].slice(0, 30);
+    store.wheelGlobalRecords = [rec, ...(store.wheelGlobalRecords || [])].slice(0, 40);
+
+    target.wheelState = liveState;
+    target.updatedAt = nowMs;
+    saveStore(store);
+    patchFirestoreDoc('users', String(target.id), target).catch(() => false);
+
+    const refreshed = computeUserWheelTelemetry(target);
+    res.json({
+      success: true,
+      spinKind,
+      sliceIndex,
+      rewardAmount,
+      record: rec,
+      wheelState: refreshed.state
+    });
+  });
+
+  app.post('/api/wheel/cashout', (req, res) => {
+    const { userId, uid, phone } = req.body || {};
+    const target = findUserServer(userId, uid, phone);
+    if (!target) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+    if (target.isBanned) {
+      return res.status(403).json({ success: false, message: 'Account is banned' });
+    }
+    computeUserWheelTelemetry(target);
+    const liveState = store.wheelStates![String(target.id)];
+    const validRefs = Number(liveState.validDepositingReferrals || 0);
+    const minRefs = Number(liveState.minDepositingReferrals || 20);
+    const threshold = Number(liveState.cashoutThreshold || 1000);
+    const curWheelBal = Number(liveState.wheelBalance || 0);
+
+    if (validRefs < minRefs) {
+      return res.status(400).json({
+        success: false,
+        message: `At least ${minRefs} valid depositing referrals are required before cashing out (${validRefs}/${minRefs} completed).`,
+        wheelState: liveState
+      });
+    }
+    if (curWheelBal < threshold) {
+      const remaining = +(threshold - curWheelBal).toFixed(2);
+      return res.status(400).json({
+        success: false,
+        message: `Need ৳${remaining.toFixed(2)} more to reach the ৳${threshold} Cash Out threshold.`,
+        wheelState: liveState
+      });
+    }
+
+    const nowMs = Date.now();
+    const tzOffset = typeof store.settings?.timezoneOffsetMinutes === 'number' ? store.settings.timezoneOffsetMinutes : 360;
+    const formattedTime = new Date(nowMs + tzOffset * 60000).toISOString().replace('T', ' ').slice(0, 19);
+
+    liveState.wheelBalance = +(curWheelBal - threshold).toFixed(2);
+    liveState.totalCashedOut = +(Number(liveState.totalCashedOut || 0) + threshold).toFixed(2);
+    liveState.cycleEndsAtMs = nowMs + WHEEL_CYCLE_DURATION_MS;
+    liveState.updatedAt = nowMs;
+
+    const rec = {
+      id: `whlc_${nowMs}_${Math.random().toString(36).slice(2, 6)}`,
+      userId: String(target.id),
+      maskPhone: maskContactWheel(target.phone || target.email || target.uid),
+      kind: 'cashout' as const,
+      amount: threshold,
+      sliceLabel: 'Cash Out',
+      time: formattedTime,
+      timestamp: nowMs
+    };
+    liveState.records = [rec, ...(liveState.records || [])].slice(0, 30);
+    store.wheelGlobalRecords = [rec, ...(store.wheelGlobalRecords || [])].slice(0, 40);
+
+    target.balance = +(Number(target.balance || 0) + threshold).toFixed(2);
+    target.turnoverRequired = +(Number(target.turnoverRequired || 0) + threshold).toFixed(2);
+    target.wheelState = liveState;
+    target.updatedAt = nowMs;
+
+    const tx = {
+      id: `tx_wheel_${nowMs}_${Math.random().toString(36).slice(2, 6)}`,
+      userId: String(target.id),
+      type: 'wheel_cashout',
+      title: 'Lucky Wheel Cash Out',
+      detail: `Cashed out ৳${threshold.toFixed(2)} from Cash Wheel (${validRefs} depositing referrals)`,
+      amount: threshold,
+      status: 'completed',
+      time: formattedTime
+    };
+
+    saveStore(store);
+    patchFirestoreDoc('users', String(target.id), target).catch(() => false);
+    patchFirestoreDoc('transactions', String(tx.id), tx).catch(() => false);
+
+    const refreshed = computeUserWheelTelemetry(target);
+    res.json({
+      success: true,
+      cashedOutAmount: threshold,
+      newBalance: target.balance,
+      newTurnoverRequired: target.turnoverRequired,
+      transaction: tx,
+      wheelState: refreshed.state
+    });
+  });
+
+  app.post('/api/promotion/claim-chest', (req, res) => {
+    const { userId, uid, phone, targetCount } = req.body || {};
+    const target = findUserServer(userId, uid, phone);
+    if (!target) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+    if (target.isBanned) {
+      return res.status(403).json({ success: false, message: 'Account is banned' });
+    }
+    const cleanTarget = Number(targetCount || 0);
+    const milestone = PROMOTION_CHEST_MILESTONES.find((m) => m.target === cleanTarget);
+    if (!milestone) {
+      return res.status(400).json({ success: false, message: 'Invalid invitation chest milestone' });
+    }
+
+    const { state } = computeUserWheelTelemetry(target);
+    const validRefs = Number(state.validDepositingReferrals || 0);
+    const claimedList: number[] = Array.isArray(target.claimedPromotionChests)
+      ? target.claimedPromotionChests.map((n: any) => Number(n))
+      : [];
+
+    if (claimedList.includes(cleanTarget)) {
+      return res.status(400).json({ success: false, message: `Chest +${cleanTarget} has already been claimed` });
+    }
+    if (validRefs < cleanTarget) {
+      return res.status(400).json({
+        success: false,
+        message: `Need ${cleanTarget} valid depositing referrals (${validRefs}/${cleanTarget} unlocked)`
+      });
+    }
+
+    const nowMs = Date.now();
+    const tzOffset = typeof store.settings?.timezoneOffsetMinutes === 'number' ? store.settings.timezoneOffsetMinutes : 360;
+    const formattedTime = new Date(nowMs + tzOffset * 60000).toISOString().replace('T', ' ').slice(0, 19);
+
+    target.claimedPromotionChests = [...claimedList, cleanTarget].sort((a, b) => a - b);
+    target.balance = +(Number(target.balance || 0) + milestone.reward).toFixed(2);
+    target.turnoverRequired = +(Number(target.turnoverRequired || 0) + milestone.reward).toFixed(2);
+    target.updatedAt = nowMs;
+
+    const tx = {
+      id: `tx_chest_${cleanTarget}_${nowMs}`,
+      userId: String(target.id),
+      type: 'chest_reward',
+      title: `Invitation Chest +${cleanTarget} Reward`,
+      detail: `Unlocked & claimed treasure chest for ${cleanTarget} depositing referrals`,
+      amount: milestone.reward,
+      status: 'completed',
+      time: formattedTime
+    };
+
+    saveStore(store);
+    patchFirestoreDoc('users', String(target.id), target).catch(() => false);
+    patchFirestoreDoc('transactions', String(tx.id), tx).catch(() => false);
+
+    res.json({
+      success: true,
+      target: cleanTarget,
+      reward: milestone.reward,
+      newBalance: target.balance,
+      newTurnoverRequired: target.turnoverRequired,
+      claimedPromotionChests: target.claimedPromotionChests,
+      transaction: tx
+    });
   });
 
   // 8. Shared Authoritative Multi-Asset Binary Trading Engine & Cross-Device Market Pools

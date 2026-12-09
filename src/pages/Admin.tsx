@@ -1498,19 +1498,43 @@ export const Admin: React.FC = () => {
     };
   }, [isAdminLoggedIn, navTab, crashControlGame]);
 
+  const normalizeIpClient = (ip?: string) => {
+    let s = String(ip || '').trim().replace(/^"+|"+$/g, '');
+    if (!s) return '';
+    if (s.startsWith('[')) {
+      const idx = s.indexOf(']');
+      if (idx > 0) s = s.slice(1, idx);
+    }
+    s = s.replace(/^::ffff:/i, '');
+    if (/^\d{1,3}(?:\.\d{1,3}){3}:\d+$/.test(s)) {
+      s = s.replace(/:\d+$/, '');
+    }
+    const lower = s.toLowerCase();
+    if (
+      !lower ||
+      lower === 'unknown' ||
+      lower === 'undefined' ||
+      lower === 'null' ||
+      lower === '0.0.0.0' ||
+      lower === '127.0.0.1' ||
+      lower === '::1' ||
+      lower === '::' ||
+      lower === 'localhost'
+    ) {
+      return '';
+    }
+    return lower.includes(':') ? lower : s;
+  };
+
+  const isPublicIpClient = (ip: string) =>
+    Boolean(ip) &&
+    !/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|127\.|169\.254\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|0\.|fc[0-9a-f]{2}:|fd[0-9a-f]{2}:|fe80:)/i.test(
+      ip
+    );
+
   const effectiveIpReport = useMemo(() => {
     const ipBuckets = new Map<string, any[]>();
     const vpnMap = new Map<string, any>();
-
-    const normalizeIp = (ip?: string) => {
-      const s = String(ip || '').trim().replace(/^::ffff:/i, '');
-      if (!s || s === 'Unknown' || s === '0.0.0.0' || s === '127.0.0.1' || s === '::1' || s.toLowerCase() === 'localhost') {
-        return '';
-      }
-      return s;
-    };
-    const isPublicIp = (ip: string) =>
-      Boolean(ip) && !ip.startsWith('10.') && !ip.startsWith('192.168.') && !/^172\.(1[6-9]|2\d|3[01])\./.test(ip);
 
     const upsertUserIntoBuckets = (raw: any) => {
       if (!raw || !raw.id || raw.isDemo) return;
@@ -1519,23 +1543,23 @@ export const Admin: React.FC = () => {
       );
       const merged = liveMatch ? { ...raw, ...liveMatch } : raw;
       if (merged.isDemo) return;
-      const rawLast = normalizeIp(merged.lastIp);
-      const rawReg = normalizeIp(merged.registeredIp);
+      const rawLast = normalizeIpClient(merged.lastIp);
+      const rawReg = normalizeIpClient(merged.registeredIp);
       const rawHist: string[] = Array.isArray(merged.ipHistory)
-        ? merged.ipHistory.map((ip: string) => normalizeIp(ip)).filter(Boolean)
+        ? merged.ipHistory.map((ip: string) => normalizeIpClient(ip)).filter(Boolean)
         : [];
       const candidatePool = Array.from(new Set([rawLast, rawReg, ...rawHist].filter(Boolean)));
-      const hasAnyPublic = candidatePool.some(isPublicIp);
-      const usableList = hasAnyPublic ? candidatePool.filter(isPublicIp) : candidatePool;
+      const hasAnyPublic = candidatePool.some(isPublicIpClient);
+      const usableList = hasAnyPublic ? candidatePool.filter(isPublicIpClient) : candidatePool;
       const primaryIp =
-        (rawLast && (!hasAnyPublic || isPublicIp(rawLast)) ? rawLast : '') ||
+        (rawLast && (!hasAnyPublic || isPublicIpClient(rawLast)) ? rawLast : '') ||
         usableList[0] ||
         '';
       const regIp =
-        (rawReg && (!hasAnyPublic || isPublicIp(rawReg)) ? rawReg : '') ||
+        (rawReg && (!hasAnyPublic || isPublicIpClient(rawReg)) ? rawReg : '') ||
         primaryIp ||
         '';
-      const histIps = hasAnyPublic ? rawHist.filter(isPublicIp) : rawHist;
+      const histIps = hasAnyPublic ? rawHist.filter(isPublicIpClient) : rawHist;
       const summary = {
         id: merged.id,
         uid: merged.uid || 'N/A',
@@ -1599,13 +1623,9 @@ export const Admin: React.FC = () => {
       u.registeredIp,
       ...(Array.isArray(u.ipHistory) ? u.ipHistory : [])
     ];
-    const ips = Array.from(
-      new Set(
-        rawIps
-          .map((x) => String(x || '').trim().replace(/^::ffff:/i, ''))
-          .filter((x) => Boolean(x && x !== 'Unknown' && x !== '0.0.0.0' && x !== '127.0.0.1' && x !== '::1'))
-      )
-    );
+    const normalized = Array.from(new Set(rawIps.map((x) => normalizeIpClient(x)).filter(Boolean)));
+    const hasAnyPublic = normalized.some(isPublicIpClient);
+    const ips = hasAnyPublic ? normalized.filter(isPublicIpClient) : normalized;
     const peerMap = new Map<string, { id: string; uid: string; nickname: string; isBanned?: boolean }>();
     let bestIp = ips[0] || '';
     let bestLen = 0;
