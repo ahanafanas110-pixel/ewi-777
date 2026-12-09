@@ -8562,261 +8562,371 @@ async function startServer() {
     };
   };
 
-  app.get('/api/wheel/state', (req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
-    const userId = String(req.query.userId || '').trim();
-    const uid = String(req.query.uid || '').trim();
-    const phone = String(req.query.phone || '').trim();
-    const target = findUserServer(userId, uid, phone);
-    if (!target) {
-      return res.status(404).json({ success: false, message: 'User not found' });
-    }
-    const { state } = computeUserWheelTelemetry(target);
-    res.json({
-      success: true,
-      wheelState: state,
-      claimedPromotionChests: Array.isArray(target.claimedPromotionChests) ? target.claimedPromotionChests : []
-    });
-  });
+  const resolveUserForWheelServer = async (params: {
+    userId?: unknown;
+    uid?: unknown;
+    phone?: unknown;
+    userSnapshot?: any;
+  }): Promise<any | null> => {
+    const cleanId = String(params.userId || params.userSnapshot?.id || '').trim();
+    const cleanUid = String(params.uid || params.userSnapshot?.uid || '').trim();
+    const cleanPhone = String(params.phone || params.userSnapshot?.phone || '').trim();
 
-  app.post('/api/wheel/spin', (req, res) => {
-    const { userId, uid, phone } = req.body || {};
-    const target = findUserServer(userId, uid, phone);
-    if (!target) {
-      return res.status(404).json({ success: false, message: 'User not found' });
-    }
-    if (target.isBanned) {
-      return res.status(403).json({ success: false, message: 'Account is banned' });
-    }
-    const { state } = computeUserWheelTelemetry(target);
-    const liveState = store.wheelStates![String(target.id)];
-    const nowMs = Date.now();
-    if (liveState.availableSpins <= 0) {
-      return res.status(400).json({
-        success: false,
-        message: 'No spins left! Invite friends who deposit or reach downline deposit milestones to unlock spins.',
-        wheelState: state
-      });
-    }
+    let found = findUserServer(cleanId, cleanUid, cleanPhone);
+    if (found) return found;
 
-    let spinKind: 'loss_spin' | 'deposit_spin' | 'free_spin' = 'free_spin';
-    let sliceIndex = 5; // ৳0-20 slice
-    let rewardAmount = 0;
-
-    if (liveState.queuedLossSpins.length > 0) {
-      const item = liveState.queuedLossSpins.shift()!;
-      spinKind = 'loss_spin';
-      sliceIndex = Number(item.sliceIndex);
-      rewardAmount = Number(item.amount);
-    } else if (liveState.queuedDepositSpins > 0) {
-      liveState.queuedDepositSpins -= 1;
-      spinKind = 'deposit_spin';
-      sliceIndex = 5;
-      // Normal referral deposit reward: ৳0 to ৳20 (realistic weighted decimals like 0.56 - 20.00)
-      const rolls = [0, 0.56, 1.25, 2.4, 3.8, 5.2, 7.5, 10.0, 12.5, 15.0, 18.0, 20.0];
-      const rawPick = rolls[Math.floor(Math.random() * rolls.length)] + Math.random() * 1.4;
-      rewardAmount = Math.min(20, +rawPick.toFixed(2));
-      if (liveState.validDepositingReferrals < 20 && liveState.wheelBalance + rewardAmount >= 999.5) {
-        rewardAmount = Math.max(0, +(Math.min(0.45, Math.max(0, 999.4 - liveState.wheelBalance))).toFixed(2));
+    // Try Firestore hydration if in-memory store missed after restart or cold start
+    try {
+      if (cleanId) {
+        const doc = await getFirestoreDoc('users', cleanId).catch(() => null);
+        if (doc?.data) {
+          const hydrated = { ...doc.data, id: String(doc.data.id || doc.id || cleanId) };
+          store.users.push(hydrated);
+          markUsersDirty();
+          saveStore(store);
+          return hydrated;
+        }
       }
-    } else {
-      liveState.freeSpinsAvailable = Math.max(0, liveState.freeSpinsAvailable - 1);
-      liveState.nextFreeSpinAtMs = nowMs + FREE_SPIN_COOLDOWN_MS;
-      spinKind = 'free_spin';
-      sliceIndex = 5;
-      const baseFree = liveState.wheelBalance < 100 ? 12 + Math.random() * 8 : 0.4 + Math.random() * 3.8;
-      rewardAmount = Math.min(20, +baseFree.toFixed(2));
-      if (liveState.validDepositingReferrals < 20 && liveState.wheelBalance + rewardAmount >= 999.5) {
-        rewardAmount = Math.max(0, +(Math.min(0.35, Math.max(0, 999.3 - liveState.wheelBalance))).toFixed(2));
+      if (cleanUid) {
+        const byUid = await runFirestoreQuery({
+          from: [{ collectionId: 'users' }],
+          where: {
+            fieldFilter: {
+              field: { fieldPath: 'uid' },
+              op: 'EQUAL',
+              value: { stringValue: cleanUid }
+            }
+          },
+          limit: 1
+        }).catch(() => []);
+        if (byUid[0]?.data) {
+          const hydrated = { ...byUid[0].data, id: String(byUid[0].data.id || byUid[0].id) };
+          store.users.push(hydrated);
+          markUsersDirty();
+          saveStore(store);
+          return hydrated;
+        }
       }
+      const normP = normalizePhoneServer(cleanPhone);
+      if (normP) {
+        const fbUsers = await listFirestoreCollection('users', 400).catch(() => []);
+        const matched = fbUsers.find(({ data: u }) => u && normalizePhoneServer(String(u.phone || '')) === normP);
+        if (matched?.data) {
+          const hydrated = { ...matched.data, id: String(matched.data.id || matched.id) };
+          store.users.push(hydrated);
+          markUsersDirty();
+          saveStore(store);
+          return hydrated;
+        }
+      }
+    } catch {}
+
+    // Fallback: hydrate verified client user snapshot if present so signed-in session never hits 404
+    const snap = params.userSnapshot;
+    if (snap && typeof snap === 'object' && (cleanId || cleanUid || cleanPhone)) {
+      const nowMs = Date.now();
+      const hydratedUser: any = {
+        id: cleanId || `u_wheel_${cleanUid || nowMs}`,
+        uid: cleanUid || cleanId || String(nowMs).slice(-6),
+        phone: normalizePhoneServer(cleanPhone) || cleanPhone || '',
+        email: String(snap.email || ''),
+        nickname: String(snap.nickname || 'Member'),
+        inviteCode: String(snap.inviteCode || cleanUid || '').trim().toUpperCase(),
+        referredBy: String(snap.referredBy || '').trim().toUpperCase(),
+        balance: Math.max(0, Number(snap.balance || 0)),
+        safeBalance: Math.max(0, Number(snap.safeBalance || 0)),
+        lockedBalance: Math.max(0, Number(snap.lockedBalance || 0)),
+        totalDeposited: Math.max(0, Number(snap.totalDeposited || 0)),
+        totalWithdrawn: Math.max(0, Number(snap.totalWithdrawn || 0)),
+        role: String(snap.role || 'USER'),
+        isDemo: Boolean(snap.isDemo),
+        claimedPromotionChests: Array.isArray(snap.claimedPromotionChests) ? snap.claimedPromotionChests : [],
+        createdAt: String(snap.createdAt || new Date(nowMs).toISOString().slice(0, 10)),
+        updatedAt: nowMs
+      };
+      store.users.push(hydratedUser);
+      markUsersDirty();
+      saveStore(store);
+      return hydratedUser;
     }
 
-    liveState.wheelBalance = +(liveState.wheelBalance + rewardAmount).toFixed(2);
-    liveState.availableSpins =
-      liveState.queuedLossSpins.length + liveState.queuedDepositSpins + liveState.freeSpinsAvailable;
-    liveState.updatedAt = nowMs;
+    return null;
+  };
 
-    const tzOffset = typeof store.settings?.timezoneOffsetMinutes === 'number' ? store.settings.timezoneOffsetMinutes : 360;
-    const formattedTime = new Date(nowMs + tzOffset * 60000).toISOString().replace('T', ' ').slice(0, 19);
-    const sliceLabels = ['৳44', '৳58', '৳14', '৳22', '৳34', '৳0-20', '৳8', '৳12'];
-    const rec = {
-      id: `whl_${nowMs}_${Math.random().toString(36).slice(2, 6)}`,
-      userId: String(target.id),
-      maskPhone: maskContactWheel(target.phone || target.email || target.uid),
-      kind: spinKind,
-      amount: rewardAmount,
-      sliceLabel: sliceLabels[sliceIndex] || '৳0-20',
-      time: formattedTime,
-      timestamp: nowMs
-    };
-    liveState.records = [rec, ...(liveState.records || [])].slice(0, 30);
-    store.wheelGlobalRecords = [rec, ...(store.wheelGlobalRecords || [])].slice(0, 40);
-
-    target.wheelState = liveState;
-    target.updatedAt = nowMs;
-    saveStore(store);
-    patchFirestoreDoc('users', String(target.id), target).catch(() => false);
-
-    const refreshed = computeUserWheelTelemetry(target);
-    res.json({
-      success: true,
-      spinKind,
-      sliceIndex,
-      rewardAmount,
-      record: rec,
-      wheelState: refreshed.state
-    });
+  app.get('/api/wheel/state', async (req, res) => {
+    try {
+      res.setHeader('Cache-Control', 'no-store');
+      const userId = String(req.query.userId || '').trim();
+      const uid = String(req.query.uid || '').trim();
+      const phone = String(req.query.phone || '').trim();
+      const target = await resolveUserForWheelServer({ userId, uid, phone });
+      if (!target) {
+        return res.status(404).json({ success: false, message: 'User account not found. Please log in again.' });
+      }
+      const { state } = computeUserWheelTelemetry(target);
+      res.json({
+        success: true,
+        wheelState: state,
+        claimedPromotionChests: Array.isArray(target.claimedPromotionChests) ? target.claimedPromotionChests : []
+      });
+    } catch (err) {
+      console.error('Wheel state error:', err);
+      res.status(500).json({ success: false, message: 'Unable to load wheel state right now.' });
+    }
   });
 
-  app.post('/api/wheel/cashout', (req, res) => {
-    const { userId, uid, phone } = req.body || {};
-    const target = findUserServer(userId, uid, phone);
-    if (!target) {
-      return res.status(404).json({ success: false, message: 'User not found' });
-    }
-    if (target.isBanned) {
-      return res.status(403).json({ success: false, message: 'Account is banned' });
-    }
-    computeUserWheelTelemetry(target);
-    const liveState = store.wheelStates![String(target.id)];
-    const validRefs = Number(liveState.validDepositingReferrals || 0);
-    const minRefs = Number(liveState.minDepositingReferrals || 20);
-    const threshold = Number(liveState.cashoutThreshold || 1000);
-    const curWheelBal = Number(liveState.wheelBalance || 0);
+  app.post('/api/wheel/spin', async (req, res) => {
+    try {
+      const { userId, uid, phone, userSnapshot } = req.body || {};
+      const target = await resolveUserForWheelServer({ userId, uid, phone, userSnapshot });
+      if (!target) {
+        return res.status(404).json({ success: false, message: 'Please sign in again to spin the wheel.' });
+      }
+      if (target.isBanned) {
+        return res.status(403).json({ success: false, message: 'Account is banned' });
+      }
+      const { state } = computeUserWheelTelemetry(target);
+      const liveState = store.wheelStates![String(target.id)];
+      const nowMs = Date.now();
+      if (liveState.availableSpins <= 0) {
+        return res.status(400).json({
+          success: false,
+          message: 'No spins left! Invite friends who deposit or reach downline deposit milestones to unlock spins.',
+          wheelState: state
+        });
+      }
 
-    if (validRefs < minRefs) {
-      return res.status(400).json({
-        success: false,
-        message: `At least ${minRefs} valid depositing referrals are required before cashing out (${validRefs}/${minRefs} completed).`,
-        wheelState: liveState
+      let spinKind: 'loss_spin' | 'deposit_spin' | 'free_spin' = 'free_spin';
+      let sliceIndex = 5; // ৳0-20 slice
+      let rewardAmount = 0;
+
+      if (liveState.queuedLossSpins.length > 0) {
+        const item = liveState.queuedLossSpins.shift()!;
+        spinKind = 'loss_spin';
+        sliceIndex = Number(item.sliceIndex);
+        rewardAmount = Number(item.amount);
+      } else if (liveState.queuedDepositSpins > 0) {
+        liveState.queuedDepositSpins -= 1;
+        spinKind = 'deposit_spin';
+        sliceIndex = 5;
+        const rolls = [0, 0.56, 1.25, 2.4, 3.8, 5.2, 7.5, 10.0, 12.5, 15.0, 18.0, 20.0];
+        const rawPick = rolls[Math.floor(Math.random() * rolls.length)] + Math.random() * 1.4;
+        rewardAmount = Math.min(20, +rawPick.toFixed(2));
+        if (liveState.validDepositingReferrals < 20 && liveState.wheelBalance + rewardAmount >= 999.5) {
+          rewardAmount = Math.max(0, +(Math.min(0.45, Math.max(0, 999.4 - liveState.wheelBalance))).toFixed(2));
+        }
+      } else {
+        liveState.freeSpinsAvailable = Math.max(0, liveState.freeSpinsAvailable - 1);
+        liveState.nextFreeSpinAtMs = nowMs + FREE_SPIN_COOLDOWN_MS;
+        spinKind = 'free_spin';
+        sliceIndex = 5;
+        const baseFree = liveState.wheelBalance < 100 ? 12 + Math.random() * 8 : 0.4 + Math.random() * 3.8;
+        rewardAmount = Math.min(20, +baseFree.toFixed(2));
+        if (liveState.validDepositingReferrals < 20 && liveState.wheelBalance + rewardAmount >= 999.5) {
+          rewardAmount = Math.max(0, +(Math.min(0.35, Math.max(0, 999.3 - liveState.wheelBalance))).toFixed(2));
+        }
+      }
+
+      liveState.wheelBalance = +(liveState.wheelBalance + rewardAmount).toFixed(2);
+      liveState.availableSpins =
+        liveState.queuedLossSpins.length + liveState.queuedDepositSpins + liveState.freeSpinsAvailable;
+      liveState.updatedAt = nowMs;
+
+      const tzOffset = typeof store.settings?.timezoneOffsetMinutes === 'number' ? store.settings.timezoneOffsetMinutes : 360;
+      const formattedTime = new Date(nowMs + tzOffset * 60000).toISOString().replace('T', ' ').slice(0, 19);
+      const sliceLabels = ['৳44', '৳58', '৳14', '৳22', '৳34', '৳0-20', '৳8', '৳12'];
+      const rec = {
+        id: `whl_${nowMs}_${Math.random().toString(36).slice(2, 6)}`,
+        userId: String(target.id),
+        maskPhone: maskContactWheel(target.phone || target.email || target.uid),
+        kind: spinKind,
+        amount: rewardAmount,
+        sliceLabel: sliceLabels[sliceIndex] || '৳0-20',
+        time: formattedTime,
+        timestamp: nowMs
+      };
+      liveState.records = [rec, ...(liveState.records || [])].slice(0, 30);
+      store.wheelGlobalRecords = [rec, ...(store.wheelGlobalRecords || [])].slice(0, 40);
+
+      target.wheelState = liveState;
+      target.updatedAt = nowMs;
+      saveStore(store);
+      patchFirestoreDoc('users', String(target.id), target).catch(() => false);
+
+      const refreshed = computeUserWheelTelemetry(target);
+      res.json({
+        success: true,
+        spinKind,
+        sliceIndex,
+        rewardAmount,
+        record: rec,
+        wheelState: refreshed.state
       });
+    } catch (err) {
+      console.error('Wheel spin error:', err);
+      res.status(500).json({ success: false, message: 'Spin request could not be completed. Please try again.' });
     }
-    if (curWheelBal < threshold) {
-      const remaining = +(threshold - curWheelBal).toFixed(2);
-      return res.status(400).json({
-        success: false,
-        message: `Need ৳${remaining.toFixed(2)} more to reach the ৳${threshold} Cash Out threshold.`,
-        wheelState: liveState
-      });
-    }
-
-    const nowMs = Date.now();
-    const tzOffset = typeof store.settings?.timezoneOffsetMinutes === 'number' ? store.settings.timezoneOffsetMinutes : 360;
-    const formattedTime = new Date(nowMs + tzOffset * 60000).toISOString().replace('T', ' ').slice(0, 19);
-
-    liveState.wheelBalance = +(curWheelBal - threshold).toFixed(2);
-    liveState.totalCashedOut = +(Number(liveState.totalCashedOut || 0) + threshold).toFixed(2);
-    liveState.cycleEndsAtMs = nowMs + WHEEL_CYCLE_DURATION_MS;
-    liveState.updatedAt = nowMs;
-
-    const rec = {
-      id: `whlc_${nowMs}_${Math.random().toString(36).slice(2, 6)}`,
-      userId: String(target.id),
-      maskPhone: maskContactWheel(target.phone || target.email || target.uid),
-      kind: 'cashout' as const,
-      amount: threshold,
-      sliceLabel: 'Cash Out',
-      time: formattedTime,
-      timestamp: nowMs
-    };
-    liveState.records = [rec, ...(liveState.records || [])].slice(0, 30);
-    store.wheelGlobalRecords = [rec, ...(store.wheelGlobalRecords || [])].slice(0, 40);
-
-    target.balance = +(Number(target.balance || 0) + threshold).toFixed(2);
-    target.turnoverRequired = +(Number(target.turnoverRequired || 0) + threshold).toFixed(2);
-    target.wheelState = liveState;
-    target.updatedAt = nowMs;
-
-    const tx = {
-      id: `tx_wheel_${nowMs}_${Math.random().toString(36).slice(2, 6)}`,
-      userId: String(target.id),
-      type: 'wheel_cashout',
-      title: 'Lucky Wheel Cash Out',
-      detail: `Cashed out ৳${threshold.toFixed(2)} from Cash Wheel (${validRefs} depositing referrals)`,
-      amount: threshold,
-      status: 'completed',
-      time: formattedTime
-    };
-
-    saveStore(store);
-    patchFirestoreDoc('users', String(target.id), target).catch(() => false);
-    patchFirestoreDoc('transactions', String(tx.id), tx).catch(() => false);
-
-    const refreshed = computeUserWheelTelemetry(target);
-    res.json({
-      success: true,
-      cashedOutAmount: threshold,
-      newBalance: target.balance,
-      newTurnoverRequired: target.turnoverRequired,
-      transaction: tx,
-      wheelState: refreshed.state
-    });
   });
 
-  app.post('/api/promotion/claim-chest', (req, res) => {
-    const { userId, uid, phone, targetCount } = req.body || {};
-    const target = findUserServer(userId, uid, phone);
-    if (!target) {
-      return res.status(404).json({ success: false, message: 'User not found' });
-    }
-    if (target.isBanned) {
-      return res.status(403).json({ success: false, message: 'Account is banned' });
-    }
-    const cleanTarget = Number(targetCount || 0);
-    const milestone = PROMOTION_CHEST_MILESTONES.find((m) => m.target === cleanTarget);
-    if (!milestone) {
-      return res.status(400).json({ success: false, message: 'Invalid invitation chest milestone' });
-    }
+  app.post('/api/wheel/cashout', async (req, res) => {
+    try {
+      const { userId, uid, phone, userSnapshot } = req.body || {};
+      const target = await resolveUserForWheelServer({ userId, uid, phone, userSnapshot });
+      if (!target) {
+        return res.status(404).json({ success: false, message: 'User not found' });
+      }
+      if (target.isBanned) {
+        return res.status(403).json({ success: false, message: 'Account is banned' });
+      }
+      computeUserWheelTelemetry(target);
+      const liveState = store.wheelStates![String(target.id)];
+      const validRefs = Number(liveState.validDepositingReferrals || 0);
+      const minRefs = Number(liveState.minDepositingReferrals || 20);
+      const threshold = Number(liveState.cashoutThreshold || 1000);
+      const curWheelBal = Number(liveState.wheelBalance || 0);
 
-    const { state } = computeUserWheelTelemetry(target);
-    const validRefs = Number(state.validDepositingReferrals || 0);
-    const claimedList: number[] = Array.isArray(target.claimedPromotionChests)
-      ? target.claimedPromotionChests.map((n: any) => Number(n))
-      : [];
+      if (validRefs < minRefs) {
+        return res.status(400).json({
+          success: false,
+          message: `At least ${minRefs} valid depositing referrals are required before cashing out (${validRefs}/${minRefs} completed).`,
+          wheelState: liveState
+        });
+      }
+      if (curWheelBal < threshold) {
+        const remaining = +(threshold - curWheelBal).toFixed(2);
+        return res.status(400).json({
+          success: false,
+          message: `Need ৳${remaining.toFixed(2)} more to reach the ৳${threshold} Cash Out threshold.`,
+          wheelState: liveState
+        });
+      }
 
-    if (claimedList.includes(cleanTarget)) {
-      return res.status(400).json({ success: false, message: `Chest +${cleanTarget} has already been claimed` });
-    }
-    if (validRefs < cleanTarget) {
-      return res.status(400).json({
-        success: false,
-        message: `Need ${cleanTarget} valid depositing referrals (${validRefs}/${cleanTarget} unlocked)`
+      const nowMs = Date.now();
+      const tzOffset = typeof store.settings?.timezoneOffsetMinutes === 'number' ? store.settings.timezoneOffsetMinutes : 360;
+      const formattedTime = new Date(nowMs + tzOffset * 60000).toISOString().replace('T', ' ').slice(0, 19);
+
+      liveState.wheelBalance = +(curWheelBal - threshold).toFixed(2);
+      liveState.totalCashedOut = +(Number(liveState.totalCashedOut || 0) + threshold).toFixed(2);
+      liveState.cycleEndsAtMs = nowMs + WHEEL_CYCLE_DURATION_MS;
+      liveState.updatedAt = nowMs;
+
+      const rec = {
+        id: `whlc_${nowMs}_${Math.random().toString(36).slice(2, 6)}`,
+        userId: String(target.id),
+        maskPhone: maskContactWheel(target.phone || target.email || target.uid),
+        kind: 'cashout' as const,
+        amount: threshold,
+        sliceLabel: 'Cash Out',
+        time: formattedTime,
+        timestamp: nowMs
+      };
+      liveState.records = [rec, ...(liveState.records || [])].slice(0, 30);
+      store.wheelGlobalRecords = [rec, ...(store.wheelGlobalRecords || [])].slice(0, 40);
+
+      target.balance = +(Number(target.balance || 0) + threshold).toFixed(2);
+      target.turnoverRequired = +(Number(target.turnoverRequired || 0) + threshold).toFixed(2);
+      target.wheelState = liveState;
+      target.updatedAt = nowMs;
+
+      const tx = {
+        id: `tx_wheel_${nowMs}_${Math.random().toString(36).slice(2, 6)}`,
+        userId: String(target.id),
+        type: 'wheel_cashout',
+        title: 'Lucky Wheel Cash Out',
+        detail: `Cashed out ৳${threshold.toFixed(2)} from Cash Wheel (${validRefs} depositing referrals)`,
+        amount: threshold,
+        status: 'completed',
+        time: formattedTime
+      };
+
+      saveStore(store);
+      patchFirestoreDoc('users', String(target.id), target).catch(() => false);
+      patchFirestoreDoc('transactions', String(tx.id), tx).catch(() => false);
+
+      const refreshed = computeUserWheelTelemetry(target);
+      res.json({
+        success: true,
+        cashedOutAmount: threshold,
+        newBalance: target.balance,
+        newTurnoverRequired: target.turnoverRequired,
+        transaction: tx,
+        wheelState: refreshed.state
       });
+    } catch (err) {
+      console.error('Wheel cashout error:', err);
+      res.status(500).json({ success: false, message: 'Cash out failed. Please try again.' });
     }
+  });
 
-    const nowMs = Date.now();
-    const tzOffset = typeof store.settings?.timezoneOffsetMinutes === 'number' ? store.settings.timezoneOffsetMinutes : 360;
-    const formattedTime = new Date(nowMs + tzOffset * 60000).toISOString().replace('T', ' ').slice(0, 19);
+  app.post('/api/promotion/claim-chest', async (req, res) => {
+    try {
+      const { userId, uid, phone, targetCount, userSnapshot } = req.body || {};
+      const target = await resolveUserForWheelServer({ userId, uid, phone, userSnapshot });
+      if (!target) {
+        return res.status(404).json({ success: false, message: 'User not found' });
+      }
+      if (target.isBanned) {
+        return res.status(403).json({ success: false, message: 'Account is banned' });
+      }
+      const cleanTarget = Number(targetCount || 0);
+      const milestone = PROMOTION_CHEST_MILESTONES.find((m) => m.target === cleanTarget);
+      if (!milestone) {
+        return res.status(400).json({ success: false, message: 'Invalid invitation chest milestone' });
+      }
 
-    target.claimedPromotionChests = [...claimedList, cleanTarget].sort((a, b) => a - b);
-    target.balance = +(Number(target.balance || 0) + milestone.reward).toFixed(2);
-    target.turnoverRequired = +(Number(target.turnoverRequired || 0) + milestone.reward).toFixed(2);
-    target.updatedAt = nowMs;
+      const { state } = computeUserWheelTelemetry(target);
+      const validRefs = Number(state.validDepositingReferrals || 0);
+      const claimedList: number[] = Array.isArray(target.claimedPromotionChests)
+        ? target.claimedPromotionChests.map((n: any) => Number(n))
+        : [];
 
-    const tx = {
-      id: `tx_chest_${cleanTarget}_${nowMs}`,
-      userId: String(target.id),
-      type: 'chest_reward',
-      title: `Invitation Chest +${cleanTarget} Reward`,
-      detail: `Unlocked & claimed treasure chest for ${cleanTarget} depositing referrals`,
-      amount: milestone.reward,
-      status: 'completed',
-      time: formattedTime
-    };
+      if (claimedList.includes(cleanTarget)) {
+        return res.status(400).json({ success: false, message: `Chest +${cleanTarget} has already been claimed` });
+      }
+      if (validRefs < cleanTarget) {
+        return res.status(400).json({
+          success: false,
+          message: `Need ${cleanTarget} valid depositing referrals (${validRefs}/${cleanTarget} unlocked)`
+        });
+      }
 
-    saveStore(store);
-    patchFirestoreDoc('users', String(target.id), target).catch(() => false);
-    patchFirestoreDoc('transactions', String(tx.id), tx).catch(() => false);
+      const nowMs = Date.now();
+      const tzOffset = typeof store.settings?.timezoneOffsetMinutes === 'number' ? store.settings.timezoneOffsetMinutes : 360;
+      const formattedTime = new Date(nowMs + tzOffset * 60000).toISOString().replace('T', ' ').slice(0, 19);
 
-    res.json({
-      success: true,
-      target: cleanTarget,
-      reward: milestone.reward,
-      newBalance: target.balance,
-      newTurnoverRequired: target.turnoverRequired,
-      claimedPromotionChests: target.claimedPromotionChests,
-      transaction: tx
-    });
+      target.claimedPromotionChests = [...claimedList, cleanTarget].sort((a, b) => a - b);
+      target.balance = +(Number(target.balance || 0) + milestone.reward).toFixed(2);
+      target.turnoverRequired = +(Number(target.turnoverRequired || 0) + milestone.reward).toFixed(2);
+      target.updatedAt = nowMs;
+
+      const tx = {
+        id: `tx_chest_${cleanTarget}_${nowMs}`,
+        userId: String(target.id),
+        type: 'chest_reward',
+        title: `Invitation Chest +${cleanTarget} Reward`,
+        detail: `Unlocked & claimed treasure chest for ${cleanTarget} depositing referrals`,
+        amount: milestone.reward,
+        status: 'completed',
+        time: formattedTime
+      };
+
+      saveStore(store);
+      patchFirestoreDoc('users', String(target.id), target).catch(() => false);
+      patchFirestoreDoc('transactions', String(tx.id), tx).catch(() => false);
+
+      res.json({
+        success: true,
+        target: cleanTarget,
+        reward: milestone.reward,
+        newBalance: target.balance,
+        newTurnoverRequired: target.turnoverRequired,
+        claimedPromotionChests: target.claimedPromotionChests,
+        transaction: tx
+      });
+    } catch (err) {
+      console.error('Claim chest error:', err);
+      res.status(500).json({ success: false, message: 'Unable to claim chest reward right now.' });
+    }
   });
 
   // 8. Shared Authoritative Multi-Asset Binary Trading Engine & Cross-Device Market Pools

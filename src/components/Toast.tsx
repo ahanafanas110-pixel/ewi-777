@@ -1,19 +1,65 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
-import { Check } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Info } from 'lucide-react';
+
+function classifyToastTone(message: string): 'error' | 'warning' | 'success' {
+  const lower = message.toLowerCase();
+  if (
+    /(unable|failed|error|invalid|banned|insufficient|rejected|wrong|not found|required|need \d|at least \d|blocked|expired|must |could not|denied|impossible)/.test(
+      lower
+    )
+  ) {
+    return 'error';
+  }
+  if (
+    /(no spins|unlock|already|pending|processing|wait|please |sign in|log in|invite friends)/.test(lower)
+  ) {
+    return 'warning';
+  }
+  return 'success';
+}
 
 export const Toast: React.FC = () => {
   const { toastMessage } = useApp();
 
   if (!toastMessage) return null;
 
+  const tone = classifyToastTone(toastMessage);
+
+  const toneStyles =
+    tone === 'error'
+      ? {
+          shell: 'bg-[#111827]/95 text-white border-rose-500/45 shadow-[0_14px_34px_rgba(15,23,42,0.28)]',
+          iconWrap: 'bg-rose-500/20 text-rose-400',
+          Icon: AlertCircle
+        }
+      : tone === 'warning'
+      ? {
+          shell: 'bg-[#111827]/95 text-white border-amber-400/45 shadow-[0_14px_34px_rgba(15,23,42,0.26)]',
+          iconWrap: 'bg-amber-400/20 text-amber-300',
+          Icon: Info
+        }
+      : {
+          shell: 'bg-[#0F172A]/95 text-white border-teal-400/45 shadow-[0_14px_34px_rgba(15,23,42,0.26)]',
+          iconWrap: 'bg-teal-400/20 text-teal-300',
+          Icon: CheckCircle2
+        };
+
+  const Icon = toneStyles.Icon;
+
   return (
-    <div className="fixed top-3 left-1/2 -translate-x-1/2 pointer-events-none flex justify-center w-full max-w-md px-4 z-[120] animate-fade-in">
-      <div className="bg-white/95 text-slate-800 px-3.5 py-2 rounded-full flex items-center gap-2 shadow-lg backdrop-blur-sm border border-cyan-200/80 max-w-full">
-        <div className="w-5 h-5 rounded-full bg-gradient-to-br from-[#0891B2] to-[#0D9488] flex items-center justify-center flex-shrink-0">
-          <Check className="w-3 h-3 text-white stroke-[2.8]" />
+    <div className="fixed top-4 left-1/2 -translate-x-1/2 pointer-events-none flex justify-center w-full max-w-md px-4 z-[120] animate-fade-in">
+      <div
+        role="status"
+        aria-live="polite"
+        className={`px-3.5 py-2.5 rounded-2xl border backdrop-blur-md flex items-center gap-2.5 max-w-full ${toneStyles.shell}`}
+      >
+        <div className={`w-6 h-6 rounded-xl flex items-center justify-center flex-shrink-0 ${toneStyles.iconWrap}`}>
+          <Icon className="w-4 h-4 stroke-[2.4]" />
         </div>
-        <span className="text-xs font-bold tracking-tight truncate">{toastMessage}</span>
+        <span className="text-xs font-semibold tracking-tight leading-snug text-slate-100 break-words">
+          {toastMessage}
+        </span>
       </div>
     </div>
   );

@@ -293,7 +293,17 @@ export const Promotion: React.FC = () => {
           userId: user.id,
           uid: user.uid,
           phone: user.phone,
-          targetCount: chest.target
+          targetCount: chest.target,
+          userSnapshot: {
+            id: user.id,
+            uid: user.uid,
+            phone: user.phone,
+            nickname: user.nickname,
+            inviteCode: user.inviteCode,
+            referredBy: user.referredBy,
+            balance: user.balance,
+            totalDeposited: user.totalDeposited
+          }
         })
       });
       const data = await res.json().catch(() => null);
@@ -348,14 +358,14 @@ export const Promotion: React.FC = () => {
 
       {/* Top Agency Hero */}
       <div className="bg-gradient-to-br from-[#0B2235] via-[#0E314A] to-[#0891B2] text-white px-4 pt-6 pb-20 text-center relative overflow-hidden">
-        <div className="relative z-10 flex flex-col items-center space-y-2">
+        <div className="relative z-10 flex flex-col items-center space-y-1.5">
           <div className="text-3xl font-black tracking-tight tabular-nums">
             {yesterdayCommission === 0 ? '0' : `৳${yesterdayCommission.toFixed(2)}`}
           </div>
-          <div className="inline-flex items-center px-5 py-1 rounded-full bg-white text-[#0891B2] text-xs font-extrabold shadow-xs">
+          <div className="text-xs font-extrabold tracking-wide text-cyan-200 border-b border-cyan-300/30 pb-1">
             Yesterday&apos;s total commission
           </div>
-          <p className="text-[11px] font-medium text-cyan-100">
+          <p className="text-[11px] font-medium text-cyan-100/90 pt-0.5">
             Upgrade the level to increase commission income
           </p>
         </div>
