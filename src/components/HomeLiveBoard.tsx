@@ -154,7 +154,8 @@ export const HomeLiveBoard: React.FC = () => {
       }
     };
     fetchLeaderboards();
-    const poll = setInterval(fetchLeaderboards, 15000);
+    const jitterMs = 30000 + Math.floor(Math.random() * 6000);
+    const poll = setInterval(fetchLeaderboards, jitterMs);
     return () => {
       active = false;
       clearInterval(poll);

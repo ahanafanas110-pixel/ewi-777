@@ -2,8 +2,9 @@ import express from 'express';
 import path from 'path';
 import fs from 'fs';
 import crypto from 'crypto';
+import zlib from 'zlib';
 import { fileURLToPath } from 'url';
-import { GoogleGenAI } from '@google/genai';
+import type { GoogleGenAI } from '@google/genai';
 import {
   evaluateCrash30Cap,
   getEwiWingoPeriodInfo,
@@ -66,6 +67,7 @@ interface IpIntelResult {
 }
 
 const ipIntelCache = new Map<string, { data: IpIntelResult; expiresAt: number }>();
+const ipIntelInFlight = new Map<string, Promise<IpIntelResult>>();
 
 const VPN_ISP_REGEX = /(vpn|proxy|tor\s|exit\s?node|mullvad|nordvpn|expressvpn|surfshark|proton|cyberghost|windscribe|private\s?internet|pia\b|wireguard|openvpn|shadowsocks|v2ray|torguard|ipvanish|hide\.me|hotspot\s?shield|zenmate|psiphon|tunnelbear|purevpn|privatevpn|airvpn|strongvpn|ivpn|urban\s?vpn|cloudflare\s?warp|digitalocean|amazon|aws\b|google\s?cloud|gcp\b|microsoft\s?azure|linode|akamai|vultr|hetzner|ovh|choopa|datacamp|m247|leaseweb|contabo|oracle\s?cloud|alibaba\s?cloud|tencent|scaleway|kamatera|upcloud|cogent|psychz|quadranet|colocrossing|cdn77|fastly)/i;
 
@@ -163,95 +165,105 @@ async function inspectIpIntelligence(
   let baseIntel: IpIntelResult | null = cached && cached.expiresAt > Date.now() ? { ...cached.data } : null;
 
   if (!baseIntel) {
-    baseIntel = { ip: cleanIp, isVpn: false };
-    try {
-      const ac = new AbortController();
-      const t = setTimeout(() => ac.abort(), 2200);
-      const r = await fetch(`https://ipwho.is/${encodeURIComponent(cleanIp)}?fields=success,country,connection,timezone,security`, {
-        signal: ac.signal
+    let pending = ipIntelInFlight.get(cleanIp);
+    if (!pending) {
+      pending = (async (): Promise<IpIntelResult> => {
+        let resolved: IpIntelResult = { ip: cleanIp, isVpn: false };
+        try {
+          const ac = new AbortController();
+          const t = setTimeout(() => ac.abort(), 2200);
+          const r = await fetch(`https://ipwho.is/${encodeURIComponent(cleanIp)}?fields=success,country,connection,timezone,security`, {
+            signal: ac.signal
+          });
+          clearTimeout(t);
+          if (r.ok) {
+            const d: any = await r.json().catch(() => null);
+            if (d && d.success !== false) {
+              const isp = String(d.connection?.isp || d.connection?.org || '').trim();
+              const secVpn = Boolean(d.security?.vpn || d.security?.proxy || d.security?.tor || d.security?.hosting);
+              const ispVpn = VPN_ISP_REGEX.test(isp);
+              resolved = {
+                ip: cleanIp,
+                isVpn: secVpn || ispVpn,
+                country: String(d.country || '').trim() || undefined,
+                isp: isp || undefined,
+                timezone: String(d.timezone?.id || '').trim() || undefined,
+                ...(secVpn
+                  ? { vpnReason: 'VPN / Proxy / Hosting IP detected' }
+                  : ispVpn
+                    ? { vpnReason: `Datacenter/VPN ISP: ${isp.slice(0, 48)}` }
+                    : {})
+              };
+            }
+          }
+        } catch {}
+
+        if (!resolved.country || !resolved.isVpn) {
+          try {
+            const ac2 = new AbortController();
+            const t2 = setTimeout(() => ac2.abort(), 2200);
+            const r2 = await fetch(`http://ip-api.com/json/${encodeURIComponent(cleanIp)}?fields=status,country,isp,org,proxy,hosting,timezone`, {
+              signal: ac2.signal
+            });
+            clearTimeout(t2);
+            if (r2.ok) {
+              const d2: any = await r2.json().catch(() => null);
+              if (d2 && d2.status === 'success') {
+                const isp = String(d2.isp || d2.org || resolved.isp || '').trim();
+                const flagged = Boolean(d2.proxy || d2.hosting || VPN_ISP_REGEX.test(isp));
+                resolved = {
+                  ip: cleanIp,
+                  isVpn: resolved.isVpn || flagged,
+                  country: String(d2.country || resolved.country || '').trim() || undefined,
+                  isp: isp || undefined,
+                  timezone: String(d2.timezone || resolved.timezone || '').trim() || undefined,
+                  ...(resolved.vpnReason
+                    ? { vpnReason: resolved.vpnReason }
+                    : flagged
+                      ? { vpnReason: d2.proxy ? 'Anonymous Proxy/VPN IP' : `Hosting/Datacenter ISP: ${isp.slice(0, 48)}` }
+                      : {})
+                };
+              }
+            }
+          } catch {}
+        }
+
+        if (!resolved.country) {
+          try {
+            const ac3 = new AbortController();
+            const t3 = setTimeout(() => ac3.abort(), 2000);
+            const r3 = await fetch(`https://ipapi.co/${encodeURIComponent(cleanIp)}/json/`, { signal: ac3.signal });
+            clearTimeout(t3);
+            if (r3.ok) {
+              const d3: any = await r3.json().catch(() => null);
+              if (d3 && !d3.error) {
+                const isp = String(d3.org || d3.asn || '').trim();
+                const flagged = VPN_ISP_REGEX.test(isp);
+                resolved = {
+                  ip: cleanIp,
+                  isVpn: resolved.isVpn || flagged,
+                  country: String(d3.country_name || d3.country || '').trim() || undefined,
+                  isp: isp || undefined,
+                  timezone: String(d3.timezone || '').trim() || undefined,
+                  ...(flagged && !resolved.vpnReason ? { vpnReason: `Datacenter/VPN ISP: ${isp.slice(0, 48)}` } : resolved.vpnReason ? { vpnReason: resolved.vpnReason } : {})
+                };
+              }
+            }
+          } catch {}
+        }
+
+        if (ipIntelCache.size >= 4000) {
+          const oldestKey = ipIntelCache.keys().next().value;
+          if (oldestKey) ipIntelCache.delete(oldestKey);
+        }
+        ipIntelCache.set(cleanIp, { data: resolved, expiresAt: Date.now() + 3 * 3600 * 1000 });
+        return resolved;
+      })().finally(() => {
+        ipIntelInFlight.delete(cleanIp);
       });
-      clearTimeout(t);
-      if (r.ok) {
-        const d: any = await r.json().catch(() => null);
-        if (d && d.success !== false) {
-          const isp = String(d.connection?.isp || d.connection?.org || '').trim();
-          const secVpn = Boolean(d.security?.vpn || d.security?.proxy || d.security?.tor || d.security?.hosting);
-          const ispVpn = VPN_ISP_REGEX.test(isp);
-          baseIntel = {
-            ip: cleanIp,
-            isVpn: secVpn || ispVpn,
-            country: String(d.country || '').trim() || undefined,
-            isp: isp || undefined,
-            timezone: String(d.timezone?.id || '').trim() || undefined,
-            ...(secVpn
-              ? { vpnReason: 'VPN / Proxy / Hosting IP detected' }
-              : ispVpn
-                ? { vpnReason: `Datacenter/VPN ISP: ${isp.slice(0, 48)}` }
-                : {})
-          };
-        }
-      }
-    } catch {}
-
-    if (!baseIntel.country || !baseIntel.isVpn) {
-      try {
-        const ac2 = new AbortController();
-        const t2 = setTimeout(() => ac2.abort(), 2200);
-        const r2 = await fetch(`http://ip-api.com/json/${encodeURIComponent(cleanIp)}?fields=status,country,isp,org,proxy,hosting,timezone`, {
-          signal: ac2.signal
-        });
-        clearTimeout(t2);
-        if (r2.ok) {
-          const d2: any = await r2.json().catch(() => null);
-          if (d2 && d2.status === 'success') {
-            const isp = String(d2.isp || d2.org || baseIntel.isp || '').trim();
-            const flagged = Boolean(d2.proxy || d2.hosting || VPN_ISP_REGEX.test(isp));
-            baseIntel = {
-              ip: cleanIp,
-              isVpn: baseIntel.isVpn || flagged,
-              country: String(d2.country || baseIntel.country || '').trim() || undefined,
-              isp: isp || undefined,
-              timezone: String(d2.timezone || baseIntel.timezone || '').trim() || undefined,
-              ...(baseIntel.vpnReason
-                ? { vpnReason: baseIntel.vpnReason }
-                : flagged
-                  ? { vpnReason: d2.proxy ? 'Anonymous Proxy/VPN IP' : `Hosting/Datacenter ISP: ${isp.slice(0, 48)}` }
-                  : {})
-            };
-          }
-        }
-      } catch {}
+      ipIntelInFlight.set(cleanIp, pending);
     }
-
-    if (!baseIntel.country) {
-      try {
-        const ac3 = new AbortController();
-        const t3 = setTimeout(() => ac3.abort(), 2000);
-        const r3 = await fetch(`https://ipapi.co/${encodeURIComponent(cleanIp)}/json/`, { signal: ac3.signal });
-        clearTimeout(t3);
-        if (r3.ok) {
-          const d3: any = await r3.json().catch(() => null);
-          if (d3 && !d3.error) {
-            const isp = String(d3.org || d3.asn || '').trim();
-            const flagged = VPN_ISP_REGEX.test(isp);
-            baseIntel = {
-              ip: cleanIp,
-              isVpn: baseIntel.isVpn || flagged,
-              country: String(d3.country_name || d3.country || '').trim() || undefined,
-              isp: isp || undefined,
-              timezone: String(d3.timezone || '').trim() || undefined,
-              ...(flagged && !baseIntel.vpnReason ? { vpnReason: `Datacenter/VPN ISP: ${isp.slice(0, 48)}` } : baseIntel.vpnReason ? { vpnReason: baseIntel.vpnReason } : {})
-            };
-          }
-        }
-      } catch {}
-    }
-
-    if (ipIntelCache.size >= 4000) {
-      const oldestKey = ipIntelCache.keys().next().value;
-      if (oldestKey) ipIntelCache.delete(oldestKey);
-    }
-    ipIntelCache.set(cleanIp, { data: baseIntel, expiresAt: Date.now() + 3 * 3600 * 1000 });
+    baseIntel = { ...(await pending) };
   }
 
   const reasons: string[] = [];
@@ -740,9 +752,15 @@ function trimStoreForScale(target: ServerStore) {
 }
 
 let pendingSaveTimer: NodeJS.Timeout | null = null;
+let firstDirtyAtMs = 0;
 let isWritingStore = false;
 let dirtyDuringWrite = false;
 let lastStoreRef: ServerStore | null = null;
+let userIndexVersion = 0;
+
+function markUsersDirty() {
+  userIndexVersion++;
+}
 
 async function flushStoreAsync(target: ServerStore) {
   if (isWritingStore) {
@@ -751,6 +769,7 @@ async function flushStoreAsync(target: ServerStore) {
     return;
   }
   isWritingStore = true;
+  firstDirtyAtMs = 0;
   try {
     trimStoreForScale(target);
     const json = JSON.stringify(target);
@@ -775,6 +794,7 @@ function flushStoreSync(target: ServerStore) {
       clearTimeout(pendingSaveTimer);
       pendingSaveTimer = null;
     }
+    firstDirtyAtMs = 0;
     trimStoreForScale(target);
     const tmpFile = `${DATA_FILE}.tmp`;
     fs.writeFileSync(tmpFile, JSON.stringify(target), 'utf-8');
@@ -786,15 +806,86 @@ function flushStoreSync(target: ServerStore) {
 
 function saveStore(target: ServerStore) {
   lastStoreRef = target;
+  markUsersDirty();
+  const now = Date.now();
+  if (!firstDirtyAtMs) firstDirtyAtMs = now;
+  if (now - firstDirtyAtMs >= 4000) {
+    if (pendingSaveTimer) {
+      clearTimeout(pendingSaveTimer);
+      pendingSaveTimer = null;
+    }
+    void flushStoreAsync(target);
+    return;
+  }
   if (pendingSaveTimer) return;
   pendingSaveTimer = setTimeout(() => {
     pendingSaveTimer = null;
     if (lastStoreRef) void flushStoreAsync(lastStoreRef);
-  }, 250);
+  }, 1500);
   pendingSaveTimer.unref?.();
 }
 
 let store = loadStore();
+
+// O(1) Indexed User Lookup Cache (rebuilt lazily when users mutate)
+interface UserIndexSnapshot {
+  version: number;
+  length: number;
+  byId: Map<string, any>;
+  byUid: Map<string, any>;
+  byPhone: Map<string, any>;
+  byInvite: Map<string, any>;
+  byReferredBy: Map<string, any[]>;
+}
+let cachedUserIndexes: UserIndexSnapshot | null = null;
+
+function ensureUserIndexes(): UserIndexSnapshot {
+  const users = store.users || [];
+  if (
+    cachedUserIndexes &&
+    cachedUserIndexes.version === userIndexVersion &&
+    cachedUserIndexes.length === users.length
+  ) {
+    return cachedUserIndexes;
+  }
+  const byId = new Map<string, any>();
+  const byUid = new Map<string, any>();
+  const byPhone = new Map<string, any>();
+  const byInvite = new Map<string, any>();
+  const byReferredBy = new Map<string, any[]>();
+  const normUp = (v: unknown) => String(v || '').trim().toUpperCase();
+
+  for (const u of users) {
+    if (!u || typeof u !== 'object') continue;
+    if (u.id) byId.set(String(u.id), u);
+    if (u.uid) {
+      byUid.set(String(u.uid), u);
+      byInvite.set(normUp(u.uid), u);
+    }
+    if (u.inviteCode) {
+      byInvite.set(normUp(u.inviteCode), u);
+    }
+    const np = normalizePhoneServer(String(u.phone || ''));
+    if (np) byPhone.set(np, u);
+    const refBy = normUp(u.referredBy);
+    if (refBy) {
+      const bucket = byReferredBy.get(refBy);
+      if (bucket) bucket.push(u);
+      else byReferredBy.set(refBy, [u]);
+    }
+  }
+
+  cachedUserIndexes = {
+    version: userIndexVersion,
+    length: users.length,
+    byId,
+    byUid,
+    byPhone,
+    byInvite,
+    byReferredBy
+  };
+  return cachedUserIndexes;
+}
 
 function getPlayableBalanceServer(u: any): number {
   if (!u) return 0;
@@ -804,17 +895,23 @@ function getPlayableBalanceServer(u: any): number {
 }
 
 function findUserServer(userId?: string, uid?: string, phone?: string): any | null {
+  const idx = ensureUserIndexes();
   const cleanId = String(userId || '').trim();
   const cleanUid = String(uid || '').trim();
   const normPhone = normalizePhoneServer(String(phone || ''));
-  return (
-    (store.users || []).find(
-      (u: any) =>
-        (cleanId && (u.id === cleanId || u.uid === cleanId)) ||
-        (cleanUid && u.uid === cleanUid) ||
-        (normPhone && normalizePhoneServer(u.phone || '') === normPhone)
-    ) || null
-  );
+  if (cleanId) {
+    const byIdMatch = idx.byId.get(cleanId) || idx.byUid.get(cleanId);
+    if (byIdMatch) return byIdMatch;
+  }
+  if (cleanUid) {
+    const byUidMatch = idx.byUid.get(cleanUid);
+    if (byUidMatch) return byUidMatch;
+  }
+  if (normPhone) {
+    const byPhoneMatch = idx.byPhone.get(normPhone);
+    if (byPhoneMatch) return byPhoneMatch;
+  }
+  return null;
 }
 
 function resolveCreatedAtMs(rec: any): number {
@@ -1054,6 +1151,66 @@ async function startServer() {
   const app = express();
   const PORT = resolveListenPort();
 
+  // Zero-dependency Gzip Compression Middleware for /api JSON/text >= 1KB
+  app.use((req, res, next) => {
+    const acceptEnc = String(req.headers['accept-encoding'] || '');
+    if (!req.path.startsWith('/api/') || !/\bgzip\b/i.test(acceptEnc) || req.path.includes('stream')) {
+      return next();
+    }
+    const origEnd = res.end.bind(res);
+    const origWrite = res.write.bind(res);
+    const chunks: Buffer[] = [];
+    let collecting = true;
+
+    (res as any).write = (chunk: any, encoding?: any, cb?: any) => {
+      if (!collecting) return origWrite(chunk, encoding, cb);
+      if (chunk !== undefined && chunk !== null) {
+        chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, typeof encoding === 'string' ? (encoding as BufferEncoding) : 'utf8'));
+      }
+      if (typeof encoding === 'function') encoding();
+      else if (typeof cb === 'function') cb();
+      return true;
+    };
+
+    (res as any).end = (chunk?: any, encoding?: any, cb?: any) => {
+      if (typeof chunk === 'function') {
+        cb = chunk;
+        chunk = undefined;
+      } else if (typeof encoding === 'function') {
+        cb = encoding;
+        encoding = undefined;
+      }
+      if (chunk !== undefined && chunk !== null && collecting) {
+        chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, typeof encoding === 'string' ? (encoding as BufferEncoding) : 'utf8'));
+      }
+      if (!collecting) return origEnd(chunk, encoding, cb);
+      collecting = false;
+      (res as any).write = origWrite;
+      (res as any).end = origEnd;
+
+      const bodyBuf = chunks.length === 1 ? chunks[0] : Buffer.concat(chunks);
+      const ct = String(res.getHeader('Content-Type') || '');
+      const alreadyEncoded = Boolean(res.getHeader('Content-Encoding'));
+      const isCompressible = !alreadyEncoded && bodyBuf.length >= 1024 && /json|text|javascript|svg|xml/i.test(ct);
+
+      if (!isCompressible || res.statusCode === 304 || res.statusCode === 204) {
+        return origEnd(bodyBuf, cb);
+      }
+
+      zlib.gzip(bodyBuf, { level: 4 }, (err, gz) => {
+        if (err || !gz || gz.length >= bodyBuf.length) {
+          return origEnd(bodyBuf, cb);
+        }
+        res.setHeader('Content-Encoding', 'gzip');
+        res.setHeader('Vary', 'Accept-Encoding');
+        res.removeHeader('Content-Length');
+        return origEnd(gz, cb);
+      });
+      return res;
+    };
+    return next();
+  });
+
   app.use(
     express.json({
       limit: '10mb',
@@ -1062,7 +1219,46 @@ async function startServer() {
       }
     })
   );
-  app.use(express.static(path.join(__dirname, 'public')));
+  app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1d', etag: true }));
+
+  // Bounded Per-IP Sliding-Window Rate Limiter (protects auth & write routes under flood traffic)
+  const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+  const ratePruneTimer = setInterval(() => {
+    const now = Date.now();
+    for (const [k, v] of rateBuckets.entries()) {
+      if (v.resetAt <= now) rateBuckets.delete(k);
+    }
+  }, 60_000);
+  ratePruneTimer.unref?.();
+
+  app.use('/api', (req, res, next) => {
+    if (req.method !== 'POST') return next();
+    if (req.path.startsWith('/ewi-pay/webhook') || req.path.startsWith('/channels/webhook')) return next();
+    const clientIp = normalizeIpValue(extractClientIp(req)) || 'unknown';
+    const isAuthPath =
+      req.path.startsWith('/auth/') ||
+      req.path.startsWith('/admin/login') ||
+      req.path.startsWith('/admin/verify') ||
+      req.path.startsWith('/mentor/login');
+    const bucketKey = `${isAuthPath ? 'auth' : 'write'}:${clientIp}`;
+    const limitPerMin = isAuthPath ? 35 : 90;
+    const now = Date.now();
+    let bucket = rateBuckets.get(bucketKey);
+    if (!bucket || bucket.resetAt <= now) {
+      if (rateBuckets.size >= 50_000) rateBuckets.clear();
+      bucket = { count: 0, resetAt: now + 60_000 };
+      rateBuckets.set(bucketKey, bucket);
+    }
+    bucket.count += 1;
+    if (bucket.count > limitPerMin) {
+      res.setHeader('Retry-After', String(Math.max(1, Math.ceil((bucket.resetAt - now) / 1000))));
+      return res.status(429).json({
+        success: false,
+        message: 'Too many requests. Please slow down and try again in a few seconds.'
+      });
+    }
+    return next();
+  });
 
   // Global IP Ban check on API routes (allows /api/security/* and /api/settings GET so client can render lock screen)
   app.use('/api', (req, res, next) => {
@@ -1338,7 +1534,7 @@ async function startServer() {
     res.status(400).json({ success: false, message: 'Invalid deposit status' });
   });
 
-  // 2. Users & Strict Auth API (Centrally maintained, 1 account per phone)
+  // 2. Users & Strict Auth API (Centrally maintained, O(1) indexed lookup)
   app.get('/api/users', (req, res) => {
     const sanitizeOut = (u: any) => {
       if (!u || typeof u !== 'object') return u;
@@ -1349,15 +1545,12 @@ async function startServer() {
     const uidFilter = String(req.query.uid || '').trim();
     const phoneFilter = normalizePhoneServer(String(req.query.phone || ''));
     if (userIdFilter || uidFilter || phoneFilter) {
-      const matched = (store.users || []).filter(
-        (u: any) =>
-          (userIdFilter && (u.id === userIdFilter || u.uid === userIdFilter)) ||
-          (uidFilter && u.uid === uidFilter) ||
-          (phoneFilter && normalizePhoneServer(u.phone || '') === phoneFilter)
-      );
-      return res.json({ success: true, users: matched.map(sanitizeOut) });
+      const matched = findUserServer(userIdFilter, uidFilter, phoneFilter);
+      return res.json({ success: true, users: matched ? [sanitizeOut(matched)] : [] });
     }
-    res.json({ success: true, users: (store.users || []).map(sanitizeOut) });
+    const isAdmin = isAuthorizedAdminRequest(req, store.settings);
+    const maxRows = isAdmin ? 2000 : 250;
+    res.json({ success: true, users: (store.users || []).slice(0, maxRows).map(sanitizeOut) });
   });
 
   function updateUserIpAndVisitTelemetry(
@@ -1661,31 +1854,47 @@ async function startServer() {
     res.json({ success: true, user: safeExisting, intel });
   });
 
+  const ipFirestoreSyncAt = new Map<string, number>();
+
   app.post('/api/users/ip-ping', async (req, res) => {
     const { userId, uid, phone, clientTimezone, clientUtcOffset, clientPublicIp, clientIpIntel, deviceName, sessionVisit } = req.body || {};
     const clientIp = resolveBestClientIp(req, clientPublicIp || clientIpIntel?.publicIp);
     const intel = await inspectIpIntelligence(clientIp, clientTimezone, req.headers, clientUtcOffset, clientIpIntel);
-    const normPhone = normalizePhoneServer(String(phone || ''));
-    const idx = store.users.findIndex(
-      (u) =>
-        (userId && u.id === userId) ||
-        (uid && u.uid === uid) ||
-        (normPhone && normalizePhoneServer(u.phone || '') === normPhone)
-    );
+    const target = findUserServer(userId, uid, phone);
     let updatedUser: any = null;
-    if (idx >= 0) {
-      const target = store.users[idx];
+    if (target) {
+      const prevIp = target.lastIp;
+      const prevDev = target.deviceName;
+      const prevVpn = Boolean(target.isVpn);
+      const prevCountry = target.ipCountry;
       const resolvedDevice =
         String(deviceName || '').trim() ||
         parseDeviceNameNode(String(req.headers['user-agent'] || '')) ||
         target.deviceName;
-      updateUserIpAndVisitTelemetry(target, clientIp, intel, {
-        deviceName: resolvedDevice,
-        recordVisit: Boolean(sessionVisit)
-      });
-      updatedUser = target;
-      saveStore(store);
-      patchFirestoreDoc('users', String(target.id), target).catch(() => false);
+      const telemetryChanged =
+        Boolean(sessionVisit) ||
+        (clientIp !== 'Unknown' && prevIp !== clientIp) ||
+        resolvedDevice !== prevDev ||
+        Boolean(intel.isVpn) !== prevVpn ||
+        (intel.country && intel.country !== 'Local/Private' && intel.country !== prevCountry);
+
+      if (telemetryChanged) {
+        updateUserIpAndVisitTelemetry(target, clientIp, intel, {
+          deviceName: resolvedDevice,
+          recordVisit: Boolean(sessionVisit)
+        });
+        saveStore(store);
+        const targetId = String(target.id);
+        const now = Date.now();
+        const lastSync = ipFirestoreSyncAt.get(targetId) || 0;
+        if (sessionVisit || now - lastSync >= 180_000) {
+          if (ipFirestoreSyncAt.size > 50_000) ipFirestoreSyncAt.clear();
+          ipFirestoreSyncAt.set(targetId, now);
+          patchFirestoreDoc('users', targetId, target).catch(() => false);
+        }
+      }
+      const { loginPasswordHash: _lph, ...safeTarget } = target;
+      updatedUser = safeTarget;
     }
     res.json({ success: true, intel, user: updatedUser });
   });
@@ -2598,10 +2807,26 @@ async function startServer() {
     res.json({ success: true });
   });
 
-  // 5. Admin Settings & Global Gift Code Redemption API
+  // 5. Admin Settings & Global Gift Code Redemption API (Cached Pre-Serialized ETag)
+  let settingsRespCache: { updatedAt: number; jsonStr: string; etag: string } | null = null;
+
   app.get('/api/settings', (req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
-    res.json({ success: true, settings: redactPublicSettings(store.settings) });
+    const curUpd = Number(store.settings?.updatedAt || 0);
+    if (!settingsRespCache || settingsRespCache.updatedAt !== curUpd) {
+      const jsonStr = JSON.stringify({ success: true, settings: redactPublicSettings(store.settings) });
+      settingsRespCache = {
+        updatedAt: curUpd,
+        jsonStr,
+        etag: `W/"set-${curUpd}-${jsonStr.length}"`
+      };
+    }
+    res.setHeader('Cache-Control', 'public, max-age=3, stale-while-revalidate=5');
+    res.setHeader('ETag', settingsRespCache.etag);
+    if (req.headers['if-none-match'] === settingsRespCache.etag) {
+      return res.status(304).end();
+    }
+    res.setHeader('Content-Type', 'application/json');
+    return res.send(settingsRespCache.jsonStr);
   });
 
   app.post('/api/settings', (req, res) => {
@@ -4335,11 +4560,12 @@ async function startServer() {
     return 'general';
   };
 
-  const getGeminiServerClient = () => {
+  const getGeminiServerClient = async (): Promise<GoogleGenAI | null> => {
     const key = process.env.GEMINI_API_KEY;
     if (!key) return null;
     try {
-      return new GoogleGenAI({
+      const { GoogleGenAI: GenAIClient } = await import('@google/genai');
+      return new GenAIClient({
         apiKey: key,
         httpOptions: {
           headers: { 'User-Agent': 'aistudio-build' }
@@ -4641,7 +4867,7 @@ async function startServer() {
       }
 
       if (audit.eligible) {
-        const aiClient = getGeminiServerClient();
+        const aiClient = await getGeminiServerClient();
         if (aiClient) {
           try {
             const sysPrompt =
@@ -4694,7 +4920,7 @@ async function startServer() {
       : 0;
 
     // 2. Try server-side Gemini for fresh contextual reply that never repeats previous assistant messages
-    const aiClient = getGeminiServerClient();
+    const aiClient = await getGeminiServerClient();
     if (aiClient) {
       try {
         const threadSummary = recentThread
@@ -5634,7 +5860,8 @@ async function startServer() {
     return hash.readUInt32BE(0) % mod;
   };
 
-  const lotteryUpstreamCache: Record<string, { list: any[]; expiresAt: number }> = {};
+  const lotteryUpstreamCache: Record<string, { list: any[]; expiresAt: number; freshUntil: number }> = {};
+  const lotteryUpstreamInFlight = new Map<string, Promise<{ list: any[]; source: string }>>();
 
   function buildDailyIssueNumber(
     game: 'wingo' | 'k3' | 'd5',
@@ -5676,9 +5903,11 @@ async function startServer() {
       list[0]?.issueNumber
     ) {
       const key = `${game}:${mode.toLowerCase()}`;
+      const now = Date.now();
       lotteryUpstreamCache[key] = {
         list: list.slice(0, 50),
-        expiresAt: Date.now() + 90_000
+        freshUntil: now + 10_000,
+        expiresAt: now + 90_000
       };
     }
     res.json({ success: true });
@@ -5686,237 +5915,309 @@ async function startServer() {
 
   app.get('/api/wingo/history', async (req, res) => {
     const modeParam = String(req.query.mode || '30s').toLowerCase();
-    const segmentMap: Record<string, string> = {
-      '30s': 'WinGo_30S',
-      '1m': 'WinGo_1M',
-      '3m': 'WinGo_3M',
-      '5m': 'WinGo_5M'
-    };
-    const segment = segmentMap[modeParam] || 'WinGo_30S';
-    const url = `https://draw.ar-lottery01.com/WinGo/${segment}/GetHistoryIssuePage.json?pageNo=1&pageSize=50&ts=${Date.now()}`;
+    const cacheKey = `wingo:${modeParam}`;
+    const existingCache = lotteryUpstreamCache[cacheKey];
+    if (existingCache && existingCache.freshUntil > Date.now() && existingCache.list.length > 0) {
+      return res.json({ success: true, list: existingCache.list, source: 'cache' });
+    }
 
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 4500);
-      const upstream = await fetch(url, {
-        signal: controller.signal,
-        headers: {
-          Accept: 'application/json, text/plain, */*',
-          'User-Agent':
-            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
-          Referer: 'https://draw.ar-lottery01.com/'
-        }
-      });
-      clearTimeout(timeoutId);
+    let pending = lotteryUpstreamInFlight.get(cacheKey);
+    if (!pending) {
+      pending = (async () => {
+        const segmentMap: Record<string, string> = {
+          '30s': 'WinGo_30S',
+          '1m': 'WinGo_1M',
+          '3m': 'WinGo_3M',
+          '5m': 'WinGo_5M'
+        };
+        const segment = segmentMap[modeParam] || 'WinGo_30S';
+        const url = `https://draw.ar-lottery01.com/WinGo/${segment}/GetHistoryIssuePage.json?pageNo=1&pageSize=50&ts=${Date.now()}`;
 
-      if (upstream.ok) {
-        const text = await upstream.text();
-        if (text.trim().startsWith('{')) {
-          const parsed = JSON.parse(text);
-          let list = parsed?.data?.list || parsed?.list || [];
-          if (Array.isArray(list) && list.length > 0) {
-            if (list.length < 50) {
-              try {
-                const seen = new Set(list.map((x: any) => String(x?.issueNumber || x?.issue || '')));
-                const batchSize = list.length <= 12 ? 10 : 50;
-                const extraResults = await Promise.allSettled(
-                  [2, 3, 4, 5].map((p) =>
-                    fetch(
-                      `https://draw.ar-lottery01.com/WinGo/${segment}/GetHistoryIssuePage.json?pageNo=${p}&pageSize=${batchSize}&ts=${Date.now()}`,
-                      {
-                        headers: {
-                          Accept: 'application/json, text/plain, */*',
-                          'User-Agent':
-                            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
-                          Referer: 'https://draw.ar-lottery01.com/'
+        try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 4500);
+          const upstream = await fetch(url, {
+            signal: controller.signal,
+            headers: {
+              Accept: 'application/json, text/plain, */*',
+              'User-Agent':
+                'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+              Referer: 'https://draw.ar-lottery01.com/'
+            }
+          });
+          clearTimeout(timeoutId);
+
+          if (upstream.ok) {
+            const text = await upstream.text();
+            if (text.trim().startsWith('{')) {
+              const parsed = JSON.parse(text);
+              let list = parsed?.data?.list || parsed?.list || [];
+              if (Array.isArray(list) && list.length > 0) {
+                if (list.length < 50) {
+                  try {
+                    const seen = new Set(list.map((x: any) => String(x?.issueNumber || x?.issue || '')));
+                    const batchSize = list.length <= 12 ? 10 : 50;
+                    const extraResults = await Promise.allSettled(
+                      [2, 3, 4, 5].map((p) =>
+                        fetch(
+                          `https://draw.ar-lottery01.com/WinGo/${segment}/GetHistoryIssuePage.json?pageNo=${p}&pageSize=${batchSize}&ts=${Date.now()}`,
+                          {
+                            headers: {
+                              Accept: 'application/json, text/plain, */*',
+                              'User-Agent':
+                                'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+                              Referer: 'https://draw.ar-lottery01.com/'
+                            }
+                          }
+                        ).then((r) => (r.ok ? r.text() : ''))
+                      )
+                    );
+                    for (const resp of extraResults) {
+                      if (resp.status !== 'fulfilled' || !resp.value || !resp.value.trim().startsWith('{')) continue;
+                      const pJson = JSON.parse(resp.value);
+                      const extra = pJson?.data?.list || pJson?.list || [];
+                      if (Array.isArray(extra)) {
+                        for (const item of extra) {
+                          const key = String(item?.issueNumber || item?.issue || '');
+                          if (key && !seen.has(key)) {
+                            seen.add(key);
+                            list.push(item);
+                          }
                         }
                       }
-                    ).then((r) => (r.ok ? r.text() : ''))
-                  )
-                );
-                for (const resp of extraResults) {
-                  if (resp.status !== 'fulfilled' || !resp.value || !resp.value.trim().startsWith('{')) continue;
-                  const pJson = JSON.parse(resp.value);
-                  const extra = pJson?.data?.list || pJson?.list || [];
-                  if (Array.isArray(extra)) {
-                    for (const item of extra) {
-                      const key = String(item?.issueNumber || item?.issue || '');
-                      if (key && !seen.has(key)) {
-                        seen.add(key);
-                        list.push(item);
-                      }
                     }
-                  }
+                  } catch {}
                 }
-              } catch {}
+                const sliced = list.slice(0, 50);
+                const now = Date.now();
+                lotteryUpstreamCache[cacheKey] = {
+                  list: sliced,
+                  freshUntil: now + 10_000,
+                  expiresAt: now + 90_000
+                };
+                return { list: sliced, source: 'api' };
+              }
             }
-            const sliced = list.slice(0, 50);
-            lotteryUpstreamCache[`wingo:${modeParam}`] = {
-              list: sliced,
-              expiresAt: Date.now() + 90_000
-            };
-            return res.json({ success: true, list: sliced, source: 'api' });
           }
+        } catch {}
+
+        const cached = lotteryUpstreamCache[cacheKey];
+        if (cached && cached.expiresAt > Date.now() && cached.list.length > 0) {
+          return { list: cached.list, source: 'cache' };
         }
-      }
-    } catch {}
 
-    const cached = lotteryUpstreamCache[`wingo:${modeParam}`];
-    if (cached && cached.expiresAt > Date.now() && cached.list.length > 0) {
-      return res.json({ success: true, list: cached.list, source: 'cache' });
-    }
-
-    const dur = modeParam === '30s' ? 30 : modeParam === '1m' ? 60 : modeParam === '3m' ? 180 : 300;
-    const nowMs = Date.now();
-    const curIdx = Math.floor(Math.floor(nowMs / 1000) / dur);
-    const list: any[] = [];
-    for (let i = 1; i <= 50; i++) {
-      const pIdx = curIdx - i;
-      const issueMs = pIdx * dur * 1000;
-      const d = new Date(issueMs);
-      const issueNumber = buildDailyIssueNumber('wingo', modeParam, dur, issueMs);
-      const num = seededVal(`wingo:${modeParam}:${issueNumber}`, 10);
-      list.push({
-        issueNumber,
-        number: String(num),
-        time: d.toTimeString().slice(0, 8)
+        const dur = modeParam === '30s' ? 30 : modeParam === '1m' ? 60 : modeParam === '3m' ? 180 : 300;
+        const nowMs = Date.now();
+        const curIdx = Math.floor(Math.floor(nowMs / 1000) / dur);
+        const list: any[] = [];
+        for (let i = 1; i <= 50; i++) {
+          const pIdx = curIdx - i;
+          const issueMs = pIdx * dur * 1000;
+          const d = new Date(issueMs);
+          const issueNumber = buildDailyIssueNumber('wingo', modeParam, dur, issueMs);
+          const num = seededVal(`wingo:${modeParam}:${issueNumber}`, 10);
+          list.push({
+            issueNumber,
+            number: String(num),
+            time: d.toTimeString().slice(0, 8)
+          });
+        }
+        lotteryUpstreamCache[cacheKey] = {
+          list,
+          freshUntil: nowMs + 8_000,
+          expiresAt: nowMs + 30_000
+        };
+        return { list, source: 'synced' };
+      })().finally(() => {
+        lotteryUpstreamInFlight.delete(cacheKey);
       });
+      lotteryUpstreamInFlight.set(cacheKey, pending);
     }
-    return res.json({ success: true, list, source: 'synced' });
+
+    const result = await pending;
+    return res.json({ success: true, list: result.list, source: result.source });
   });
 
   app.get('/api/k3/history', async (req, res) => {
     const modeParam = String(req.query.mode || '1m').toLowerCase();
-    const segmentMap: Record<string, string> = {
-      '1m': 'K3_1M',
-      '3m': 'K3_3M',
-      '5m': 'K3_5M',
-      '10m': 'K3_10M'
-    };
-    const segment = segmentMap[modeParam] || 'K3_1M';
-    const url = `https://draw.ar-lottery01.com/K3/${segment}/GetHistoryIssuePage.json?pageNo=1&pageSize=50&ts=${Date.now()}`;
+    const cacheKey = `k3:${modeParam}`;
+    const existingCache = lotteryUpstreamCache[cacheKey];
+    if (existingCache && existingCache.freshUntil > Date.now() && existingCache.list.length > 0) {
+      return res.json({ success: true, list: existingCache.list, source: 'cache' });
+    }
 
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 4500);
-      const upstream = await fetch(url, {
-        signal: controller.signal,
-        headers: {
-          Accept: 'application/json, text/plain, */*',
-          'User-Agent':
-            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
-          Referer: 'https://draw.ar-lottery01.com/'
-        }
-      });
-      clearTimeout(timeoutId);
+    let pending = lotteryUpstreamInFlight.get(cacheKey);
+    if (!pending) {
+      pending = (async () => {
+        const segmentMap: Record<string, string> = {
+          '1m': 'K3_1M',
+          '3m': 'K3_3M',
+          '5m': 'K3_5M',
+          '10m': 'K3_10M'
+        };
+        const segment = segmentMap[modeParam] || 'K3_1M';
+        const url = `https://draw.ar-lottery01.com/K3/${segment}/GetHistoryIssuePage.json?pageNo=1&pageSize=50&ts=${Date.now()}`;
 
-      if (upstream.ok) {
-        const text = await upstream.text();
-        if (text.trim().startsWith('{')) {
-          const parsed = JSON.parse(text);
-          const list = parsed?.data?.list || parsed?.list || [];
-          if (Array.isArray(list) && list.length > 0) {
-            const sliced = list.slice(0, 50);
-            lotteryUpstreamCache[`k3:${modeParam}`] = {
-              list: sliced,
-              expiresAt: Date.now() + 90_000
-            };
-            return res.json({ success: true, list: sliced, source: 'api' });
+        try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 4500);
+          const upstream = await fetch(url, {
+            signal: controller.signal,
+            headers: {
+              Accept: 'application/json, text/plain, */*',
+              'User-Agent':
+                'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+              Referer: 'https://draw.ar-lottery01.com/'
+            }
+          });
+          clearTimeout(timeoutId);
+
+          if (upstream.ok) {
+            const text = await upstream.text();
+            if (text.trim().startsWith('{')) {
+              const parsed = JSON.parse(text);
+              const list = parsed?.data?.list || parsed?.list || [];
+              if (Array.isArray(list) && list.length > 0) {
+                const sliced = list.slice(0, 50);
+                const now = Date.now();
+                lotteryUpstreamCache[cacheKey] = {
+                  list: sliced,
+                  freshUntil: now + 10_000,
+                  expiresAt: now + 90_000
+                };
+                return { list: sliced, source: 'api' };
+              }
+            }
           }
+        } catch {}
+
+        const cached = lotteryUpstreamCache[cacheKey];
+        if (cached && cached.expiresAt > Date.now() && cached.list.length > 0) {
+          return { list: cached.list, source: 'cache' };
         }
-      }
-    } catch {}
 
-    const cached = lotteryUpstreamCache[`k3:${modeParam}`];
-    if (cached && cached.expiresAt > Date.now() && cached.list.length > 0) {
-      return res.json({ success: true, list: cached.list, source: 'cache' });
-    }
-
-    const dur = modeParam === '1m' ? 60 : modeParam === '3m' ? 180 : modeParam === '5m' ? 300 : 600;
-    const nowMs = Date.now();
-    const curIdx = Math.floor(Math.floor(nowMs / 1000) / dur);
-    const list: any[] = [];
-    for (let i = 1; i <= 50; i++) {
-      const pIdx = curIdx - i;
-      const issueMs = pIdx * dur * 1000;
-      const d = new Date(issueMs);
-      const issueNumber = buildDailyIssueNumber('k3', modeParam, dur, issueMs);
-      const d1 = seededVal(`k3:${modeParam}:${issueNumber}:1`, 6) + 1;
-      const d2 = seededVal(`k3:${modeParam}:${issueNumber}:2`, 6) + 1;
-      const d3 = seededVal(`k3:${modeParam}:${issueNumber}:3`, 6) + 1;
-      list.push({
-        issueNumber,
-        number: `${d1},${d2},${d3}`,
-        time: d.toTimeString().slice(0, 8)
+        const dur = modeParam === '1m' ? 60 : modeParam === '3m' ? 180 : modeParam === '5m' ? 300 : 600;
+        const nowMs = Date.now();
+        const curIdx = Math.floor(Math.floor(nowMs / 1000) / dur);
+        const list: any[] = [];
+        for (let i = 1; i <= 50; i++) {
+          const pIdx = curIdx - i;
+          const issueMs = pIdx * dur * 1000;
+          const d = new Date(issueMs);
+          const issueNumber = buildDailyIssueNumber('k3', modeParam, dur, issueMs);
+          const d1 = seededVal(`k3:${modeParam}:${issueNumber}:1`, 6) + 1;
+          const d2 = seededVal(`k3:${modeParam}:${issueNumber}:2`, 6) + 1;
+          const d3 = seededVal(`k3:${modeParam}:${issueNumber}:3`, 6) + 1;
+          list.push({
+            issueNumber,
+            number: `${d1},${d2},${d3}`,
+            time: d.toTimeString().slice(0, 8)
+          });
+        }
+        lotteryUpstreamCache[cacheKey] = {
+          list,
+          freshUntil: nowMs + 8_000,
+          expiresAt: nowMs + 30_000
+        };
+        return { list, source: 'synced' };
+      })().finally(() => {
+        lotteryUpstreamInFlight.delete(cacheKey);
       });
+      lotteryUpstreamInFlight.set(cacheKey, pending);
     }
-    return res.json({ success: true, list, source: 'synced' });
+
+    const result = await pending;
+    return res.json({ success: true, list: result.list, source: result.source });
   });
 
   app.get('/api/d5/history', async (req, res) => {
     const modeParam = String(req.query.mode || '1m').toLowerCase();
-    const segmentMap: Record<string, string> = {
-      '1m': 'D5_1M',
-      '3m': 'D5_3M',
-      '5m': 'D5_5M',
-      '10m': 'D5_10M'
-    };
-    const segment = segmentMap[modeParam] || 'D5_1M';
-    const url = `https://draw.ar-lottery01.com/D5/${segment}/GetHistoryIssuePage.json?pageNo=1&pageSize=50&ts=${Date.now()}`;
+    const cacheKey = `d5:${modeParam}`;
+    const existingCache = lotteryUpstreamCache[cacheKey];
+    if (existingCache && existingCache.freshUntil > Date.now() && existingCache.list.length > 0) {
+      return res.json({ success: true, list: existingCache.list, source: 'cache' });
+    }
 
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 4500);
-      const upstream = await fetch(url, {
-        signal: controller.signal,
-        headers: {
-          Accept: 'application/json, text/plain, */*',
-          'User-Agent':
-            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
-          Referer: 'https://draw.ar-lottery01.com/'
-        }
-      });
-      clearTimeout(timeoutId);
+    let pending = lotteryUpstreamInFlight.get(cacheKey);
+    if (!pending) {
+      pending = (async () => {
+        const segmentMap: Record<string, string> = {
+          '1m': 'D5_1M',
+          '3m': 'D5_3M',
+          '5m': 'D5_5M',
+          '10m': 'D5_10M'
+        };
+        const segment = segmentMap[modeParam] || 'D5_1M';
+        const url = `https://draw.ar-lottery01.com/D5/${segment}/GetHistoryIssuePage.json?pageNo=1&pageSize=50&ts=${Date.now()}`;
 
-      if (upstream.ok) {
-        const text = await upstream.text();
-        if (text.trim().startsWith('{')) {
-          const parsed = JSON.parse(text);
-          const list = parsed?.data?.list || parsed?.list || [];
-          if (Array.isArray(list) && list.length > 0) {
-            const sliced = list.slice(0, 50);
-            lotteryUpstreamCache[`d5:${modeParam}`] = {
-              list: sliced,
-              expiresAt: Date.now() + 90_000
-            };
-            return res.json({ success: true, list: sliced, source: 'api' });
+        try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 4500);
+          const upstream = await fetch(url, {
+            signal: controller.signal,
+            headers: {
+              Accept: 'application/json, text/plain, */*',
+              'User-Agent':
+                'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+              Referer: 'https://draw.ar-lottery01.com/'
+            }
+          });
+          clearTimeout(timeoutId);
+
+          if (upstream.ok) {
+            const text = await upstream.text();
+            if (text.trim().startsWith('{')) {
+              const parsed = JSON.parse(text);
+              const list = parsed?.data?.list || parsed?.list || [];
+              if (Array.isArray(list) && list.length > 0) {
+                const sliced = list.slice(0, 50);
+                const now = Date.now();
+                lotteryUpstreamCache[cacheKey] = {
+                  list: sliced,
+                  freshUntil: now + 10_000,
+                  expiresAt: now + 90_000
+                };
+                return { list: sliced, source: 'api' };
+              }
+            }
           }
+        } catch {}
+
+        const cached = lotteryUpstreamCache[cacheKey];
+        if (cached && cached.expiresAt > Date.now() && cached.list.length > 0) {
+          return { list: cached.list, source: 'cache' };
         }
-      }
-    } catch {}
 
-    const cached = lotteryUpstreamCache[`d5:${modeParam}`];
-    if (cached && cached.expiresAt > Date.now() && cached.list.length > 0) {
-      return res.json({ success: true, list: cached.list, source: 'cache' });
-    }
-
-    const dur = modeParam === '1m' ? 60 : modeParam === '3m' ? 180 : modeParam === '5m' ? 300 : 600;
-    const nowMs = Date.now();
-    const curIdx = Math.floor(Math.floor(nowMs / 1000) / dur);
-    const list: any[] = [];
-    for (let i = 1; i <= 50; i++) {
-      const pIdx = curIdx - i;
-      const issueMs = pIdx * dur * 1000;
-      const d = new Date(issueMs);
-      const issueNumber = buildDailyIssueNumber('d5', modeParam, dur, issueMs);
-      const digits = [0, 1, 2, 3, 4].map((slot) => seededVal(`d5:${modeParam}:${issueNumber}:${slot}`, 10));
-      list.push({
-        issueNumber,
-        number: digits.join(','),
-        time: d.toTimeString().slice(0, 8)
+        const dur = modeParam === '1m' ? 60 : modeParam === '3m' ? 180 : modeParam === '5m' ? 300 : 600;
+        const nowMs = Date.now();
+        const curIdx = Math.floor(Math.floor(nowMs / 1000) / dur);
+        const list: any[] = [];
+        for (let i = 1; i <= 50; i++) {
+          const pIdx = curIdx - i;
+          const issueMs = pIdx * dur * 1000;
+          const d = new Date(issueMs);
+          const issueNumber = buildDailyIssueNumber('d5', modeParam, dur, issueMs);
+          const digits = [0, 1, 2, 3, 4].map((slot) => seededVal(`d5:${modeParam}:${issueNumber}:${slot}`, 10));
+          list.push({
+            issueNumber,
+            number: digits.join(','),
+            time: d.toTimeString().slice(0, 8)
+          });
+        }
+        lotteryUpstreamCache[cacheKey] = {
+          list,
+          freshUntil: nowMs + 8_000,
+          expiresAt: nowMs + 30_000
+        };
+        return { list, source: 'synced' };
+      })().finally(() => {
+        lotteryUpstreamInFlight.delete(cacheKey);
       });
+      lotteryUpstreamInFlight.set(cacheKey, pending);
     }
-    return res.json({ success: true, list, source: 'synced' });
+
+    const result = await pending;
+    return res.json({ success: true, list: result.list, source: result.source });
   });
 
   // 7. Shared Authoritative Aviator, Lucky Jet & PLANE Crash Engine (Silent 30% Payout Pool & Rolling Cap)
@@ -6028,20 +6329,42 @@ async function startServer() {
     };
   }
 
-  app.get('/api/aviator/state', (req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
-    res.json({
+  const crashStateJsonCache: Record<string, { at: number; jsonStr: string }> = {};
+
+  app.get('/api/aviator/state', (_req, res) => {
+    const now = Date.now();
+    const c = crashStateJsonCache.aviator_only;
+    if (c && now - c.at < 250) {
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Content-Type', 'application/json');
+      return res.send(c.jsonStr);
+    }
+    const jsonStr = JSON.stringify({
       success: true,
-      state: buildAuthoritativeCrashState('aviator', Date.now())
+      state: buildAuthoritativeCrashState('aviator', now)
     });
+    crashStateJsonCache.aviator_only = { at: now, jsonStr };
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Content-Type', 'application/json');
+    return res.send(jsonStr);
   });
 
   app.get('/api/crash/state', (req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
     const game = parseCrashGameId(req.query.game);
-    const state = buildAuthoritativeCrashState(game, Date.now());
+    const now = Date.now();
+    const c = crashStateJsonCache[game];
+    if (c && now - c.at < 250) {
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Content-Type', 'application/json');
+      return res.send(c.jsonStr);
+    }
+    const state = buildAuthoritativeCrashState(game, now);
     const pool = ensureCrashPoolForRound(game, state.roundId);
-    res.json({ success: true, state, pool });
+    const jsonStr = JSON.stringify({ success: true, state, pool });
+    crashStateJsonCache[game] = { at: now, jsonStr };
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Content-Type', 'application/json');
+    return res.send(jsonStr);
   });
 
   app.post('/api/crash/bet', (req, res) => {
@@ -7669,28 +7992,98 @@ async function startServer() {
   app.get('/api/referrals', (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     const inviteCode = String(req.query.inviteCode || '').trim().toUpperCase();
+    const limitParam = Math.max(1, Math.min(500, Number(req.query.limit || 500) || 500));
+    const offsetParam = Math.max(0, Number(req.query.offset || 0) || 0);
+    const tzOffset =
+      typeof store.settings?.timezoneOffsetMinutes === 'number' ? store.settings.timezoneOffsetMinutes : 360;
+
+    const formatFullRegTs = (rawTs?: string): string => {
+      const s = String(rawTs || '').trim();
+      if (!s) return new Date(Date.now() + tzOffset * 60000).toISOString().replace('T', ' ').slice(0, 19);
+      if (/^\d{4}-\d{2}-\d{2}\s\d{2}:\d{2}:\d{2}$/.test(s)) return s;
+      const ms = Date.parse(s.includes('T') ? s : s.replace(' ', 'T'));
+      if (Number.isFinite(ms) && ms > 0) {
+        return new Date(ms + tzOffset * 60000).toISOString().replace('T', ' ').slice(0, 19);
+      }
+      return s.slice(0, 19);
+    };
+
     if (inviteCode) {
+      const idx = ensureUserIndexes();
       const maskPhone = (p?: string) => {
         const s = String(p || '').trim();
         return s.length >= 7 ? `${s.slice(0, 3)}***${s.slice(-4)}` : s || 'Member';
       };
       const normalize = (v?: string) => String(v || '').trim().toUpperCase();
-      const rootUser = (store.users || []).find(
-        (u: any) => normalize(u.inviteCode) === inviteCode || normalize(u.uid) === inviteCode
-      );
+      const rootUser = idx.byInvite.get(inviteCode);
       const myCodes = new Set([inviteCode, normalize(rootUser?.inviteCode), normalize(rootUser?.uid)].filter(Boolean));
       const seen = new Set<string>(myCodes);
       const resultMap = new Map<string, any>();
 
-      // Include direct referrals matching inviteCode
+      // Build fast 1st/2nd/3rd deposit tiers only when requested
+      const depMap = new Map<string, Array<{ amount: number; ts: number }>>();
+      for (const d of store.deposits || []) {
+        if (!d || d.status !== 'approved') continue;
+        const amt = Number(d.amount || 0);
+        if (amt <= 0) continue;
+        const ts = Number(d.createdAtMs || Date.parse(String(d.time || '')) || 0);
+        const uKey = normalize(d.userId);
+        const pKey = normalizePhoneServer(String(d.userPhone || ''));
+        if (uKey) {
+          const arr = depMap.get(uKey);
+          if (arr) arr.push({ amount: amt, ts });
+          else depMap.set(uKey, [{ amount: amt, ts }]);
+        }
+        if (pKey) {
+          const arr = depMap.get(`P:${pKey}`);
+          if (arr) arr.push({ amount: amt, ts });
+          else depMap.set(`P:${pKey}`, [{ amount: amt, ts }]);
+        }
+      }
+      depMap.forEach((arr) => arr.sort((a, b) => a.ts - b.ts));
+
+      const enrichMemberTiers = (baseRec: any, uObj: any) => {
+        const uKey = normalize(uObj?.id || uObj?.uid || baseRec?.uid);
+        const uidKey = normalize(uObj?.uid || baseRec?.uid);
+        const pKey = normalizePhoneServer(String(uObj?.phone || baseRec?.phone || ''));
+        const tiers =
+          (uKey && depMap.get(uKey)) ||
+          (uidKey && depMap.get(uidKey)) ||
+          (pKey && depMap.get(`P:${pKey}`)) ||
+          [];
+        const totalDep = Math.max(Number(baseRec?.depositAmount || 0), Number(uObj?.totalDeposited || 0));
+        const firstDep = tiers[0]?.amount ?? (Number(uObj?.firstDepositAmount || 0) || (totalDep > 0 ? totalDep : 0));
+        const secondDep = tiers[1]?.amount ?? 0;
+        const thirdDep = tiers[2]?.amount ?? 0;
+        const fullCreatedAt = formatFullRegTs(uObj?.createdAt || baseRec?.createdAt || baseRec?.registrationDate);
+        return {
+          ...baseRec,
+          nickname: uObj?.nickname || baseRec.nickname || 'Member',
+          registrationDate: fullCreatedAt.slice(0, 10),
+          createdAt: fullCreatedAt,
+          depositAmount: +totalDep.toFixed(2),
+          firstDepositAmount: +Number(firstDep || 0).toFixed(2),
+          secondDepositAmount: +Number(secondDep || 0).toFixed(2),
+          thirdDepositAmount: +Number(thirdDep || 0).toFixed(2),
+          turnoverAmount: +Math.max(Number(baseRec?.turnoverAmount || 0), Number(uObj?.turnoverCompleted || 0)).toFixed(2)
+        };
+      };
+
+      const uidSet = new Set<string>();
       for (const r of store.referrals || []) {
         if (myCodes.has(normalize(r.referrerCode))) {
-          resultMap.set(r.id, r);
+          const uObj = idx.byUid.get(String(r.uid || '')) || idx.byInvite.get(normalize(r.uid));
+          const enriched = enrichMemberTiers(r, uObj);
+          resultMap.set(r.id, enriched);
+          if (r.uid) uidSet.add(normalize(r.uid));
         }
       }
 
-      // Also traverse L1 -> L2 -> L3 from store.users so multi-level team counts & this-week stats stay 100% synced across devices
-      const l1Users = (store.users || []).filter((u: any) => myCodes.has(normalize(u.referredBy)));
+      const l1Users: any[] = [];
+      for (const c of myCodes) {
+        const list = idx.byReferredBy.get(c);
+        if (list) l1Users.push(...list);
+      }
       const l1Codes = new Set<string>();
       for (const u of l1Users) {
         const k = normalize(u.uid || u.id);
@@ -7698,24 +8091,33 @@ async function startServer() {
         seen.add(k);
         if (u.inviteCode) l1Codes.add(normalize(u.inviteCode));
         if (u.uid) l1Codes.add(normalize(u.uid));
-        const hasRef = Array.from(resultMap.values()).some((r) => normalize(r.uid) === normalize(u.uid) && Number(r.level || 1) === 1);
-        if (!hasRef) {
-          resultMap.set(`u_l1_${u.id}`, {
-            id: `u_l1_${u.id}`,
-            referrerCode: inviteCode,
-            phone: maskPhone(u.phone || u.email),
-            uid: u.uid || u.id,
-            nickname: u.nickname || 'Member',
-            registrationDate: String(u.createdAt || new Date().toISOString()).slice(0, 10),
-            commission: 0,
-            depositAmount: Number(u.totalDeposited || 0),
-            level: 1,
-            status: 'active'
-          });
+        if (!uidSet.has(normalize(u.uid))) {
+          uidSet.add(normalize(u.uid));
+          resultMap.set(
+            `u_l1_${u.id}`,
+            enrichMemberTiers(
+              {
+                id: `u_l1_${u.id}`,
+                referrerCode: inviteCode,
+                phone: maskPhone(u.phone || u.email),
+                uid: u.uid || u.id,
+                nickname: u.nickname || 'Member',
+                commission: 0,
+                depositAmount: Number(u.totalDeposited || 0),
+                level: 1,
+                status: 'active'
+              },
+              u
+            )
+          );
         }
       }
 
-      const l2Users = l1Codes.size > 0 ? (store.users || []).filter((u: any) => l1Codes.has(normalize(u.referredBy))) : [];
+      const l2Users: any[] = [];
+      for (const c of l1Codes) {
+        const list = idx.byReferredBy.get(c);
+        if (list) l2Users.push(...list);
+      }
       const l2Codes = new Set<string>();
       for (const u of l2Users) {
         const k = normalize(u.uid || u.id);
@@ -7723,48 +8125,67 @@ async function startServer() {
         seen.add(k);
         if (u.inviteCode) l2Codes.add(normalize(u.inviteCode));
         if (u.uid) l2Codes.add(normalize(u.uid));
-        const hasRef = Array.from(resultMap.values()).some((r) => normalize(r.uid) === normalize(u.uid));
-        if (!hasRef) {
-          resultMap.set(`u_l2_${u.id}`, {
-            id: `u_l2_${u.id}`,
-            referrerCode: inviteCode,
-            phone: maskPhone(u.phone || u.email),
-            uid: u.uid || u.id,
-            nickname: u.nickname || 'Member',
-            registrationDate: String(u.createdAt || new Date().toISOString()).slice(0, 10),
-            commission: 0,
-            depositAmount: Number(u.totalDeposited || 0),
-            level: 2,
-            status: 'active'
-          });
+        if (!uidSet.has(normalize(u.uid))) {
+          uidSet.add(normalize(u.uid));
+          resultMap.set(
+            `u_l2_${u.id}`,
+            enrichMemberTiers(
+              {
+                id: `u_l2_${u.id}`,
+                referrerCode: inviteCode,
+                phone: maskPhone(u.phone || u.email),
+                uid: u.uid || u.id,
+                nickname: u.nickname || 'Member',
+                commission: 0,
+                depositAmount: Number(u.totalDeposited || 0),
+                level: 2,
+                status: 'active'
+              },
+              u
+            )
+          );
         }
       }
 
-      const l3Users = l2Codes.size > 0 ? (store.users || []).filter((u: any) => l2Codes.has(normalize(u.referredBy))) : [];
+      const l3Users: any[] = [];
+      for (const c of l2Codes) {
+        const list = idx.byReferredBy.get(c);
+        if (list) l3Users.push(...list);
+      }
       for (const u of l3Users) {
         const k = normalize(u.uid || u.id);
         if (!k || seen.has(k)) continue;
         seen.add(k);
-        const hasRef = Array.from(resultMap.values()).some((r) => normalize(r.uid) === normalize(u.uid));
-        if (!hasRef) {
-          resultMap.set(`u_l3_${u.id}`, {
-            id: `u_l3_${u.id}`,
-            referrerCode: inviteCode,
-            phone: maskPhone(u.phone || u.email),
-            uid: u.uid || u.id,
-            nickname: u.nickname || 'Member',
-            registrationDate: String(u.createdAt || new Date().toISOString()).slice(0, 10),
-            commission: 0,
-            depositAmount: Number(u.totalDeposited || 0),
-            level: 3,
-            status: 'active'
-          });
+        if (!uidSet.has(normalize(u.uid))) {
+          uidSet.add(normalize(u.uid));
+          resultMap.set(
+            `u_l3_${u.id}`,
+            enrichMemberTiers(
+              {
+                id: `u_l3_${u.id}`,
+                referrerCode: inviteCode,
+                phone: maskPhone(u.phone || u.email),
+                uid: u.uid || u.id,
+                nickname: u.nickname || 'Member',
+                commission: 0,
+                depositAmount: Number(u.totalDeposited || 0),
+                level: 3,
+                status: 'active'
+              },
+              u
+            )
+          );
         }
       }
 
-      return res.json({ success: true, referrals: Array.from(resultMap.values()).slice(0, 500) });
+      const allItems = Array.from(resultMap.values());
+      return res.json({
+        success: true,
+        total: allItems.length,
+        referrals: allItems.slice(offsetParam, offsetParam + limitParam)
+      });
     }
-    res.json({ success: true, referrals: (store.referrals || []).slice(0, 2000) });
+    res.json({ success: true, referrals: (store.referrals || []).slice(0, 1000) });
   });
 
   app.post('/api/referrals', (req, res) => {
@@ -7778,20 +8199,36 @@ async function startServer() {
   });
 
   // 8. Shared Authoritative Multi-Asset Binary Trading Engine & Cross-Device Market Pools
-  app.get('/api/binary/state', (req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
+  let binarySnapshotCache: { at: number; bias: string; offsetMin: number; jsonStr: string } | null = null;
+
+  app.get('/api/binary/state', (_req, res) => {
+    const now = Date.now();
     const bias = (store.settings?.binaryNextCandleBias as 'AUTO' | 'BULL' | 'BEAR') || 'AUTO';
     const offsetMin =
       typeof store.settings?.timezoneOffsetMinutes === 'number'
         ? store.settings.timezoneOffsetMinutes
         : 360;
-    const snap = getSyncedBinarySnapshot(BINARY_MARKETS, Date.now(), bias, offsetMin);
-    res.json({
+    if (
+      binarySnapshotCache &&
+      now - binarySnapshotCache.at < 400 &&
+      binarySnapshotCache.bias === bias &&
+      binarySnapshotCache.offsetMin === offsetMin
+    ) {
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Content-Type', 'application/json');
+      return res.send(binarySnapshotCache.jsonStr);
+    }
+    const snap = getSyncedBinarySnapshot(BINARY_MARKETS, now, bias, offsetMin);
+    const jsonStr = JSON.stringify({
       success: true,
       serverNow: snap.serverNow,
       candleSecRemaining: snap.candleSecRemaining,
       markets: snap.markets
     });
+    binarySnapshotCache = { at: now, bias, offsetMin, jsonStr };
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Content-Type', 'application/json');
+    return res.send(jsonStr);
   });
 
   app.post('/api/binary/bet', (req, res) => {
@@ -8001,33 +8438,49 @@ async function startServer() {
   };
 
   let topBalancesCache: { at: number; docs: any[] } = { at: 0, docs: [] };
+  let topBalancesJsonCache: { at: number; jsonStr: string; etag: string } | null = null;
+  let topBalancesInFlight: Promise<void> | null = null;
 
-  app.get('/api/leaderboard/top-balances', async (_req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
+  app.get('/api/leaderboard/top-balances', async (req, res) => {
     const now = Date.now();
-    if (now - topBalancesCache.at > 120000) {
-      topBalancesCache.at = now;
-      try {
-        const fbTop = await runFirestoreQuery({
-          from: [{ collectionId: 'users' }],
-          orderBy: [{ field: { fieldPath: 'balance' }, direction: 'DESCENDING' }],
-          limit: 30
-        }).catch(() => []);
-        if (fbTop.length > 0) {
-          topBalancesCache = {
-            at: now,
-            docs: fbTop.map((row) => ({ ...row.data, id: String(row.data?.id || row.id) }))
-          };
-        } else {
-          const fbList = await listFirestoreCollection('users', 200).catch(() => []);
-          topBalancesCache = {
-            at: now,
-            docs: fbList.map((row) => ({ ...row.data, id: String(row.data?.id || row.id) }))
-          };
-        }
-      } catch {
-        topBalancesCache.at = now;
+    if (topBalancesJsonCache && now - topBalancesJsonCache.at < 15_000) {
+      res.setHeader('Cache-Control', 'public, max-age=10, stale-while-revalidate=15');
+      res.setHeader('ETag', topBalancesJsonCache.etag);
+      if (req.headers['if-none-match'] === topBalancesJsonCache.etag) {
+        return res.status(304).end();
       }
+      res.setHeader('Content-Type', 'application/json');
+      return res.send(topBalancesJsonCache.jsonStr);
+    }
+
+    if (now - topBalancesCache.at > 120000) {
+      if (!topBalancesInFlight) {
+        topBalancesInFlight = (async () => {
+          topBalancesCache.at = Date.now();
+          try {
+            const fbTop = await runFirestoreQuery({
+              from: [{ collectionId: 'users' }],
+              orderBy: [{ field: { fieldPath: 'balance' }, direction: 'DESCENDING' }],
+              limit: 30
+            }).catch(() => []);
+            if (fbTop.length > 0) {
+              topBalancesCache = {
+                at: Date.now(),
+                docs: fbTop.map((row) => ({ ...row.data, id: String(row.data?.id || row.id) }))
+              };
+            } else {
+              const fbList = await listFirestoreCollection('users', 200).catch(() => []);
+              topBalancesCache = {
+                at: Date.now(),
+                docs: fbList.map((row) => ({ ...row.data, id: String(row.data?.id || row.id) }))
+              };
+            }
+          } catch {}
+        })().finally(() => {
+          topBalancesInFlight = null;
+        });
+      }
+      await topBalancesInFlight;
     }
 
     const mergedByKey = new Map<string, any>();
@@ -8054,7 +8507,14 @@ async function startServer() {
         avatar: String(u.avatar || ''),
         balance: +(Number(u.balance) || 0).toFixed(2)
       }));
-    res.json({ success: true, leaders: eligible });
+
+    const jsonStr = JSON.stringify({ success: true, leaders: eligible });
+    const etag = `W/"top-${now}-${jsonStr.length}"`;
+    topBalancesJsonCache = { at: now, jsonStr, etag };
+    res.setHeader('Cache-Control', 'public, max-age=10, stale-while-revalidate=15');
+    res.setHeader('ETag', etag);
+    res.setHeader('Content-Type', 'application/json');
+    return res.send(jsonStr);
   });
 
   app.post('/api/leaderboard/record-win', (req, res) => {
@@ -8063,12 +8523,7 @@ async function startServer() {
     if (!Number.isFinite(payout) || payout <= 0 || !game) {
       return res.status(400).json({ success: false, message: 'Invalid win entry' });
     }
-    const userMap = new Map<string, any>();
-    for (const u of store.users || []) {
-      if (u?.id) userMap.set(u.id, u);
-      if (u?.uid) userMap.set(u.uid, u);
-    }
-    const uObj = userMap.get(userId) || userMap.get(uid);
+    const uObj = findUserServer(userId, uid, phone);
     if (uObj?.isDemo) {
       return res.json({ success: true, ignoredDemo: true });
     }
@@ -8088,8 +8543,22 @@ async function startServer() {
     res.json({ success: true, win: item });
   });
 
-  app.get('/api/leaderboard/recent-wins', (_req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
+  let recentWinsJsonCache: { at: number; jsonStr: string; etag: string } | null = null;
+
+  app.get('/api/leaderboard/recent-wins', (req, res) => {
+    const now = Date.now();
+    if (recentWinsJsonCache && now - recentWinsJsonCache.at < 5_000) {
+      res.setHeader('Cache-Control', 'public, max-age=4, stale-while-revalidate=8');
+      res.setHeader('ETag', recentWinsJsonCache.etag);
+      if (req.headers['if-none-match'] === recentWinsJsonCache.etag) {
+        return res.status(304).end();
+      }
+      res.setHeader('Content-Type', 'application/json');
+      return res.send(recentWinsJsonCache.jsonStr);
+    }
+
+    const idx = ensureUserIndexes();
+    const lookupUser = (uId?: string) => (uId ? idx.byId.get(String(uId)) || idx.byUid.get(String(uId)) : undefined);
     const byId = new Map<
       string,
       {
@@ -8103,16 +8572,10 @@ async function startServer() {
       }
     >();
 
-    const userMap = new Map<string, any>();
-    for (const u of store.users || []) {
-      if (u?.id) userMap.set(u.id, u);
-      if (u?.uid) userMap.set(u.uid, u);
-    }
-
     for (const w of store.recentWins || []) {
       const payout = Number(w?.amount || 0);
       if (w?.id && payout > 0) {
-        const uObj = userMap.get(w.userId);
+        const uObj = lookupUser(w.userId);
         if (uObj?.isDemo) continue;
         byId.set(String(w.id), {
           id: String(w.id),
@@ -8129,7 +8592,7 @@ async function startServer() {
     for (const b of store.wingoBets || []) {
       const payout = Number(b?.winAmount || b?.payout || 0);
       if (b?.status === 'won' && payout > 0) {
-        const uObj = userMap.get(b.userId);
+        const uObj = lookupUser(b.userId);
         if (uObj?.isDemo) continue;
         const id = `wg_${b.id}`;
         byId.set(id, {
@@ -8147,7 +8610,7 @@ async function startServer() {
     for (const b of store.lotteryBets || []) {
       const payout = Number(b?.winAmount || b?.payout || 0);
       if (b?.status === 'won' && payout > 0) {
-        const uObj = userMap.get(b.userId);
+        const uObj = lookupUser(b.userId);
         const id = `lt_${b.id}`;
         byId.set(id, {
           id,
@@ -8164,7 +8627,7 @@ async function startServer() {
     for (const b of store.sportsBets || []) {
       const payout = Number(b?.winAmount || 0);
       if (b?.status === 'won' && payout > 0) {
-        const uObj = userMap.get(b.userId);
+        const uObj = lookupUser(b.userId);
         const id = `sp_${b.id}`;
         byId.set(id, {
           id,
@@ -8182,7 +8645,7 @@ async function startServer() {
       for (const b of (pool as any)?.bets || []) {
         const payout = Number(b?.payoutAmount || 0);
         if (b?.status === 'cashed_out' && payout > 0) {
-          const uObj = userMap.get(b.userId);
+          const uObj = lookupUser(b.userId);
           const id = `cr_${b.id}`;
           byId.set(id, {
             id,
@@ -8201,7 +8664,13 @@ async function startServer() {
       .sort((a, b) => b.ts - a.ts)
       .slice(0, 30);
 
-    res.json({ success: true, wins: sorted });
+    const jsonStr = JSON.stringify({ success: true, wins: sorted });
+    const etag = `W/"rw-${now}-${jsonStr.length}"`;
+    recentWinsJsonCache = { at: now, jsonStr, etag };
+    res.setHeader('Cache-Control', 'public, max-age=4, stale-while-revalidate=8');
+    res.setHeader('ETag', etag);
+    res.setHeader('Content-Type', 'application/json');
+    return res.send(jsonStr);
   });
 
   // Top-level Express error safeguard so malformed payloads never crash the process
@@ -8229,27 +8698,47 @@ async function startServer() {
   const isProduction = hasDistIndex && isProdCommand;
 
   if (isProduction) {
-    app.use(express.static(path.join(__dirname, 'dist')));
+    app.use(
+      express.static(path.join(__dirname, 'dist'), {
+        maxAge: '1d',
+        etag: true,
+        setHeaders: (res, filePath) => {
+          if (filePath.endsWith('index.html')) {
+            res.setHeader('Cache-Control', 'no-cache');
+          }
+        }
+      })
+    );
     app.get('*', (_req, res) => {
+      res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(path.join(__dirname, 'dist', 'index.html'));
     });
   } else {
     if (!process.env.DISABLE_HMR) {
       process.env.DISABLE_HMR = 'true';
     }
-    const vitePromise = import('vite').then(({ createServer: createViteServer }) =>
-      createViteServer({
-        server: { middlewareMode: true, hmr: false, watch: null },
-        appType: 'spa'
-      })
-    );
+    let vitePromise: Promise<any> | null = null;
+    const ensureVite = () => {
+      if (!vitePromise) {
+        vitePromise = import('vite').then(({ createServer: createViteServer }) =>
+          createViteServer({
+            server: { middlewareMode: true, hmr: false, ws: false, watch: null },
+            appType: 'spa'
+          })
+        );
+      }
+      return vitePromise;
+    };
     app.use(async (req, res, next) => {
       try {
-        const vite = await vitePromise;
+        const vite = await ensureVite();
         return vite.middlewares(req, res, next);
       } catch (err) {
         return next(err);
       }
+    });
+    setImmediate(() => {
+      ensureVite().catch((err) => console.error('Vite middleware warmup error:', err));
     });
   }
 
@@ -8261,7 +8750,7 @@ async function startServer() {
     void hydrateStoreAndEnsureOwner();
   });
   server.requestTimeout = 30000;
-  server.headersTimeout = 35000;
+  server.headersTimeout = 66000;
   server.keepAliveTimeout = 65000;
 }
 

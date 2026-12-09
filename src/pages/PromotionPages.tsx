@@ -5,6 +5,7 @@ import { buildThreeLevelTeamSummary } from '../utils/referralTree';
 import { compressImageFileToDataUrl } from '../utils/imageCompress';
 import {
   BookOpen,
+  CalendarDays,
   ChevronDown,
   ChevronUp,
   Copy,
@@ -979,3 +980,411 @@ export const RebateRatio: React.FC = () => {
     </div>
   );
 };
+
+// 6. /invitation-records (Light Mode Daily Invitation Records)
+export const InvitationRecords: React.FC = () => {
+  const { user, allUsers, referrals, depositRequests, adminSettings, language, goBack } = useApp();
+  const [dayMode, setDayMode] = useState<'all' | 'today' | 'yesterday' | 'custom'>('all');
+  const [selectedDate, setSelectedDate] = useState('');
+  const [levelFilter, setLevelFilter] = useState<'all' | 1 | 2 | 3>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [visibleLimit, setVisibleLimit] = useState(40);
+
+  const tzOffset =
+    typeof adminSettings.timezoneOffsetMinutes === 'number' ? adminSettings.timezoneOffsetMinutes : 360;
+
+  const todayStr = useMemo(
+    () => new Date(Date.now() + tzOffset * 60000).toISOString().slice(0, 10),
+    [tzOffset]
+  );
+  const yesterdayStr = useMemo(
+    () => new Date(Date.now() + tzOffset * 60000 - 86400000).toISOString().slice(0, 10),
+    [tzOffset]
+  );
+
+  const team = useMemo(
+    () => buildThreeLevelTeamSummary(user, allUsers, referrals, tzOffset, depositRequests),
+    [user, allUsers, referrals, tzOffset, depositRequests]
+  );
+
+  const activeDateTarget =
+    dayMode === 'today'
+      ? todayStr
+      : dayMode === 'yesterday'
+      ? yesterdayStr
+      : dayMode === 'custom'
+      ? selectedDate
+      : '';
+
+  const filtered = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return [...team.allLevels]
+      .filter((m) => {
+        if (levelFilter !== 'all' && m.level !== levelFilter) return false;
+        const regDay = String(m.registeredAtFull || m.registrationDate || '').slice(0, 10);
+        if (activeDateTarget && regDay !== activeDateTarget) return false;
+        if (q) {
+          const hay = `${m.uid} ${m.nickname} ${m.phone}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => String(b.registeredAtFull || '').localeCompare(String(a.registeredAtFull || '')));
+  }, [team.allLevels, levelFilter, activeDateTarget, searchQuery]);
+
+  const dailySummary = useMemo(() => {
+    let depositors = 0;
+    let totalDep = 0;
+    let totalTurn = 0;
+    for (const m of filtered) {
+      const depSum = Math.max(
+        m.depositAmount || 0,
+        (m.firstDepositAmount || 0) + (m.secondDepositAmount || 0) + (m.thirdDepositAmount || 0)
+      );
+      if (depSum > 0) depositors++;
+      totalDep += depSum;
+      totalTurn += m.turnoverAmount || 0;
+    }
+    return {
+      users: filtered.length,
+      depositors,
+      depositTotal: +totalDep.toFixed(2),
+      turnoverTotal: +totalTurn.toFixed(2)
+    };
+  }, [filtered]);
+
+  const visibleMembers = useMemo(() => filtered.slice(0, visibleLimit), [filtered, visibleLimit]);
+
+  const groupedByDay = useMemo(() => {
+    const groups = new Map<string, { date: string; members: typeof visibleMembers; depositTotal: number }>();
+    for (const m of visibleMembers) {
+      const day = String(m.registeredAtFull || m.registrationDate || '').slice(0, 10) || todayStr;
+      let g = groups.get(day);
+      if (!g) {
+        g = { date: day, members: [], depositTotal: 0 };
+        groups.set(day, g);
+      }
+      g.members.push(m);
+      g.depositTotal += Math.max(
+        m.depositAmount || 0,
+        (m.firstDepositAmount || 0) + (m.secondDepositAmount || 0) + (m.thirdDepositAmount || 0)
+      );
+    }
+    return Array.from(groups.values());
+  }, [visibleMembers, todayStr]);
+
+  const isBn = language === 'bn';
+  const labels = {
+    title: isBn ? 'আমন্ত্রণের রেকর্ড' : 'Invitation records',
+    allDays: isBn ? 'সব দিন' : 'All Days',
+    today: isBn ? 'আজ' : 'Today',
+    yesterday: isBn ? 'গতকাল' : 'Yesterday',
+    registration: isBn ? 'নিবন্ধন' : 'Registration',
+    firstDep: isBn ? 'প্রথম ডিপোজিট পরিমাণ' : '1st Deposit Amount',
+    secondDep: isBn ? 'দ্বিতীয় ডিপোজিট পরিমাণ' : '2nd Deposit Amount',
+    thirdDep: isBn ? 'তৃতীয় ডিপোজিট পরিমাণ' : '3rd Deposit Amount',
+    bonus: isBn ? 'বোনাস' : 'Bonus',
+    turnover: isBn ? 'লেনদেনের পরিমাণ' : 'Transaction Amount',
+    ongoing: isBn ? 'চলমান' : 'Ongoing',
+    eligible: isBn ? 'সম্পন্ন' : 'Completed',
+    dailyUsers: isBn ? 'দৈনিক ইউজার' : 'Daily Users',
+    depositors: isBn ? 'ডিপোজিট ইউজার' : 'Depositors',
+    depTotal: isBn ? 'ডিপোজিট মোট' : 'Deposit Total',
+    turnTotal: isBn ? 'মোট লেনদেন' : 'Turnover Total',
+    empty: isBn ? 'এই তারিখে কোনো আমন্ত্রণের রেকর্ড পাওয়া যায়নি।' : 'No invitation records found for this day.',
+    searchPh: isBn ? 'UID বা নাম দিয়ে খুঁজুন...' : 'Search by UID or nickname...',
+    loadMore: isBn ? 'আরও দেখুন' : 'Show More'
+  };
+
+  const formatDayHeading = (d: string) => {
+    if (d === todayStr) return `${d} · ${labels.today}`;
+    if (d === yesterdayStr) return `${d} · ${labels.yesterday}`;
+    return d;
+  };
+
+  const getBonusText = (depositVal: number) => {
+    if (depositVal > 0) {
+      return { text: labels.eligible, active: true };
+    }
+    return { text: labels.ongoing, active: false };
+  };
+
+  return (
+    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-24">
+      <Header title={labels.title} showBack onBack={() => goBack('promotion')} />
+
+      <div className="p-4 space-y-3.5 max-w-md mx-auto">
+        {/* Daily Controls & Search Card (Light Mode) */}
+        <div className="bg-white rounded-3xl p-3.5 border border-slate-200 shadow-2xs space-y-3">
+          {/* Quick Date Tabs + Native Date Picker */}
+          <div className="flex items-center gap-1.5">
+            <div className="flex-1 grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-xl">
+              {[
+                { key: 'all' as const, label: labels.allDays },
+                { key: 'today' as const, label: labels.today },
+                { key: 'yesterday' as const, label: labels.yesterday }
+              ].map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => {
+                    setDayMode(t.key);
+                    setSelectedDate('');
+                    setVisibleLimit(40);
+                  }}
+                  className={`min-h-[36px] rounded-lg text-xs font-black transition-all whitespace-nowrap ${
+                    dayMode === t.key
+                      ? 'bg-[#0891B2] text-white shadow-2xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+
+            <label className="relative flex items-center justify-center min-w-[44px] min-h-[44px] rounded-xl bg-cyan-50 border border-cyan-200 text-cyan-800 cursor-pointer hover:bg-cyan-100 transition-colors">
+              <CalendarDays className="w-4 h-4 pointer-events-none" />
+              <input
+                type="date"
+                value={selectedDate || activeDateTarget}
+                max={todayStr}
+                aria-label="Filter by date"
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val) {
+                    setSelectedDate(val);
+                    setDayMode('custom');
+                  } else {
+                    setSelectedDate('');
+                    setDayMode('all');
+                  }
+                  setVisibleLimit(40);
+                }}
+                className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+              />
+            </label>
+          </div>
+
+          {dayMode === 'custom' && selectedDate && (
+            <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-cyan-50 border border-cyan-200 text-xs">
+              <span className="font-bold text-cyan-900 tabular-nums">
+                {isBn ? 'নির্বাচিত তারিখ:' : 'Selected Date:'} {selectedDate}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedDate('');
+                  setDayMode('all');
+                }}
+                className="font-black text-cyan-700 hover:underline"
+              >
+                {isBn ? 'সব দেখুন' : 'Reset'}
+              </button>
+            </div>
+          )}
+
+          {/* Level Tabs + Search */}
+          <div className="grid grid-cols-4 gap-1.5">
+            {[
+              { k: 'all' as const, label: `${isBn ? 'সব' : 'All'} (${team.allLevels.length})` },
+              { k: 1 as const, label: `L1 (${team.level1.length})` },
+              { k: 2 as const, label: `L2 (${team.level2.length})` },
+              { k: 3 as const, label: `L3 (${team.level3.length})` }
+            ].map((lv) => (
+              <button
+                key={String(lv.k)}
+                type="button"
+                onClick={() => {
+                  setLevelFilter(lv.k);
+                  setVisibleLimit(40);
+                }}
+                className={`min-h-[34px] rounded-xl text-[11px] font-black border transition-all tabular-nums ${
+                  levelFilter === lv.k
+                    ? 'bg-slate-900 text-white border-slate-900'
+                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                }`}
+              >
+                {lv.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="relative">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setVisibleLimit(40);
+              }}
+              placeholder={labels.searchPh}
+              className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+            />
+          </div>
+        </div>
+
+        {/* Light-Mode Daily Summary Strip */}
+        <div className="bg-white rounded-3xl p-3.5 border border-slate-200 shadow-2xs grid grid-cols-2 gap-2.5 text-center tabular-nums">
+          <div className="rounded-2xl bg-slate-50 border border-slate-100 p-2.5">
+            <div className="text-[11px] font-semibold text-slate-500">{labels.dailyUsers}</div>
+            <div className="text-base font-black text-slate-900 mt-0.5">{dailySummary.users}</div>
+          </div>
+          <div className="rounded-2xl bg-emerald-50/70 border border-emerald-100 p-2.5">
+            <div className="text-[11px] font-semibold text-slate-500">{labels.depositors}</div>
+            <div className="text-base font-black text-emerald-600 mt-0.5">{dailySummary.depositors}</div>
+          </div>
+          <div className="rounded-2xl bg-rose-50/60 border border-rose-100 p-2.5">
+            <div className="text-[11px] font-semibold text-slate-500">{labels.depTotal}</div>
+            <div className="text-base font-black text-rose-600 mt-0.5">
+              ৳{dailySummary.depositTotal.toFixed(2)}
+            </div>
+          </div>
+          <div className="rounded-2xl bg-amber-50/70 border border-amber-100 p-2.5">
+            <div className="text-[11px] font-semibold text-slate-500">{labels.turnTotal}</div>
+            <div className="text-base font-black text-amber-600 mt-0.5">
+              ৳{dailySummary.turnoverTotal.toFixed(2)}
+            </div>
+          </div>
+        </div>
+
+        {/* Grouped Daily Member Cards (Light-Mode Adaptation of 2nd Screenshot) */}
+        {groupedByDay.length === 0 ? (
+          <div className="bg-white rounded-3xl p-10 border border-slate-200 text-center space-y-2 shadow-2xs">
+            <Users className="w-8 h-8 text-slate-300 mx-auto" />
+            <p className="text-xs font-bold text-slate-500">{labels.empty}</p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {groupedByDay.map((group) => (
+              <div key={group.date} className="space-y-2.5">
+                {/* Daily Group Header */}
+                <div className="flex items-center justify-between px-2">
+                  <span className="text-xs font-black text-slate-800 tracking-tight tabular-nums">
+                    {formatDayHeading(group.date)}
+                  </span>
+                  <span className="text-[11px] font-bold text-slate-500 tabular-nums">
+                    {group.members.length} {isBn ? 'জন' : 'users'} · ৳{group.depositTotal.toFixed(2)}
+                  </span>
+                </div>
+
+                {/* Individual Invited Member Cards */}
+                <div className="space-y-3">
+                  {group.members.map((m) => {
+                    const b1 = getBonusText(m.firstDepositAmount);
+                    const b2 = getBonusText(m.secondDepositAmount);
+                    const b3 = getBonusText(m.thirdDepositAmount);
+                    return (
+                      <div
+                        key={`${m.level}_${m.id}`}
+                        className="bg-white rounded-2xl border border-slate-200 shadow-2xs p-4 space-y-2.5"
+                      >
+                        {/* Card Top Header: Nickname + UID */}
+                        <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="text-sm font-black text-slate-900 truncate">
+                              {m.nickname}
+                            </span>
+                            <span className="text-[11px] font-extrabold text-cyan-700 flex-shrink-0">
+                              L{m.level}
+                            </span>
+                          </div>
+                          <span className="text-xs font-mono font-bold text-slate-600 tabular-nums flex-shrink-0">
+                            UID:{m.uid}
+                          </span>
+                        </div>
+
+                        {/* Key-Value Metrics matching Reference Layout in Crisp Light Mode */}
+                        <div className="space-y-2 text-xs">
+                          <div className="flex items-center justify-between gap-3">
+                            <span className="font-medium text-slate-500">{labels.registration}</span>
+                            <span className="font-semibold text-slate-800 font-mono tabular-nums">
+                              {m.registeredAtFull}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-3">
+                            <span className="font-medium text-slate-500">{labels.firstDep}</span>
+                            <span className="font-black text-rose-600 tabular-nums">
+                              ৳{(m.firstDepositAmount || 0).toFixed(2)}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-3">
+                            <span className="font-medium text-slate-500">{labels.bonus}</span>
+                            <span
+                              className={`font-bold ${
+                                b1.active ? 'text-emerald-600' : 'text-sky-600'
+                              }`}
+                            >
+                              {b1.text}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-3">
+                            <span className="font-medium text-slate-500">{labels.secondDep}</span>
+                            <span className="font-black text-rose-600 tabular-nums">
+                              ৳{(m.secondDepositAmount || 0).toFixed(2)}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-3">
+                            <span className="font-medium text-slate-500">{labels.bonus}</span>
+                            <span
+                              className={`font-bold ${
+                                b2.active ? 'text-emerald-600' : 'text-sky-600'
+                              }`}
+                            >
+                              {b2.text}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-3">
+                            <span className="font-medium text-slate-500">{labels.thirdDep}</span>
+                            <span className="font-black text-rose-600 tabular-nums">
+                              ৳{(m.thirdDepositAmount || 0).toFixed(2)}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-3">
+                            <span className="font-medium text-slate-500">{labels.bonus}</span>
+                            <span
+                              className={`font-bold ${
+                                b3.active ? 'text-emerald-600' : 'text-sky-600'
+                              }`}
+                            >
+                              {b3.text}
+                            </span>
+                          </div>
+
+                          <div className="pt-1.5 border-t border-slate-100 flex items-center justify-between gap-3">
+                            <span className="font-semibold text-slate-600">{labels.turnover}</span>
+                            <span className="font-black text-amber-600 tabular-nums">
+                              ৳{(m.turnoverAmount || 0).toFixed(2)}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+
+            {filtered.length > visibleMembers.length && (
+              <button
+                type="button"
+                onClick={() => setVisibleLimit((prev) => prev + 40)}
+                className="w-full min-h-[44px] py-2.5 rounded-2xl bg-white border border-slate-200 text-xs font-black text-cyan-700 hover:bg-cyan-50 active:scale-[0.99] transition-all shadow-2xs"
+              >
+                {labels.loadMore} ({filtered.length - visibleMembers.length})
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+

@@ -211,6 +211,7 @@ export interface BoundWalletRecord {
 }
 
 export async function checkBoundWalletInFirebase(cleanNum: string): Promise<BoundWalletRecord | null> {
+  if (isFirestoreQuotaCooldownActive()) return null;
   const path = `boundWallets/${cleanNum}`;
   try {
     const snap = await getDoc(doc(db, 'boundWallets', cleanNum));
@@ -225,6 +226,7 @@ export async function checkBoundWalletInFirebase(cleanNum: string): Promise<Boun
 }
 
 export async function saveBoundWalletInFirebase(record: BoundWalletRecord): Promise<void> {
+  if (isFirestoreQuotaCooldownActive()) return;
   const path = `boundWallets/${record.number}`;
   try {
     await setDoc(doc(db, 'boundWallets', record.number), {
@@ -241,6 +243,7 @@ export async function saveBoundWalletInFirebase(record: BoundWalletRecord): Prom
 }
 
 export async function deleteBoundWalletInFirebase(cleanNum: string): Promise<void> {
+  if (isFirestoreQuotaCooldownActive()) return;
   const clean = String(cleanNum || '').replace(/\D/g, '');
   if (!clean) return;
   const path = `boundWallets/${clean}`;
@@ -271,6 +274,7 @@ export function subscribeAppSettingsInFirebase(
 }
 
 export async function saveAppSettingsToFirebase(settings: AdminSettings): Promise<boolean> {
+  if (isFirestoreQuotaCooldownActive()) return false;
   const path = 'appConfig/settings';
   try {
     const safeBanners = Array.isArray(settings.banners)
@@ -358,6 +362,7 @@ export function subscribeSingleUserInFirebase(
   userId: string,
   onUpdate: (user: User | null) => void
 ): Unsubscribe {
+  if (isFirestoreQuotaCooldownActive()) return () => {};
   const id = sanitizeFirestoreId(userId);
   if (!id) return () => {};
   const path = `users/${id}`;
@@ -384,7 +389,7 @@ export function subscribeSingleUserInFirebase(
 }
 
 export async function saveUserToFirebase(user: User): Promise<void> {
-  if (!user?.id) return;
+  if (!user?.id || isFirestoreQuotaCooldownActive()) return;
   const id = sanitizeFirestoreId(user.id);
   const path = `users/${id}`;
   try {
@@ -407,7 +412,7 @@ export async function updateUserInFirebase(
   patch: Partial<User>,
   fallbackUser?: User
 ): Promise<void> {
-  if (!userId) return;
+  if (!userId || isFirestoreQuotaCooldownActive()) return;
   const id = sanitizeFirestoreId(userId);
   const path = `users/${id}`;
   try {
@@ -442,7 +447,7 @@ export async function updateUserInFirebase(
 }
 
 export async function deleteUserFromFirebase(userId: string): Promise<void> {
-  if (!userId) return;
+  if (!userId || isFirestoreQuotaCooldownActive()) return;
   const id = sanitizeFirestoreId(userId);
   const path = `users/${id}`;
   try {
@@ -556,6 +561,7 @@ export async function fetchTopBalanceUsersFromFirebase(maxCount = 20): Promise<U
 
 // ================= DEPOSITS =================
 export function subscribeDepositsInFirebase(onUpdate: (deposits: DepositRequest[]) => void): Unsubscribe {
+  if (isFirestoreQuotaCooldownActive()) return () => {};
   const path = 'deposits';
   const q = query(collection(db, 'deposits'), limit(500));
   return onSnapshot(
@@ -579,6 +585,7 @@ export function subscribeUserDepositsInFirebase(
   userId: string,
   onUpdate: (deposits: DepositRequest[]) => void
 ): Unsubscribe {
+  if (isFirestoreQuotaCooldownActive()) return () => {};
   const uid = String(userId || '').trim();
   if (!uid) return () => {};
   const path = `deposits?userId=${uid}`;
@@ -601,7 +608,7 @@ export function subscribeUserDepositsInFirebase(
 }
 
 export async function saveDepositToFirebase(dep: DepositRequest): Promise<void> {
-  if (!dep?.id) return;
+  if (!dep?.id || isFirestoreQuotaCooldownActive()) return;
   const id = sanitizeFirestoreId(dep.id);
   const path = `deposits/${id}`;
   try {
@@ -621,7 +628,7 @@ export async function updateDepositInFirebase(
   patch: Partial<DepositRequest>,
   fallbackDep?: DepositRequest
 ): Promise<void> {
-  if (!depositId) return;
+  if (!depositId || isFirestoreQuotaCooldownActive()) return;
   const id = sanitizeFirestoreId(depositId);
   const path = `deposits/${id}`;
   try {
@@ -641,6 +648,7 @@ export async function updateDepositInFirebase(
 
 // ================= WITHDRAWS =================
 export function subscribeWithdrawsInFirebase(onUpdate: (withdraws: WithdrawRequest[]) => void): Unsubscribe {
+  if (isFirestoreQuotaCooldownActive()) return () => {};
   const path = 'withdraws';
   const q = query(collection(db, 'withdraws'), limit(500));
   return onSnapshot(
@@ -664,6 +672,7 @@ export function subscribeUserWithdrawsInFirebase(
   userId: string,
   onUpdate: (withdraws: WithdrawRequest[]) => void
 ): Unsubscribe {
+  if (isFirestoreQuotaCooldownActive()) return () => {};
   const uid = String(userId || '').trim();
   if (!uid) return () => {};
   const path = `withdraws?userId=${uid}`;
@@ -686,7 +695,7 @@ export function subscribeUserWithdrawsInFirebase(
 }
 
 export async function saveWithdrawToFirebase(wd: WithdrawRequest): Promise<void> {
-  if (!wd?.id) return;
+  if (!wd?.id || isFirestoreQuotaCooldownActive()) return;
   const id = sanitizeFirestoreId(wd.id);
   const path = `withdraws/${id}`;
   try {
@@ -706,7 +715,7 @@ export async function updateWithdrawInFirebase(
   patch: Partial<WithdrawRequest>,
   fallbackWd?: WithdrawRequest
 ): Promise<void> {
-  if (!withdrawId) return;
+  if (!withdrawId || isFirestoreQuotaCooldownActive()) return;
   const id = sanitizeFirestoreId(withdrawId);
   const path = `withdraws/${id}`;
   try {
@@ -818,6 +827,7 @@ export async function saveSupportMessageToFirebase(msg: SupportMessage): Promise
 export function subscribeSupportTicketsInFirebase(
   onUpdate: (tickets: SupportTicket[]) => void
 ): Unsubscribe {
+  if (isFirestoreQuotaCooldownActive()) return () => {};
   const path = 'supportTickets';
   const q = query(collection(db, 'supportTickets'), orderBy('createdAtMs', 'desc'), limit(250));
   return onSnapshot(
@@ -840,6 +850,7 @@ export function subscribeUserSupportTicketsInFirebase(
   userId: string,
   onUpdate: (tickets: SupportTicket[]) => void
 ): Unsubscribe {
+  if (isFirestoreQuotaCooldownActive()) return () => {};
   const uid = String(userId || '').trim();
   if (!uid) return () => {};
   const path = `supportTickets?userId=${uid}`;
@@ -862,7 +873,7 @@ export function subscribeUserSupportTicketsInFirebase(
 }
 
 export async function saveSupportTicketToFirebase(ticket: SupportTicket): Promise<void> {
-  if (!ticket?.id) return;
+  if (!ticket?.id || isFirestoreQuotaCooldownActive()) return;
   const id = sanitizeFirestoreId(ticket.id);
   const path = `supportTickets/${id}`;
   try {
@@ -885,7 +896,7 @@ export async function updateSupportTicketInFirebase(
   ticketId: string,
   patch: Partial<SupportTicket>
 ): Promise<void> {
-  if (!ticketId) return;
+  if (!ticketId || isFirestoreQuotaCooldownActive()) return;
   const id = sanitizeFirestoreId(ticketId);
   const path = `supportTickets/${id}`;
   try {
@@ -910,6 +921,7 @@ export interface PasswordRecoveryTicket {
 export function subscribePasswordRequestsInFirebase(
   onUpdate: (tickets: PasswordRecoveryTicket[]) => void
 ): Unsubscribe {
+  if (isFirestoreQuotaCooldownActive()) return () => {};
   const path = 'passwordRequests';
   const q = query(collection(db, 'passwordRequests'), limit(200));
   return onSnapshot(
@@ -930,7 +942,7 @@ export function subscribePasswordRequestsInFirebase(
 }
 
 export async function savePasswordRequestToFirebase(ticket: PasswordRecoveryTicket): Promise<void> {
-  if (!ticket?.id) return;
+  if (!ticket?.id || isFirestoreQuotaCooldownActive()) return;
   const id = sanitizeFirestoreId(ticket.id);
   const path = `passwordRequests/${id}`;
   try {
@@ -942,6 +954,7 @@ export async function savePasswordRequestToFirebase(ticket: PasswordRecoveryTick
 
 // ================= WINGO BETS POOL =================
 export function subscribeWingoBetsInFirebase(onUpdate: (bets: WinGoBet[]) => void): Unsubscribe {
+  if (isFirestoreQuotaCooldownActive()) return () => {};
   const path = 'wingoBets';
   const q = query(collection(db, 'wingoBets'), limit(250));
   return onSnapshot(
@@ -965,6 +978,7 @@ export function subscribeUserWingoBetsInFirebase(
   userId: string,
   onUpdate: (bets: WinGoBet[]) => void
 ): Unsubscribe {
+  if (isFirestoreQuotaCooldownActive()) return () => {};
   const uid = String(userId || '').trim();
   if (!uid) return () => {};
   const path = `wingoBets?userId=${uid}`;
@@ -987,7 +1001,7 @@ export function subscribeUserWingoBetsInFirebase(
 }
 
 export async function saveWingoBetToFirebase(bet: WinGoBet): Promise<void> {
-  if (!bet?.id) return;
+  if (!bet?.id || isFirestoreQuotaCooldownActive()) return;
   const id = sanitizeFirestoreId(bet.id);
   const path = `wingoBets/${id}`;
   try {
@@ -999,6 +1013,7 @@ export async function saveWingoBetToFirebase(bet: WinGoBet): Promise<void> {
 
 // ================= TRANSACTIONS & NOTIFICATIONS =================
 export function subscribeTransactionsInFirebase(onUpdate: (txs: Transaction[]) => void): Unsubscribe {
+  if (isFirestoreQuotaCooldownActive()) return () => {};
   const path = 'transactions';
   const q = query(collection(db, 'transactions'), limit(500));
   return onSnapshot(
@@ -1022,6 +1037,7 @@ export function subscribeUserTransactionsInFirebase(
   userId: string,
   onUpdate: (txs: Transaction[]) => void
 ): Unsubscribe {
+  if (isFirestoreQuotaCooldownActive()) return () => {};
   const uid = String(userId || '').trim();
   if (!uid) return () => {};
   const path = `transactions?userId=${uid}`;
@@ -1056,6 +1072,7 @@ export async function saveTransactionToFirebase(tx: Transaction): Promise<void> 
 }
 
 export function subscribeNotificationsInFirebase(onUpdate: (notifs: AppNotification[]) => void): Unsubscribe {
+  if (isFirestoreQuotaCooldownActive()) return () => {};
   const path = 'notifications';
   const q = query(collection(db, 'notifications'), limit(150));
   return onSnapshot(
@@ -1079,6 +1096,7 @@ export function subscribeUserNotificationsInFirebase(
   userId: string,
   onUpdate: (notifs: AppNotification[]) => void
 ): Unsubscribe {
+  if (isFirestoreQuotaCooldownActive()) return () => {};
   const uid = String(userId || '').trim();
   if (!uid) return () => {};
   const path = `notifications?userId=${uid}`;
@@ -1101,7 +1119,7 @@ export function subscribeUserNotificationsInFirebase(
 }
 
 export async function saveNotificationToFirebase(notif: AppNotification): Promise<void> {
-  if (!notif?.id) return;
+  if (!notif?.id || isFirestoreQuotaCooldownActive()) return;
   const id = sanitizeFirestoreId(notif.id);
   const path = `notifications/${id}`;
   try {
@@ -1124,6 +1142,7 @@ export async function saveNotificationToFirebase(notif: AppNotification): Promis
 export function subscribeAdminAccessLogsInFirebase(
   onUpdate: (logs: AdminAccessLog[]) => void
 ): Unsubscribe {
+  if (isFirestoreQuotaCooldownActive()) return () => {};
   const path = 'adminAccessLogs';
   const q = query(collection(db, 'adminAccessLogs'), orderBy('enteredAtMs', 'desc'), limit(200));
   return onSnapshot(
@@ -1144,7 +1163,7 @@ export function subscribeAdminAccessLogsInFirebase(
 }
 
 export async function saveAdminAccessLogToFirebase(entry: AdminAccessLog): Promise<void> {
-  if (!entry?.id) return;
+  if (!entry?.id || isFirestoreQuotaCooldownActive()) return;
   const id = sanitizeFirestoreId(entry.id);
   const path = `adminAccessLogs/${id}`;
   try {
@@ -1174,6 +1193,7 @@ export async function saveAdminAccessLogToFirebase(entry: AdminAccessLog): Promi
 export function subscribeMarketPoolsInFirebase(
   onUpdate: (pools: Record<string, MarketPoolEntry>) => void
 ): Unsubscribe {
+  if (isFirestoreQuotaCooldownActive()) return () => {};
   const path = 'marketPools';
   const q = query(collection(db, 'marketPools'), orderBy('updatedAt', 'desc'), limit(60));
   return onSnapshot(
@@ -1193,7 +1213,7 @@ export function subscribeMarketPoolsInFirebase(
 }
 
 export async function saveMarketPoolInFirebase(pool: MarketPoolEntry): Promise<void> {
-  if (!pool?.poolId) return;
+  if (!pool?.poolId || isFirestoreQuotaCooldownActive()) return;
   const id = sanitizeFirestoreId(pool.poolId);
   const path = `marketPools/${id}`;
   try {
@@ -1211,6 +1231,7 @@ export async function saveMarketPoolInFirebase(pool: MarketPoolEntry): Promise<v
 export function subscribeReferralsInFirebase(
   onUpdate: (referrals: ReferralMember[]) => void
 ): Unsubscribe {
+  if (isFirestoreQuotaCooldownActive()) return () => {};
   const path = 'referrals';
   const q = query(collection(db, 'referrals'), limit(600));
   return onSnapshot(
@@ -1233,6 +1254,7 @@ export function subscribeUserReferralsInFirebase(
   inviteCode: string,
   onUpdate: (referrals: ReferralMember[]) => void
 ): Unsubscribe {
+  if (isFirestoreQuotaCooldownActive()) return () => {};
   const code = String(inviteCode || '').trim();
   if (!code) return () => {};
   const path = `referrals?referrerCode=${code}`;
@@ -1254,7 +1276,7 @@ export function subscribeUserReferralsInFirebase(
 }
 
 export async function saveReferralToFirebase(refMember: ReferralMember): Promise<void> {
-  if (!refMember?.id) return;
+  if (!refMember?.id || isFirestoreQuotaCooldownActive()) return;
   const id = sanitizeFirestoreId(refMember.id);
   const path = `referrals/${id}`;
   try {
@@ -1289,7 +1311,7 @@ export function subscribeCrashStateInFirebase(
 }
 
 export async function saveCrashStateToFirebase(state: CrashPoolState): Promise<void> {
-  if (!state?.game) return;
+  if (!state?.game || isFirestoreQuotaCooldownActive()) return;
   if (state.game !== 'aviator' && state.game !== 'luckyjet') return;
   const gameId = state.game;
   const path = `crashState/${gameId}`;
@@ -1310,6 +1332,7 @@ export async function saveCrashStateToFirebase(state: CrashPoolState): Promise<v
 
 // ================= REAL-TIME PRIVATE LUDO ROOMS =================
 export function subscribeLudoRoomsInFirebase(onUpdate: (rooms: LudoRoom[]) => void): Unsubscribe {
+  if (isFirestoreQuotaCooldownActive()) return () => {};
   const path = 'ludoRooms';
   const q = query(collection(db, 'ludoRooms'), orderBy('updatedAt', 'desc'), limit(60));
   return onSnapshot(
@@ -1332,6 +1355,7 @@ export function subscribeLudoRoomByIdInFirebase(
   roomId: string,
   onUpdate: (room: LudoRoom | null) => void
 ): Unsubscribe {
+  if (isFirestoreQuotaCooldownActive()) return () => {};
   const cleanId = sanitizeFirestoreId(roomId);
   const path = `ludoRooms/${cleanId}`;
   return onSnapshot(
@@ -1346,7 +1370,7 @@ export function subscribeLudoRoomByIdInFirebase(
 }
 
 export async function saveLudoRoomToFirebase(room: LudoRoom): Promise<void> {
-  if (!room?.id) return;
+  if (!room?.id || isFirestoreQuotaCooldownActive()) return;
   const id = sanitizeFirestoreId(room.id);
   const path = `ludoRooms/${id}`;
   try {
@@ -1357,6 +1381,7 @@ export async function saveLudoRoomToFirebase(room: LudoRoom): Promise<void> {
 }
 
 export async function getLudoRoomByIdFromFirebase(roomId: string): Promise<LudoRoom | null> {
+  if (isFirestoreQuotaCooldownActive()) return null;
   const id = sanitizeFirestoreId(roomId);
   if (!id) return null;
   const path = `ludoRooms/${id}`;
@@ -1372,6 +1397,7 @@ export async function getLudoRoomByIdFromFirebase(roomId: string): Promise<LudoR
 }
 
 export async function getLudoRoomsFromFirebase(): Promise<LudoRoom[]> {
+  if (isFirestoreQuotaCooldownActive()) return [];
   const path = 'ludoRooms';
   try {
     const q = query(collection(db, 'ludoRooms'), orderBy('updatedAt', 'desc'), limit(80));
@@ -1408,6 +1434,7 @@ export function subscribeLudoRoomMessagesInFirebase(
   onUpdate: (messages: LudoRoomMessage[]) => void,
   collectionRoot: 'ludoRooms' = 'ludoRooms'
 ): Unsubscribe {
+  if (isFirestoreQuotaCooldownActive()) return () => {};
   const id = sanitizeFirestoreId(roomId);
   if (!id) return () => {};
   const path = `${collectionRoot}/${id}/messages`;
@@ -1433,6 +1460,7 @@ export async function sendLudoRoomMessageToFirebase(
   message: LudoRoomMessage,
   collectionRoot: 'ludoRooms' = 'ludoRooms'
 ): Promise<void> {
+  if (isFirestoreQuotaCooldownActive()) return;
   const rId = sanitizeFirestoreId(roomId);
   const mId = sanitizeFirestoreId(message.id);
   if (!rId || !mId) return;
@@ -1467,6 +1495,7 @@ export function subscribeLudoVoicePeersInFirebase(
   onUpdate: (peers: LudoVoicePeer[]) => void,
   collectionRoot: 'ludoRooms' = 'ludoRooms'
 ): Unsubscribe {
+  if (isFirestoreQuotaCooldownActive()) return () => {};
   const id = sanitizeFirestoreId(roomId);
   if (!id) return () => {};
   const path = `${collectionRoot}/${id}/voicePeers`;
@@ -1492,6 +1521,7 @@ export async function saveLudoVoicePeerToFirebase(
   peer: LudoVoicePeer,
   collectionRoot: 'ludoRooms' = 'ludoRooms'
 ): Promise<void> {
+  if (isFirestoreQuotaCooldownActive()) return;
   const rId = sanitizeFirestoreId(roomId);
   const pId = sanitizeFirestoreId(peer.id || peer.userId);
   if (!rId || !pId) return;
@@ -1517,6 +1547,7 @@ export function subscribeLudoVoiceSignalsInFirebase(
   onSignals: (signals: LudoVoiceSignal[]) => void,
   collectionRoot: 'ludoRooms' = 'ludoRooms'
 ): Unsubscribe {
+  if (isFirestoreQuotaCooldownActive()) return () => {};
   const id = sanitizeFirestoreId(roomId);
   if (!id) return () => {};
   const path = `${collectionRoot}/${id}/voiceSignals`;
@@ -1542,6 +1573,7 @@ export async function sendLudoVoiceSignalToFirebase(
   signal: LudoVoiceSignal,
   collectionRoot: 'ludoRooms' = 'ludoRooms'
 ): Promise<void> {
+  if (isFirestoreQuotaCooldownActive()) return;
   const rId = sanitizeFirestoreId(roomId);
   const sId = sanitizeFirestoreId(signal.id);
   if (!rId || !sId) return;
@@ -1564,6 +1596,7 @@ export async function sendLudoVoiceSignalToFirebase(
 export function subscribeSportsBetsInFirebase(
   onUpdate: (bets: SportsBet[]) => void
 ): Unsubscribe {
+  if (isFirestoreQuotaCooldownActive()) return () => {};
   const path = 'sportsBets';
   const q = query(collection(db, 'sportsBets'), orderBy('createdAtMs', 'desc'), limit(250));
   return onSnapshot(
@@ -1586,6 +1619,7 @@ export function subscribeUserSportsBetsInFirebase(
   userId: string,
   onUpdate: (bets: SportsBet[]) => void
 ): Unsubscribe {
+  if (isFirestoreQuotaCooldownActive()) return () => {};
   const uid = String(userId || '').trim();
   if (!uid) return () => {};
   const path = `sportsBets?userId=${uid}`;
@@ -1608,7 +1642,7 @@ export function subscribeUserSportsBetsInFirebase(
 }
 
 export async function saveSportsBetToFirebase(bet: SportsBet): Promise<void> {
-  if (!bet?.id) return;
+  if (!bet?.id || isFirestoreQuotaCooldownActive()) return;
   const id = sanitizeFirestoreId(bet.id);
   const path = `sportsBets/${id}`;
   try {
@@ -1623,6 +1657,7 @@ export async function saveSportsBetToFirebase(bet: SportsBet): Promise<void> {
 export function subscribeUsdtBindRequestsInFirebase(
   onUpdate: (reqs: UsdtBindRequest[]) => void
 ): Unsubscribe {
+  if (isFirestoreQuotaCooldownActive()) return () => {};
   const path = 'usdtBindRequests';
   const q = query(collection(db, 'usdtBindRequests'), orderBy('createdAtMs', 'desc'), limit(150));
   return onSnapshot(
@@ -1645,6 +1680,7 @@ export function subscribeUserUsdtBindRequestsInFirebase(
   userId: string,
   onUpdate: (reqs: UsdtBindRequest[]) => void
 ): Unsubscribe {
+  if (isFirestoreQuotaCooldownActive()) return () => {};
   const uid = String(userId || '').trim();
   if (!uid) return () => {};
   const path = `usdtBindRequests?userId=${uid}`;
@@ -1667,7 +1703,7 @@ export function subscribeUserUsdtBindRequestsInFirebase(
 }
 
 export async function saveUsdtBindRequestToFirebase(req: UsdtBindRequest): Promise<void> {
-  if (!req?.id) return;
+  if (!req?.id || isFirestoreQuotaCooldownActive()) return;
   const id = sanitizeFirestoreId(req.id);
   const path = `usdtBindRequests/${id}`;
   try {
@@ -1682,6 +1718,7 @@ export async function saveUsdtBindRequestToFirebase(req: UsdtBindRequest): Promi
 export function subscribeEwalletModifyRequestsInFirebase(
   onUpdate: (reqs: EwalletModifyRequest[]) => void
 ): Unsubscribe {
+  if (isFirestoreQuotaCooldownActive()) return () => {};
   const path = 'ewalletModifyRequests';
   const q = query(collection(db, 'ewalletModifyRequests'), orderBy('createdAtMs', 'desc'), limit(150));
   return onSnapshot(
@@ -1704,6 +1741,7 @@ export function subscribeUserEwalletModifyRequestsInFirebase(
   userId: string,
   onUpdate: (reqs: EwalletModifyRequest[]) => void
 ): Unsubscribe {
+  if (isFirestoreQuotaCooldownActive()) return () => {};
   const uid = String(userId || '').trim();
   if (!uid) return () => {};
   const path = `ewalletModifyRequests?userId=${uid}`;
@@ -1726,7 +1764,7 @@ export function subscribeUserEwalletModifyRequestsInFirebase(
 }
 
 export async function saveEwalletModifyRequestToFirebase(req: EwalletModifyRequest): Promise<void> {
-  if (!req?.id) return;
+  if (!req?.id || isFirestoreQuotaCooldownActive()) return;
   const id = sanitizeFirestoreId(req.id);
   const path = `ewalletModifyRequests/${id}`;
   try {

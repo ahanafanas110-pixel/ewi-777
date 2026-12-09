@@ -32,7 +32,20 @@ export default async function handler(req: IncomingMessage & { method?: string; 
   const settingsDoc = (await getFirestoreDoc('appConfig', 'settings')) || {};
 
   if (req.method === 'GET') {
-    return sendJson(res, 200, { success: true, settings: redactPublicSettings(settingsDoc) });
+    const safeSettings = redactPublicSettings(settingsDoc);
+    const bodyStr = JSON.stringify({ success: true, settings: safeSettings });
+    const etag = `W/"set-${Number(settingsDoc?.updatedAt || 0)}-${bodyStr.length}"`;
+    res.setHeader('Cache-Control', 'public, max-age=3, stale-while-revalidate=5');
+    res.setHeader('ETag', etag);
+    if (req.headers['if-none-match'] === etag) {
+      res.statusCode = 304;
+      res.end();
+      return;
+    }
+    res.statusCode = 200;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(bodyStr);
+    return;
   }
 
   if (req.method === 'POST') {

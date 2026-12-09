@@ -222,6 +222,11 @@ export interface ReferralMember {
   uid: string;
   nickname: string;
   registrationDate: string;
+  createdAt?: string;
+  firstDepositAmount?: number;
+  secondDepositAmount?: number;
+  thirdDepositAmount?: number;
+  turnoverAmount?: number;
   commission: number;
   depositAmount: number;
   level: 1 | 2 | 3;

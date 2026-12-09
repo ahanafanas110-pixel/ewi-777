@@ -14,8 +14,7 @@ import {
   BookOpen,
   Headphones,
   Coins,
-  Banknote,
-  SlidersHorizontal
+  Banknote
 } from 'lucide-react';
 import { getTranslation } from '../utils/i18n';
 
@@ -24,6 +23,7 @@ export const Promotion: React.FC = () => {
     user,
     allUsers,
     referrals,
+    depositRequests,
     adminSettings,
     language,
     setActiveTab,
@@ -50,8 +50,8 @@ export const Promotion: React.FC = () => {
     totalCommission,
     yesterdayCommission
   } = useMemo(
-    () => buildThreeLevelTeamSummary(user, allUsers, referrals, tzOffset),
-    [user, allUsers, referrals, tzOffset]
+    () => buildThreeLevelTeamSummary(user, allUsers, referrals, tzOffset, depositRequests),
+    [user, allUsers, referrals, tzOffset, depositRequests]
   );
 
   const filteredMembers = useMemo(() => {
@@ -84,15 +84,25 @@ export const Promotion: React.FC = () => {
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-28">
       {/* Agency Header Bar */}
       <header className="sticky top-0 z-30 h-14 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 flex items-center justify-between">
-        <div className="w-9" />
+        <div className="w-11" />
         <h1 className="text-base font-black text-slate-900 tracking-tight">Agency</h1>
         <button
           type="button"
-          onClick={() => navigateRoute('subordinate-data', 'subordinate-data')}
-          aria-label="Subordinate data"
-          className="w-9 h-9 rounded-xl bg-cyan-50 border border-cyan-200 text-cyan-700 flex items-center justify-center hover:bg-cyan-100 active:scale-95 transition-all"
+          onClick={() => navigateRoute('invitation-records', 'invitation-records')}
+          aria-label={language === 'bn' ? 'আমন্ত্রণের রেকর্ড' : 'Invitation records'}
+          title={language === 'bn' ? 'আমন্ত্রণের রেকর্ড' : 'Invitation records'}
+          className="min-w-[44px] min-h-[44px] flex items-center justify-end active:scale-95 transition-transform"
         >
-          <SlidersHorizontal className="w-4 h-4" />
+          <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#F0ABFC] via-[#C084FC] to-[#9333EA] text-white shadow-sm flex items-center justify-center">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M13 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v5" />
+              <line x1="8" y1="8" x2="14" y2="8" />
+              <line x1="8" y1="12" x2="12" y2="12" />
+              <line x1="8" y1="16" x2="10" y2="16" />
+              <circle cx="17.5" cy="17.5" r="4" />
+              <polyline points="17.5 15.8 17.5 17.6 18.8 18.4" />
+            </svg>
+          </span>
         </button>
       </header>
 

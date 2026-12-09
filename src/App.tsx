@@ -19,6 +19,7 @@ const SubordinateData = lazy(() => import('./pages/PromotionPages').then((m) => 
 const CommissionDetail = lazy(() => import('./pages/PromotionPages').then((m) => ({ default: m.CommissionDetail })));
 const AgentLineService = lazy(() => import('./pages/PromotionPages').then((m) => ({ default: m.AgentLineService })));
 const RebateRatio = lazy(() => import('./pages/PromotionPages').then((m) => ({ default: m.RebateRatio })));
+const InvitationRecords = lazy(() => import('./pages/PromotionPages').then((m) => ({ default: m.InvitationRecords })));
 const Wallet = lazy(() => import('./pages/Wallet').then((m) => ({ default: m.Wallet })));
 const Withdraw = lazy(() => import('./pages/Withdraw').then((m) => ({ default: m.Withdraw })));
 const Account = lazy(() => import('./pages/Account').then((m) => ({ default: m.Account })));
@@ -293,6 +294,8 @@ const MainApp: React.FC = () => {
         return <AgentLineService />;
       case 'rebate-ratio':
         return <RebateRatio />;
+      case 'invitation-records':
+        return <InvitationRecords />;
       case 'wallet':
         return <Wallet />;
       case 'withdraw':

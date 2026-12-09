@@ -59,54 +59,42 @@ import {
   saveAppSettingsToFirebase,
   getAppSettingsFromFirebase,
   subscribeUsersInFirebase,
-  subscribeSingleUserInFirebase,
   saveUserToFirebase,
   updateUserInFirebase,
   deleteUserFromFirebase,
   fetchAllUsersFromFirebase,
   findUserByInviteCodeInFirebase,
   subscribeDepositsInFirebase,
-  subscribeUserDepositsInFirebase,
   saveDepositToFirebase,
   updateDepositInFirebase,
   subscribeWithdrawsInFirebase,
-  subscribeUserWithdrawsInFirebase,
   saveWithdrawToFirebase,
   updateWithdrawInFirebase,
   subscribeSupportMessagesInFirebase,
-  subscribeUserSupportMessagesInFirebase,
   saveSupportMessageToFirebase,
   subscribeSupportTicketsInFirebase,
-  subscribeUserSupportTicketsInFirebase,
   saveSupportTicketToFirebase,
   updateSupportTicketInFirebase,
   savePasswordRequestToFirebase,
   subscribeWingoBetsInFirebase,
-  subscribeUserWingoBetsInFirebase,
   saveWingoBetToFirebase,
   subscribeTransactionsInFirebase,
-  subscribeUserTransactionsInFirebase,
   saveTransactionToFirebase,
   subscribeNotificationsInFirebase,
-  subscribeUserNotificationsInFirebase,
   saveNotificationToFirebase,
   subscribeAdminAccessLogsInFirebase,
   saveAdminAccessLogToFirebase,
   subscribeMarketPoolsInFirebase,
   saveMarketPoolInFirebase,
   subscribeReferralsInFirebase,
-  subscribeUserReferralsInFirebase,
   saveReferralToFirebase,
   subscribeCrashStateInFirebase,
   saveCrashStateToFirebase,
   subscribeSportsBetsInFirebase,
-  subscribeUserSportsBetsInFirebase,
   saveSportsBetToFirebase,
   subscribeUsdtBindRequestsInFirebase,
-  subscribeUserUsdtBindRequestsInFirebase,
   saveUsdtBindRequestToFirebase,
   subscribeEwalletModifyRequestsInFirebase,
-  subscribeUserEwalletModifyRequestsInFirebase,
   saveEwalletModifyRequestToFirebase
 } from '../lib/firebase';
 import { BINARY_MARKETS, BINARY_MARKET_MAP } from '../constants/markets';
@@ -1434,6 +1422,7 @@ export const resolveCurrentRoute = (isLoggedIn = true): string => {
     else if (target === 'activity') resolved = 'activity';
     else if (target === 'promotion' || target === 'invite') resolved = 'promotion';
     else if (target === 'partners-reward' || target === 'partner-rewards') resolved = 'partners-reward';
+    else if (target === 'invitation-records' || target === 'invitation-record') resolved = 'invitation-records';
     else if (target === 'subordinate-data') resolved = 'subordinate-data';
     else if (target === 'commission-detail' || target === 'commission-detai') resolved = 'commission-detail';
     else if (target === 'agent-line-customer-service' || target === 'agent-line-service') resolved = 'agent-line-customer-service';
@@ -2384,14 +2373,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
 
     pingIpTelemetry(false);
+    let lastFocusPingAt = Date.now();
     const iv = setInterval(() => {
       if (document.visibilityState === 'visible') {
-        pingIpTelemetry(true);
+        lastFocusPingAt = Date.now();
+        pingIpTelemetry(false);
       }
-    }, 25000);
+    }, 180000);
     const onFocusOrVisible = () => {
-      if (document.visibilityState === 'visible') {
-        pingIpTelemetry(true);
+      if (document.visibilityState === 'visible' && Date.now() - lastFocusPingAt > 60000) {
+        lastFocusPingAt = Date.now();
+        pingIpTelemetry(false);
       }
     };
     window.addEventListener('focus', onFocusOrVisible);
@@ -2660,27 +2652,54 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   useEffect(() => {
+    let active = true;
     let inFlight = false;
     let lastTickMs = 0;
+    let initialReferralsSynced = false;
+    let initialFinanceSynced = false;
+    let focusTimer: ReturnType<typeof setTimeout> | null = null;
 
     const syncServerData = async (forceRun = false) => {
-      if (inFlight) return;
+      if (!active || inFlight) return;
       if (!forceRun && document.visibilityState === 'hidden') return;
 
       const isPrivileged = isPrivilegedSessionHost(isAdminLoggedInRef.current, userRef.current);
       const curUser = userRef.current;
       const isLoggedInUser = Boolean(curUser.isLoggedIn && curUser.id);
+      const tab = activeTabRef.current;
       const onFastSupportView =
-        activeTabRef.current === 'live-chat' ||
-        activeTabRef.current === 'customer-service' ||
-        activeTabRef.current === 'agent-line-customer-service';
+        tab === 'live-chat' ||
+        tab === 'customer-service' ||
+        tab === 'agent-line-customer-service';
+      const onGamePoolView =
+        tab === 'wingo' ||
+        tab === 'ewi-wingo' ||
+        tab === 'k3' ||
+        tab === '5d' ||
+        tab === 'mines' ||
+        tab === 'coinflip' ||
+        tab === 'binary' ||
+        tab === 'gold-market';
+      const onReferralView =
+        tab === 'promotion' ||
+        tab === 'subordinate-data' ||
+        tab === 'invitation-records' ||
+        tab === 'partners-reward' ||
+        tab === 'commission-detail' ||
+        tab === 'salary';
+      const onFinanceView =
+        tab === 'wallet' ||
+        tab === 'withdraw' ||
+        tab === 'account' ||
+        tab === 'usdt-checkout';
+
       const minGap = isPrivileged
-        ? 4000
+        ? 4500
         : onFastSupportView
-        ? 3000
+        ? 4000
         : isLoggedInUser
-        ? 6500
-        : 12000;
+        ? 14000
+        : 25000;
       const now = Date.now();
       if (!forceRun && now - lastTickMs < minGap) return;
 
@@ -2695,11 +2714,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const shouldFetchSupport =
           isPrivileged ||
           isMentorRouteActive() ||
-          (isLoggedInUser && (onFastSupportView || activeTabRef.current === 'account'));
+          (isLoggedInUser && (onFastSupportView || tab === 'account'));
+        const shouldFetchPools = isPrivileged || (isLoggedInUser && onGamePoolView);
+        const shouldFetchReferrals =
+          isPrivileged ||
+          (isLoggedInUser && Boolean(curUser.inviteCode) && (onReferralView || !initialReferralsSynced));
+        const shouldFetchFinanceRequests =
+          isPrivileged ||
+          (isLoggedInUser && (onFinanceView || !initialFinanceSynced));
         const privHeaders = isPrivileged ? getAdminAuthHeaders() : undefined;
 
         const [setRes, depRes, wdRes, usrRes, poolRes, refRes, wBetRes, lBetRes, csRes, ticketRes, logRes, usdtBindRes, ewalletModRes, notifRes] = await Promise.all([
-          fetchWithTimeout(apiUrl('/api/settings'), { cache: 'no-store' }, 9000).catch(() => null),
+          fetchWithTimeout(apiUrl('/api/settings'), {}, 9000).catch(() => null),
           isPrivileged || isLoggedInUser
             ? fetchWithTimeout(apiUrl(isPrivileged ? '/api/deposits' : `/api/deposits?${userQs}`), { cache: 'no-store', headers: privHeaders }, 9000).catch(() => null)
             : Promise.resolve(null),
@@ -2709,10 +2735,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           isPrivileged || isLoggedInUser
             ? fetchWithTimeout(apiUrl(isPrivileged ? '/api/users' : `/api/users?${userQs}`), { cache: 'no-store', headers: privHeaders }, 9000).catch(() => null)
             : Promise.resolve(null),
-          isPrivileged || isLoggedInUser
+          shouldFetchPools
             ? fetchWithTimeout(apiUrl('/api/market-pools'), { cache: 'no-store' }, 8000).catch(() => null)
             : Promise.resolve(null),
-          isPrivileged || (isLoggedInUser && curUser.inviteCode)
+          shouldFetchReferrals
             ? fetchWithTimeout(
                 apiUrl(isPrivileged ? '/api/referrals' : `/api/referrals?inviteCode=${encodeURIComponent(curUser.inviteCode || '')}`),
                 { cache: 'no-store', headers: privHeaders },
@@ -2750,14 +2776,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           isPrivileged
             ? fetchWithTimeout(apiUrl('/api/admin/access-logs'), { cache: 'no-store', headers: getAdminAuthHeaders() }, 9000).catch(() => null)
             : Promise.resolve(null),
-          isPrivileged || isLoggedInUser
+          shouldFetchFinanceRequests
             ? fetchWithTimeout(
                 apiUrl(isPrivileged ? '/api/usdt-bind/list' : `/api/usdt-bind/list?${userQs}`),
                 { cache: 'no-store', headers: privHeaders },
                 9000
               ).catch(() => null)
             : Promise.resolve(null),
-          isPrivileged || isLoggedInUser
+          shouldFetchFinanceRequests
             ? fetchWithTimeout(
                 apiUrl(isPrivileged ? '/api/ewallet-modify/list' : `/api/ewallet-modify/list?${userQs}`),
                 { cache: 'no-store', headers: privHeaders },
@@ -2768,6 +2794,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             ? fetchWithTimeout(apiUrl(`/api/notifications?userId=${encodeURIComponent(curUser.id)}`), { cache: 'no-store' }, 9000).catch(() => null)
             : Promise.resolve(null)
         ]);
+        if (refRes?.ok) initialReferralsSynced = true;
+        if (usdtBindRes?.ok || ewalletModRes?.ok) initialFinanceSynced = true;
 
         const refCt = refRes?.headers.get('content-type') || '';
         if (refRes && refRes.ok && refCt.includes('application/json')) {
@@ -3185,13 +3213,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const interval = setInterval(() => {
       if (document.visibilityState === 'hidden') return;
       syncServerData(false);
-    }, 5000);
+    }, 8000);
     const onFocusOrVisible = () => {
-      if (document.visibilityState !== 'hidden') syncServerData(true);
+      if (document.visibilityState !== 'hidden') {
+        if (focusTimer) clearTimeout(focusTimer);
+        focusTimer = setTimeout(() => {
+          if (active && document.visibilityState !== 'hidden') {
+            syncServerData(false);
+          }
+        }, Math.floor(Math.random() * 1800));
+      }
     };
     window.addEventListener('focus', onFocusOrVisible);
     document.addEventListener('visibilitychange', onFocusOrVisible);
     return () => {
+      active = false;
+      if (focusTimer) clearTimeout(focusTimer);
       clearInterval(interval);
       window.removeEventListener('focus', onFocusOrVisible);
       document.removeEventListener('visibilitychange', onFocusOrVisible);
@@ -3592,7 +3629,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     const isPrivileged = isPrivilegedSessionHost(isAdminLoggedIn, user);
     const isMentor = isMentorRouteActive();
-    const isLoggedIn = Boolean(user.isLoggedIn && user.id);
 
     const unsubs: Array<() => void> = [];
 
@@ -4001,17 +4037,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           });
         })
       );
-    } else if (isLoggedIn) {
-      unsubs.push(
-        subscribeSingleUserInFirebase(user.id, (fu) => {
-          if (Date.now() - lastUsersMutationAtRef.current < 900) return;
-          if (!fu || deletedUserIdsRef.current.has(fu.id)) return;
-          mergeRemoteMatchedUser(fu);
-        })
-      );
-      unsubs.push(subscribeUserDepositsInFirebase(user.id, mergeDeposits));
-      unsubs.push(subscribeUserWithdrawsInFirebase(user.id, mergeWithdraws));
-      unsubs.push(subscribeUserSupportMessagesInFirebase(user.id, mergeSupport));
     }
 
     if (isPrivileged) {
