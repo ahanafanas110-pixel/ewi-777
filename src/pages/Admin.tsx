@@ -216,6 +216,7 @@ export const Admin: React.FC = () => {
     transactions,
     setUserTurnover,
     toggleUserBan,
+    toggleUserLock,
     adminModifyUserBalance,
     holdUserBalance,
     releaseLockedBalance,
@@ -319,7 +320,7 @@ export const Admin: React.FC = () => {
   const [withdrawsPage, setWithdrawsPage] = useState(1);
   const [accessLogsPage, setAccessLogsPage] = useState(1);
   const [userSearch, setUserSearch] = useState('');
-  const [userRoleFilter, setUserRoleFilter] = useState<'ALL' | 'USER' | 'AGENT' | 'LEADER' | 'BANNED' | 'MULTI_IP' | 'VPN' | 'HAS_WALLET'>('ALL');
+  const [userRoleFilter, setUserRoleFilter] = useState<'ALL' | 'USER' | 'AGENT' | 'LEADER' | 'BANNED' | 'LOCKED' | 'MULTI_IP' | 'VPN' | 'HAS_WALLET'>('ALL');
   const [sameIpModalGroup, setSameIpModalGroup] = useState<{ ip: string; users: any[] } | null>(null);
   const [reviewingEwalletId, setReviewingEwalletId] = useState<string | null>(null);
   const [controlUser, setControlUser] = useState<User | null>(null);
@@ -2558,6 +2559,7 @@ export const Admin: React.FC = () => {
     if (userRoleFilter === 'ALL') return true;
     if (userRoleFilter === 'HAS_WALLET') return hasWallet;
     if (userRoleFilter === 'BANNED') return Boolean(u.isBanned);
+    if (userRoleFilter === 'LOCKED') return Boolean(u.isLocked);
     if (userRoleFilter === 'MULTI_IP') return getUserIpClusterCount(u) >= 2;
     if (userRoleFilter === 'VPN') return Boolean(u.isVpn);
     return role === userRoleFilter;
@@ -3350,6 +3352,7 @@ export const Admin: React.FC = () => {
                     <option value="LEADER">LEADER</option>
                     <option value="MULTI_IP">Multi-IP Accounts</option>
                     <option value="VPN">VPN Users</option>
+                    <option value="LOCKED">SECURITY LOCKED</option>
                     <option value="BANNED">BANNED</option>
                   </select>
                   <button
@@ -3384,6 +3387,17 @@ export const Admin: React.FC = () => {
                     }`}
                   >
                     VPN Flagged: {realUsers.filter((u) => Boolean(u.isVpn)).length}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setUserRoleFilter((f) => (f === 'LOCKED' ? 'ALL' : 'LOCKED'))}
+                    className={`px-2.5 py-1.5 rounded-xl text-[11px] font-black border transition-all ${
+                      userRoleFilter === 'LOCKED'
+                        ? 'bg-amber-600 text-white border-amber-600'
+                        : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+                    }`}
+                  >
+                    Locked: {realUsers.filter((u) => Boolean(u.isLocked)).length}
                   </button>
                   <span className="text-xs text-slate-500 font-mono">{filteredUsers.length} shown</span>
                 </div>
@@ -3454,6 +3468,14 @@ export const Admin: React.FC = () => {
                                         {u.isBanned && (
                                           <span className="px-1.5 py-0.2 rounded bg-rose-600 text-[9px] text-white font-black">
                                             BANNED
+                                          </span>
+                                        )}
+                                        {u.isLocked && (
+                                          <span
+                                            className="px-1.5 py-0.2 rounded bg-amber-600 text-[9px] text-white font-black"
+                                            title={u.lockReason || 'Multi-device lock'}
+                                          >
+                                            LOCKED
                                           </span>
                                         )}
                                       </div>
@@ -3692,6 +3714,27 @@ export const Admin: React.FC = () => {
                                   >
                                     <UserCheck className="w-3 h-3" />
                                     <span>{u.isMentor ? 'Mentor ✓' : 'Make Mentor'}</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      toggleUserLock(
+                                        u.id,
+                                        !u.isLocked,
+                                        !u.isLocked
+                                          ? 'Account locked by Administrator (Multi-Device Policy)'
+                                          : undefined
+                                      )
+                                    }
+                                    className={`px-2 py-1.5 rounded-lg text-[10px] font-black inline-flex items-center gap-1 active:scale-95 transition-colors ${
+                                      u.isLocked
+                                        ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                                        : 'bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-300'
+                                    }`}
+                                    title={u.isLocked ? 'Unlock/Unfreeze ID' : 'Lock/Freeze ID'}
+                                  >
+                                    {u.isLocked ? <Unlock className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
+                                    <span>{u.isLocked ? 'Unlock' : 'Lock'}</span>
                                   </button>
                                   <button
                                     onClick={() => {
@@ -10719,6 +10762,26 @@ export const Admin: React.FC = () => {
                         >
                           <Ban className="w-3.5 h-3.5" />
                           <span>{liveUser.isBanned ? 'UNBAN' : 'BAN'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            toggleUserLock(
+                              liveUser.id,
+                              !liveUser.isLocked,
+                              !liveUser.isLocked
+                                ? 'Account locked by Administrator (Multi-Device Policy)'
+                                : undefined
+                            )
+                          }
+                          className={`py-2.5 rounded-xl font-black flex items-center justify-center gap-1.5 border ${
+                            liveUser.isLocked
+                              ? 'bg-emerald-50 border-emerald-500 text-emerald-700 hover:bg-emerald-100'
+                              : 'bg-amber-50 border-amber-400 text-amber-800 hover:bg-amber-100'
+                          }`}
+                        >
+                          {liveUser.isLocked ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
+                          <span>{liveUser.isLocked ? 'UNLOCK ID' : 'LOCK ID'}</span>
                         </button>
                         <button
                           type="button"

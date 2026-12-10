@@ -11,15 +11,13 @@ import {
   ChevronRight,
   ChevronsRight
 } from 'lucide-react';
-import { Ewi777Logo, LanguageFlagBadge } from '../components/BrandLogos';
+import { Ewi777Logo, LanguageFlagBadge, BinaryWaterdropLogo, GoldMarketLogo } from '../components/BrandLogos';
 import {
   TileWingoIcon,
   TileEwiWingoIcon,
   TileEwiK3Icon,
   TileEwi5DIcon,
   TileLudoIcon,
-  CatCrash3dImg,
-  CatWingo3dImg,
   TileWingoImg,
   TileLudoImg,
   TileEwiWingoImg,
@@ -633,7 +631,7 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                         openGameOrMaintenance(game.id, game.tab, game.title, game.category);
                       }
                     }}
-                    className={`group snap-start flex-shrink-0 w-[166px] bg-gradient-to-br ${cardTint} rounded-2xl p-2 pl-3 border shadow-[0_6px_16px_rgba(15,23,42,0.05)] hover:border-cyan-400 active:scale-[0.97] transition-all flex items-center justify-between gap-2 text-left`}
+                    className={`group snap-start flex-shrink-0 w-[166px] bg-gradient-to-br ${cardTint} rounded-2xl p-2 pl-3 border shadow-[0_6px_16px_rgba(15,23,42,0.05)] hover:border-cyan-400 active:scale-[0.97] classy-card-hover flex items-center justify-between gap-2 text-left`}
                   >
                     <div className="min-w-[66px] flex flex-col justify-between py-0.5">
                       <span
@@ -677,7 +675,7 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
               type="button"
               aria-expanded={wingoExpanded}
               onClick={() => setWingoExpanded((prev) => !prev)}
-              className={`group relative overflow-hidden w-full rounded-3xl px-4 py-4 min-h-[112px] text-left bg-gradient-to-br from-[#D8F3FF] via-[#EBF9FF] to-white border transition-all flex items-center justify-between gap-3 active:scale-[0.985] ${
+              className={`group relative overflow-hidden w-full rounded-3xl px-4 py-4 min-h-[112px] text-left bg-gradient-to-br from-[#D8F3FF] via-[#EBF9FF] to-white border classy-card-hover flex items-center justify-between gap-3 active:scale-[0.985] ${
                 wingoExpanded
                   ? 'border-sky-400 shadow-[0_12px_26px_rgba(14,165,233,0.16)] ring-2 ring-sky-300/50'
                   : 'border-sky-200/90 shadow-xs hover:border-sky-300'
@@ -747,7 +745,7 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
               <button
                 type="button"
                 onClick={handleBinaryClick}
-                className="group relative overflow-hidden rounded-3xl p-3.5 min-h-[116px] text-left bg-gradient-to-br from-[#D5F2FF] via-[#ECF9FF] to-white border border-sky-200/90 shadow-xs active:scale-[0.98] transition-all flex flex-col justify-between"
+                className="group relative overflow-hidden rounded-3xl p-3.5 min-h-[116px] text-left bg-gradient-to-br from-[#D5F2FF] via-[#ECF9FF] to-white border border-sky-200/90 shadow-xs active:scale-[0.98] classy-card-hover flex flex-col justify-between"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="w-7 h-7 rounded-full bg-white shadow-2xs border border-sky-100 flex items-center justify-center text-sky-700">
@@ -763,8 +761,8 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                       Live Up / Down
                     </div>
                   </div>
-                  <div className="w-12 h-12 rounded-2xl overflow-hidden shadow-xs border-2 border-white bg-white flex-shrink-0 group-hover:scale-105 transition-transform">
-                    <img src={CatCrash3dImg} alt="Binary & Crash" className="w-full h-full object-cover block" />
+                  <div className="w-13 h-13 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+                    <BinaryWaterdropLogo size={50} className="waterdrop-float" />
                   </div>
                 </div>
               </button>
@@ -775,7 +773,7 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
               <button
                 type="button"
                 onClick={() => goTab('slots')}
-                className="group relative overflow-hidden rounded-3xl p-3.5 min-h-[116px] text-left bg-gradient-to-br from-[#E6E0FF] via-[#F2EEFF] to-white border border-violet-200/90 shadow-xs active:scale-[0.98] transition-all flex flex-col justify-between"
+                className="group relative overflow-hidden rounded-3xl p-3.5 min-h-[116px] text-left bg-gradient-to-br from-[#E6E0FF] via-[#F2EEFF] to-white border border-violet-200/90 shadow-xs active:scale-[0.98] classy-card-hover flex flex-col justify-between"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="w-7 h-7 rounded-full bg-white shadow-2xs border border-violet-100 flex items-center justify-center text-violet-700">
@@ -803,10 +801,10 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
               <button
                 type="button"
                 onClick={handleGoldMarketClick}
-                className="group relative overflow-hidden rounded-3xl p-3.5 min-h-[116px] text-left bg-gradient-to-br from-[#CCFBF1] via-[#E6FFFA] to-white border border-teal-200/90 shadow-xs active:scale-[0.98] transition-all flex flex-col justify-between"
+                className="group relative overflow-hidden rounded-3xl p-3.5 min-h-[116px] text-left bg-gradient-to-br from-[#FEF3C7]/65 via-[#FFFBEB] to-white border border-amber-200/90 shadow-xs active:scale-[0.98] classy-card-hover flex flex-col justify-between"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="w-7 h-7 rounded-full bg-white shadow-2xs border border-teal-100 flex items-center justify-center text-teal-700">
+                  <div className="w-7 h-7 rounded-full bg-white shadow-2xs border border-amber-200 flex items-center justify-center text-amber-700">
                     <ChevronRight className="w-4 h-4 stroke-[2.8]" />
                   </div>
                 </div>
@@ -819,8 +817,8 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                       XAU/USD Live
                     </div>
                   </div>
-                  <div className="w-12 h-12 rounded-2xl overflow-hidden shadow-xs border-2 border-white bg-white flex-shrink-0 group-hover:scale-105 transition-transform">
-                    <img src={CatWingo3dImg} alt="Gold Trading" className="w-full h-full object-cover block" />
+                  <div className="w-13 h-13 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+                    <GoldMarketLogo size={50} className="waterdrop-float" />
                   </div>
                 </div>
               </button>

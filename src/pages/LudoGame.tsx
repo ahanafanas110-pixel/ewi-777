@@ -32,7 +32,7 @@ import {
   VolumeX,
   X
 } from 'lucide-react';
-import ludoHeroImg from '../assets/images/ludo_realistic_icon_1795251767143.jpg';
+import { TileLudoImg as ludoHeroImg } from '../components/DashboardArtwork';
 
 // Singleton Web Audio API context so sound unlocks on first tap and plays reliably on mobile
 let sharedAudioCtx: AudioContext | null = null;

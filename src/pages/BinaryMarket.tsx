@@ -22,7 +22,7 @@ import {
   SlidersHorizontal,
   Check
 } from 'lucide-react';
-import { GoldMarketLogo } from '../components/BrandLogos';
+import { GoldMarketLogo, BinaryWaterdropLogo } from '../components/BrandLogos';
 import { BINARY_MARKETS, BINARY_MARKET_MAP } from '../constants/markets';
 import { BinaryMarketCategory, BinaryMarketConfig, TradeCurrency } from '../types';
 import {
@@ -312,7 +312,10 @@ const MarketAssetEmblem: React.FC<{ symbol: string; size?: 'sm' | 'md' | 'lg' }>
   size = 'md'
 }) => {
   if (symbol === 'XAU/USD') {
-    return <GoldMarketLogo size={size === 'lg' ? 38 : size === 'sm' ? 26 : 34} />;
+    return <GoldMarketLogo size={size === 'lg' ? 40 : size === 'sm' ? 28 : 34} />;
+  }
+  if (symbol === 'BINARY_WATERDROP') {
+    return <BinaryWaterdropLogo size={size === 'lg' ? 40 : size === 'sm' ? 28 : 34} />;
   }
   const meta = getMarketVisual(symbol);
   const dim =
@@ -1854,15 +1857,15 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                   setTradesPopover('none');
                   setShowAssetPicker((v) => !v);
                 }}
-                className="px-2.5 py-2 rounded-xl border font-black text-xs flex items-center gap-1 active:scale-95 bg-cyan-50 border-cyan-200 text-cyan-800"
+                className="px-2.5 py-1.5 rounded-xl border font-black text-xs flex items-center gap-1.5 active:scale-95 bg-cyan-50 border-cyan-200 text-cyan-800 shadow-2xs"
               >
-                <Globe2 className="w-3.5 h-3.5" />
+                <BinaryWaterdropLogo size={20} />
                 <span>Markets</span>
                 <ChevronDown className="w-3 h-3" />
               </button>
             ) : (
-              <div className="px-2.5 py-2 rounded-xl border font-black text-xs flex items-center gap-1 bg-amber-50 border-amber-300 text-amber-800">
-                <Crown className="w-3.5 h-3.5 text-amber-600" />
+              <div className="px-2.5 py-1.5 rounded-xl border font-black text-xs flex items-center gap-1.5 bg-amber-50 border-amber-300 text-amber-800 shadow-2xs">
+                <GoldMarketLogo size={20} />
                 <span>XAU/USD</span>
               </div>
             )}
@@ -2079,35 +2082,6 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
             </div>
           </div>
         </div>
-
-        {/* Binary Quick Market Horizontal Strip */}
-        {!isGoldMode && (
-          <div className="shrink-0 flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-            {filteredMarkets.map((mkt) => {
-              const active = mkt.symbol === selectedAsset;
-              const mv = getMarketVisual(mkt.symbol);
-              return (
-                <button
-                  key={mkt.symbol}
-                  type="button"
-                  onClick={() => {
-                    setSelectedAsset(mkt.symbol);
-                    setPanOffset(0);
-                  }}
-                  className={`flex-shrink-0 px-2.5 py-1 rounded-xl border text-[10.5px] font-black flex items-center gap-1.5 transition-all ${
-                    active
-                      ? `${mv.chipBg} ${mv.chipBorder} text-slate-900 ring-1 ring-cyan-500/60 shadow-2xs`
-                      : 'bg-white border-slate-200 text-slate-600 hover:border-cyan-300'
-                  }`}
-                >
-                  <MarketAssetEmblem symbol={mkt.symbol} size="sm" />
-                  <span>{mkt.symbol}</span>
-                  <span className="text-[9px] text-emerald-600">+{Math.round(mkt.payoutRate * 100)}%</span>
-                </button>
-              );
-            })}
-          </div>
-        )}
 
         {/* Briefcase Trade History Popover */}
         {tradesPopover !== 'none' && (
@@ -2870,7 +2844,13 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
               }
             }}
           >
-            <canvas ref={canvasRef} className="w-full h-full block" />
+            {/* Classy Transparent Floating Waterdrop Desk Watermark */}
+            <div className="pointer-events-none select-none absolute inset-0 flex items-center justify-center z-0 opacity-[0.14]">
+              <div className="waterdrop-float">
+                {isGoldMode ? <GoldMarketLogo size={108} /> : <BinaryWaterdropLogo size={104} />}
+              </div>
+            </div>
+            <canvas ref={canvasRef} className="w-full h-full block relative z-[1]" />
             {/* Compact Floating Live Candle Timer + Active Orders Pill */}
             <div className="pointer-events-none absolute top-2 left-2 flex flex-wrap items-center gap-1.5 z-10">
               <div

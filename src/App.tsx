@@ -114,7 +114,8 @@ const MainApp: React.FC = () => {
     wingoResultPopup,
     clearWingoResultPopup,
     setFirstDepositModalOpen,
-    visitorIpInfo
+    visitorIpInfo,
+    refreshUserLockStatus
   } = useApp();
   const [showLanguageModal, setShowLanguageModal] = useState(false);
   const lastMainTabRef = useRef<string>('');
@@ -440,6 +441,7 @@ const MainApp: React.FC = () => {
   const isGlobalMaintenance = Boolean(adminSettings.maintenanceMode) && !isAdminBypass;
   const isIpBanned = Boolean(visitorIpInfo?.isBannedIp && !isAdminBypass);
   const isUserBanned = Boolean(user.isLoggedIn && user.isBanned);
+  const isUserLocked = Boolean(user.isLoggedIn && user.isLocked && !isAdminBypass);
 
   if (isIpBanned) {
     return (
@@ -572,6 +574,71 @@ const MainApp: React.FC = () => {
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Sign Out</span>
               </button>
+            </div>
+          </div>
+        ) : isUserLocked && activeTab !== 'customer-service' ? (
+          <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-[#F8FAFC] via-[#ECFEFF]/45 to-amber-50/70">
+            <div className="mb-5 drop-shadow-md">
+              <Ewi777Logo height={52} logoUrl={adminSettings.appLogoUrl} />
+            </div>
+            <div className="w-full max-w-sm bg-white rounded-3xl border border-amber-200 shadow-xl overflow-hidden text-left">
+              <div className="bg-gradient-to-br from-amber-50 via-white to-rose-50 px-5 pt-5 pb-4 border-b border-amber-100 flex items-center gap-3.5">
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-500 to-rose-600 text-white flex items-center justify-center shadow-md flex-shrink-0">
+                  <LockKeyhole className="w-7 h-7" />
+                </div>
+                <div>
+                  <div className="text-[10.5px] font-black uppercase tracking-wider text-rose-700">
+                    Multi-Device Protection
+                  </div>
+                  <h1 className="text-lg font-black text-slate-900 leading-tight">
+                    Account Security Locked
+                  </h1>
+                </div>
+              </div>
+
+              <div className="p-5 space-y-4">
+                <p className="text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 px-3.5 py-2.5 rounded-2xl leading-relaxed">
+                  {user.lockReason ||
+                    'Locked automatically because this ID logged in or played on two mobile devices simultaneously.'}
+                </p>
+
+                <p className="text-xs text-slate-600 font-medium leading-relaxed">
+                  Your funds remain safe. For security verification, please contact Customer Support or ask the Administrator to unlock your ID from the Admin Panel.
+                </p>
+
+                <div className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      refreshUserLockStatus();
+                    }}
+                    className="flex-1 min-h-[44px] px-3 py-2.5 rounded-2xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-transform"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    <span>Refresh Status</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab('customer-service');
+                      window.location.hash = '#/customer-service';
+                    }}
+                    className="min-h-[44px] px-4 py-2.5 rounded-2xl bg-cyan-50 border border-cyan-200 text-cyan-800 font-black text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
+                  >
+                    <Headphones className="w-3.5 h-3.5" />
+                    <span>Support</span>
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => logout()}
+                  className="w-full py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-slate-100 active:scale-98"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Sign Out</span>
+                </button>
+              </div>
             </div>
           </div>
         ) : (

@@ -94,6 +94,15 @@
         "turnoverRequired": { "type": "number" },
         "turnoverCompleted": { "type": "number" },
         "isBanned": { "type": "boolean" },
+        "isLocked": { "type": "boolean" },
+        "lockReason": { "type": "string", "maxLength": 240 },
+        "lockedAt": { "type": "string", "maxLength": 64 },
+        "lockedAtMs": { "type": "number" },
+        "activeSessionId": { "type": "string", "maxLength": 128 },
+        "activeSessionSeenAtMs": { "type": "number" },
+        "activeSessionPlayAtMs": { "type": "number" },
+        "activeSessionDevice": { "type": "string", "maxLength": 120 },
+        "activeSessionGame": { "type": "string", "maxLength": 64 },
         "isMentor": { "type": "boolean" },
         "isDemo": { "type": "boolean" },
         "tradeCurrency": { "type": "string", "enum": ["BDT", "USD", "PKR"] },
@@ -409,6 +418,21 @@
         "createdAtMs": { "type": "number" }
       },
       "required": ["id", "userId", "modificationCategory", "oldWalletNo", "newWalletNo", "status", "createdAtMs"]
+    },
+    "WinGoHistoryDoc": {
+      "title": "WinGoHistoryDoc",
+      "description": "Rolling accumulated 500 latest official & settled WinGo draw results per mode.",
+      "type": "object",
+      "properties": {
+        "mode": { "type": "string", "enum": ["30s", "1m", "3m", "5m"] },
+        "items": {
+          "type": "array",
+          "maxItems": 500,
+          "items": { "type": "object" }
+        },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["mode", "items"]
     }
   },
   "firestore": {
@@ -499,6 +523,10 @@
     "/ewalletModifyRequests/{reqId}": {
       "schema": { "$ref": "#/entities/EwalletModifyRequest" },
       "description": "User E-Wallet modification requests reviewed by Admin."
+    },
+    "/wingoHistory/{modeId}": {
+      "schema": { "$ref": "#/entities/WinGoHistoryDoc" },
+      "description": "Accumulated 500 latest WinGo draw history items per game mode."
     }
   }
 }

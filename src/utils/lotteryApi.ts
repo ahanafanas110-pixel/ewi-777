@@ -177,7 +177,8 @@ export async function fetchLotteryHistory(
                 }
               } catch {}
             }
-            const sliced = list.slice(0, 50);
+            const maxCap = game === 'wingo' ? 500 : 50;
+            const sliced = list.slice(0, maxCap);
             fetch(apiUrl('/api/lottery/cache'), {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
@@ -191,15 +192,18 @@ export async function fetchLotteryHistory(
   }
 
   try {
-    const proxyRes = await fetch(apiUrl(`/api/${game}/history?mode=${encodeURIComponent(mode)}&ts=${Date.now()}`), {
-      cache: 'no-store'
-    });
+    const limitParam = game === 'wingo' ? '&limit=500' : '';
+    const proxyRes = await fetch(
+      apiUrl(`/api/${game}/history?mode=${encodeURIComponent(mode)}${limitParam}&ts=${Date.now()}`),
+      { cache: 'no-store' }
+    );
     const proxyCt = proxyRes.headers.get('content-type') || '';
     if (proxyRes.ok && proxyCt.includes('application/json')) {
       const pData = await proxyRes.json().catch(() => null);
       if (pData?.success && Array.isArray(pData.list) && pData.list.length > 0) {
+        const maxCap = game === 'wingo' ? 500 : 50;
         return {
-          list: pData.list.slice(0, 50),
+          list: pData.list.slice(0, maxCap),
           source: pData.source === 'api' ? 'api' : pData.source === 'cache' ? 'cache' : 'synced'
         };
       }

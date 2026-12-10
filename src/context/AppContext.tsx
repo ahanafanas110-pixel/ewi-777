@@ -95,7 +95,11 @@ import {
   subscribeUsdtBindRequestsInFirebase,
   saveUsdtBindRequestToFirebase,
   subscribeEwalletModifyRequestsInFirebase,
-  saveEwalletModifyRequestToFirebase
+  saveEwalletModifyRequestToFirebase,
+  compactWingoHistoryItems,
+  getWingoHistoryFromFirebase,
+  saveWingoHistoryToFirebase,
+  subscribeWingoHistoryInFirebase
 } from '../lib/firebase';
 import { BINARY_MARKETS, BINARY_MARKET_MAP } from '../constants/markets';
 import { VIP_TIERS } from '../constants/vipTiers';
@@ -416,6 +420,9 @@ interface AppContextType {
   copyInviteCode: () => void;
   setUserTurnover: (userId: string, requiredTurnover: number) => void;
   toggleUserBan: (userId: string, reason?: string) => void;
+  toggleUserLock: (userId: string, forceLock?: boolean, reason?: string) => void;
+  refreshUserLockStatus: () => Promise<boolean>;
+  reportPlaySession: (gameName: string, force?: boolean) => Promise<boolean>;
   adminModifyUserBalance: (userId: string, action: 'add' | 'deduct' | 'set', amount: number, reason?: string, opts?: { locked?: boolean; turnover?: number }) => { success: boolean; message: string };
   holdUserBalance: (userId: string, amount?: number, reason?: string) => { success: boolean; message: string };
   releaseLockedBalance: (userId: string, amount?: number, addTurnover?: number) => { success: boolean; message: string };
@@ -1568,6 +1575,62 @@ function deriveWingoMeta(num: number): { color: WinGoResult['color']; size: 'big
   return { color, size: safeNum >= 5 ? 'big' : 'small' };
 }
 
+function mergeWingoResults500(
+  existing: WinGoResult[],
+  incoming: WinGoResult[],
+  mode: WinGoMode
+): WinGoResult[] {
+  const map = new Map<string, WinGoResult>();
+  const addAll = (items: WinGoResult[]) => {
+    for (const item of items || []) {
+      const period = String(item?.periodNumber || '').trim();
+      const numVal = Number(item?.number ?? NaN);
+      if (!period || Number.isNaN(numVal)) continue;
+      const safeNum = Math.min(9, Math.max(0, Math.round(numVal)));
+      const { color, size } = deriveWingoMeta(safeNum);
+      if (!map.has(period)) {
+        map.set(period, {
+          periodNumber: period,
+          number: safeNum,
+          color,
+          size,
+          time: String(item.time || new Date().toTimeString().slice(0, 8)),
+          mode,
+          ...(item.premium !== undefined ? { premium: String(item.premium) } : {}),
+          ...(item.source ? { source: item.source } : {})
+        });
+      }
+    }
+  };
+  addAll(incoming);
+  addAll(existing);
+  return Array.from(map.values())
+    .sort((a, b) => {
+      const pa = String(a.periodNumber || '');
+      const pb = String(b.periodNumber || '');
+      if (pa.length !== pb.length) return pb.length - pa.length;
+      return pb.localeCompare(pa);
+    })
+    .slice(0, 500);
+}
+
+let inMemDeviceSid = '';
+export function getClientDeviceSessionId(): string {
+  try {
+    const existing = localStorage.getItem('deshi_device_sid');
+    if (existing && existing.length >= 10) return existing;
+    const created = `dsid_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+    localStorage.setItem('deshi_device_sid', created);
+    inMemDeviceSid = created;
+    return created;
+  } catch {
+    if (!inMemDeviceSid) {
+      inMemDeviceSid = `dsid_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+    }
+    return inMemDeviceSid;
+  }
+}
+
 function safeLocalStorageSet(key: string, value: string): void {
   try {
     localStorage.setItem(key, value);
@@ -2337,6 +2400,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             clientPublicIp: effectivePubIp,
             clientIpIntel: intel,
             deviceName: getClientDeviceName(),
+            deviceSessionId: getClientDeviceSessionId(),
             sessionVisit: isSessionVisit
           })
         });
@@ -2347,6 +2411,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           if (srvUser && srvUser.id && active) {
             const cur = userRef.current;
             const changed =
+              Boolean(srvUser.isLocked) !== Boolean(cur.isLocked) ||
+              (srvUser.lockReason || '') !== (cur.lockReason || '') ||
               srvUser.lastIp !== cur.lastIp ||
               srvUser.registeredIp !== cur.registeredIp ||
               Boolean(srvUser.isVpn) !== Boolean(cur.isVpn) ||
@@ -2360,6 +2426,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             if (changed) {
               const patched: User = {
                 ...cur,
+                isLocked: Boolean(srvUser.isLocked ?? data?.locked ?? cur.isLocked),
+                lockReason: srvUser.lockReason ?? data?.lockReason ?? cur.lockReason,
+                lockedAt: srvUser.lockedAt ?? cur.lockedAt,
+                lockedAtMs: srvUser.lockedAtMs ?? cur.lockedAtMs,
                 registeredIp: srvUser.registeredIp || cur.registeredIp,
                 lastIp: srvUser.lastIp || cur.lastIp,
                 ipHistory: srvUser.ipHistory || cur.ipHistory,
@@ -2561,9 +2631,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const matchedTs = Number(matched.updatedAt || 0);
     const hasPrivilegeChange =
       Boolean(matched.isMentor) !== Boolean(userRef.current.isMentor) ||
-      Boolean(matched.isDemo) !== Boolean(userRef.current.isDemo);
+      Boolean(matched.isDemo) !== Boolean(userRef.current.isDemo) ||
+      Boolean(matched.isLocked) !== Boolean(userRef.current.isLocked);
     const isMatchedStale = Boolean(
-      !matched.isBanned && !hasPrivilegeChange && curLocalTs > 0 && matchedTs > 0 && matchedTs < curLocalTs
+      !matched.isBanned && !matched.isLocked && !hasPrivilegeChange && curLocalTs > 0 && matchedTs > 0 && matchedTs < curLocalTs
     );
     if (isMatchedStale) return;
 
@@ -2594,6 +2665,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       matched.totalDeposited !== userRef.current.totalDeposited ||
       matched.isBanned !== userRef.current.isBanned ||
       matched.banReason !== userRef.current.banReason ||
+      Boolean(matched.isLocked) !== Boolean(userRef.current.isLocked) ||
+      (matched.lockReason || '') !== (userRef.current.lockReason || '') ||
       matched.turnoverRequired !== userRef.current.turnoverRequired ||
       matched.role !== userRef.current.role ||
       Boolean(matched.isMentor) !== Boolean(userRef.current.isMentor) ||
@@ -2635,6 +2708,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           turnoverRequired: Number(matched.turnoverRequired) || 0,
           isBanned: matched.isBanned,
           banReason: matched.banReason,
+          isLocked: Boolean(matched.isLocked),
+          lockReason: matched.lockReason || '',
+          lockedAt: matched.lockedAt || '',
+          lockedAtMs: matched.lockedAtMs || 0,
           gmailVerified: resolvedGmailVerified,
           verifiedEmail: resolvedVerifiedEmail || undefined,
           gmailVerifiedAt: matched.gmailVerifiedAt || userRef.current.gmailVerifiedAt,
@@ -4164,6 +4241,84 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     wingoApiStatusRef.current = wingoApiStatus;
   }, [wingoApiStatus]);
 
+  const wingoSyncedHeadRef = useRef<Partial<Record<WinGoMode, string>>>({});
+  const lastPlayCheckAtRef = useRef<number>(0);
+
+  const reportPlaySession = async (gameName: string, force: boolean = false): Promise<boolean> => {
+    const curU = userRef.current;
+    if (!curU.isLoggedIn || !curU.id) return false;
+    if (curU.isLocked) return true;
+    const now = Date.now();
+    if (!force && now - lastPlayCheckAtRef.current < 15_000) return false;
+    lastPlayCheckAtRef.current = now;
+    try {
+      const res = await fetch(apiUrl('/api/security/session-check'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: curU.id,
+          uid: curU.uid,
+          phone: curU.phone,
+          deviceSessionId: getClientDeviceSessionId(),
+          deviceName: getClientDeviceName(),
+          isPlaying: true,
+          activeGame: gameName
+        })
+      });
+      const ct = res.headers.get('content-type') || '';
+      const data = ct.includes('application/json') ? await res.json().catch(() => null) : null;
+      if (res.status === 423 || data?.locked) {
+        const lockReason = data?.lockReason || 'Security Lock: Simultaneous login/play detected on 2 mobile devices.';
+        const lockedUser = syncUserEverywhere({
+          ...userRef.current,
+          ...(data?.user || {}),
+          isLocked: true,
+          lockReason,
+          lockedAt: data?.user?.lockedAt || new Date().toISOString(),
+          lockedAtMs: data?.user?.lockedAtMs || Date.now(),
+          updatedAt: Date.now()
+        });
+        userRef.current = lockedUser;
+        setUser(lockedUser);
+        showToast(lockReason);
+        return true;
+      }
+    } catch {}
+    return false;
+  };
+
+  const refreshUserLockStatus = async (): Promise<boolean> => {
+    const curU = userRef.current;
+    if (!curU.isLoggedIn || !curU.id) return false;
+    try {
+      const res = await fetch(
+        apiUrl(`/api/users?userId=${encodeURIComponent(curU.id)}&ts=${Date.now()}`),
+        { cache: 'no-store' }
+      );
+      const ct = res.headers.get('content-type') || '';
+      if (res.ok && ct.includes('application/json')) {
+        const data = await res.json().catch(() => null);
+        const srv = Array.isArray(data?.users) ? data.users[0] : null;
+        if (srv) {
+          const nextU = syncUserEverywhere({
+            ...curU,
+            isLocked: Boolean(srv.isLocked),
+            lockReason: srv.lockReason || '',
+            lockedAt: srv.lockedAt || '',
+            lockedAtMs: srv.lockedAtMs || 0,
+            isBanned: Boolean(srv.isBanned),
+            banReason: srv.banReason || '',
+            updatedAt: Math.max(Number(curU.updatedAt || 0), Number(srv.updatedAt || Date.now()))
+          });
+          userRef.current = nextU;
+          setUser(nextU);
+          return Boolean(nextU.isLocked);
+        }
+      }
+    } catch {}
+    return Boolean(userRef.current.isLocked);
+  };
+
   const fetchWingoModeFromApi = async (mode: WinGoMode): Promise<WinGoResult[] | null> => {
     const fetched = await fetchLotteryHistory('wingo', mode);
     if (!fetched || !Array.isArray(fetched.list) || fetched.list.length === 0) return null;
@@ -4187,9 +4342,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         } as WinGoResult;
       })
       .filter((x): x is WinGoResult => x !== null)
-      .slice(0, 10);
+      .slice(0, 500);
 
     return mapped.length > 0 ? mapped : null;
+  };
+
+  const persistWingoHistoryEverywhere = (mode: WinGoMode, mergedHistory: WinGoResult[]) => {
+    const top500 = mergedHistory.slice(0, 500);
+    const sig = `${top500[0]?.periodNumber || ''}:${top500.length}`;
+    if (!top500.length || wingoSyncedHeadRef.current[mode] === sig) return;
+    wingoSyncedHeadRef.current[mode] = sig;
+    saveWingoHistoryToFirebase(mode, top500).catch(() => {});
+    fetch(apiUrl('/api/wingo/history/push'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        mode,
+        list: top500.slice(0, 80).map((r) => ({
+          issueNumber: r.periodNumber,
+          number: r.number,
+          time: r.time,
+          ...(r.premium !== undefined ? { premium: r.premium } : {})
+        }))
+      })
+    }).catch(() => {});
   };
 
   const applyResolvedWingoOutcome = (mode: WinGoMode, resolvingPeriod: string, resolvedNumber: number, resolvedTime?: string) => {
@@ -4342,10 +4518,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setWingoMarkets((prev) => {
       const cur = prev[mode];
       if (!cur) return prev;
-      const dedupedHistory = [
-        newResult,
-        ...cur.history.filter((h) => h.periodNumber !== resolvingPeriod)
-      ].slice(0, 10);
+      const dedupedHistory = mergeWingoResults500(cur.history, [newResult], mode);
+      persistWingoHistoryEverywhere(mode, dedupedHistory);
       return {
         ...prev,
         [mode]: {
@@ -4402,12 +4576,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           const cur = prev[mode];
           if (!cur) return prev;
           const nextApiPeriod = apiNextPeriodRef.current[mode] || cur.period;
+          const merged500 = mergeWingoResults500(cur.history, liveList, mode);
+          persistWingoHistoryEverywhere(mode, merged500);
           return {
             ...prev,
             [mode]: {
               ...cur,
               period: nextApiPeriod,
-              history: liveList
+              history: merged500
             }
           };
         });
@@ -4416,12 +4592,39 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   useEffect(() => {
+    // Hydrate all 4 WinGo modes up to 500 records from Firebase on boot
+    WINGO_MODES.forEach((mode) => {
+      getWingoHistoryFromFirebase(mode)
+        .then((fbItems) => {
+          if (!fbItems || fbItems.length === 0) return;
+          setWingoMarkets((prev) => {
+            const cur = prev[mode];
+            if (!cur) return prev;
+            const merged = mergeWingoResults500(cur.history, fbItems, mode);
+            return { ...prev, [mode]: { ...cur, history: merged } };
+          });
+        })
+        .catch(() => {});
+    });
     syncWingoFromApi();
     const apiPoll = setInterval(() => {
       syncWingoFromApi();
     }, 6000);
     return () => clearInterval(apiPoll);
   }, []);
+
+  useEffect(() => {
+    const unsub = subscribeWingoHistoryInFirebase(activeWingoMode, (fbItems) => {
+      if (!fbItems || fbItems.length === 0) return;
+      setWingoMarkets((prev) => {
+        const cur = prev[activeWingoMode];
+        if (!cur) return prev;
+        const merged = mergeWingoResults500(cur.history, fbItems, activeWingoMode);
+        return { ...prev, [activeWingoMode]: { ...cur, history: merged } };
+      });
+    });
+    return () => unsub();
+  }, [activeWingoMode]);
 
   // Comprehensive URL Routing & Strict Auth Gate (No guest entry to Home, WinGo, Aviator, or Binary)
   useEffect(() => {
@@ -4779,10 +4982,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             const assetPool = activeBets.filter((b) => b.asset === bet.asset);
             const cleanAssetId = `binary_${bet.asset.replace(/[^a-zA-Z0-9_-]/g, '_')}_live`;
             const remotePool = marketPoolsRef.current[cleanAssetId];
+            const remoteFresh =
+              remotePool && Date.now() - Number(remotePool.updatedAt || 0) <= Math.max(45_000, bet.durationSeconds * 1000 + 15_000);
             const localUp = assetPool.filter((b) => b.direction === 'UP').reduce((s, b) => s + b.amount, 0);
             const localDown = assetPool.filter((b) => b.direction === 'DOWN').reduce((s, b) => s + b.amount, 0);
-            const totalUp = Math.max(localUp, Number(remotePool?.selections?.UP || 0));
-            const totalDown = Math.max(localDown, Number(remotePool?.selections?.DOWN || 0));
+            const totalUp = remoteFresh ? Math.max(localUp, Number(remotePool?.selections?.UP || 0)) : localUp;
+            const totalDown = remoteFresh ? Math.max(localDown, Number(remotePool?.selections?.DOWN || 0)) : localDown;
 
             let strikePrice = liveAssetPrice;
             let isWin = false;
@@ -4796,9 +5001,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               const winDir = ctrl.winningKey as 'UP' | 'DOWN';
               isWin = bet.direction === winDir;
               if (winDir === 'UP') {
-                strikePrice = +(Math.max(liveAssetPrice, bet.entryPrice + step * (1.2 + Math.random()))).toFixed(decimals);
+                strikePrice = +(Math.max(liveAssetPrice + step * 0.4, bet.entryPrice + step * (1.25 + Math.random() * 0.8))).toFixed(decimals);
               } else {
-                strikePrice = +(Math.min(liveAssetPrice, bet.entryPrice - step * (1.2 + Math.random()))).toFixed(decimals);
+                strikePrice = +(Math.min(liveAssetPrice - step * 0.4, bet.entryPrice - step * (1.25 + Math.random() * 0.8))).toFixed(decimals);
               }
             } else {
               isWin =
@@ -4959,10 +5164,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 applyResolvedWingoOutcome(mode, resolvingPeriod, resolvedNum, timeStr);
               }, 0);
 
-              const dedupedHistory = [
-                newResult,
-                ...current.history.filter((h) => h.periodNumber !== resolvingPeriod)
-              ].slice(0, 10);
+              const dedupedHistory = mergeWingoResults500(current.history, [newResult], mode);
+              persistWingoHistoryEverywhere(mode, dedupedHistory);
 
               updatedMarkets[mode] = {
                 ...current,
@@ -5024,12 +5227,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                     time: finalTime || fastTimeStr,
                     mode
                   };
+                  const merged = mergeWingoResults500(cm.history, [row], mode);
+                  persistWingoHistoryEverywhere(mode, merged);
                   return {
                     ...prevM,
                     [mode]: {
                       ...cm,
                       period: apiNextPeriodRef.current[mode] || cm.period,
-                      history: [row, ...cm.history.filter((h) => h.periodNumber !== resolvingPeriod)].slice(0, 10)
+                      history: merged
                     }
                   };
                 });
@@ -5093,7 +5298,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           clientUtcOffset,
           clientPublicIp: ipIntel.publicIp || fallbackPubIp || undefined,
           clientIpIntel: ipIntel,
-          deviceName: getClientDeviceName()
+          deviceName: getClientDeviceName(),
+          deviceSessionId: getClientDeviceSessionId()
         })
       }, 10000);
       const contentType = res.headers.get('content-type') || '';
@@ -5101,6 +5307,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const data = await res.json().catch(() => null);
         if (!data) throw new Error('Invalid JSON');
         if (!res.ok || !data.success) {
+          if (res.status === 423 || data.locked) {
+            const lockReason = data.lockReason || 'Account locked due to concurrent mobile access.';
+            if (data.user) {
+              const lockedUser = syncUserEverywhere({
+                ...INITIAL_USER,
+                ...data.user,
+                isLocked: true,
+                lockReason,
+                isLoggedIn: true
+              });
+              setUser(lockedUser);
+              showToast(lockReason);
+              return { success: true, message: 'Account security locked' };
+            }
+            return { success: false, message: lockReason };
+          }
           if (res.status === 403 || data.banned || String(data.message || '').toLowerCase().includes('banned')) {
             const reasonSuffix = data.banReason ? ` (${data.banReason})` : '';
             const banMsg = `আপনার আইডিটি ব্যান (Ban) হয়ে গেছে${reasonSuffix}। দয়া করে Customer Care-এ যোগাযোগ করুন।`;
@@ -7309,6 +7531,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast('Your account is banned by Administrator! Withdrawals disabled.');
       return { success: false, message: 'Account is banned by Administrator' };
     }
+    if (user.isLocked) {
+      showToast('Account security locked! Please unlock via Admin support.');
+      return { success: false, message: user.lockReason || 'Account is security locked' };
+    }
     const isDemoUser = Boolean(user.isDemo);
     if (!isDemoUser && !user.gmailVerified) {
       showToast('Please verify your Gmail ID first before withdrawing.');
@@ -7814,6 +8040,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast('Your account is banned by Administrator! Betting is disabled.');
       return { success: false, message: 'Account is banned by Administrator' };
     }
+    if (user.isLocked) {
+      showToast('Account is security locked! Please contact Support.');
+      return { success: false, message: user.lockReason || 'Account is security locked' };
+    }
+    void reportPlaySession(`wingo_${mode}`);
     const liveWingoMarket = wingoMarkets[mode];
     if (liveWingoMarket && liveWingoMarket.timeRemaining <= 5) {
       showToast('Betting closed for final 5 seconds!');
@@ -8018,6 +8249,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast('Your account is banned by Administrator! Trading is disabled.');
       return { success: false, message: 'Account is banned by Administrator' };
     }
+    if (user.isLocked) {
+      showToast('Account is security locked! Trading is disabled.');
+      return { success: false, message: user.lockReason || 'Account is security locked' };
+    }
+    void reportPlaySession(`binary_${asset}`);
     if (amount < 10) {
       showToast('Minimum Binary trade is ৳10');
       return { success: false, message: 'Minimum Binary trade is ৳10' };
@@ -8059,13 +8295,44 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
 
     setBinaryBets((prev) => [newBet, ...prev]);
-    recordMarketPoolBet('binary', asset, 'live', direction, amount);
 
     fetch(apiUrl('/api/binary/bet'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ userId: user.id, asset, direction, amount, endTime })
-    }).catch(() => {});
+      body: JSON.stringify({
+        betId: newBet.id,
+        userId: user.id,
+        uid: user.uid,
+        phone: user.phone,
+        asset,
+        direction,
+        amount,
+        endTime
+      })
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.pool) {
+          const cleanAssetId = `binary_${asset.replace(/[^a-zA-Z0-9_-]/g, '_')}_live`;
+          setMarketPools((prev) => ({
+            ...prev,
+            [cleanAssetId]: {
+              poolId: cleanAssetId,
+              game: 'binary',
+              mode: asset,
+              period: 'live',
+              selections: {
+                UP: Number(data.pool.up || 0),
+                DOWN: Number(data.pool.down || 0)
+              },
+              totalAmount: Number(data.pool.up || 0) + Number(data.pool.down || 0),
+              betCount: 1,
+              updatedAt: Date.now()
+            }
+          }));
+        }
+      })
+      .catch(() => {});
 
     const tx: Transaction = {
       id: `tx_${now}`,
@@ -8101,6 +8368,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast('Your account is banned by Administrator!');
       return { success: false, message: 'Account is banned by Administrator' };
     }
+    if (user.isLocked) {
+      showToast('Account is security locked!');
+      return { success: false, message: user.lockReason || 'Account is security locked' };
+    }
+    void reportPlaySession(game);
     if (amount < 10) {
       showToast(`Minimum ${label} bet is ৳10`);
       return { success: false, message: `Minimum ${label} bet is ৳10` };
@@ -8401,6 +8673,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast('Your account is banned by Administrator!');
       return { success: false, message: 'Account is banned by Administrator' };
     }
+    if (user.isLocked) {
+      showToast('Account is security locked!');
+      return { success: false, message: user.lockReason || 'Account is security locked' };
+    }
+    void reportPlaySession('aviator');
     if (amount < 10) {
       return { success: false, message: 'Minimum Aviator bet is ৳10' };
     }
@@ -8522,6 +8799,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast('Your account is banned by Administrator!');
       return { success: false, message: 'Account banned' };
     }
+    if (user.isLocked) {
+      showToast('Account is security locked!');
+      return { success: false, message: user.lockReason || 'Account locked' };
+    }
+    void reportPlaySession('mines');
     if (amount < 10) {
       showToast('Minimum bet is ৳10');
       return { success: false, message: 'Minimum bet is ৳10' };
@@ -8592,6 +8874,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast('Your account is banned by Administrator!');
       return { success: false, message: 'Account banned' };
     }
+    if (user.isLocked) {
+      showToast('Account is security locked!');
+      return { success: false, message: user.lockReason || 'Account locked' };
+    }
+    void reportPlaySession('coinflip');
     if (amount < 10) {
       showToast('Minimum Coin Flip bet is ৳10');
       return { success: false, message: 'Minimum Coin Flip bet is ৳10' };
@@ -9232,6 +9519,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (curUser.isBanned) {
       return { success: false, message: 'Account is banned by Administrator' };
     }
+    if (curUser.isLocked) {
+      return { success: false, message: curUser.lockReason || 'Account is security locked' };
+    }
+    void reportPlaySession(`k3_${mode}`);
     const totalAmount = +(amount * multiplier).toFixed(2);
     if (totalAmount <= 0 || isNaN(totalAmount)) {
       return { success: false, message: 'Invalid bet amount' };
@@ -9434,6 +9725,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (user.isBanned) {
       return { success: false, message: 'Account is banned by Administrator' };
     }
+    if (user.isLocked) {
+      return { success: false, message: user.lockReason || 'Account is security locked' };
+    }
+    void reportPlaySession(`d5_${mode}`);
     const totalAmount = +(amount * multiplier).toFixed(2);
     if (totalAmount <= 0 || isNaN(totalAmount)) {
       return { success: false, message: 'Invalid bet amount' };
@@ -9609,6 +9904,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast('This account has been banned. Please contact Customer Care.');
       return { success: false, message: 'Account banned' };
     }
+    if (user.isLocked) {
+      showToast('Account is security locked!');
+      return { success: false, message: user.lockReason || 'Account security locked' };
+    }
+    void reportPlaySession(`ewi_wingo_${mode}`);
     const tzOffset =
       typeof adminSettingsRef.current.timezoneOffsetMinutes === 'number'
         ? adminSettingsRef.current.timezoneOffsetMinutes
@@ -10041,6 +10341,70 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }).catch(() => {});
 
     showToast(nextBanned ? 'User banned successfully!' : 'User unbanned successfully!');
+  };
+
+  // Admin Lock / Unlock Any Member (Dual-Mobile Security Lock + Full Session Reset on Unlock)
+  const toggleUserLock = (userId: string, forceLock?: boolean, reason?: string) => {
+    const mutationTs = Date.now();
+    lastUsersMutationAtRef.current = mutationTs + 2000;
+    const target =
+      allUsers.find((u) => matchesTargetUser(u, userId)) ||
+      (matchesTargetUser(user, userId) ? user : undefined);
+    const resolvedId = target?.id || userId;
+    const nextLocked = forceLock !== undefined ? Boolean(forceLock) : target ? !Boolean(target.isLocked) : true;
+    const nextReason = nextLocked
+      ? (reason || 'Account locked by Administrator (Multi-Device Policy)')
+      : '';
+
+    const lockPatch: Partial<User> = nextLocked
+      ? {
+          isLocked: true,
+          lockReason: nextReason,
+          lockedAt: new Date(mutationTs).toISOString(),
+          lockedAtMs: mutationTs,
+          updatedAt: mutationTs
+        }
+      : {
+          isLocked: false,
+          lockReason: '',
+          lockedAt: '',
+          lockedAtMs: 0,
+          activeSessionId: '',
+          activeSessionSeenAtMs: 0,
+          activeSessionPlayAtMs: 0,
+          activeSessionGame: '',
+          updatedAt: mutationTs
+        };
+
+    setAllUsers((prevUsers) =>
+      prevUsers.map((u) =>
+        matchesTargetUser(u, resolvedId, target?.phone) ? { ...u, ...lockPatch } : u
+      )
+    );
+
+    if (matchesTargetUser(user, resolvedId, target?.phone)) {
+      setUser((u) => ({ ...u, ...lockPatch }));
+    }
+
+    updateUserInFirebase(
+      resolvedId,
+      lockPatch,
+      target ? { ...target, ...lockPatch } : undefined
+    ).catch(() => {});
+
+    fetch(apiUrl('/api/users/toggle-lock'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userId: resolvedId,
+        userPhone: target?.phone,
+        fallbackUser: target,
+        isLocked: nextLocked,
+        reason: nextReason
+      })
+    }).catch(() => {});
+
+    showToast(nextLocked ? 'Member ID locked!' : 'Member ID unlocked & sessions reset!');
   };
 
   const adminModifyUserBalance = (
@@ -10940,6 +11304,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast('Your account is banned by Administrator!');
       return { success: false, message: 'Account banned' };
     }
+    if (user.isLocked) {
+      showToast('Account is security locked!');
+      return { success: false, message: user.lockReason || 'Account locked' };
+    }
+    void reportPlaySession(`ludo_${mode}`);
     const cleanStake = +Number(stake || 0).toFixed(2);
     if (cleanStake < 20 || cleanStake > 50000 || isNaN(cleanStake)) {
       return { success: false, message: 'Stake must be between ৳20 and ৳50,000' };
@@ -11665,6 +12034,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!user.isLoggedIn || !user.id) {
       return { success: false, message: 'Please log in first to place a sports bet.' };
     }
+    if (user.isLocked) {
+      return { success: false, message: user.lockReason || 'Account is security locked.' };
+    }
+    void reportPlaySession('sports');
     const cleanAmt = +Number(amount || 0).toFixed(2);
     if (cleanAmt < 10 || cleanAmt > 50000) {
       return { success: false, message: 'Bet amount must be between ৳10 and ৳50,000.' };
@@ -11951,6 +12324,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         copyInviteCode,
         setUserTurnover,
         toggleUserBan,
+        toggleUserLock,
+        refreshUserLockStatus,
+        reportPlaySession,
         adminModifyUserBalance,
         holdUserBalance,
         releaseLockedBalance,

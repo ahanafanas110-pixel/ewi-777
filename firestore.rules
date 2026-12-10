@@ -42,14 +42,33 @@ service cloud.firestore {
     function isValidUser(data, userId) {
       return data is map
         && data.keys().hasAll(['id', 'balance'])
-        && data.keys().size() <= 105
+        && data.keys().size() <= 135
         && data.id is string && data.id == userId
         && data.balance is number && data.balance >= 0
         && (!('nickname' in data) || (data.nickname is string && data.nickname.size() <= 80))
         && (!('avatar' in data) || (data.avatar is string && data.avatar.size() <= 350000))
+        && (!('isLocked' in data) || data.isLocked is bool)
+        && (!('lockReason' in data) || (data.lockReason is string && data.lockReason.size() <= 240))
+        && (!('lockedAt' in data) || (data.lockedAt is string && data.lockedAt.size() <= 64))
+        && (!('lockedAtMs' in data) || data.lockedAtMs is number)
+        && (!('activeSessionId' in data) || (data.activeSessionId is string && data.activeSessionId.size() <= 128))
+        && (!('activeSessionSeenAtMs' in data) || data.activeSessionSeenAtMs is number)
+        && (!('activeSessionPlayAtMs' in data) || data.activeSessionPlayAtMs is number)
+        && (!('activeSessionDevice' in data) || (data.activeSessionDevice is string && data.activeSessionDevice.size() <= 120))
+        && (!('activeSessionGame' in data) || (data.activeSessionGame is string && data.activeSessionGame.size() <= 64))
         && (!('isMentor' in data) || data.isMentor is bool)
         && (!('isDemo' in data) || data.isDemo is bool)
         && (!('role' in data) || data.role in ['USER', 'AGENT', 'LEADER', 'VIP', 'ADMIN']);
+    }
+
+    function isValidWinGoHistory(data, modeId) {
+      return data is map
+        && data.keys().hasAll(['mode', 'items'])
+        && data.keys().hasOnly(['mode', 'items', 'updatedAt'])
+        && modeId in ['30s', '1m', '3m', '5m']
+        && data.mode is string && data.mode == modeId
+        && data.items is list && data.items.size() <= 500
+        && (!('updatedAt' in data) || data.updatedAt is number);
     }
 
     function isValidDeposit(data, depositId) {
@@ -434,6 +453,13 @@ service cloud.firestore {
       allow get, list: if true;
       allow create, update: if isValidId(betId) && isValidSportsBet(request.resource.data, betId);
       allow delete: if isValidId(betId);
+    }
+
+    // Shared 500-Result WinGo Draw History Cache per Mode
+    match /wingoHistory/{modeId} {
+      allow get, list: if true;
+      allow create, update: if modeId in ['30s', '1m', '3m', '5m'] && isValidWinGoHistory(request.resource.data, modeId);
+      allow delete: if false;
     }
   }
 }

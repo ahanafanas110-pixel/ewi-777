@@ -51,6 +51,15 @@ export interface User {
   illegalBetCount?: number;
   isBanned?: boolean;
   banReason?: string;
+  isLocked?: boolean;
+  lockReason?: string;
+  lockedAt?: string;
+  lockedAtMs?: number;
+  activeSessionId?: string;
+  activeSessionSeenAtMs?: number;
+  activeSessionPlayAtMs?: number;
+  activeSessionDevice?: string;
+  activeSessionGame?: string;
   role?: 'USER' | 'AGENT' | 'LEADER' | 'VIP' | 'ADMIN';
   isMentor?: boolean;
   isDemo?: boolean;

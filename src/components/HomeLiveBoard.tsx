@@ -3,18 +3,20 @@ import { Award, Trophy, User as UserIcon } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { apiUrl } from '../utils/phoneAndApi';
 import { getTranslation } from '../utils/i18n';
-import tileWingoImg from '../assets/images/wingo_light_logo_1796633233063.jpg';
-import tileEwiWingoImg from '../assets/images/deshi_wingo_light_logo_1796633233034.jpg';
-import tileEwiK3Img from '../assets/images/k3_light_logo_1796633234133.jpg';
-import tileEwi5DImg from '../assets/images/d5_light_logo_1796633234218.jpg';
-import aviatorImg from '../assets/images/game_icon_aviator_3d_1794734299543.jpg';
-import planeImg from '../assets/images/aviator_biplane_sunset_icon_1796900227816.jpg';
-import luckyJetImg from '../assets/images/lucky_jet_pilot_clean_1795168517207.jpg';
-import minesImg from '../assets/images/mines_diamond_icon_1794905505535.jpg';
-import binaryImg from '../assets/images/binary_light_logo_1796633237410.jpg';
-import goldImg from '../assets/images/gold_light_logo_1796633233787.jpg';
-import ludoImg from '../assets/images/ludo_realistic_icon_1795251767143.jpg';
-import coinFlipImg from '../assets/images/coin_flip_gold_logo_1794905505806.jpg';
+import {
+  TileWingoImg as tileWingoImg,
+  TileEwiWingoImg as tileEwiWingoImg,
+  TileEwiK3Img as tileEwiK3Img,
+  TileEwi5DImg as tileEwi5DImg,
+  TileAviatorImg as aviatorImg,
+  TilePlaneImg as planeImg,
+  TileLuckyJetImg as luckyJetImg,
+  TileMinesImg as minesImg,
+  TileBinaryImg as binaryImg,
+  TileGoldImg as goldImg,
+  TileLudoImg as ludoImg,
+  TileCoinFlipImg as coinFlipImg
+} from './DashboardArtwork';
 import podiumKingAvatarImg from '../assets/images/podium_avatar_king_1796557219755.jpg';
 import podiumSilverAvatarImg from '../assets/images/podium_avatar_silver_1796557218964.jpg';
 import podiumBronzeAvatarImg from '../assets/images/podium_avatar_bronze_1796557218975.jpg';

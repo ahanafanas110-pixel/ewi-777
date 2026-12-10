@@ -337,6 +337,7 @@ interface ServerStore {
   wingoBets: any[];
   lotteryBets: any[];
   lotteryResults: Record<string, any[]>;
+  wingoHistory: Record<string, any[]>;
   supportMessages: any[];
   supportTickets: any[];
   usdtBindRequests: any[];
@@ -391,6 +392,7 @@ const DEFAULT_STORE: ServerStore = {
   wingoBets: [],
   lotteryBets: [],
   lotteryResults: {},
+  wingoHistory: {},
   supportMessages: [],
   supportTickets: [],
   usdtBindRequests: [],
@@ -605,6 +607,7 @@ function loadStore(): ServerStore {
         wingoBets: Array.isArray(parsed.wingoBets) ? parsed.wingoBets : [],
         lotteryBets: Array.isArray(parsed.lotteryBets) ? parsed.lotteryBets : [],
         lotteryResults: parsed.lotteryResults && typeof parsed.lotteryResults === 'object' ? parsed.lotteryResults : {},
+        wingoHistory: parsed.wingoHistory && typeof parsed.wingoHistory === 'object' ? parsed.wingoHistory : {},
         supportMessages: Array.isArray(parsed.supportMessages) ? parsed.supportMessages : [],
         supportTickets: Array.isArray(parsed.supportTickets) ? parsed.supportTickets : [],
         usdtBindRequests: Array.isArray(parsed.usdtBindRequests) ? parsed.usdtBindRequests : [],
@@ -724,6 +727,13 @@ function trimStoreForScale(target: ServerStore) {
     for (const key of Object.keys(target.lotteryResults)) {
       if (Array.isArray(target.lotteryResults[key]) && target.lotteryResults[key].length > 50) {
         target.lotteryResults[key] = target.lotteryResults[key].slice(0, 50);
+      }
+    }
+  }
+  if (target.wingoHistory && typeof target.wingoHistory === 'object') {
+    for (const key of Object.keys(target.wingoHistory)) {
+      if (Array.isArray(target.wingoHistory[key]) && target.wingoHistory[key].length > 500) {
+        target.wingoHistory[key] = target.wingoHistory[key].slice(0, 500);
       }
     }
   }
@@ -1162,9 +1172,57 @@ async function hydrateStoreAndEnsureOwner() {
     }
 
     ensureOwnerUserInMemory();
+
+    // Hydrate up to 500 WinGo historical draws per mode from Firestore
+    const wingoModes = ['30s', '1m', '3m', '5m'];
+    const fbHistDocs = await Promise.all(
+      wingoModes.map((m) => getFirestoreDoc('wingoHistory', m).catch(() => null))
+    );
+    if (!store.wingoHistory || typeof store.wingoHistory !== 'object') {
+      store.wingoHistory = {};
+    }
+    wingoModes.forEach((m, idx) => {
+      const doc = fbHistDocs[idx];
+      if (doc && Array.isArray(doc.items) && doc.items.length > 0) {
+        const merged = mergeWingoHistoryServer(store.wingoHistory[m] || [], doc.items, 500);
+        store.wingoHistory[m] = merged;
+      }
+    });
   } catch (err) {
     console.error('Firestore boot hydration warning:', err);
   }
+}
+
+function mergeWingoHistoryServer(existingList: any[], incomingList: any[], maxItems = 500): any[] {
+  const byIssue = new Map<string, any>();
+  const ingest = (arr: any[]) => {
+    for (const raw of arr || []) {
+      const issue = String(raw?.issueNumber ?? raw?.periodNumber ?? raw?.issue ?? '').trim();
+      const numVal = Number(raw?.number ?? raw?.num ?? NaN);
+      if (!issue || Number.isNaN(numVal)) continue;
+      const cleanNum = Math.min(9, Math.max(0, Math.round(numVal)));
+      const normalized = {
+        issueNumber: issue,
+        periodNumber: issue,
+        number: String(cleanNum),
+        time: String(raw?.time || raw?.drawTime || raw?.createTime || ''),
+        ...(raw?.premium !== undefined ? { premium: String(raw.premium) } : {})
+      };
+      if (!byIssue.has(issue)) {
+        byIssue.set(issue, normalized);
+      }
+    }
+  };
+  ingest(incomingList);
+  ingest(existingList);
+  return Array.from(byIssue.values())
+    .sort((a, b) => {
+      const ia = String(a.issueNumber || '');
+      const ib = String(b.issueNumber || '');
+      if (ia.length !== ib.length) return ib.length - ia.length;
+      return ib.localeCompare(ia);
+    })
+    .slice(0, maxItems);
 }
 
 async function startServer() {
@@ -1660,6 +1718,60 @@ async function startServer() {
     target.updatedAt = Math.max(nowMs, Number(target.updatedAt || 0));
   }
 
+  function evaluateConcurrentSessionLock(
+    target: any,
+    rawSessionId?: string,
+    opts?: { isPlay?: boolean; deviceName?: string; gameName?: string }
+  ): { locked: boolean; newlyLocked: boolean; lockReason?: string } {
+    if (!target) return { locked: false, newlyLocked: false };
+    const normPhone = normalizePhoneServer(target.phone || '');
+    if (target.isDemo || normPhone === '0199' || String(target.role || '').toUpperCase() === 'ADMIN') {
+      return { locked: false, newlyLocked: false };
+    }
+    if (target.isLocked) {
+      return {
+        locked: true,
+        newlyLocked: false,
+        lockReason: target.lockReason || 'Account locked: Simultaneous login/play detected on 2 mobile devices.'
+      };
+    }
+
+    const clientSid = String(rawSessionId || '').trim().slice(0, 80);
+    if (!clientSid) return { locked: false, newlyLocked: false };
+
+    const now = Date.now();
+    const prevSid = String(target.activeSessionId || '').trim();
+    const prevSeenAt = Number(target.activeSessionSeenAtMs || 0);
+    const prevPlayAt = Number(target.activeSessionPlayAtMs || 0);
+
+    const isDifferentDevice = Boolean(prevSid && prevSid !== clientSid);
+    const isPrevPlayingRecently = prevPlayAt > 0 && now - prevPlayAt < 10 * 60 * 1000;
+    const isPrevLoggedRecently = prevSeenAt > 0 && now - prevSeenAt < 3 * 60 * 1000;
+    const isConcurrentWhilePlaying =
+      Boolean(opts?.isPlay) && prevSeenAt > 0 && now - prevSeenAt < 10 * 60 * 1000;
+
+    if (isDifferentDevice && (isPrevPlayingRecently || isConcurrentWhilePlaying || isPrevLoggedRecently)) {
+      const reason = `Security Lock: Logged in / playing from 2 mobile devices at the same time (${target.activeSessionDevice || 'Device 1'} & ${opts?.deviceName || target.deviceName || 'Device 2'}).`;
+      target.isLocked = true;
+      target.lockReason = reason;
+      target.lockedAt = new Date(now).toISOString();
+      target.lockedAtMs = now;
+      target.updatedAt = now;
+      saveStore(store);
+      patchFirestoreDoc('users', String(target.id), target).catch(() => false);
+      return { locked: true, newlyLocked: true, lockReason: reason };
+    }
+
+    target.activeSessionId = clientSid;
+    target.activeSessionSeenAtMs = now;
+    if (opts?.deviceName) target.activeSessionDevice = opts.deviceName;
+    if (opts?.isPlay) {
+      target.activeSessionPlayAtMs = now;
+      if (opts?.gameName) target.activeSessionGame = String(opts.gameName).slice(0, 40);
+    }
+    return { locked: false, newlyLocked: false };
+  }
+
   app.post('/api/auth/register', async (req, res) => {
     if (store.settings.registrationEnabled === false) {
       return res.status(403).json({ success: false, message: 'New user registration is currently disabled by Administrator' });
@@ -1814,7 +1926,16 @@ async function startServer() {
   });
 
   app.post('/api/auth/login', async (req, res) => {
-    const { identifier, password, clientTimezone, clientUtcOffset, clientPublicIp, clientIpIntel, deviceName } = req.body;
+    const {
+      identifier,
+      password,
+      clientTimezone,
+      clientUtcOffset,
+      clientPublicIp,
+      clientIpIntel,
+      deviceName,
+      deviceSessionId
+    } = req.body;
     if (!identifier || !password) {
       return res.status(400).json({ success: false, message: 'Phone/email and password are required' });
     }
@@ -1877,6 +1998,22 @@ async function startServer() {
       deviceName: resolvedDevice,
       recordVisit: true
     });
+
+    const lockCheck = evaluateConcurrentSessionLock(existing, deviceSessionId, {
+      isPlay: false,
+      deviceName: resolvedDevice
+    });
+    if (lockCheck.locked) {
+      const { loginPasswordHash: _lphLocked, ...safeLocked } = existing;
+      return res.status(423).json({
+        success: false,
+        locked: true,
+        lockReason: lockCheck.lockReason,
+        user: safeLocked,
+        message: 'Account locked due to dual-mobile login while active. Please contact Admin.'
+      });
+    }
+
     saveStore(store);
     patchFirestoreDoc('users', String(existing.id), existing).catch(() => false);
 
@@ -1887,7 +2024,20 @@ async function startServer() {
   const ipFirestoreSyncAt = new Map<string, number>();
 
   app.post('/api/users/ip-ping', async (req, res) => {
-    const { userId, uid, phone, clientTimezone, clientUtcOffset, clientPublicIp, clientIpIntel, deviceName, sessionVisit } = req.body || {};
+    const {
+      userId,
+      uid,
+      phone,
+      clientTimezone,
+      clientUtcOffset,
+      clientPublicIp,
+      clientIpIntel,
+      deviceName,
+      sessionVisit,
+      deviceSessionId,
+      isPlaying,
+      activeGame
+    } = req.body || {};
     const clientIp = resolveBestClientIp(req, clientPublicIp || clientIpIntel?.publicIp);
     const intel = await inspectIpIntelligence(clientIp, clientTimezone, req.headers, clientUtcOffset, clientIpIntel);
     const target = findUserServer(userId, uid, phone);
@@ -1901,7 +2051,13 @@ async function startServer() {
         String(deviceName || '').trim() ||
         parseDeviceNameNode(String(req.headers['user-agent'] || '')) ||
         target.deviceName;
+      const lockCheck = evaluateConcurrentSessionLock(target, deviceSessionId, {
+        isPlay: Boolean(isPlaying),
+        deviceName: resolvedDevice,
+        gameName: activeGame
+      });
       const telemetryChanged =
+        lockCheck.newlyLocked ||
         Boolean(sessionVisit) ||
         (clientIp !== 'Unknown' && prevIp !== clientIp) ||
         resolvedDevice !== prevDev ||
@@ -1917,7 +2073,7 @@ async function startServer() {
         const targetId = String(target.id);
         const now = Date.now();
         const lastSync = ipFirestoreSyncAt.get(targetId) || 0;
-        if (sessionVisit || now - lastSync >= 180_000) {
+        if (lockCheck.newlyLocked || sessionVisit || now - lastSync >= 180_000) {
           if (ipFirestoreSyncAt.size > 50_000) ipFirestoreSyncAt.clear();
           ipFirestoreSyncAt.set(targetId, now);
           patchFirestoreDoc('users', targetId, target).catch(() => false);
@@ -1925,8 +2081,92 @@ async function startServer() {
       }
       const { loginPasswordHash: _lph, ...safeTarget } = target;
       updatedUser = safeTarget;
+      if (lockCheck.locked) {
+        return res.json({
+          success: true,
+          locked: true,
+          lockReason: lockCheck.lockReason,
+          intel,
+          user: updatedUser
+        });
+      }
     }
     res.json({ success: true, intel, user: updatedUser });
+  });
+
+  app.post('/api/security/session-check', async (req, res) => {
+    const { userId, uid, phone, deviceSessionId, isPlaying, activeGame, deviceName } = req.body || {};
+    let target = findUserServer(userId, uid, phone);
+    if (!target && userId) {
+      const fbDoc = await getFirestoreDoc('users', String(userId)).catch(() => null);
+      if (fbDoc) {
+        target = { ...fbDoc, id: String(fbDoc.id || userId) };
+        store.users.push(target);
+      }
+    }
+    if (!target) {
+      return res.json({ success: true, locked: false });
+    }
+    const resolvedDevice =
+      String(deviceName || '').trim() ||
+      parseDeviceNameNode(String(req.headers['user-agent'] || '')) ||
+      target.deviceName;
+    const lockCheck = evaluateConcurrentSessionLock(target, deviceSessionId, {
+      isPlay: Boolean(isPlaying),
+      deviceName: resolvedDevice,
+      gameName: activeGame
+    });
+    saveStore(store);
+    const { loginPasswordHash: _lph, ...safeTarget } = target;
+    if (lockCheck.locked) {
+      return res.status(423).json({
+        success: false,
+        locked: true,
+        lockReason: lockCheck.lockReason,
+        user: safeTarget,
+        message: lockCheck.lockReason || 'Account locked due to dual-mobile session.'
+      });
+    }
+    res.json({ success: true, locked: false, user: safeTarget });
+  });
+
+  app.post('/api/users/toggle-lock', async (req, res) => {
+    const { userId, userPhone, fallbackUser, isLocked, reason } = req.body || {};
+    const targetKey = String(userId || fallbackUser?.id || '').trim();
+    const normPhone = normalizePhoneServer(String(userPhone || fallbackUser?.phone || ''));
+    let target =
+      findUserServer(targetKey, targetKey, normPhone) ||
+      (fallbackUser ? { ...fallbackUser, id: String(fallbackUser.id || targetKey) } : null);
+    if (!target && targetKey) {
+      const fbDoc = await getFirestoreDoc('users', targetKey).catch(() => null);
+      if (fbDoc) {
+        target = { ...fbDoc, id: String(fbDoc.id || targetKey) };
+        store.users.push(target);
+      }
+    }
+    if (!target) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+    const nowMs = Date.now();
+    const nextLocked = isLocked !== undefined ? Boolean(isLocked) : !Boolean(target.isLocked);
+    const nextReason = nextLocked
+      ? String(reason || '').trim() || 'Account locked by Administrator (Multi-Device Policy)'
+      : '';
+    target.isLocked = nextLocked;
+    target.lockReason = nextReason;
+    target.lockedAt = nextLocked ? new Date(nowMs).toISOString() : '';
+    target.lockedAtMs = nextLocked ? nowMs : 0;
+    if (!nextLocked) {
+      target.activeSessionId = '';
+      target.activeSessionSeenAtMs = 0;
+      target.activeSessionPlayAtMs = 0;
+      target.activeSessionGame = '';
+    }
+    target.updatedAt = nowMs;
+    saveStore(store);
+    await patchFirestoreDoc('users', String(target.id), target).catch(() => false);
+    const { loginPasswordHash: _lph, ...safeTarget } = target;
+    res.json({ success: true, isLocked: nextLocked, user: safeTarget });
   });
 
   app.get('/api/security/ip-report', async (req, res) => {
@@ -2111,6 +2351,27 @@ async function startServer() {
           existing.lockedBalance !== undefined
             ? Math.max(0, Number(existing.lockedBalance) || 0)
             : Math.max(0, Number(clientUser.lockedBalance) || 0);
+        const authoritativeSecurityLock =
+          existing.isLocked !== undefined ? Boolean(existing.isLocked) : Boolean(clientUser.isLocked);
+        const authoritativeLockReason = authoritativeSecurityLock
+          ? existing.lockReason || clientUser.lockReason || 'Multi-device session lock'
+          : '';
+        const authoritativeLockedAt = authoritativeSecurityLock ? existing.lockedAt || clientUser.lockedAt || '' : '';
+        const authoritativeLockedAtMs = authoritativeSecurityLock ? Number(existing.lockedAtMs || clientUser.lockedAtMs || 0) : 0;
+        const authoritativeSessionId =
+          existing.activeSessionId !== undefined ? existing.activeSessionId : clientUser.activeSessionId;
+        const authoritativeSessionSeenAtMs =
+          existing.activeSessionSeenAtMs !== undefined
+            ? existing.activeSessionSeenAtMs
+            : clientUser.activeSessionSeenAtMs;
+        const authoritativeSessionPlayAtMs =
+          existing.activeSessionPlayAtMs !== undefined
+            ? existing.activeSessionPlayAtMs
+            : clientUser.activeSessionPlayAtMs;
+        const authoritativeSessionGame =
+          existing.activeSessionGame !== undefined ? existing.activeSessionGame : clientUser.activeSessionGame;
+        const authoritativeSessionDevice =
+          existing.activeSessionDevice !== undefined ? existing.activeSessionDevice : clientUser.activeSessionDevice;
         const mergedIpHist = Array.from(
           new Set(
             [
@@ -2151,6 +2412,15 @@ async function startServer() {
           ...clientUser,
           balance: Math.max(0, Number(clientUser.balance ?? existing.balance ?? 0) || 0),
           lockedBalance: authoritativeLocked,
+          isLocked: authoritativeSecurityLock,
+          lockReason: authoritativeLockReason,
+          lockedAt: authoritativeLockedAt,
+          lockedAtMs: authoritativeLockedAtMs,
+          activeSessionId: authoritativeSessionId,
+          activeSessionSeenAtMs: authoritativeSessionSeenAtMs,
+          activeSessionPlayAtMs: authoritativeSessionPlayAtMs,
+          activeSessionGame: authoritativeSessionGame,
+          activeSessionDevice: authoritativeSessionDevice,
           isMentor: authoritativeMentor,
           isDemo: authoritativeDemo,
           avatar: preservedAvatar,
@@ -2301,6 +2571,17 @@ async function startServer() {
         ...(patch.balance !== undefined ? { balance: Math.max(0, Number(patch.balance) || 0) } : {}),
         ...(patch.lockedBalance !== undefined
           ? { lockedBalance: Math.max(0, Number(patch.lockedBalance) || 0) }
+          : {}),
+        ...(patch.isLocked === false
+          ? {
+              lockReason: '',
+              lockedAt: '',
+              lockedAtMs: 0,
+              activeSessionId: '',
+              activeSessionSeenAtMs: 0,
+              activeSessionPlayAtMs: 0,
+              activeSessionGame: ''
+            }
           : {})
       };
       store.users[idx] = { ...store.users[idx], ...normalizedPatch, updatedAt: Number(normalizedPatch.updatedAt || Date.now()) };
@@ -4013,6 +4294,36 @@ async function startServer() {
         targetUid: String(u.uid || u.id)
       });
       return res.json({ success: true, isBanned: nextBanned });
+    }
+
+    if (op === 'toggle_lock') {
+      const targetKey = String(req.body?.userId || '');
+      const uLocal = (store.users || []).find((x) => x.id === targetKey || x.uid === targetKey);
+      const uFb = await getFirestoreDoc('users', targetKey).catch(() => null);
+      const u = uFb || uLocal;
+      if (!u) return res.status(404).json({ success: false, message: 'User not found' });
+      const nextLocked = req.body?.isLocked !== undefined ? Boolean(req.body.isLocked) : !Boolean(u.isLocked);
+      const reason = String(req.body?.lockReason || '').trim() || (nextLocked ? `Locked by Mentor ${mentor.name}` : '');
+      const lockFields = nextLocked
+        ? { isLocked: true, lockReason: reason, lockedAt: new Date(nowMs).toISOString(), lockedAtMs: nowMs, updatedAt: nowMs }
+        : {
+            isLocked: false,
+            lockReason: '',
+            lockedAt: '',
+            lockedAtMs: 0,
+            activeSessionId: '',
+            activeSessionSeenAtMs: 0,
+            activeSessionPlayAtMs: 0,
+            activeSessionGame: '',
+            updatedAt: nowMs
+          };
+      if (uLocal) Object.assign(uLocal, lockFields);
+      saveStore(store);
+      await patchFirestoreDoc('users', String(u.id || targetKey), { ...u, ...lockFields }).catch(() => false);
+      await pushLog('user_lock_toggled', `${nextLocked ? 'Locked' : 'Unlocked'} UID ${u.uid || u.id}`, {
+        targetUid: String(u.uid || u.id)
+      });
+      return res.json({ success: true, isLocked: nextLocked });
     }
 
     if (op === 'adjust_turnover') {
@@ -5922,6 +6233,38 @@ async function startServer() {
 
   const lotteryUpstreamCache: Record<string, { list: any[]; expiresAt: number; freshUntil: number }> = {};
   const lotteryUpstreamInFlight = new Map<string, Promise<{ list: any[]; source: string }>>();
+  const wingoFbSyncAt: Record<string, { head: string; count: number; ts: number }> = {};
+
+  function persistWingoHistoryModeServer(modeParam: string, incomingList: any[]) {
+    if (!['30s', '1m', '3m', '5m'].includes(modeParam)) return [];
+    if (!store.wingoHistory || typeof store.wingoHistory !== 'object') {
+      store.wingoHistory = {};
+    }
+    const merged = mergeWingoHistoryServer(store.wingoHistory[modeParam] || [], incomingList, 500);
+    store.wingoHistory[modeParam] = merged;
+    const head = String(merged[0]?.issueNumber || '');
+    const count = merged.length;
+    const prevSync = wingoFbSyncAt[modeParam];
+    const now = Date.now();
+    if (
+      count > 0 &&
+      (!prevSync || prevSync.head !== head || count > prevSync.count || now - prevSync.ts > 60_000)
+    ) {
+      wingoFbSyncAt[modeParam] = { head, count, ts: now };
+      saveStore(store);
+      patchFirestoreDoc('wingoHistory', modeParam, {
+        mode: modeParam,
+        items: merged.map((item) => ({
+          issueNumber: String(item.issueNumber || ''),
+          number: Math.min(9, Math.max(0, Math.round(Number(item.number) || 0))),
+          time: String(item.time || ''),
+          ...(item.premium !== undefined ? { premium: String(item.premium) } : {})
+        })),
+        updatedAt: now
+      }).catch(() => false);
+    }
+    return merged;
+  }
 
   function buildDailyIssueNumber(
     game: 'wingo' | 'k3' | 'd5',
@@ -5960,12 +6303,14 @@ async function startServer() {
       typeof mode === 'string' &&
       Array.isArray(list) &&
       list.length > 0 &&
-      list[0]?.issueNumber
+      (list[0]?.issueNumber || list[0]?.periodNumber)
     ) {
-      const key = `${game}:${mode.toLowerCase()}`;
+      const cleanMode = mode.toLowerCase();
+      const key = `${game}:${cleanMode}`;
       const now = Date.now();
+      const mergedList = game === 'wingo' ? persistWingoHistoryModeServer(cleanMode, list) : list.slice(0, 50);
       lotteryUpstreamCache[key] = {
-        list: list.slice(0, 50),
+        list: mergedList,
         freshUntil: now + 10_000,
         expiresAt: now + 90_000
       };
@@ -5973,12 +6318,29 @@ async function startServer() {
     res.json({ success: true });
   });
 
+  app.post('/api/wingo/history/push', (req, res) => {
+    const { mode, list, item } = req.body || {};
+    const modeParam = String(mode || '30s').toLowerCase();
+    const incoming = Array.isArray(list) ? list : item ? [item] : [];
+    if (incoming.length > 0) {
+      const merged = persistWingoHistoryModeServer(modeParam, incoming);
+      return res.json({ success: true, count: merged.length, list: merged });
+    }
+    res.json({ success: true, count: (store.wingoHistory?.[modeParam] || []).length });
+  });
+
   app.get('/api/wingo/history', async (req, res) => {
     const modeParam = String(req.query.mode || '30s').toLowerCase();
+    const limitParam = Math.min(500, Math.max(10, Number(req.query.limit) || 500));
     const cacheKey = `wingo:${modeParam}`;
     const existingCache = lotteryUpstreamCache[cacheKey];
     if (existingCache && existingCache.freshUntil > Date.now() && existingCache.list.length > 0) {
-      return res.json({ success: true, list: existingCache.list, source: 'cache' });
+      const mergedCached = persistWingoHistoryModeServer(modeParam, existingCache.list);
+      return res.json({
+        success: true,
+        list: (mergedCached.length > 0 ? mergedCached : existingCache.list).slice(0, limitParam),
+        source: 'cache'
+      });
     }
 
     let pending = lotteryUpstreamInFlight.get(cacheKey);
@@ -6011,7 +6373,7 @@ async function startServer() {
             const text = await upstream.text();
             if (text.trim().startsWith('{')) {
               const parsed = JSON.parse(text);
-              let list = parsed?.data?.list || parsed?.list || [];
+              const list = parsed?.data?.list || parsed?.list || [];
               if (Array.isArray(list) && list.length > 0) {
                 if (list.length < 50) {
                   try {
@@ -6048,18 +6410,23 @@ async function startServer() {
                     }
                   } catch {}
                 }
-                const sliced = list.slice(0, 50);
+                const merged500 = persistWingoHistoryModeServer(modeParam, list);
                 const now = Date.now();
                 lotteryUpstreamCache[cacheKey] = {
-                  list: sliced,
+                  list: merged500,
                   freshUntil: now + 10_000,
                   expiresAt: now + 90_000
                 };
-                return { list: sliced, source: 'api' };
+                return { list: merged500, source: 'api' };
               }
             }
           }
         } catch {}
+
+        const storedHistory = store.wingoHistory?.[modeParam];
+        if (Array.isArray(storedHistory) && storedHistory.length > 0) {
+          return { list: storedHistory.slice(0, 500), source: 'cache' };
+        }
 
         const cached = lotteryUpstreamCache[cacheKey];
         if (cached && cached.expiresAt > Date.now() && cached.list.length > 0) {
@@ -6070,7 +6437,7 @@ async function startServer() {
         const nowMs = Date.now();
         const curIdx = Math.floor(Math.floor(nowMs / 1000) / dur);
         const list: any[] = [];
-        for (let i = 1; i <= 50; i++) {
+        for (let i = 1; i <= 120; i++) {
           const pIdx = curIdx - i;
           const issueMs = pIdx * dur * 1000;
           const d = new Date(issueMs);
@@ -6082,12 +6449,13 @@ async function startServer() {
             time: d.toTimeString().slice(0, 8)
           });
         }
+        const mergedFallback = persistWingoHistoryModeServer(modeParam, list);
         lotteryUpstreamCache[cacheKey] = {
-          list,
+          list: mergedFallback,
           freshUntil: nowMs + 8_000,
           expiresAt: nowMs + 30_000
         };
-        return { list, source: 'synced' };
+        return { list: mergedFallback, source: 'synced' };
       })().finally(() => {
         lotteryUpstreamInFlight.delete(cacheKey);
       });
@@ -6095,7 +6463,7 @@ async function startServer() {
     }
 
     const result = await pending;
-    return res.json({ success: true, list: result.list, source: result.source });
+    return res.json({ success: true, list: result.list.slice(0, limitParam), source: result.source });
   });
 
   app.get('/api/k3/history', async (req, res) => {
@@ -8615,17 +8983,66 @@ async function startServer() {
     return res.send(jsonStr);
   });
 
+  const activeBinaryStakes: Array<{
+    id: string;
+    userId: string;
+    asset: string;
+    direction: 'UP' | 'DOWN';
+    amount: number;
+    endTime: number;
+  }> = [];
+
+  function buildActiveBinaryPool(asset?: string) {
+    const now = Date.now();
+    // Prune bets expired more than 8s ago so finished trades never pollute live HIGH_BET_LOSS pools
+    for (let i = activeBinaryStakes.length - 1; i >= 0; i--) {
+      if (activeBinaryStakes[i].endTime + 8000 < now) {
+        activeBinaryStakes.splice(i, 1);
+      }
+    }
+    const cleanAssetFilter = asset ? String(asset) : '';
+    const poolsByAsset: Record<string, { up: number; down: number }> = {};
+    for (const st of activeBinaryStakes) {
+      if (cleanAssetFilter && st.asset !== cleanAssetFilter) continue;
+      if (!poolsByAsset[st.asset]) poolsByAsset[st.asset] = { up: 0, down: 0 };
+      if (st.direction === 'UP') poolsByAsset[st.asset].up += st.amount;
+      else poolsByAsset[st.asset].down += st.amount;
+    }
+    return poolsByAsset;
+  }
+
   app.post('/api/binary/bet', (req, res) => {
-    const { userId, uid, phone, amount } = req.body || {};
+    const { userId, uid, phone, amount, asset, direction, endTime, betId } = req.body || {};
     const numAmt = Number(amount) || 0;
     const binUser = findUserServer(userId, uid, phone);
+    if (binUser && binUser.isLocked) {
+      return res.status(423).json({
+        success: false,
+        locked: true,
+        lockReason: binUser.lockReason || 'Account locked due to concurrent mobile access.',
+        message: 'Account locked. Please contact Admin.'
+      });
+    }
     if (binUser && numAmt > 0 && getPlayableBalanceServer(binUser) < numAmt) {
       return res.status(403).json({
         success: false,
         message: 'Insufficient playable balance for trading.'
       });
     }
-    res.json({ success: true });
+    if (asset && (direction === 'UP' || direction === 'DOWN') && numAmt > 0) {
+      const safeEnd = Number(endTime) > Date.now() ? Number(endTime) : Date.now() + 60_000;
+      activeBinaryStakes.push({
+        id: String(betId || `bin_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`),
+        userId: String(userId || binUser?.id || ''),
+        asset: String(asset),
+        direction,
+        amount: numAmt,
+        endTime: safeEnd
+      });
+      if (activeBinaryStakes.length > 2000) activeBinaryStakes.splice(0, 500);
+    }
+    const pool = asset ? buildActiveBinaryPool(String(asset))[String(asset)] || { up: 0, down: 0 } : { up: 0, down: 0 };
+    res.json({ success: true, pool });
   });
 
   app.get('/api/market-pools', (req, res) => {
@@ -8633,9 +9050,28 @@ async function startServer() {
     const cutoff = Date.now() - 20 * 60 * 1000;
     const activePools: Record<string, any> = {};
     for (const [k, v] of Object.entries(store.marketPools || {})) {
+      if (k.startsWith('binary_')) continue;
       if (v && Number(v.updatedAt || 0) >= cutoff) {
         activePools[k] = v;
       }
+    }
+    // Recompute live binary_*_live pools strictly from unexpired trades so HIGH_BET_LOSS stays accurate
+    const liveBinPools = buildActiveBinaryPool();
+    for (const [assetName, totals] of Object.entries(liveBinPools)) {
+      const poolId = `binary_${assetName.replace(/[^a-zA-Z0-9_-]/g, '_')}_live`;
+      activePools[poolId] = {
+        poolId,
+        game: 'binary',
+        mode: assetName,
+        period: 'live',
+        selections: {
+          UP: +totals.up.toFixed(2),
+          DOWN: +totals.down.toFixed(2)
+        },
+        totalAmount: +(totals.up + totals.down).toFixed(2),
+        betCount: activeBinaryStakes.filter((b) => b.asset === assetName).length,
+        updatedAt: Date.now()
+      };
     }
     store.marketPools = activePools;
     res.json({ success: true, pools: activePools });
@@ -8647,6 +9083,9 @@ async function startServer() {
     const numAmt = Number(amount) || 0;
     if (!cleanId || !game || numAmt <= 0) {
       return res.status(400).json({ success: false, message: 'Invalid market pool bet payload' });
+    }
+    if (game === 'binary') {
+      return res.json({ success: true, delegatedToBinaryEndpoint: true });
     }
     if (userId || uid || phone) {
       const poolUser = findUserServer(userId, uid, phone);

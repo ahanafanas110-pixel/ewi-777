@@ -29,6 +29,8 @@ import type {
   Transaction,
   User,
   WinGoBet,
+  WinGoMode,
+  WinGoResult,
   WithdrawRequest,
   AppNotification,
   LudoRoom,
@@ -1773,3 +1775,98 @@ export async function saveEwalletModifyRequestToFirebase(req: EwalletModifyReque
     logFirestoreNonFatal(error, OperationType.WRITE, path);
   }
 }
+
+// ================= SHARED 500-RESULT WINGO DRAW HISTORY =================
+
+const COMPACT_WINGO_HISTORY_MAX = 500;
+
+export function compactWingoHistoryItems(items: WinGoResult[], mode: WinGoMode): WinGoResult[] {
+  const seen = new Set<string>();
+  const clean: WinGoResult[] = [];
+  for (const row of items) {
+    const p = String(row?.periodNumber || '').trim();
+    const num = Number(row?.number);
+    if (!p || seen.has(p) || Number.isNaN(num)) continue;
+    seen.add(p);
+    const safeNum = Math.min(9, Math.max(0, Math.round(num)));
+    clean.push({
+      periodNumber: p,
+      number: safeNum,
+      color:
+        row.color ||
+        (safeNum === 0
+          ? 'red-violet'
+          : safeNum === 5
+          ? 'green-violet'
+          : safeNum % 2 === 1
+          ? 'green'
+          : 'red'),
+      size: row.size || (safeNum >= 5 ? 'big' : 'small'),
+      time: String(row.time || '').slice(0, 20),
+      mode,
+      source: row.source === 'api' ? 'api' : 'local'
+    });
+  }
+  clean.sort((a, b) => {
+    if (a.periodNumber.length === b.periodNumber.length) {
+      return b.periodNumber.localeCompare(a.periodNumber);
+    }
+    return b.periodNumber.length - a.periodNumber.length || b.periodNumber.localeCompare(a.periodNumber);
+  });
+  return clean.slice(0, COMPACT_WINGO_HISTORY_MAX);
+}
+
+export async function getWingoHistoryFromFirebase(mode: WinGoMode): Promise<WinGoResult[]> {
+  if (isFirestoreQuotaCooldownActive()) return [];
+  const safeMode: WinGoMode = ['30s', '1m', '3m', '5m'].includes(mode) ? mode : '30s';
+  const path = `wingoHistory/${safeMode}`;
+  try {
+    const snap = await getDoc(doc(db, 'wingoHistory', safeMode));
+    if (!snap.exists()) return [];
+    const data = snap.data() as { items?: WinGoResult[] };
+    return Array.isArray(data?.items) ? compactWingoHistoryItems(data.items, safeMode) : [];
+  } catch (error) {
+    logFirestoreNonFatal(error, OperationType.GET, path);
+    return [];
+  }
+}
+
+export async function saveWingoHistoryToFirebase(mode: WinGoMode, items: WinGoResult[]): Promise<void> {
+  if (isFirestoreQuotaCooldownActive() || !Array.isArray(items) || items.length === 0) return;
+  const safeMode: WinGoMode = ['30s', '1m', '3m', '5m'].includes(mode) ? mode : '30s';
+  const compact = compactWingoHistoryItems(items, safeMode);
+  if (compact.length === 0) return;
+  const path = `wingoHistory/${safeMode}`;
+  try {
+    await setDoc(doc(db, 'wingoHistory', safeMode), {
+      mode: safeMode,
+      items: compact,
+      updatedAt: Date.now()
+    });
+  } catch (error) {
+    logFirestoreNonFatal(error, OperationType.WRITE, path);
+  }
+}
+
+export function subscribeWingoHistoryInFirebase(
+  mode: WinGoMode,
+  onUpdate: (items: WinGoResult[]) => void
+): Unsubscribe {
+  if (isFirestoreQuotaCooldownActive()) return () => {};
+  const safeMode: WinGoMode = ['30s', '1m', '3m', '5m'].includes(mode) ? mode : '30s';
+  const path = `wingoHistory/${safeMode}`;
+  return onSnapshot(
+    doc(db, 'wingoHistory', safeMode),
+    (snap) => {
+      if (!snap.exists()) return;
+      const data = snap.data() as { items?: WinGoResult[] };
+      if (Array.isArray(data?.items) && data.items.length > 0) {
+        onUpdate(compactWingoHistoryItems(data.items, safeMode));
+      }
+    },
+    (error) => {
+      logFirestoreNonFatal(error, OperationType.GET, path);
+    }
+  );
+}
+

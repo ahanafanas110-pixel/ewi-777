@@ -1,6 +1,5 @@
 import React from 'react';
 import aviatorGameIconImg from '../assets/images/game_icon_aviator_3d_1794734299543.jpg';
-import goldMarketIconImg from '../assets/images/gold_trading_emblem_1795251766450.jpg';
 
 /**
  * Crisp Cyan/Slate Safe Plate Logo (keeps PinkSafePlateLogo export name for compatibility)
@@ -410,20 +409,158 @@ export const CustomerServiceLogo: React.FC<{ size?: number; className?: string }
 };
 
 /**
- * Gold Market Card Emblem (ES-imported Gold Bars asset)
+ * Pure Transparent 3D Sapphire/Cyan Liquid Crystal Waterdrop Logo for Binary Market
+ */
+export const BinaryWaterdropLogo: React.FC<{ size?: number; className?: string }> = ({
+  size = 36,
+  className = ''
+}) => {
+  const uid = React.useId().replace(/:/g, '');
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 100 100"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={`inline-block flex-shrink-0 select-none bg-transparent ${className}`}
+      aria-label="Binary Waterdrop"
+    >
+      <defs>
+        <linearGradient id={`binDropBody_${uid}`} x1="25%" y1="8%" x2="78%" y2="94%">
+          <stop offset="0%" stopColor="#A5F3FC" stopOpacity="0.96" />
+          <stop offset="32%" stopColor="#06B6D4" stopOpacity="0.92" />
+          <stop offset="72%" stopColor="#0891B2" stopOpacity="0.95" />
+          <stop offset="100%" stopColor="#0E7490" stopOpacity="0.98" />
+        </linearGradient>
+        <radialGradient id={`binDropCore_${uid}`} cx="38%" cy="55%" r="55%">
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.55" />
+          <stop offset="55%" stopColor="#67E8F9" stopOpacity="0.22" />
+          <stop offset="100%" stopColor="#0891B2" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id={`binDropRim_${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.9" />
+          <stop offset="50%" stopColor="#CFFAFE" stopOpacity="0.45" />
+          <stop offset="100%" stopColor="#0284C7" stopOpacity="0.65" />
+        </linearGradient>
+        <filter id={`binDropGlow_${uid}`} x="-20%" y="-15%" width="140%" height="140%">
+          <feDropShadow dx="0" dy="4" stdDeviation="4" floodColor="#0891B2" floodOpacity="0.28" />
+        </filter>
+      </defs>
+
+      <g filter={`url(#binDropGlow_${uid})`}>
+        <path
+          d="M50 8C50 8 20 42.5 20 63.5C20 80.3 33.4 93 50 93C66.6 93 80 80.3 80 63.5C80 42.5 50 8 50 8Z"
+          fill={`url(#binDropBody_${uid})`}
+          stroke={`url(#binDropRim_${uid})`}
+          strokeWidth="2.2"
+        />
+        <path
+          d="M50 12C50 12 24 44 24 63C24 77.6 35.6 89 50 89C64.4 89 76 77.6 76 63C76 44 50 12 50 12Z"
+          fill={`url(#binDropCore_${uid})`}
+        />
+        {/* Crisp upward candlestick motif floating cleanly inside droplet */}
+        <g opacity="0.92">
+          <line x1="38" y1="53" x2="38" y2="75" stroke="#ECFEFF" strokeWidth="2.1" strokeLinecap="round" />
+          <rect x="35" y="59" width="6" height="10" rx="1.8" fill="#FFFFFF" />
+          <line x1="50" y1="45" x2="50" y2="73" stroke="#ECFEFF" strokeWidth="2.1" strokeLinecap="round" />
+          <rect x="47" y="51" width="6" height="14" rx="1.8" fill="#A7F3D0" />
+          <line x1="62" y1="38" x2="62" y2="68" stroke="#ECFEFF" strokeWidth="2.1" strokeLinecap="round" />
+          <rect x="59" y="43" width="6" height="15" rx="1.8" fill="#FFFFFF" />
+        </g>
+        {/* Specular liquid glass shine */}
+        <path
+          d="M36 42C30.5 50.5 28.5 58.5 29.8 66.5C30.3 69.2 33.8 69.5 34.4 66.7C35.3 61.5 36.8 53.5 41.2 44.8C42.4 42.3 37.8 39.4 36 42Z"
+          fill="#FFFFFF"
+          opacity="0.65"
+        />
+        <circle cx="43.5" cy="31.5" r="2.8" fill="#FFFFFF" opacity="0.82" />
+      </g>
+    </svg>
+  );
+};
+
+/**
+ * Pure Transparent 3D Molten Gold Crystal Waterdrop Logo for Gold Market (XAU/USD)
  */
 export const GoldMarketLogo: React.FC<{ size?: number; className?: string }> = ({
   size = 32,
   className = ''
 }) => {
+  const uid = React.useId().replace(/:/g, '');
   return (
-    <img
-      src={goldMarketIconImg}
-      alt="Gold Market"
-      style={{ width: size, height: size }}
-      referrerPolicy="no-referrer"
-      className={`inline-block flex-shrink-0 select-none rounded-xl object-cover border border-cyan-300 shadow-xs ${className}`}
-    />
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 100 100"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={`inline-block flex-shrink-0 select-none bg-transparent ${className}`}
+      aria-label="Gold Market Waterdrop"
+    >
+      <defs>
+        <linearGradient id={`goldDropBody_${uid}`} x1="22%" y1="8%" x2="80%" y2="94%">
+          <stop offset="0%" stopColor="#FEF08A" stopOpacity="0.98" />
+          <stop offset="32%" stopColor="#FBBF24" stopOpacity="0.95" />
+          <stop offset="70%" stopColor="#D97706" stopOpacity="0.96" />
+          <stop offset="100%" stopColor="#92400E" stopOpacity="0.98" />
+        </linearGradient>
+        <radialGradient id={`goldDropCore_${uid}`} cx="40%" cy="54%" r="54%">
+          <stop offset="0%" stopColor="#FFFBEB" stopOpacity="0.72" />
+          <stop offset="55%" stopColor="#FDE047" stopOpacity="0.24" />
+          <stop offset="100%" stopColor="#B45309" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id={`goldDropRim_${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.92" />
+          <stop offset="50%" stopColor="#FEF3C7" stopOpacity="0.55" />
+          <stop offset="100%" stopColor="#B45309" stopOpacity="0.7" />
+        </linearGradient>
+        <filter id={`goldDropGlow_${uid}`} x="-20%" y="-15%" width="140%" height="140%">
+          <feDropShadow dx="0" dy="4" stdDeviation="4" floodColor="#D97706" floodOpacity="0.32" />
+        </filter>
+      </defs>
+
+      <g filter={`url(#goldDropGlow_${uid})`}>
+        <path
+          d="M50 8C50 8 20 42.5 20 63.5C20 80.3 33.4 93 50 93C66.6 93 80 80.3 80 63.5C80 42.5 50 8 50 8Z"
+          fill={`url(#goldDropBody_${uid})`}
+          stroke={`url(#goldDropRim_${uid})`}
+          strokeWidth="2.2"
+        />
+        <path
+          d="M50 12C50 12 24 44 24 63C24 77.6 35.6 89 50 89C64.4 89 76 77.6 76 63C76 44 50 12 50 12Z"
+          fill={`url(#goldDropCore_${uid})`}
+        />
+        {/* Subtle molten crystal diamond facet + Au emblem */}
+        <path
+          d="M50 42L63 59L50 76L37 59L50 42Z"
+          fill="#FFFBEB"
+          fillOpacity="0.28"
+          stroke="#FFFFFF"
+          strokeOpacity="0.72"
+          strokeWidth="1.5"
+        />
+        <text
+          x="50"
+          y="63.5"
+          textAnchor="middle"
+          fill="#FFFFFF"
+          fontSize="14.5"
+          fontWeight="900"
+          fontFamily="system-ui, sans-serif"
+          letterSpacing="0.5"
+        >
+          Au
+        </text>
+        {/* Specular liquid glass shine */}
+        <path
+          d="M36 42C30.5 50.5 28.5 58.5 29.8 66.5C30.3 69.2 33.8 69.5 34.4 66.7C35.3 61.5 36.8 53.5 41.2 44.8C42.4 42.3 37.8 39.4 36 42Z"
+          fill="#FFFFFF"
+          opacity="0.7"
+        />
+        <circle cx="43.5" cy="31.5" r="2.8" fill="#FFFFFF" opacity="0.88" />
+      </g>
+    </svg>
   );
 };
 
