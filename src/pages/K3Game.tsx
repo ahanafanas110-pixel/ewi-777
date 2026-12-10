@@ -47,16 +47,78 @@ const K3_TOTAL_MULTIPLIERS: Record<number, number> = {
   18: 207.36
 };
 
-const K3_BALL_STYLES = [
-  'from-[#FF6B6B] to-[#E11D48]',
-  'from-[#34D399] to-[#059669]',
-  'from-[#FF6B6B] to-[#E11D48]',
-  'from-[#34D399] to-[#059669]',
-  'from-[#FF6B6B] to-[#E11D48]',
-  'from-[#34D399] to-[#059669]',
-  'from-[#FF6B6B] to-[#E11D48]',
-  'from-[#34D399] to-[#059669]'
-];
+const K3_RULE_TIPS: Record<string, { title: string; body: string }> = {
+  '2same_match': {
+    title: '2 Matching Numbers (13.83X)',
+    body: 'Choose one or more double numbers (11–66). You win if at least two of the 3 rolled dice show your selected digit (including triples).'
+  },
+  '2same_pair': {
+    title: 'A Pair of Unique Numbers (69.12X)',
+    body: 'Pick a matching pair (11–66) from the top row and a different single digit (1–6) from the bottom row. Wins if the 3 rolled dice match that exact pair + single number.'
+  },
+  '3same_exact': {
+    title: '3 of the Same Number (207.36X)',
+    body: 'Pick exact triples (111–666). Wins if all 3 rolled dice land on that exact number.'
+  },
+  '3same_any': {
+    title: 'Any 3 of the Same Number (34.56X)',
+    body: 'Wins whenever all 3 rolled dice show any matching triple (111, 222, 333, 444, 555, or 666).'
+  },
+  'diff_3': {
+    title: '3 Different Numbers (34.56X)',
+    body: 'Select 3 or more numbers (1–6) to form unique 3-dice combinations. Wins if all 3 rolled dice are distinct and match one of your chosen combinations.'
+  },
+  'diff_consec': {
+    title: '3 Continuous Numbers (8.64X)',
+    body: 'Wins if the 3 rolled dice form any sequential run in any order: 1-2-3, 2-3-4, 3-4-5, or 4-5-6.'
+  },
+  'diff_2': {
+    title: '2 Different Numbers (6.91X)',
+    body: 'Select 2 or more numbers (1–6) to form pairs. Wins if both digits of any chosen pair appear among the 3 rolled dice.'
+  }
+};
+
+const K3TotalBall: React.FC<{ num: number; active?: boolean }> = ({ num, active = false }) => {
+  const isRed = num % 2 === 1; // 3,5,7,9,11,13,15,17 red; 4,6,8,10,12,14,16,18 green
+  const rimBackground = isRed
+    ? 'linear-gradient(155deg, #FF6464 0%, #EC3A3A 60%, #C82323 100%)'
+    : 'linear-gradient(155deg, #4FE18E 0%, #25B864 60%, #19944E 100%)';
+  const innerGradient = isRed
+    ? 'radial-gradient(circle at 38% 30%, #FFFFFF 0%, #FFF1F1 65%, #FACBC9 100%)'
+    : 'radial-gradient(circle at 38% 30%, #FFFFFF 0%, #ECFFF4 65%, #BFF2D4 100%)';
+  const textColor = isRed ? 'text-[#E33838]' : 'text-[#21A65B]';
+
+  return (
+    <div
+      className={`relative w-12 h-12 rounded-full inline-flex items-center justify-center select-none overflow-hidden transition-transform ${
+        active
+          ? 'ring-2 ring-[#0891B2] ring-offset-2 scale-105 shadow-[0_6px_14px_rgba(8,145,178,0.3)]'
+          : 'shadow-[0_4px_10px_rgba(15,23,42,0.16)]'
+      }`}
+      style={{ background: rimBackground }}
+    >
+      <span className="pointer-events-none absolute top-[1px] left-1/2 -translate-x-1/2 w-[34%] h-[12%] rounded-full bg-white/80" />
+      <span className="pointer-events-none absolute bottom-[1px] left-1/2 -translate-x-1/2 w-[34%] h-[11%] rounded-full bg-white/45" />
+      <span className="pointer-events-none absolute left-[1px] top-1/2 -translate-y-1/2 w-[11%] h-[32%] rounded-full bg-white/60" />
+      <span className="pointer-events-none absolute right-[1px] top-1/2 -translate-y-1/2 w-[11%] h-[32%] rounded-full bg-white/45" />
+      <span
+        className="relative z-10 w-8 h-8 rounded-full flex items-center justify-center shadow-[inset_0_2px_4px_rgba(0,0,0,0.08)]"
+        style={{ background: innerGradient }}
+      >
+        <span className={`font-black leading-none tracking-tight tabular-nums ${num >= 10 ? 'text-[17px]' : 'text-[19px]'} ${textColor}`}>
+          {num}
+        </span>
+      </span>
+    </div>
+  );
+};
+
+interface K3SlipItem {
+  betType: string;
+  selection: string;
+  label: string;
+  payoutRate: number;
+}
 
 const PIP_LAYOUTS: Record<number, Array<[number, number]>> = {
   1: [[50, 50]],
@@ -184,6 +246,7 @@ export const K3Game: React.FC = () => {
   const [page, setPage] = useState<number>(1);
   const [showRulesModal, setShowRulesModal] = useState<boolean>(false);
 
+  const [activeRuleTip, setActiveRuleTip] = useState<{ title: string; body: string } | null>(null);
   const [selected2Match, setSelected2Match] = useState<number[]>([]);
   const [selected2PairTop, setSelected2PairTop] = useState<number[]>([]);
   const [selected2PairBot, setSelected2PairBot] = useState<number[]>([]);
@@ -193,12 +256,7 @@ export const K3Game: React.FC = () => {
   const [selectedDiffConsec, setSelectedDiffConsec] = useState<boolean>(false);
   const [selectedDiff2, setSelectedDiff2] = useState<number[]>([]);
 
-  const [betSlip, setBetSlip] = useState<{
-    betType: string;
-    selection: string;
-    label: string;
-    payoutRate: number;
-  } | null>(null);
+  const [betSlipItems, setBetSlipItems] = useState<K3SlipItem[] | null>(null);
   const [betBaseAmount, setBetBaseAmount] = useState<number>(10);
   const [betMultiplier, setBetMultiplier] = useState<number>(1);
 
@@ -286,7 +344,7 @@ export const K3Game: React.FC = () => {
         const nextPeriodStr = nextIssueFromLatest(resolvingPeriod) || next.period;
         activePeriodRef.current = nextPeriodStr;
         setApiPeriod(nextPeriodStr);
-        setBetSlip(null);
+        setBetSlipItems(null);
         setIsRolling(true);
 
         const normalizeK3Bet = (betType: string, selection: string, totalAmount: number) => {
@@ -392,32 +450,54 @@ export const K3Game: React.FC = () => {
   const pagedHistory = history.slice((page - 1) * pageSize, page * pageSize);
   const myModeBets = k3Bets.filter((b) => b.mode === mode);
 
-  const openSlip = (betType: string, selection: string, label: string, payoutRate: number) => {
-    if (isLocked) {
-      showToast('Betting locked for final 5 seconds');
-      return;
+  const buildComboItems = (tab: '2same' | '3same' | 'different'): K3SlipItem[] => {
+    const items: K3SlipItem[] = [];
+    if (tab === '2same') {
+      [...selected2Match].sort((a, b) => a - b).forEach((d) => {
+        items.push({ betType: '2same_match', selection: `${d}${d}`, label: `${d}${d}`, payoutRate: 13.83 });
+      });
+      [...selected2PairTop].sort((a, b) => a - b).forEach((p) => {
+        [...selected2PairBot].sort((a, b) => a - b).forEach((s) => {
+          if (p !== s) {
+            items.push({ betType: '2same_pair', selection: `${p}${p}#${s}`, label: `${p}${p}+${s}`, payoutRate: 69.12 });
+          }
+        });
+      });
+    } else if (tab === '3same') {
+      [...selected3Exact].sort((a, b) => a - b).forEach((d) => {
+        items.push({ betType: '3same_exact', selection: `${d}${d}${d}`, label: `${d}${d}${d}`, payoutRate: 207.36 });
+      });
+      if (selected3Any) {
+        items.push({ betType: '3same_any', selection: 'ANY', label: 'Any 3 Same', payoutRate: 34.56 });
+      }
+    } else if (tab === 'different') {
+      const s3 = [...selectedDiff3].sort((a, b) => a - b);
+      for (let i = 0; i < s3.length; i++) {
+        for (let j = i + 1; j < s3.length; j++) {
+          for (let k = j + 1; k < s3.length; k++) {
+            const combo = `${s3[i]},${s3[j]},${s3[k]}`;
+            items.push({ betType: 'diff_3', selection: combo, label: `${s3[i]}${s3[j]}${s3[k]}`, payoutRate: 34.56 });
+          }
+        }
+      }
+      if (selectedDiffConsec) {
+        items.push({ betType: 'diff_consec', selection: 'CONSEC', label: '3 Continuous', payoutRate: 8.64 });
+      }
+      const s2 = [...selectedDiff2].sort((a, b) => a - b);
+      for (let i = 0; i < s2.length; i++) {
+        for (let j = i + 1; j < s2.length; j++) {
+          const combo = `${s2[i]},${s2[j]}`;
+          items.push({ betType: 'diff_2', selection: combo, label: `${s2[i]}&${s2[j]}`, payoutRate: 6.91 });
+        }
+      }
     }
-    setBetBaseAmount(10);
-    setBetMultiplier(1);
-    setBetSlip({ betType, selection, label, payoutRate });
+    return items;
   };
 
-  const confirmBet = () => {
-    if (!betSlip) return;
-    const res = placeK3Bet(
-      mode,
-      currentDisplayPeriod,
-      betSlip.betType,
-      betSlip.selection,
-      betBaseAmount,
-      betMultiplier,
-      betSlip.payoutRate
-    );
-    if (!res.success) {
-      showToast(res.message);
-      return;
-    }
-    setBetSlip(null);
+  const pendingComboItems =
+    activeBetTab === 'total' ? [] : buildComboItems(activeBetTab);
+
+  const clearCurrentComboSelections = () => {
     setSelected2Match([]);
     setSelected2PairTop([]);
     setSelected2PairBot([]);
@@ -428,48 +508,89 @@ export const K3Game: React.FC = () => {
     setSelectedDiff2([]);
   };
 
-  const handleSubmitComboBet = () => {
-    if (activeBetTab === '2same') {
-      if (selected2Match.length > 0) {
-        const d = selected2Match[0];
-        openSlip('2same_match', `${d}${d}`, `2 Same (${d}${d})`, 13.83);
-        return;
-      }
-      if (selected2PairTop.length > 0 && selected2PairBot.length > 0) {
-        const p = selected2PairTop[0];
-        const s = selected2PairBot[0];
-        openSlip('2same_pair', `${p}${p}#${s}`, `Pair ${p}${p} + ${s}`, 69.12);
-        return;
-      }
-      showToast('Select matching numbers first');
-    } else if (activeBetTab === '3same') {
-      if (selected3Exact.length > 0) {
-        const d = selected3Exact[0];
-        openSlip('3same_exact', `${d}${d}${d}`, `3 Same (${d}${d}${d})`, 207.36);
-        return;
-      }
-      if (selected3Any) {
-        openSlip('3same_any', 'ANY', 'Any 3 Same Numbers', 34.56);
-        return;
-      }
-      showToast('Select 3 same option first');
-    } else if (activeBetTab === 'different') {
-      if (selectedDiff3.length === 3) {
-        const sorted = [...selectedDiff3].sort((a, b) => a - b);
-        openSlip('diff_3', sorted.join(','), `3 Different (${sorted.join(',')})`, 34.56);
-        return;
-      }
-      if (selectedDiffConsec) {
-        openSlip('diff_consec', 'CONSEC', '3 Continuous Numbers', 8.64);
-        return;
-      }
-      if (selectedDiff2.length === 2) {
-        const sorted = [...selectedDiff2].sort((a, b) => a - b);
-        openSlip('diff_2', sorted.join(','), `2 Different (${sorted.join(',')})`, 6.91);
-        return;
-      }
-      showToast('Pick 3 different, 3 continuous, or 2 different numbers');
+  const openSlip = (betType: string, selection: string, label: string, payoutRate: number) => {
+    if (isLocked) {
+      showToast('Betting locked for final 5 seconds');
+      return;
     }
+    setBetBaseAmount(10);
+    setBetMultiplier(1);
+    setBetSlipItems([{ betType, selection, label, payoutRate }]);
+  };
+
+  const openMultiSlip = (items: K3SlipItem[]) => {
+    if (isLocked) {
+      showToast('Betting locked for final 5 seconds');
+      return;
+    }
+    if (items.length === 0) return;
+    setBetBaseAmount(10);
+    setBetMultiplier(1);
+    setBetSlipItems(items);
+  };
+
+  const confirmBet = () => {
+    if (!betSlipItems || betSlipItems.length === 0) return;
+    if (isLocked) {
+      showToast('Betting closed for final 5 seconds');
+      setBetSlipItems(null);
+      return;
+    }
+    const perItemCost = +(betBaseAmount * betMultiplier).toFixed(2);
+    const totalCost = +(perItemCost * betSlipItems.length).toFixed(2);
+    const playableBal = Math.max(0, +(Number(user.balance || 0) - Math.max(0, Number(user.lockedBalance || 0))).toFixed(2));
+    if (!user.isLoggedIn) {
+      showToast('Please log in first to place Deshi K3 bets!');
+      return;
+    }
+    if (playableBal < totalCost) {
+      showToast(`Need ৳${totalCost.toFixed(2)} playable balance for ${betSlipItems.length} bet(s)!`);
+      return;
+    }
+
+    let placedCount = 0;
+    for (const item of betSlipItems) {
+      const res = placeK3Bet(
+        mode,
+        currentDisplayPeriod,
+        item.betType,
+        item.selection,
+        betBaseAmount,
+        betMultiplier,
+        item.payoutRate
+      );
+      if (!res.success) {
+        showToast(res.message);
+        break;
+      }
+      placedCount += 1;
+    }
+
+    if (placedCount > 0) {
+      showToast(
+        placedCount === 1
+          ? `Bet placed: ${betSlipItems[0].label} (৳${perItemCost.toFixed(2)})`
+          : `Placed ${placedCount} Deshi K3 bets (৳${totalCost.toFixed(2)})!`
+      );
+      setBetSlipItems(null);
+      clearCurrentComboSelections();
+    }
+  };
+
+  const handleSubmitComboBet = () => {
+    if (activeBetTab === 'total') return;
+    const items = buildComboItems(activeBetTab);
+    if (items.length === 0) {
+      if (activeBetTab === '2same') {
+        showToast('Pick 2 matching numbers or a pair + unique number');
+      } else if (activeBetTab === '3same') {
+        showToast('Pick a 3-same number or Any 3 of the same number');
+      } else {
+        showToast('Pick 3+ different, 3 continuous, or 2+ different numbers');
+      }
+      return;
+    }
+    openMultiSlip(items);
   };
 
   return (
@@ -692,55 +813,54 @@ export const K3Game: React.FC = () => {
 
           {activeBetTab === 'total' && (
             <div className="space-y-4">
-              <div className="grid grid-cols-4 gap-2.5 place-items-center">
+              <div className="grid grid-cols-4 gap-y-3 gap-x-2 place-items-center">
                 {Array.from({ length: 16 }, (_, i) => i + 3).map((num) => (
                   <button
                     key={num}
+                    type="button"
                     onClick={() => openSlip('total_num', String(num), `Total ${num}`, K3_TOTAL_MULTIPLIERS[num])}
-                    className="flex flex-col items-center gap-1 active:scale-95 transition-transform"
+                    className="flex flex-col items-center gap-1 group active:scale-95 transition-transform"
                   >
-                    <div
-                      className={`w-12 h-12 rounded-full bg-gradient-to-b ${
-                        K3_BALL_STYLES[num % 2]
-                      } text-white font-black text-lg flex items-center justify-center shadow-md border-2 border-white`}
-                    >
-                      {num}
-                    </div>
-                    <span className="text-[10px] font-bold text-slate-500">
+                    <K3TotalBall num={num} />
+                    <span className="text-[11px] font-bold text-slate-600 tabular-nums group-hover:text-[#0891B2]">
                       {K3_TOTAL_MULTIPLIERS[num]}X
                     </span>
                   </button>
                 ))}
               </div>
 
-              <div className="grid grid-cols-4 gap-2">
+              <div className="grid grid-cols-4 gap-2 pt-1">
                 <button
-                  onClick={() => openSlip('total_prop', 'Big', 'Big (11-18)', 2)}
-                  className="py-2.5 rounded-xl bg-gradient-to-b from-[#06B6D4] to-[#0891B2] text-white font-black text-xs shadow-xs active:scale-95"
-                >
-                  <div>Big</div>
-                  <div className="text-[10px] opacity-90">2X</div>
-                </button>
-                <button
+                  type="button"
                   onClick={() => openSlip('total_prop', 'Small', 'Small (3-10)', 2)}
-                  className="py-2.5 rounded-xl bg-gradient-to-b from-sky-400 to-blue-600 text-white font-black text-xs shadow-xs active:scale-95"
+                  className="py-2.5 rounded-xl bg-gradient-to-b from-[#60A5FA] to-[#3B82F6] text-white font-black text-xs shadow-xs active:scale-95 transition-transform"
                 >
-                  <div>Small</div>
-                  <div className="text-[10px] opacity-90">2X</div>
+                  <div className="text-[13px] leading-tight">Small</div>
+                  <div className="text-[11px] opacity-95 font-bold tabular-nums">2X</div>
                 </button>
                 <button
-                  onClick={() => openSlip('total_prop', 'Odd', 'Odd Sum', 2)}
-                  className="py-2.5 rounded-xl bg-gradient-to-b from-indigo-500 to-purple-600 text-white font-black text-xs shadow-xs active:scale-95"
+                  type="button"
+                  onClick={() => openSlip('total_prop', 'Big', 'Big (11-18)', 2)}
+                  className="py-2.5 rounded-xl bg-gradient-to-b from-[#FBBF24] to-[#F59E0B] text-white font-black text-xs shadow-xs active:scale-95 transition-transform"
                 >
-                  <div>Odd</div>
-                  <div className="text-[10px] opacity-90">2X</div>
+                  <div className="text-[13px] leading-tight">Big</div>
+                  <div className="text-[11px] opacity-95 font-bold tabular-nums">2X</div>
                 </button>
                 <button
+                  type="button"
                   onClick={() => openSlip('total_prop', 'Even', 'Even Sum', 2)}
-                  className="py-2.5 rounded-xl bg-gradient-to-b from-emerald-400 to-green-600 text-white font-black text-xs shadow-xs active:scale-95"
+                  className="py-2.5 rounded-xl bg-gradient-to-b from-[#22C55E] to-[#16A34A] text-white font-black text-xs shadow-xs active:scale-95 transition-transform"
                 >
-                  <div>Even</div>
-                  <div className="text-[10px] opacity-90">2X</div>
+                  <div className="text-[13px] leading-tight">Even</div>
+                  <div className="text-[11px] opacity-95 font-bold tabular-nums">2X</div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openSlip('total_prop', 'Odd', 'Odd Sum', 2)}
+                  className="py-2.5 rounded-xl bg-gradient-to-b from-[#FB5B5B] to-[#EF4444] text-white font-black text-xs shadow-xs active:scale-95 transition-transform"
+                >
+                  <div className="text-[13px] leading-tight">Odd</div>
+                  <div className="text-[11px] opacity-95 font-bold tabular-nums">2X</div>
                 </button>
               </div>
             </div>
@@ -749,8 +869,18 @@ export const K3Game: React.FC = () => {
           {activeBetTab === '2same' && (
             <div className="space-y-4 text-xs">
               <div>
-                <div className="font-bold text-slate-700 mb-2">
-                  2 matching numbers: odds <span className="text-[#0891B2]">(13.83)</span>
+                <div className="flex items-center gap-1.5 font-bold text-slate-800 mb-2">
+                  <span>
+                    2 matching numbers: odds(<span className="text-[#0891B2] tabular-nums">13.83</span>)
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="2 matching numbers rule"
+                    onClick={() => setActiveRuleTip(K3_RULE_TIPS['2same_match'])}
+                    className="w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-black inline-flex items-center justify-center hover:brightness-110 active:scale-95"
+                  >
+                    ?
+                  </button>
                 </div>
                 <div className="grid grid-cols-6 gap-1.5">
                   {[1, 2, 3, 4, 5, 6].map((d) => {
@@ -758,11 +888,16 @@ export const K3Game: React.FC = () => {
                     return (
                       <button
                         key={d}
-                        onClick={() => setSelected2Match(active ? [] : [d])}
-                        className={`py-2.5 rounded-xl font-black transition-all ${
+                        type="button"
+                        onClick={() =>
+                          setSelected2Match((prev) =>
+                            active ? prev.filter((x) => x !== d) : [...prev, d]
+                          )
+                        }
+                        className={`relative py-3 rounded-xl font-black text-sm tabular-nums transition-all active:scale-95 ${
                           active
-                            ? 'bg-purple-600 text-white shadow-sm'
-                            : 'bg-purple-50 text-purple-700 border border-purple-200'
+                            ? 'bg-gradient-to-b from-[#A855F7] to-[#7E22CE] text-white shadow-sm ring-2 ring-purple-300'
+                            : 'bg-[#F3E8FF] text-[#6B21A8] border border-purple-200 hover:bg-purple-100'
                         }`}
                       >
                         {d}{d}
@@ -773,8 +908,18 @@ export const K3Game: React.FC = () => {
               </div>
 
               <div>
-                <div className="font-bold text-slate-700 mb-2">
-                  A pair of unique numbers: odds <span className="text-[#0891B2]">(69.12)</span>
+                <div className="flex items-center gap-1.5 font-bold text-slate-800 mb-2">
+                  <span>
+                    A pair of unique numbers: odds(<span className="text-[#0891B2] tabular-nums">69.12</span>)
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="A pair of unique numbers rule"
+                    onClick={() => setActiveRuleTip(K3_RULE_TIPS['2same_pair'])}
+                    className="w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-black inline-flex items-center justify-center hover:brightness-110 active:scale-95"
+                  >
+                    ?
+                  </button>
                 </div>
                 <div className="grid grid-cols-6 gap-1.5 mb-2">
                   {[1, 2, 3, 4, 5, 6].map((d) => {
@@ -782,12 +927,17 @@ export const K3Game: React.FC = () => {
                     return (
                       <button
                         key={d}
+                        type="button"
                         onClick={() => {
-                          setSelected2PairTop(active ? [] : [d]);
+                          setSelected2PairTop((prev) =>
+                            active ? prev.filter((x) => x !== d) : [...prev, d]
+                          );
                           setSelected2PairBot((b) => b.filter((x) => x !== d));
                         }}
-                        className={`py-2 rounded-xl font-black ${
-                          active ? 'bg-[#0891B2] text-white' : 'bg-cyan-50 text-[#0891B2] border border-cyan-200'
+                        className={`py-2.5 rounded-xl font-black text-sm tabular-nums transition-all active:scale-95 ${
+                          active
+                            ? 'bg-gradient-to-b from-[#FB7185] to-[#E11D48] text-white shadow-sm ring-2 ring-rose-300'
+                            : 'bg-[#FFE4E6] text-[#BE123C] border border-rose-200 hover:bg-rose-100'
                         }`}
                       >
                         {d}{d}
@@ -801,12 +951,17 @@ export const K3Game: React.FC = () => {
                     return (
                       <button
                         key={d}
+                        type="button"
                         onClick={() => {
-                          setSelected2PairBot(active ? [] : [d]);
+                          setSelected2PairBot((prev) =>
+                            active ? prev.filter((x) => x !== d) : [...prev, d]
+                          );
                           setSelected2PairTop((t) => t.filter((x) => x !== d));
                         }}
-                        className={`py-2 rounded-xl font-black ${
-                          active ? 'bg-emerald-600 text-white' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                        className={`py-2.5 rounded-xl font-black text-sm tabular-nums transition-all active:scale-95 ${
+                          active
+                            ? 'bg-gradient-to-b from-[#10B981] to-[#059669] text-white shadow-sm ring-2 ring-emerald-300'
+                            : 'bg-[#D1FAE5] text-[#047857] border border-emerald-200 hover:bg-emerald-100'
                         }`}
                       >
                         {d}
@@ -815,21 +970,24 @@ export const K3Game: React.FC = () => {
                   })}
                 </div>
               </div>
-
-              <button
-                onClick={handleSubmitComboBet}
-                className="w-full py-2.5 rounded-full bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-black text-xs shadow-sm"
-              >
-                Place 2-Same Bet
-              </button>
             </div>
           )}
 
           {activeBetTab === '3same' && (
             <div className="space-y-4 text-xs">
               <div>
-                <div className="font-bold text-slate-700 mb-2">
-                  3 of the same number: odds <span className="text-[#0891B2]">(207.36)</span>
+                <div className="flex items-center gap-1.5 font-bold text-slate-800 mb-2">
+                  <span>
+                    3 of the same number: odds(<span className="text-[#0891B2] tabular-nums">207.36</span>)
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="3 of the same number rule"
+                    onClick={() => setActiveRuleTip(K3_RULE_TIPS['3same_exact'])}
+                    className="w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-black inline-flex items-center justify-center hover:brightness-110 active:scale-95"
+                  >
+                    ?
+                  </button>
                 </div>
                 <div className="grid grid-cols-6 gap-1.5">
                   {[1, 2, 3, 4, 5, 6].map((d) => {
@@ -837,12 +995,16 @@ export const K3Game: React.FC = () => {
                     return (
                       <button
                         key={d}
-                        onClick={() => {
-                          setSelected3Exact(active ? [] : [d]);
-                          setSelected3Any(false);
-                        }}
-                        className={`py-2.5 rounded-xl font-black ${
-                          active ? 'bg-purple-600 text-white shadow-sm' : 'bg-purple-50 text-purple-700 border border-purple-200'
+                        type="button"
+                        onClick={() =>
+                          setSelected3Exact((prev) =>
+                            active ? prev.filter((x) => x !== d) : [...prev, d]
+                          )
+                        }
+                        className={`py-3 rounded-xl font-black text-[13px] tabular-nums transition-all active:scale-95 ${
+                          active
+                            ? 'bg-gradient-to-b from-[#A855F7] to-[#7E22CE] text-white shadow-sm ring-2 ring-purple-300'
+                            : 'bg-[#F3E8FF] text-[#6B21A8] border border-purple-200 hover:bg-purple-100'
                         }`}
                       >
                         {d}{d}{d}
@@ -853,38 +1015,49 @@ export const K3Game: React.FC = () => {
               </div>
 
               <div>
-                <div className="font-bold text-slate-700 mb-2">
-                  Any 3 of the same number: odds <span className="text-[#0891B2]">(34.56)</span>
+                <div className="flex items-center gap-1.5 font-bold text-slate-800 mb-2">
+                  <span>
+                    Any 3 of the same number: odds(<span className="text-[#0891B2] tabular-nums">34.56</span>)
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Any 3 of the same number rule"
+                    onClick={() => setActiveRuleTip(K3_RULE_TIPS['3same_any'])}
+                    className="w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-black inline-flex items-center justify-center hover:brightness-110 active:scale-95"
+                  >
+                    ?
+                  </button>
                 </div>
                 <button
-                  onClick={() => {
-                    setSelected3Any((v) => !v);
-                    setSelected3Exact([]);
-                  }}
-                  className={`w-full py-3 rounded-xl font-black ${
+                  type="button"
+                  onClick={() => setSelected3Any((v) => !v)}
+                  className={`w-full py-3 rounded-xl font-black text-xs transition-all active:scale-98 ${
                     selected3Any
-                      ? 'bg-[#0891B2] text-white shadow-sm'
-                      : 'bg-cyan-50 text-[#0891B2] border border-cyan-200'
+                      ? 'bg-gradient-to-r from-[#FB7185] to-[#E11D48] text-white shadow-sm ring-2 ring-rose-300'
+                      : 'bg-[#FFE4E6] text-[#BE123C] border border-rose-200 hover:bg-rose-100'
                   }`}
                 >
-                  Any 3 of the same number: odds (34.56)
+                  Any 3 of the same number: odds
                 </button>
               </div>
-
-              <button
-                onClick={handleSubmitComboBet}
-                className="w-full py-2.5 rounded-full bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-black text-xs shadow-sm"
-              >
-                Place 3-Same Bet
-              </button>
             </div>
           )}
 
           {activeBetTab === 'different' && (
             <div className="space-y-4 text-xs">
               <div>
-                <div className="font-bold text-slate-700 mb-2">
-                  3 different numbers: odds <span className="text-[#0891B2]">(34.56)</span>
+                <div className="flex items-center gap-1.5 font-bold text-slate-800 mb-2">
+                  <span>
+                    3 different numbers: odds(<span className="text-[#0891B2] tabular-nums">34.56</span>)
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="3 different numbers rule"
+                    onClick={() => setActiveRuleTip(K3_RULE_TIPS['diff_3'])}
+                    className="w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-black inline-flex items-center justify-center hover:brightness-110 active:scale-95"
+                  >
+                    ?
+                  </button>
                 </div>
                 <div className="grid grid-cols-6 gap-1.5">
                   {[1, 2, 3, 4, 5, 6].map((d) => {
@@ -892,13 +1065,16 @@ export const K3Game: React.FC = () => {
                     return (
                       <button
                         key={d}
+                        type="button"
                         onClick={() =>
                           setSelectedDiff3((prev) =>
-                            active ? prev.filter((x) => x !== d) : prev.length < 3 ? [...prev, d] : [...prev.slice(1), d]
+                            active ? prev.filter((x) => x !== d) : [...prev, d]
                           )
                         }
-                        className={`py-2.5 rounded-xl font-black ${
-                          active ? 'bg-purple-600 text-white' : 'bg-purple-50 text-purple-700 border border-purple-200'
+                        className={`py-2.5 rounded-xl font-black text-sm tabular-nums transition-all active:scale-95 ${
+                          active
+                            ? 'bg-gradient-to-b from-[#A855F7] to-[#7E22CE] text-white shadow-sm ring-2 ring-purple-300'
+                            : 'bg-[#F3E8FF] text-[#6B21A8] border border-purple-200 hover:bg-purple-100'
                         }`}
                       >
                         {d}
@@ -909,13 +1085,26 @@ export const K3Game: React.FC = () => {
               </div>
 
               <div>
-                <div className="font-bold text-slate-700 mb-2">
-                  3 continuous numbers: odds <span className="text-[#0891B2]">(8.64)</span>
+                <div className="flex items-center gap-1.5 font-bold text-slate-800 mb-2">
+                  <span>
+                    3 continuous numbers: odds(<span className="text-[#0891B2] tabular-nums">8.64</span>)
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="3 continuous numbers rule"
+                    onClick={() => setActiveRuleTip(K3_RULE_TIPS['diff_consec'])}
+                    className="w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-black inline-flex items-center justify-center hover:brightness-110 active:scale-95"
+                  >
+                    ?
+                  </button>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setSelectedDiffConsec((v) => !v)}
-                  className={`w-full py-2.5 rounded-xl font-black ${
-                    selectedDiffConsec ? 'bg-[#0891B2] text-white' : 'bg-cyan-50 text-[#0891B2] border border-cyan-200'
+                  className={`w-full py-2.5 rounded-xl font-black text-xs transition-all active:scale-98 ${
+                    selectedDiffConsec
+                      ? 'bg-gradient-to-r from-[#FB7185] to-[#E11D48] text-white shadow-sm ring-2 ring-rose-300'
+                      : 'bg-[#FFE4E6] text-[#BE123C] border border-rose-200 hover:bg-rose-100'
                   }`}
                 >
                   3 continuous numbers
@@ -923,8 +1112,18 @@ export const K3Game: React.FC = () => {
               </div>
 
               <div>
-                <div className="font-bold text-slate-700 mb-2">
-                  2 different numbers: odds <span className="text-[#0891B2]">(6.91)</span>
+                <div className="flex items-center gap-1.5 font-bold text-slate-800 mb-2">
+                  <span>
+                    2 different numbers: odds(<span className="text-[#0891B2] tabular-nums">6.91</span>)
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="2 different numbers rule"
+                    onClick={() => setActiveRuleTip(K3_RULE_TIPS['diff_2'])}
+                    className="w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-black inline-flex items-center justify-center hover:brightness-110 active:scale-95"
+                  >
+                    ?
+                  </button>
                 </div>
                 <div className="grid grid-cols-6 gap-1.5">
                   {[1, 2, 3, 4, 5, 6].map((d) => {
@@ -932,13 +1131,16 @@ export const K3Game: React.FC = () => {
                     return (
                       <button
                         key={d}
+                        type="button"
                         onClick={() =>
                           setSelectedDiff2((prev) =>
-                            active ? prev.filter((x) => x !== d) : prev.length < 2 ? [...prev, d] : [prev[1], d]
+                            active ? prev.filter((x) => x !== d) : [...prev, d]
                           )
                         }
-                        className={`py-2.5 rounded-xl font-black ${
-                          active ? 'bg-emerald-600 text-white' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                        className={`py-2.5 rounded-xl font-black text-sm tabular-nums transition-all active:scale-95 ${
+                          active
+                            ? 'bg-gradient-to-b from-[#A855F7] to-[#7E22CE] text-white shadow-sm ring-2 ring-purple-300'
+                            : 'bg-[#F3E8FF] text-[#6B21A8] border border-purple-200 hover:bg-purple-100'
                         }`}
                       >
                         {d}
@@ -947,13 +1149,48 @@ export const K3Game: React.FC = () => {
                   })}
                 </div>
               </div>
+            </div>
+          )}
 
-              <button
-                onClick={handleSubmitComboBet}
-                className="w-full py-2.5 rounded-full bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-black text-xs shadow-sm"
-              >
-                Place Different Numbers Bet
-              </button>
+          {activeBetTab !== 'total' && (
+            <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                {pendingComboItems.length > 0 ? (
+                  <div className="space-y-0.5">
+                    <div className="text-[11px] font-black text-[#0891B2] tabular-nums">
+                      {pendingComboItems.length} {pendingComboItems.length === 1 ? 'bet' : 'bets'} selected
+                    </div>
+                    <div className="text-[11px] font-semibold text-slate-600 truncate">
+                      {pendingComboItems.slice(0, 6).map((i) => i.label).join(', ')}
+                      {pendingComboItems.length > 6 ? ` +${pendingComboItems.length - 6} more` : ''}
+                    </div>
+                  </div>
+                ) : (
+                  <span className="text-[11px] font-semibold text-slate-500">
+                    Tap numbers above to build your bet
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1.5 flex-shrink-0">
+                {pendingComboItems.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={clearCurrentComboSelections}
+                    className="px-3 py-2 rounded-full bg-slate-100 text-slate-700 font-bold text-xs hover:bg-slate-200 active:scale-95"
+                  >
+                    Clear
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleSubmitComboBet}
+                  disabled={isLocked}
+                  className="px-4 py-2 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs shadow-sm active:scale-95 disabled:opacity-50"
+                >
+                  Bet Now
+                </button>
+              </div>
             </div>
           )}
         </div>
@@ -1127,15 +1364,22 @@ export const K3Game: React.FC = () => {
         </div>
       </div>
 
-      {betSlip && (
+      {betSlipItems && betSlipItems.length > 0 && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-xs">
           <div className="w-full max-w-md bg-white border-t border-slate-200 rounded-t-3xl p-5 space-y-4 shadow-2xl animate-fade-in">
-            <div className="bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] -mx-5 -mt-5 px-5 py-3.5 rounded-t-3xl text-white flex items-center justify-between">
-              <div>
-                <div className="text-xs font-bold text-cyan-100">Deshi K3 {mode.toUpperCase()}</div>
-                <div className="text-base font-black">Select: {betSlip.label} ({betSlip.payoutRate}X)</div>
+            <div className="bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] -mx-5 -mt-5 px-5 py-3.5 rounded-t-3xl text-white flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-cyan-100">
+                  Deshi K3 {mode.toUpperCase()} · {betSlipItems.length} {betSlipItems.length === 1 ? 'selection' : 'combinations'}
+                </div>
+                <div className="text-sm font-black truncate">
+                  {betSlipItems.length === 1
+                    ? `${betSlipItems[0].label} (${betSlipItems[0].payoutRate}X)`
+                    : betSlipItems.slice(0, 4).map((i) => i.label).join(', ') +
+                      (betSlipItems.length > 4 ? ` +${betSlipItems.length - 4}` : '')}
+                </div>
               </div>
-              <button onClick={() => setBetSlip(null)} className="p-1 rounded-full hover:bg-white/20">
+              <button type="button" onClick={() => setBetSlipItems(null)} className="p-1 rounded-full hover:bg-white/20 flex-shrink-0">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -1146,8 +1390,9 @@ export const K3Game: React.FC = () => {
                 {[1, 10, 100, 1000].map((v) => (
                   <button
                     key={v}
+                    type="button"
                     onClick={() => setBetBaseAmount(v)}
-                    className={`px-3 py-1.5 rounded-xl font-black ${
+                    className={`px-3 py-1.5 rounded-xl font-black tabular-nums ${
                       betBaseAmount === v ? 'bg-[#0891B2] text-white' : 'bg-slate-100 text-slate-700'
                     }`}
                   >
@@ -1192,8 +1437,9 @@ export const K3Game: React.FC = () => {
               {[1, 5, 10, 20, 50, 100].map((q) => (
                 <button
                   key={q}
+                  type="button"
                   onClick={() => setBetMultiplier(q)}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-black ${
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-black tabular-nums ${
                     betMultiplier === q ? 'bg-[#0891B2] text-white' : 'bg-slate-100 text-slate-600'
                   }`}
                 >
@@ -1204,16 +1450,47 @@ export const K3Game: React.FC = () => {
 
             <div className="grid grid-cols-3 gap-2 pt-1">
               <button
-                onClick={() => setBetSlip(null)}
+                type="button"
+                onClick={() => setBetSlipItems(null)}
                 className="py-3 rounded-full bg-slate-100 text-slate-600 font-bold text-xs"
               >
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={confirmBet}
-                className="col-span-2 py-3 rounded-full bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-black text-xs shadow-md"
+                className="col-span-2 py-3 rounded-full bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-black text-xs shadow-md tabular-nums"
               >
-                Total amount ৳{(betBaseAmount * betMultiplier).toFixed(2)}
+                Total amount ৳{(betBaseAmount * betMultiplier * betSlipItems.length).toFixed(2)}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeRuleTip && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-xs"
+          onClick={() => setActiveRuleTip(null)}
+        >
+          <div
+            className="w-full max-w-xs bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] px-4 py-3 text-white font-black text-xs flex items-center justify-between">
+              <span>{activeRuleTip.title}</span>
+              <button type="button" onClick={() => setActiveRuleTip(null)} className="p-0.5 rounded-full hover:bg-white/20">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-4 text-xs text-slate-600 leading-relaxed">{activeRuleTip.body}</div>
+            <div className="px-4 pb-4">
+              <button
+                type="button"
+                onClick={() => setActiveRuleTip(null)}
+                className="w-full py-2 rounded-full bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-black text-xs"
+              >
+                Got it
               </button>
             </div>
           </div>
@@ -1228,11 +1505,14 @@ export const K3Game: React.FC = () => {
             </div>
             <div className="p-4 text-xs text-slate-600 space-y-2 leading-relaxed">
               <p>3 dice roll each round (each 1-6).</p>
-              <p><strong>Total:</strong> Predict the exact sum (3-18) up to 207.36X, or Big (11-18) / Small (3-10) / Odd / Even at 2X.</p>
-              <p><strong>2 Same / 3 Same / Different:</strong> Match pairs, triples, or unique 3-dice combinations for big multipliers.</p>
+              <p><strong>Total:</strong> Predict the exact sum (3-18) up to 207.36X, or Small (3-10) / Big (11-18) / Even / Odd at 2X.</p>
+              <p><strong>2 Same:</strong> Bet matching pairs (13.83X) or an exact pair + unique number (69.12X).</p>
+              <p><strong>3 Same:</strong> Bet exact triples (207.36X) or Any 3 of the same number (34.56X).</p>
+              <p><strong>Different:</strong> Bet 3 different numbers (34.56X), 3 continuous numbers (8.64X), or 2 different numbers (6.91X).</p>
             </div>
             <div className="p-4 pt-0">
               <button
+                type="button"
                 onClick={() => setShowRulesModal(false)}
                 className="w-full py-2.5 rounded-full bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-black text-xs"
               >

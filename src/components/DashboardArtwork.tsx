@@ -1,6 +1,6 @@
 import React from 'react';
 import catCrash3dImg from '../assets/images/binary_trading_logo_1796890350772.jpg';
-import catSlots3dImg from '../assets/images/aviator_red_plane_clean_1795168517074.jpg';
+import catSlots3dImg from '../assets/images/game_icon_aviator_3d_1794734299543.jpg';
 import catWingo3dImg from '../assets/images/gold_trading_logo_1796890351450.jpg';
 import heroBgCleanImg from '../assets/images/welcome_hero_studio_1796035978863.jpg';
 import tileEwiWingoImg from '../assets/images/deshi_wingo_logo_1796890351065.jpg';
@@ -8,11 +8,11 @@ import tileEwiK3Img from '../assets/images/deshi_k3_logo_1796890351497.jpg';
 import tileEwi5DImg from '../assets/images/deshi_5d_logo_1796890349278.jpg';
 import minesTileImg from '../assets/images/mines_diamond_icon_1794905505535.jpg';
 import coinFlipTileImg from '../assets/images/coin_flip_gold_logo_1794905505806.jpg';
-import aviatorPlaneTileImg from '../assets/images/aviator_red_plane_clean_1795168517074.jpg';
+import aviatorPlaneTileImg from '../assets/images/game_icon_aviator_3d_1794734299543.jpg';
 import luckyJetTileImg from '../assets/images/lucky_jet_pilot_clean_1795168517207.jpg';
 import binaryTradingTileImg from '../assets/images/binary_trading_logo_1796890350772.jpg';
 import goldTradingTileImg from '../assets/images/gold_trading_logo_1796890351450.jpg';
-import planeCrashLogoImg from '../assets/images/game_icon_aviator_3d_1794734299543.jpg';
+import planeCrashLogoImg from '../assets/images/aviator_biplane_sunset_icon_1796900227816.jpg';
 import caishenPosterImg from '../assets/images/caishen_fishing_poster_1796207544667.jpg';
 import superAcePosterImg from '../assets/images/super_ace_poster_1796207544916.jpg';
 import pubg1minPosterImg from '../assets/images/pubg_1min_poster_1796207546171.jpg';
@@ -39,6 +39,7 @@ export const TileMinesImg = minesTileImg;
 export const TileCoinFlipImg = coinFlipTileImg;
 export const TileLuckyJetImg = luckyJetTileImg;
 export const TilePlaneImg = planeCrashLogoImg;
+export const TileSuperAceImg = superAcePosterImg;
 
 interface IconProps {
   className?: string;

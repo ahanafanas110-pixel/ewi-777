@@ -8,7 +8,8 @@ import {
   Plus,
   Headphones,
   Megaphone,
-  ChevronRight
+  ChevronRight,
+  ChevronsRight
 } from 'lucide-react';
 import { Ewi777Logo, LanguageFlagBadge } from '../components/BrandLogos';
 import {
@@ -27,6 +28,8 @@ import {
   TileBinaryImg,
   TileGoldImg,
   TileAviatorImg,
+  TilePlaneImg,
+  TileSuperAceImg,
   TileMinesImg,
   TileCoinFlipImg,
   TileLuckyJetImg,
@@ -340,11 +343,20 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
 
   const POPULAR_RANKED_GAMES = [
     {
+      id: 'game_aviator',
+      tab: 'aviator',
+      title: 'Aviator',
+      category: 'Slots' as const,
+      rtp: '97.1%',
+      img: TileAviatorImg,
+      active: isGameActive('game_aviator')
+    },
+    {
       id: 'game_wingo_30s',
       tab: 'wingo',
       title: 'WinGo',
       category: 'Lottery' as const,
-      rtp: '98.5%',
+      rtp: '98.6%',
       img: TileWingoImg,
       active:
         isGameActive('game_wingo_30s') ||
@@ -353,13 +365,22 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
         isGameActive('game_wingo_5m')
     },
     {
-      id: 'game_aviator',
-      tab: 'aviator',
-      title: 'Aviator',
+      id: 'game_plane',
+      tab: 'plane',
+      title: 'Aviator Pro',
+      category: 'Casino' as const,
+      rtp: '98.7%',
+      img: TilePlaneImg,
+      active: isGameActive('game_plane')
+    },
+    {
+      id: 'game_super_ace',
+      tab: 'super-ace',
+      title: 'Super Ace',
       category: 'Slots' as const,
-      rtp: '97.2%',
-      img: TileAviatorImg,
-      active: isGameActive('game_aviator')
+      rtp: '97.9%',
+      img: TileSuperAceImg,
+      active: isGameActive('game_super_ace')
     },
     {
       id: 'game_ewi_wingo',
@@ -566,8 +587,8 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
           <section aria-label="Popular Games" className="space-y-2.5">
             <div className="flex items-center justify-between px-0.5">
               <div className="flex items-center gap-2">
-                <PopularFlameEmblem size={26} />
-                <h2 className="text-[15px] font-black text-slate-900 tracking-tight">
+                <PopularFlameEmblem size={28} />
+                <h2 className="text-[16px] font-black text-slate-900 tracking-tight">
                   Popular Games
                 </h2>
               </div>
@@ -577,46 +598,67 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                 className="inline-flex items-center gap-0.5 px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[11px] font-extrabold text-cyan-700 hover:border-cyan-300 shadow-2xs active:scale-95 transition-all"
               >
                 <span>More</span>
-                <ChevronRight className="w-3.5 h-3.5 stroke-[2.5]" />
+                <ChevronsRight className="w-3.5 h-3.5 text-cyan-600 stroke-[2.6]" />
               </button>
             </div>
 
-            <div className="flex items-stretch gap-2.5 overflow-x-auto pb-1 scrollbar-hide snap-x">
+            <div className="flex items-stretch gap-2.5 overflow-x-auto pb-1.5 scrollbar-hide snap-x">
               {POPULAR_RANKED_GAMES.map((game, index) => {
                 const rankStr = String(index + 1).padStart(2, '0');
                 const rankColor =
                   index === 0
-                    ? 'text-amber-500'
+                    ? 'text-[#F59E0B]'
                     : index === 1
-                    ? 'text-cyan-600'
+                    ? 'text-[#818CF8]'
                     : index === 2
-                    ? 'text-teal-600'
-                    : 'text-slate-500';
+                    ? 'text-[#D97706]'
+                    : 'text-[#64748B]';
+                const cardTint =
+                  index === 0
+                    ? 'from-white via-[#FFFDF7] to-[#FEF3C7]/45 border-amber-200/80'
+                    : index === 1
+                    ? 'from-white via-[#F8FAFF] to-[#E0E7FF]/55 border-indigo-200/80'
+                    : index === 2
+                    ? 'from-white via-[#FFFBF5] to-[#FFEDD5]/55 border-orange-200/80'
+                    : 'from-white via-[#F8FAFC] to-[#ECFEFF]/75 border-slate-200/90';
                 return (
                   <button
                     key={game.id}
                     type="button"
-                    onClick={() => openGameOrMaintenance(game.id, game.tab, game.title, game.category)}
-                    className="group snap-start flex-shrink-0 bg-white rounded-2xl p-2 pl-3 border border-slate-200/90 shadow-xs hover:border-cyan-400 active:scale-[0.97] transition-all flex items-center gap-2.5 text-left"
+                    onClick={() => {
+                      const rec = getGameRecord(game.id);
+                      if (game.id === 'game_super_ace' && rec) {
+                        handleCustomGameClick(rec);
+                      } else {
+                        openGameOrMaintenance(game.id, game.tab, game.title, game.category);
+                      }
+                    }}
+                    className={`group snap-start flex-shrink-0 w-[166px] bg-gradient-to-br ${cardTint} rounded-2xl p-2 pl-3 border shadow-[0_6px_16px_rgba(15,23,42,0.05)] hover:border-cyan-400 active:scale-[0.97] transition-all flex items-center justify-between gap-2 text-left`}
                   >
-                    <div className="min-w-[60px] flex flex-col justify-center">
+                    <div className="min-w-[66px] flex flex-col justify-between py-0.5">
                       <span
-                        className={`text-[23px] font-black italic tracking-tight tabular-nums leading-none ${rankColor}`}
+                        className={`text-[30px] font-black tracking-tight tabular-nums leading-none ${rankColor}`}
                       >
                         {rankStr}
                       </span>
-                      <span className="text-[10.5px] font-extrabold text-slate-800 truncate max-w-[68px] mt-1 leading-tight">
+                      <span className="text-[10px] font-extrabold text-slate-600 truncate max-w-[70px] mt-1 leading-tight">
                         {game.title}
                       </span>
-                      <span className="text-[9.5px] font-bold text-slate-400 tabular-nums leading-tight mt-0.5">
-                        RTP <span className="text-emerald-600 font-black">{game.rtp}</span>
-                      </span>
+                      <div className="mt-1.5 leading-none">
+                        <span className="block text-[9.5px] font-bold text-slate-400">
+                          RTP:
+                        </span>
+                        <span className="block text-[12.5px] font-black text-slate-900 tabular-nums mt-0.5">
+                          {game.rtp}
+                        </span>
+                      </div>
                     </div>
 
-                    <div className="w-[64px] h-[64px] rounded-xl overflow-hidden border border-slate-100 bg-slate-50 shadow-2xs flex-shrink-0 group-hover:scale-105 transition-transform">
+                    <div className="w-[74px] h-[74px] rounded-xl overflow-hidden border border-white bg-slate-900/5 shadow-sm flex-shrink-0 group-hover:scale-[1.04] transition-transform">
                       <img
                         src={game.img}
                         alt={game.title}
+                        referrerPolicy="no-referrer"
                         className="w-full h-full object-cover block"
                         draggable={false}
                       />

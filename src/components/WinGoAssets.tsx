@@ -20,6 +20,7 @@ export const WinGoBall: React.FC<WinGoBallProps> = ({
   className = ''
 }) => {
   const n = Math.min(9, Math.max(0, Math.round(number)));
+  const [imgFailed, setImgFailed] = React.useState(false);
 
   const sizeMap = {
     xs: { outer: 'w-6 h-6', inner: 'w-[15px] h-[15px]', text: 'text-[10px]' },
@@ -27,6 +28,23 @@ export const WinGoBall: React.FC<WinGoBallProps> = ({
     md: { outer: 'w-12 h-12', inner: 'w-8 h-8', text: 'text-xl' },
     lg: { outer: 'w-14 h-14', inner: 'w-9 h-9', text: 'text-2xl' }
   }[size];
+
+  if (!imgFailed) {
+    return (
+      <div
+        className={`relative rounded-full inline-flex items-center justify-center select-none flex-shrink-0 ${sizeMap.outer} ${className}`}
+      >
+        <img
+          src={`/assets/brand/wingo-ball-${n}.png`}
+          alt={`WinGo ${n}`}
+          draggable={false}
+          referrerPolicy="no-referrer"
+          onError={() => setImgFailed(true)}
+          className="w-full h-full object-contain drop-shadow-[0_3px_6px_rgba(15,23,42,0.18)] select-none"
+        />
+      </div>
+    );
+  }
 
   const isZero = n === 0;
   const isFive = n === 5;
@@ -61,10 +79,6 @@ export const WinGoBall: React.FC<WinGoBallProps> = ({
       className={`relative rounded-full inline-flex items-center justify-center select-none shadow-[0_4px_10px_rgba(15,23,42,0.18)] overflow-hidden flex-shrink-0 ${sizeMap.outer} ${className}`}
       style={{ background: rimBackground }}
     >
-      <span className="pointer-events-none absolute top-[1px] left-1/2 -translate-x-1/2 w-[34%] h-[12%] rounded-full bg-white/75" />
-      <span className="pointer-events-none absolute bottom-[1px] left-1/2 -translate-x-1/2 w-[34%] h-[11%] rounded-full bg-white/45" />
-      <span className="pointer-events-none absolute left-[1px] top-1/2 -translate-y-1/2 w-[11%] h-[32%] rounded-full bg-white/55" />
-      <span className="pointer-events-none absolute right-[1px] top-1/2 -translate-y-1/2 w-[11%] h-[32%] rounded-full bg-white/45" />
       <span
         className={`relative z-10 rounded-full flex items-center justify-center shadow-[inset_0_2px_4px_rgba(0,0,0,0.08)] ${sizeMap.inner}`}
         style={{ background: innerGradient }}

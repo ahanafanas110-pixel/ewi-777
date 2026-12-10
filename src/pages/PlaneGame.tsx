@@ -12,6 +12,7 @@ import {
   Zap
 } from 'lucide-react';
 import { Ewi777Logo } from '../components/BrandLogos';
+import { PlaneGameLogo } from '../components/DashboardArtwork';
 import { AviatorServerState } from '../types';
 import { getSyncedCrashEngineState } from '../utils/syncedMarkets';
 import { apiUrl } from '../utils/phoneAndApi';
@@ -1163,12 +1164,15 @@ export const PlaneGame: React.FC = () => {
             <ArrowLeft className="w-5 h-5" />
           </button>
           <Ewi777Logo height={34} logoUrl={adminSettings.appLogoUrl} />
-          <div className="min-w-0 hidden xs:block">
-            <div className="text-xs font-black tracking-wider uppercase text-cyan-700 leading-none">
-              PLANE
-            </div>
-            <div className="text-[10px] font-bold text-slate-500 whitespace-nowrap">
-              Casino · 3 Slots
+          <div className="flex items-center gap-1.5 min-w-0">
+            <PlaneGameLogo size={26} className="rounded-lg border border-amber-300/60" />
+            <div className="min-w-0 hidden xs:block">
+              <div className="text-xs font-black tracking-wider uppercase text-cyan-700 leading-none">
+                PLANE
+              </div>
+              <div className="text-[10px] font-bold text-slate-500 whitespace-nowrap">
+                Casino · 3 Slots
+              </div>
             </div>
           </div>
         </div>

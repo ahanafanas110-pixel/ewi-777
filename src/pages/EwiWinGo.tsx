@@ -11,6 +11,7 @@ import {
 } from '../utils/syncedMarkets';
 import { ArrowLeft, RefreshCw, Clock, CheckCircle2 } from 'lucide-react';
 import { Ewi777Logo } from '../components/BrandLogos';
+import { WinGoBall } from '../components/WinGoAssets';
 import { apiUrl } from '../utils/phoneAndApi';
 import {
   LotteryTradeDetailCard,
@@ -403,28 +404,18 @@ export const EwiWinGo: React.FC = () => {
             </button>
           </div>
 
-          <div className="grid grid-cols-5 gap-2 bg-slate-50 p-2.5 rounded-2xl border border-slate-200">
-            {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((num) => {
-              const { color } = getEwiWingoNumberMeta(num);
-              const bg =
-                color === 'red-violet'
-                  ? 'from-rose-500 via-rose-500 to-purple-600'
-                  : color === 'green-violet'
-                  ? 'from-emerald-500 via-emerald-500 to-purple-600'
-                  : color === 'green'
-                  ? 'from-emerald-500 to-emerald-700'
-                  : 'from-rose-500 to-rose-700';
-              return (
-                <button
-                  key={num}
-                  type="button"
-                  onClick={() => openBetDrawer('number', num, `Number ${num}`, '9X')}
-                  className={`h-11 rounded-full bg-gradient-to-br ${bg} text-white font-black text-base shadow-sm active:scale-90 transition-transform flex items-center justify-center border-2 border-white`}
-                >
-                  {num}
-                </button>
-              );
-            })}
+          <div className="grid grid-cols-5 gap-2.5 place-items-center bg-slate-50/70 p-2.5 rounded-2xl border border-slate-200">
+            {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((num) => (
+              <button
+                key={num}
+                type="button"
+                onClick={() => openBetDrawer('number', num, `Number ${num}`, '9X')}
+                aria-label={`Bet on number ${num}`}
+                className="p-0.5 rounded-full active:scale-90 hover:scale-105 transition-transform flex items-center justify-center"
+              >
+                <WinGoBall number={num} size="md" />
+              </button>
+            ))}
           </div>
 
           <div className="grid grid-cols-2 gap-2.5">
@@ -484,12 +475,8 @@ export const EwiWinGo: React.FC = () => {
                   <div className="text-left font-mono text-[11px] font-bold text-slate-600 truncate">
                     {row.periodNumber.slice(-7)}
                   </div>
-                  <div
-                    className={`font-black text-base tabular-nums ${
-                      row.color.includes('green') ? 'text-emerald-600' : 'text-rose-600'
-                    }`}
-                  >
-                    {row.number}
+                  <div className="flex items-center justify-center">
+                    <WinGoBall number={row.number} size="sm" />
                   </div>
                   <div className="font-bold text-slate-700 capitalize">{row.size}</div>
                   <div className="flex items-center justify-center gap-1">

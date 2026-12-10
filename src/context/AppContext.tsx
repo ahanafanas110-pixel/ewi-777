@@ -9225,26 +9225,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     multiplier: number,
     payoutRate: number
   ) => {
-    if (!user.isLoggedIn) {
+    const curUser = userRef.current;
+    if (!curUser.isLoggedIn) {
       return { success: false, message: 'Please log in first to place Deshi K3 bets!' };
     }
-    if (user.isBanned) {
+    if (curUser.isBanned) {
       return { success: false, message: 'Account is banned by Administrator' };
     }
     const totalAmount = +(amount * multiplier).toFixed(2);
     if (totalAmount <= 0 || isNaN(totalAmount)) {
       return { success: false, message: 'Invalid bet amount' };
     }
-    const playableBal = Math.max(0, +(Number(user.balance || 0) - Math.max(0, Number(user.lockedBalance || 0))).toFixed(2));
+    const playableBal = Math.max(0, +(Number(curUser.balance || 0) - Math.max(0, Number(curUser.lockedBalance || 0))).toFixed(2));
     if (playableBal < totalAmount) {
-      return { success: false, message: Number(user.lockedBalance || 0) > 0 ? 'Holding balance cannot be wagered until released!' : 'Insufficient balance! Please deposit first.' };
+      return { success: false, message: Number(curUser.lockedBalance || 0) > 0 ? 'Holding balance cannot be wagered until released!' : 'Insufficient balance! Please deposit first.' };
     }
-    const newBal = +(user.balance - totalAmount).toFixed(2);
+    const newBal = +(curUser.balance - totalAmount).toFixed(2);
     const updatedUser = syncUserEverywhere({
-      ...user,
+      ...curUser,
       balance: newBal,
-      turnoverCompleted: +(user.turnoverCompleted + totalAmount).toFixed(2),
-      exp: user.exp + Math.round(totalAmount)
+      turnoverCompleted: +(curUser.turnoverCompleted + totalAmount).toFixed(2),
+      exp: curUser.exp + Math.round(totalAmount)
     });
     setUser(updatedUser);
 
@@ -9256,9 +9257,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const betEntry: K3Bet = {
       id: betId,
       orderNumber: buildLotteryOrderNumber('K3', betId, nowMs),
-      userId: user.id,
-      nickname: user.nickname || 'Player',
-      userPhone: user.phone || user.email || '',
+      userId: curUser.id,
+      nickname: curUser.nickname || 'Player',
+      userPhone: curUser.phone || curUser.email || '',
       periodNumber,
       mode,
       betType,
@@ -9281,8 +9282,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }).catch(() => {});
 
     const k3BetTx: Transaction = {
-      id: `tx_${Date.now()}_k3b`,
-      userId: user.id,
+      id: `tx_${nowMs}_${Math.random().toString(36).slice(2, 5)}_k3b`,
+      userId: curUser.id,
       type: 'k3_bet',
       title: `Deshi K3 ${mode} Bet (${selection})`,
       detail: `Period ${periodNumber} • ${betType}`,
