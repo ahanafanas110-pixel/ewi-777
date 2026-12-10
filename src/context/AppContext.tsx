@@ -1455,7 +1455,6 @@ export const resolveCurrentRoute = (isLoggedIn = true): string => {
     else if (target === 'slots') resolved = 'slots';
     else if (target === 'ludo' || target === 'ewi-ludo') resolved = 'ludo';
     else if (target === 'sports' || target === 'live-sports') resolved = 'sports';
-    else if (target === 'lucky-wheel' || target === 'wheel' || target === 'cash-wheel') resolved = 'lucky-wheel';
 
     try {
       const sp = new URLSearchParams(window.location.search);
@@ -2723,7 +2722,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         tab === 'invitation-records' ||
         tab === 'partners-reward' ||
         tab === 'commission-detail' ||
-        tab === 'lucky-wheel' ||
         tab === 'salary';
       const onFinanceView =
         tab === 'wallet' ||

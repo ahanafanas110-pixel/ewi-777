@@ -18,10 +18,21 @@ import {
   TileEwi5DIcon,
   TileLudoIcon,
   CatCrash3dImg,
-  CatSlots3dImg,
   CatWingo3dImg,
-  CatCasino3dImg,
-  TileWingoImg
+  TileWingoImg,
+  TileLudoImg,
+  TileEwiWingoImg,
+  TileEwiK3Img,
+  TileEwi5DImg,
+  TileBinaryImg,
+  TileGoldImg,
+  TileAviatorImg,
+  TileMinesImg,
+  TileCoinFlipImg,
+  TileLuckyJetImg,
+  PopularFlameEmblem,
+  MiniGamesPadEmblem,
+  JackpotWheelPadEmblem
 } from '../components/DashboardArtwork';
 import { GameMaintenanceModal } from '../components/GameMaintenanceModal';
 import { HomeLiveBoard } from '../components/HomeLiveBoard';
@@ -327,6 +338,112 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
   const showLudoCard = sectionToggles.ludo !== false && isGameActive('game_ludo');
   const showLiveBoardSection = sectionToggles.liveBoard !== false;
 
+  const POPULAR_RANKED_GAMES = [
+    {
+      id: 'game_wingo_30s',
+      tab: 'wingo',
+      title: 'WinGo',
+      category: 'Lottery' as const,
+      rtp: '98.5%',
+      img: TileWingoImg,
+      active:
+        isGameActive('game_wingo_30s') ||
+        isGameActive('game_wingo_1m') ||
+        isGameActive('game_wingo_3m') ||
+        isGameActive('game_wingo_5m')
+    },
+    {
+      id: 'game_aviator',
+      tab: 'aviator',
+      title: 'Aviator',
+      category: 'Slots' as const,
+      rtp: '97.2%',
+      img: TileAviatorImg,
+      active: isGameActive('game_aviator')
+    },
+    {
+      id: 'game_ewi_wingo',
+      tab: 'ewi-wingo',
+      title: 'Deshi WinGo',
+      category: 'Lottery' as const,
+      rtp: '98.8%',
+      img: TileEwiWingoImg,
+      active: isGameActive('game_ewi_wingo')
+    },
+    {
+      id: 'game_k3',
+      tab: 'k3',
+      title: 'Deshi K3',
+      category: 'Lottery' as const,
+      rtp: '97.9%',
+      img: TileEwiK3Img,
+      active: isGameActive('game_k3')
+    },
+    {
+      id: 'game_5d',
+      tab: '5d',
+      title: 'Deshi 5D',
+      category: 'Lottery' as const,
+      rtp: '97.6%',
+      img: TileEwi5DImg,
+      active: isGameActive('game_5d')
+    },
+    {
+      id: 'game_ludo',
+      tab: 'ludo',
+      title: 'Deshi Ludo',
+      category: 'Casino' as const,
+      rtp: '98.3%',
+      img: TileLudoImg,
+      active: isGameActive('game_ludo')
+    },
+    {
+      id: 'game_gold_market',
+      tab: 'gold-market',
+      title: 'Gold Market',
+      category: 'Trading' as const,
+      rtp: '98.1%',
+      img: TileGoldImg,
+      active: isGameActive('game_gold_market')
+    },
+    {
+      id: 'game_binary',
+      tab: 'binary',
+      title: 'Binary Pro',
+      category: 'Trading' as const,
+      rtp: '97.5%',
+      img: TileBinaryImg,
+      active: isGameActive('game_binary')
+    },
+    {
+      id: 'game_mines',
+      tab: 'mines',
+      title: 'Mines',
+      category: 'Slots' as const,
+      rtp: '97.4%',
+      img: TileMinesImg,
+      active: isGameActive('game_mines')
+    },
+    {
+      id: 'game_coinflip',
+      tab: 'coinflip',
+      title: 'Coin Flip',
+      category: 'Slots' as const,
+      rtp: '97.0%',
+      img: TileCoinFlipImg,
+      active: isGameActive('game_coinflip')
+    },
+    {
+      id: 'game_luckyjet',
+      tab: 'luckyjet',
+      title: 'Lucky Jet',
+      category: 'Slots' as const,
+      rtp: '97.1%',
+      img: TileLuckyJetImg,
+      active: isGameActive('game_luckyjet')
+    }
+  ].filter((g) => g.active);
+
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-28">
       {/* Light Mode Top Bar with Customer Care, Official Deshi Win Logo, Balance & Language */}
@@ -443,6 +560,73 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
             {getTranslation(language, 'detail')}
           </button>
         </div>
+
+        {/* Popular Games Horizontal Ranked Carousel (Deshi Win Light Mode) */}
+        {POPULAR_RANKED_GAMES.length > 0 && (
+          <section aria-label="Popular Games" className="space-y-2.5">
+            <div className="flex items-center justify-between px-0.5">
+              <div className="flex items-center gap-2">
+                <PopularFlameEmblem size={26} />
+                <h2 className="text-[15px] font-black text-slate-900 tracking-tight">
+                  Popular Games
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => goTab('slots')}
+                className="inline-flex items-center gap-0.5 px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[11px] font-extrabold text-cyan-700 hover:border-cyan-300 shadow-2xs active:scale-95 transition-all"
+              >
+                <span>More</span>
+                <ChevronRight className="w-3.5 h-3.5 stroke-[2.5]" />
+              </button>
+            </div>
+
+            <div className="flex items-stretch gap-2.5 overflow-x-auto pb-1 scrollbar-hide snap-x">
+              {POPULAR_RANKED_GAMES.map((game, index) => {
+                const rankStr = String(index + 1).padStart(2, '0');
+                const rankColor =
+                  index === 0
+                    ? 'text-amber-500'
+                    : index === 1
+                    ? 'text-cyan-600'
+                    : index === 2
+                    ? 'text-teal-600'
+                    : 'text-slate-500';
+                return (
+                  <button
+                    key={game.id}
+                    type="button"
+                    onClick={() => openGameOrMaintenance(game.id, game.tab, game.title, game.category)}
+                    className="group snap-start flex-shrink-0 bg-white rounded-2xl p-2 pl-3 border border-slate-200/90 shadow-xs hover:border-cyan-400 active:scale-[0.97] transition-all flex items-center gap-2.5 text-left"
+                  >
+                    <div className="min-w-[60px] flex flex-col justify-center">
+                      <span
+                        className={`text-[23px] font-black italic tracking-tight tabular-nums leading-none ${rankColor}`}
+                      >
+                        {rankStr}
+                      </span>
+                      <span className="text-[10.5px] font-extrabold text-slate-800 truncate max-w-[68px] mt-1 leading-tight">
+                        {game.title}
+                      </span>
+                      <span className="text-[9.5px] font-bold text-slate-400 tabular-nums leading-tight mt-0.5">
+                        RTP <span className="text-emerald-600 font-black">{game.rtp}</span>
+                      </span>
+                    </div>
+
+                    <div className="w-[64px] h-[64px] rounded-xl overflow-hidden border border-slate-100 bg-slate-50 shadow-2xs flex-shrink-0 group-hover:scale-105 transition-transform">
+                      <img
+                        src={game.img}
+                        alt={game.title}
+                        className="w-full h-full object-cover block"
+                        draggable={false}
+                      />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
         {/* Row 1: Unified WINGO TRADING Hub (Expands Inline Below) */}
         {showWingoHub && (
@@ -565,8 +749,8 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                       Aviator · Mines
                     </div>
                   </div>
-                  <div className="w-12 h-12 rounded-2xl overflow-hidden shadow-xs border-2 border-white bg-white flex-shrink-0 group-hover:scale-105 transition-transform">
-                    <img src={CatSlots3dImg} alt="Slots & Jackpot" className="w-full h-full object-cover block" />
+                  <div className="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+                    <MiniGamesPadEmblem size={48} />
                   </div>
                 </div>
               </button>
@@ -621,8 +805,8 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                       Plane · Ludo
                     </div>
                   </div>
-                  <div className="w-12 h-12 rounded-2xl overflow-hidden shadow-xs border-2 border-white bg-white flex-shrink-0 group-hover:scale-105 transition-transform">
-                    <img src={CatCasino3dImg} alt="Casino & Tables" className="w-full h-full object-cover block" />
+                  <div className="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+                    <JackpotWheelPadEmblem size={48} />
                   </div>
                 </div>
               </button>
@@ -658,7 +842,7 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
               </div>
             </div>
             <div className="w-[74px] h-[74px] rounded-2xl overflow-hidden shadow-sm border-2 border-white bg-white flex-shrink-0 group-hover:scale-105 transition-transform">
-              <TileLudoIcon />
+              <TileLudoIcon size={74} className="w-full h-full" />
             </div>
           </button>
         )}

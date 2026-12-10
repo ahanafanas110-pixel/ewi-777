@@ -244,62 +244,147 @@ export const WithdrawHistoryGridIcon: React.FC<{ size?: number }> = ({ size = 36
   </svg>
 );
 
-export const NotificationRowIcon: React.FC<{ size?: number }> = ({ size = 28 }) => (
-  <svg width={size} height={size} viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <rect x="3" y="6" width="26" height="20" rx="5" fill="#CFFAFE" />
-    <path d="M7 11L16 18L25 11" stroke="#0891B2" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+export const NotificationRowIcon: React.FC<{ size?: number; className?: string }> = ({ size = 24, className = '' }) => (
+  <svg width={size} height={size} viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+    <path d="M8.5 13C7.2 14.8 6.5 16.8 6.5 19" stroke="#22D3EE" strokeWidth="2" strokeLinecap="round" />
+    <path d="M27.5 13C28.8 14.8 29.5 16.8 29.5 19" stroke="#22D3EE" strokeWidth="2" strokeLinecap="round" />
+    <circle cx="18" cy="7" r="2.2" fill="#0891B2" />
+    <path d="M18 8.5C13.3 8.5 10.5 11.8 10.5 16.8V21.5L8.2 24.8C7.6 25.6 8.2 26.8 9.2 26.8H26.8C27.8 26.8 28.4 25.6 27.8 24.8L25.5 21.5V16.8C25.5 11.8 22.7 8.5 18 8.5Z" fill="#22D3EE" />
+    <path d="M18 8.5C14.8 8.5 12.8 11.4 12.8 16.2V21.5L11 26.8H25L23.2 21.5V16.2C23.2 11.4 21.2 8.5 18 8.5Z" fill="#0891B2" fillOpacity="0.45" />
+    <path d="M15 26.8C15.2 28.6 16.5 30 18 30C19.5 30 20.8 28.6 21 26.8H15Z" fill="#0E7490" />
   </svg>
 );
 
-export const GiftsRowIcon: React.FC<{ size?: number }> = ({ size = 28 }) => (
-  <svg width={size} height={size} viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <rect x="4" y="11" width="24" height="5" rx="2" fill="#0891B2" />
-    <rect x="6" y="16" width="20" height="12" rx="3" fill="#CFFAFE" />
-    <rect x="14" y="11" width="4" height="17" fill="#0E7490" />
-    <path d="M16 11C12.5 11 10 8.5 11.5 6.5C13 4.5 15.5 7 16 11Z" fill="#06B6D4" />
-    <path d="M16 11C19.5 11 22 8.5 20.5 6.5C19 4.5 16.5 7 16 11Z" fill="#06B6D4" />
+export const VoucherTicketRowIcon: React.FC<{ size?: number; className?: string }> = ({ size = 24, className = '' }) => (
+  <svg width={size} height={size} viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+    <path d="M10 13V10.5C10 9.1 11.1 8 12.5 8H24.5C25.9 8 27 9.1 27 10.5V13.5" stroke="#0891B2" strokeWidth="2" strokeLinecap="round" />
+    <path d="M10 13L7.6 10.8M10 13L12.4 10.8" stroke="#0891B2" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M7.5 14C7.5 12.6 8.6 11.5 10 11.5H27C28.4 11.5 29.5 12.6 29.5 14V16.6C28.1 16.9 27 18.1 27 19.6C27 21.1 28.1 22.3 29.5 22.6V25.5C29.5 26.9 28.4 28 27 28H10C8.6 28 7.5 26.9 7.5 25.5V22.6C8.9 22.3 10 21.1 10 19.6C10 18.1 8.9 16.9 7.5 16.6V14Z" fill="#22D3EE" />
+    <path d="M21 11.5H27C28.4 11.5 29.5 12.6 29.5 14V16.6C28.1 16.9 27 18.1 27 19.6C27 21.1 28.1 22.3 29.5 22.6V25.5C29.5 26.9 28.4 28 27 28H21V11.5Z" fill="#0891B2" fillOpacity="0.55" />
+    <line x1="21" y1="14" x2="21" y2="25.5" stroke="white" strokeWidth="1.6" strokeDasharray="2.5 2.5" strokeLinecap="round" />
   </svg>
 );
 
-export const StatsRowIcon: React.FC<{ size?: number }> = ({ size = 28 }) => (
-  <svg width={size} height={size} viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <rect x="5" y="16" width="5" height="10" rx="2" fill="#06B6D4" />
-    <rect x="13" y="11" width="5" height="15" rx="2" fill="#0891B2" />
-    <rect x="21" y="6" width="5" height="20" rx="2" fill="#A5F3FC" />
+export const SalaryRowIcon: React.FC<{ size?: number; className?: string }> = ({ size = 24, className = '' }) => (
+  <svg width={size} height={size} viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+    <path d="M10 12.5L22.5 7.5C24.2 6.8 26 7.8 26.4 9.5L27 12.5H10Z" fill="#0E7490" />
+    <rect x="6.5" y="12" width="22" height="17" rx="4.5" fill="#22D3EE" />
+    <rect x="8.5" y="14" width="18" height="13" rx="3" fill="#0891B2" fillOpacity="0.28" />
+    <rect x="21" y="17.5" width="9.5" height="6.2" rx="3.1" fill="#0E7490" />
+    <circle cx="24" cy="20.6" r="1.5" fill="#A5F3FC" />
   </svg>
 );
 
-export const LanguageRowIcon: React.FC<{ size?: number }> = ({ size = 28 }) => (
-  <svg width={size} height={size} viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <circle cx="16" cy="16" r="11.5" fill="#0891B2" />
-    <ellipse cx="16" cy="16" rx="5.5" ry="11.5" stroke="white" strokeWidth="1.8" />
-    <line x1="4.5" y1="16" x2="27.5" y2="16" stroke="white" strokeWidth="1.8" />
-    <line x1="6.5" y1="10.5" x2="25.5" y2="10.5" stroke="white" strokeWidth="1.4" />
-    <line x1="6.5" y1="21.5" x2="25.5" y2="21.5" stroke="white" strokeWidth="1.4" />
+export const StatsRowIcon: React.FC<{ size?: number; className?: string }> = ({ size = 24, className = '' }) => (
+  <svg width={size} height={size} viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+    <path d="M11 10.5C8.5 10.5 6.8 12.4 6.2 15.2L5 21.2C4.6 23.4 6.3 25.1 8.4 24.5C10.1 24 11.4 22.3 12.5 20.5H23.5C24.6 22.3 25.9 24 27.6 24.5C29.7 25.1 31.4 23.4 31 21.2L29.8 15.2C29.2 12.4 27.5 10.5 25 10.5H11Z" fill="#22D3EE" />
+    <path d="M10.5 13.5V17.5M8.5 15.5H12.5" stroke="#0E7490" strokeWidth="1.9" strokeLinecap="round" />
+    <circle cx="24" cy="14" r="1.2" fill="#0E7490" />
+    <circle cx="26.3" cy="16" r="1.2" fill="#0E7490" />
+    <circle cx="21.7" cy="16" r="1.2" fill="#0E7490" />
+    <circle cx="24" cy="24.5" r="6.5" fill="#0891B2" stroke="white" strokeWidth="1.5" />
+    <path d="M24 21.2V24.6L26.2 26" stroke="white" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 
-export const SalaryRowIcon: React.FC<{ size?: number }> = ({ size = 28 }) => (
-  <svg width={size} height={size} viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <rect x="4" y="6" width="24" height="20" rx="5" fill="#CFFAFE" />
-    <circle cx="16" cy="16" r="6" fill="#0891B2" />
-    <text x="16" y="19" textAnchor="middle" fill="white" fontSize="9" fontWeight="900">৳</text>
+export const SupportGamepadRowIcon: React.FC<{ size?: number; className?: string }> = ({ size = 24, className = '' }) => (
+  <svg width={size} height={size} viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+    <path d="M11 10.5C8.5 10.5 6.8 12.4 6.2 15.2L5 21.2C4.6 23.4 6.3 25.1 8.4 24.5C10.1 24 11.4 22.3 12.5 20.5H23.5C24.6 22.3 25.9 24 27.6 24.5C29.7 25.1 31.4 23.4 31 21.2L29.8 15.2C29.2 12.4 27.5 10.5 25 10.5H11Z" fill="#22D3EE" />
+    <path d="M10.5 13.5V17.5M8.5 15.5H12.5" stroke="#0E7490" strokeWidth="1.9" strokeLinecap="round" />
+    <circle cx="24" cy="14" r="1.2" fill="#0E7490" />
+    <circle cx="26.3" cy="16" r="1.2" fill="#0E7490" />
+    <circle cx="24" cy="24.5" r="6.5" fill="#0D9488" stroke="white" strokeWidth="1.5" />
+    <path d="M20.8 25L23.2 22.8L24.5 24.3L27.2 22.3L24.8 24.9L23.5 23.4L20.8 25Z" fill="white" stroke="white" strokeWidth="0.7" strokeLinejoin="round" />
   </svg>
 );
 
-export const NicknameRowIcon: React.FC<{ size?: number }> = ({ size = 28 }) => (
-  <svg width={size} height={size} viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <rect x="4" y="5" width="24" height="22" rx="6" fill="#ECFEFF" />
-    <circle cx="16" cy="12.5" r="4" fill="#0891B2" />
-    <path d="M9.5 23C10.5 19.5 13 18 16 18C19 18 21.5 19.5 22.5 23" stroke="#0891B2" strokeWidth="2.4" strokeLinecap="round" />
+export const ShieldCheckRowIcon: React.FC<{ size?: number; className?: string }> = ({ size = 24, className = '' }) => (
+  <svg width={size} height={size} viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+    <path d="M18 5.5L8 9.6V17.2C8 23.8 12.2 29.1 18 31C23.8 29.1 28 23.8 28 17.2V9.6L18 5.5Z" fill="#22D3EE" />
+    <path d="M18 8.3L10.8 11.3V17.2C10.8 22.1 13.8 26.2 18 27.8C22.2 26.2 25.2 22.1 25.2 17.2V11.3L18 8.3Z" fill="#0891B2" fillOpacity="0.45" />
+    <path d="M13.5 18L16.5 21L22.5 14.5" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 
-export const PasswordRowIcon: React.FC<{ size?: number }> = ({ size = 28 }) => (
-  <svg width={size} height={size} viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <rect x="6" y="13" width="20" height="14" rx="4.5" fill="#ECFEFF" stroke="#0891B2" strokeWidth="1.6" />
-    <path d="M11 13V9.5C11 6.74 13.24 4.5 16 4.5C18.76 4.5 21 6.74 21 9.5V13" stroke="#0891B2" strokeWidth="2.2" strokeLinecap="round" />
-    <circle cx="16" cy="20" r="2.2" fill="#0891B2" />
+export const HeadsetServiceRowIcon: React.FC<{ size?: number; className?: string }> = ({ size = 24, className = '' }) => (
+  <svg width={size} height={size} viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+    <path d="M8.5 18.5V16.8C8.5 11.4 12.8 7 18 7C23.2 7 27.5 11.4 27.5 16.8V18.5" stroke="#0891B2" strokeWidth="2.5" strokeLinecap="round" />
+    <rect x="6.5" y="15.5" width="4" height="7" rx="2" fill="#0E7490" />
+    <rect x="25.5" y="15.5" width="4" height="7" rx="2" fill="#0E7490" />
+    <circle cx="18" cy="18.2" r="6.8" fill="#22D3EE" />
+    <path d="M27.5 21.5C27.5 25.2 24.2 27.5 19.8 27.5" stroke="#0891B2" strokeWidth="2.1" strokeLinecap="round" />
+    <rect x="17" y="26" width="4.2" height="2.8" rx="1.4" fill="#0E7490" />
+    <path d="M15.8 20C16.6 20.8 18.6 20.8 19.8 19.6" stroke="white" strokeWidth="1.6" strokeLinecap="round" />
+  </svg>
+);
+
+export const GiftsRowIcon: React.FC<{ size?: number; className?: string }> = ({ size = 24, className = '' }) => (
+  <svg width={size} height={size} viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+    <path d="M18 11.5C14.8 11.5 12 9.4 13.1 7.2C14.2 5 17.1 7.5 18 11.5Z" fill="#06B6D4" stroke="#0891B2" strokeWidth="1.4" />
+    <path d="M18 11.5C21.2 11.5 24 9.4 22.9 7.2C21.8 5 18.9 7.5 18 11.5Z" fill="#06B6D4" stroke="#0891B2" strokeWidth="1.4" />
+    <rect x="7" y="11.5" width="22" height="5" rx="1.8" fill="#0891B2" />
+    <rect x="8.8" y="16.5" width="18.4" height="12.5" rx="2.5" fill="#22D3EE" />
+    <rect x="16" y="11.5" width="4" height="17.5" fill="#0E7490" />
+    <rect x="8.8" y="16.5" width="18.4" height="2" fill="#0E7490" fillOpacity="0.25" />
+  </svg>
+);
+
+export const LanguageRowIcon: React.FC<{ size?: number; className?: string }> = ({ size = 24, className = '' }) => (
+  <svg width={size} height={size} viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+    <path d="M7 9.5C7 8.1 8.1 7 9.5 7H17.5L20 24.5H9.5C8.1 24.5 7 23.4 7 22V9.5Z" fill="#22D3EE" />
+    <path d="M18 11.5H26.5C27.9 11.5 29 12.6 29 14V26.5C29 27.9 27.9 29 26.5 29H18L16 24.5L18 11.5Z" fill="#0891B2" />
+    <path d="M16 24.5L20 24.5L18 29L16 24.5Z" fill="#0E7490" />
+    <text x="13" y="19.5" textAnchor="middle" fill="#0F172A" fontSize="10" fontWeight="900">A</text>
+    <path d="M20.5 18.5H26M26 18.5L24.2 16.7M26 22.3H20.5M20.5 22.3L22.3 24.1" stroke="white" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+export const SettingsGearRowIcon: React.FC<{ size?: number; className?: string }> = ({ size = 24, className = '' }) => (
+  <svg width={size} height={size} viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+    <path
+      d="M15.8 5.5H20.2L20.9 8.4C21.8 8.7 22.6 9.2 23.3 9.8L26.1 8.8L28.3 12.6L26 14.5C26.2 15.4 26.3 16.4 26.3 17.5C26.3 18.6 26.2 19.6 26 20.5L28.3 22.4L26.1 26.2L23.3 25.2C22.6 25.8 21.8 26.3 20.9 26.6L20.2 29.5H15.8L15.1 26.6C14.2 26.3 13.4 25.8 12.7 25.2L9.9 26.2L7.7 22.4L10 20.5C9.8 19.6 9.7 18.6 9.7 17.5C9.7 16.4 9.8 15.4 10 14.5L7.7 12.6L9.9 8.8L12.7 9.8C13.4 9.2 14.2 8.7 15.1 8.4L15.8 5.5Z"
+      fill="#22D3EE"
+      stroke="#0891B2"
+      strokeWidth="1.4"
+      strokeLinejoin="round"
+    />
+    <circle cx="18" cy="17.5" r="5" fill="#0891B2" />
+    <circle cx="18" cy="17.5" r="2.7" fill="white" />
+  </svg>
+);
+
+export const CalendarCheckRowIcon: React.FC<{ size?: number; className?: string }> = ({ size = 24, className = '' }) => (
+  <svg width={size} height={size} viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+    <rect x="6.5" y="9" width="23" height="20.5" rx="4.5" fill="#22D3EE" />
+    <path d="M6.5 13.5C6.5 11 8.5 9 11 9H25C27.5 9 29.5 11 29.5 13.5V15.5H6.5V13.5Z" fill="#0891B2" />
+    <rect x="11.5" y="6" width="2.8" height="5.5" rx="1.4" fill="#0E7490" />
+    <rect x="21.7" y="6" width="2.8" height="5.5" rx="1.4" fill="#0E7490" />
+    <path d="M13.5 22L16.5 25L22.5 18.5" stroke="white" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+export const VipCrownRowIcon: React.FC<{ size?: number; className?: string }> = ({ size = 24, className = '' }) => (
+  <svg width={size} height={size} viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+    <path d="M6.5 12L12.5 18.5L18 9L23.5 18.5L29.5 12L27.2 26.5H8.8L6.5 12Z" fill="#22D3EE" stroke="#0891B2" strokeWidth="1.5" strokeLinejoin="round" />
+    <rect x="8.5" y="25.5" width="19" height="3.5" rx="1.75" fill="#0891B2" />
+    <circle cx="18" cy="19.5" r="2.2" fill="#FBBF24" />
+  </svg>
+);
+
+export const PasswordRowIcon: React.FC<{ size?: number; className?: string }> = ({ size = 24, className = '' }) => (
+  <svg width={size} height={size} viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+    <path d="M12.5 15V11.5C12.5 8.5 15 6 18 6C21 6 23.5 8.5 23.5 11.5V15" stroke="#0891B2" strokeWidth="2.4" strokeLinecap="round" />
+    <rect x="7.5" y="14.5" width="21" height="15" rx="4.5" fill="#22D3EE" />
+    <circle cx="18" cy="21" r="2.3" fill="#0E7490" />
+    <path d="M17.2 22.5H18.8L19.2 25.5H16.8L17.2 22.5Z" fill="#0E7490" />
+  </svg>
+);
+
+export const NicknameRowIcon: React.FC<{ size?: number; className?: string }> = ({ size = 24, className = '' }) => (
+  <svg width={size} height={size} viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
+    <rect x="6.5" y="7" width="23" height="22" rx="6" fill="#22D3EE" />
+    <circle cx="18" cy="14" r="4.2" fill="#0891B2" />
+    <path d="M11 25.5C12.2 21.5 14.8 20 18 20C21.2 20 23.8 21.5 25 25.5" stroke="white" strokeWidth="2.4" strokeLinecap="round" />
   </svg>
 );
 

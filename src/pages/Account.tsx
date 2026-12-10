@@ -6,23 +6,10 @@ import {
   ChevronRight,
   User as UserIcon,
   Camera,
-  Bell,
-  Headphones,
   Eye,
   EyeOff,
   Wallet as WalletIcon,
   CreditCard,
-  ShieldCheck,
-  Crown,
-  Gift,
-  CalendarCheck,
-  BarChart2,
-  Award,
-  Globe,
-  Coins,
-  UserCog,
-  KeyRound,
-  BookOpen,
   ShieldAlert,
   Mail,
   BadgeCheck,
@@ -36,7 +23,21 @@ import {
   GameHistoryGridIcon,
   TransactionGridIcon,
   DepositHistoryGridIcon,
-  WithdrawHistoryGridIcon
+  WithdrawHistoryGridIcon,
+  NotificationRowIcon,
+  VoucherTicketRowIcon,
+  SalaryRowIcon,
+  StatsRowIcon,
+  SupportGamepadRowIcon,
+  ShieldCheckRowIcon,
+  HeadsetServiceRowIcon,
+  GiftsRowIcon,
+  LanguageRowIcon,
+  SettingsGearRowIcon,
+  CalendarCheckRowIcon,
+  VipCrownRowIcon,
+  PasswordRowIcon,
+  NicknameRowIcon
 } from '../components/AccountIcons';
 import { getVipBadgeImage } from '../constants/vipTiers';
 import { BeginnerGuideModal } from '../components/GuideAndPolicyModals';
@@ -153,7 +154,7 @@ export const Account: React.FC<AccountProps> = () => {
     {
       id: 'notification',
       label: getTranslation(language, 'notification'),
-      icon: Bell,
+      icon: NotificationRowIcon,
       onClick: () => {
         markNotificationsRead();
         setIsNotificationOpen(true);
@@ -171,38 +172,38 @@ export const Account: React.FC<AccountProps> = () => {
     {
       id: 'gifts',
       label: getTranslation(language, 'gifts'),
-      icon: Gift,
+      icon: GiftsRowIcon,
       onClick: () => go('gifts')
     },
     {
       id: 'salary',
       label: getTranslation(language, 'agentDailySalaryMenu'),
-      icon: Coins,
+      icon: SalaryRowIcon,
       onClick: () => go('salary'),
       rightText: 'Up to ৳100,000'
     },
     {
       id: 'attendance',
       label: getTranslation(language, 'dailySignInMenu'),
-      icon: CalendarCheck,
+      icon: CalendarCheckRowIcon,
       onClick: () => go('attendence')
     },
     {
       id: 'game-statistics',
       label: getTranslation(language, 'gameStatistics'),
-      icon: BarChart2,
+      icon: StatsRowIcon,
       onClick: () => go('game-statistics')
     },
     {
       id: 'activity',
       label: getTranslation(language, 'myActivity'),
-      icon: Award,
+      icon: VoucherTicketRowIcon,
       onClick: () => go('activity')
     },
     {
       id: 'language',
       label: getTranslation(language, 'language'),
-      icon: Globe,
+      icon: LanguageRowIcon,
       onClick: () => go('language'),
       rightNode: <LanguageFlagBadge code={language} size="sm" />,
       rightText: langBadge.nativeName
@@ -210,14 +211,14 @@ export const Account: React.FC<AccountProps> = () => {
     {
       id: 'safe',
       label: getTranslation(language, 'safeVaultMenu'),
-      icon: ShieldCheck,
+      icon: ShieldCheckRowIcon,
       onClick: () => go('safe'),
       rightText: `৳${user.safeBalance.toFixed(2)}`
     },
     {
       id: 'vip',
       label: getTranslation(language, 'vipRewardsMenu'),
-      icon: Crown,
+      icon: VipCrownRowIcon,
       onClick: () => go('vip'),
       rightNode: (
         <img
@@ -235,39 +236,39 @@ export const Account: React.FC<AccountProps> = () => {
     {
       id: 'change-nickname',
       label: getTranslation(language, 'changeNickname'),
-      icon: UserCog,
+      icon: NicknameRowIcon,
       onClick: () => go('change-nickname'),
       rightText: user.nickname
     },
     {
       id: 'change-password',
       label: getTranslation(language, 'changePasswordHeader'),
-      icon: KeyRound,
+      icon: PasswordRowIcon,
       onClick: () => go('change-login-password')
     },
     {
       id: 'beginner-guide',
       label: getTranslation(language, 'beginnersGuide'),
-      icon: BookOpen,
+      icon: SettingsGearRowIcon,
       onClick: () => setShowGuideModal(true)
     },
     {
       id: 'privacy-risk',
       label: getTranslation(language, 'privacyAndRisk'),
-      icon: ShieldAlert,
+      icon: ShieldCheckRowIcon,
       onClick: () => go('privacy-&-risk')
     },
     {
       id: 'online-service',
       label: 'Online service',
-      icon: Headphones,
+      icon: SupportGamepadRowIcon,
       onClick: () => setActiveTab('live-chat', '#/live-chat?view=hub'),
       rightText: '24/7 Live'
     },
     {
       id: 'customer-service',
       label: getTranslation(language, 'customerService'),
-      icon: Headphones,
+      icon: HeadsetServiceRowIcon,
       onClick: () => go('customer-service')
     },
     ...(user.isMentor || isAdminPhoneOwner
@@ -286,7 +287,7 @@ export const Account: React.FC<AccountProps> = () => {
           {
             id: 'super-admin',
             label: 'Super Controller',
-            icon: ShieldCheck,
+            icon: SettingsGearRowIcon,
             onClick: () => {
               setActiveTab('admin', '#/admin-ewi777-panel-009');
             }
@@ -404,9 +405,9 @@ export const Account: React.FC<AccountProps> = () => {
                 setIsNotificationOpen(true);
               }}
               aria-label="Notifications"
-              className="relative w-9 h-9 rounded-full bg-white border border-slate-200 shadow-xs flex items-center justify-center text-cyan-600 active:scale-95 transition-all"
+              className="relative w-9 h-9 rounded-full bg-white border border-slate-200 shadow-xs flex items-center justify-center active:scale-95 transition-all"
             >
-              <Bell className="w-4 h-4" />
+              <NotificationRowIcon size={20} />
               {unreadNotificationsCount > 0 && (
                 <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white" />
               )}
@@ -416,9 +417,9 @@ export const Account: React.FC<AccountProps> = () => {
               type="button"
               onClick={() => go('customer-service')}
               aria-label="Customer Service"
-              className="w-9 h-9 rounded-full bg-white border border-slate-200 shadow-xs flex items-center justify-center text-cyan-600 active:scale-95 transition-all"
+              className="w-9 h-9 rounded-full bg-white border border-slate-200 shadow-xs flex items-center justify-center active:scale-95 transition-all"
             >
-              <Headphones className="w-4 h-4" />
+              <HeadsetServiceRowIcon size={20} />
             </button>
           </div>
         </div>
@@ -638,8 +639,8 @@ export const Account: React.FC<AccountProps> = () => {
                 className="w-full px-3 py-3 flex items-center justify-between text-left hover:bg-slate-50 rounded-2xl active:scale-99 transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-8 h-8 rounded-xl bg-cyan-50 border border-cyan-200 flex items-center justify-center text-cyan-600 flex-shrink-0">
-                    <Icon className="w-4 h-4 stroke-[2.2]" />
+                  <div className="w-9 h-9 rounded-xl bg-cyan-50/75 border border-cyan-100 flex items-center justify-center text-cyan-600 flex-shrink-0">
+                    <Icon size={24} className="w-6 h-6" />
                   </div>
                   <span className="text-xs font-bold text-slate-800 truncate">
                     {row.label}

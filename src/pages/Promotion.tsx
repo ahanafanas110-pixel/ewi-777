@@ -35,54 +35,54 @@ const PROMOTION_CHEST_ROWS: Array<{ dir: 'ltr' | 'rtl'; items: ChestMilestone[] 
   {
     dir: 'ltr',
     items: [
-      { target: 1, reward: 90 },
-      { target: 2, reward: 100 },
-      { target: 3, reward: 110 },
-      { target: 5, reward: 240 }
+      { target: 1, reward: 50 },
+      { target: 2, reward: 80 },
+      { target: 3, reward: 100 },
+      { target: 5, reward: 200 }
     ]
   },
   {
     dir: 'rtl',
     items: [
-      { target: 10, reward: 650 },
-      { target: 15, reward: 700 },
-      { target: 20, reward: 750 },
+      { target: 10, reward: 500 },
+      { target: 15, reward: 750 },
+      { target: 20, reward: 1000 },
       { target: 30, reward: 1600 }
     ]
   },
   {
     dir: 'ltr',
     items: [
-      { target: 50, reward: 3400 },
+      { target: 50, reward: 3200 },
       { target: 75, reward: 4500 },
-      { target: 100, reward: 4750 },
-      { target: 150, reward: 10000 }
+      { target: 100, reward: 5000 },
+      { target: 150, reward: 9500 }
     ]
   },
   {
     dir: 'rtl',
     items: [
-      { target: 200, reward: 10500 },
-      { target: 300, reward: 22000 },
-      { target: 500, reward: 46000 },
-      { target: 750, reward: 60000 }
+      { target: 200, reward: 11000 },
+      { target: 300, reward: 20000 },
+      { target: 500, reward: 42000 },
+      { target: 750, reward: 58000 }
     ]
   },
   {
     dir: 'ltr',
     items: [
-      { target: 1000, reward: 62500 },
-      { target: 1500, reward: 130000 },
+      { target: 1000, reward: 65000 },
+      { target: 1500, reward: 120000 },
       { target: 2000, reward: 135000 },
-      { target: 3000, reward: 280000 }
+      { target: 3000, reward: 250000 }
     ]
   },
   {
     dir: 'rtl',
     items: [
-      { target: 4000, reward: 290000 },
+      { target: 4000, reward: 280000 },
       { target: 5000, reward: 300000 },
-      { target: 6000, reward: 310000 },
+      { target: 6000, reward: 320000 },
       { target: 7500, reward: 480000 }
     ]
   },
@@ -95,63 +95,121 @@ const PROMOTION_CHEST_ROWS: Array<{ dir: 'ltr' | 'rtl'; items: ChestMilestone[] 
 const TreasureChestSvg: React.FC<{ state: 'locked' | 'ready' | 'claimed' }> = ({ state }) => {
   const isReady = state === 'ready';
   const isClaimed = state === 'claimed';
-  const bodyPrimary = isClaimed ? '#94A3B8' : isReady ? '#0891B2' : '#0EA5E9';
-  const bodyDark = isClaimed ? '#64748B' : isReady ? '#0E7490' : '#0369A1';
-  const trimGold = isClaimed ? '#CBD5E1' : '#F59E0B';
-  const trimHighlight = isClaimed ? '#E2E8F0' : '#FDE68A';
+  const gradId = React.useId().replace(/:/g, '');
+
+  const woodTop = isClaimed ? '#CBD5E1' : isReady ? '#22D3EE' : '#38BDF8';
+  const woodMid = isClaimed ? '#94A3B8' : isReady ? '#0891B2' : '#0284C7';
+  const woodDeep = isClaimed ? '#64748B' : isReady ? '#0E7490' : '#0369A1';
+  const goldLight = isClaimed ? '#F1F5F9' : '#FEF08A';
+  const goldMid = isClaimed ? '#CBD5E1' : '#FBBF24';
+  const goldDeep = isClaimed ? '#94A3B8' : '#D97706';
 
   return (
-    <svg width="42" height="38" viewBox="0 0 48 44" fill="none" aria-hidden="true">
-      {/* Soft glow base */}
+    <svg width="46" height="42" viewBox="0 0 52 48" fill="none" aria-hidden="true" className="overflow-visible">
+      <defs>
+        <linearGradient id={`lid_${gradId}`} x1="8" y1="6" x2="44" y2="21" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor={woodTop} />
+          <stop offset="55%" stopColor={woodMid} />
+          <stop offset="100%" stopColor={woodDeep} />
+        </linearGradient>
+        <linearGradient id={`base_${gradId}`} x1="8" y1="20" x2="44" y2="41" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor={woodMid} />
+          <stop offset="100%" stopColor={woodDeep} />
+        </linearGradient>
+        <linearGradient id={`gold_${gradId}`} x1="12" y1="7" x2="40" y2="41" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor={goldLight} />
+          <stop offset="50%" stopColor={goldMid} />
+          <stop offset="100%" stopColor={goldDeep} />
+        </linearGradient>
+      </defs>
+
+      {/* Subtle transparent drop shadow only */}
       <ellipse
-        cx="24"
-        cy="39"
-        rx="16"
-        ry="3.5"
-        fill={isReady ? '#06B6D4' : '#94A3B8'}
-        fillOpacity={isReady ? '0.28' : '0.18'}
+        cx="26"
+        cy="43.5"
+        rx="17"
+        ry="3.2"
+        fill={isReady ? '#0891B2' : '#0F172A'}
+        fillOpacity={isReady ? '0.22' : '0.12'}
       />
-      {/* Chest lid */}
+
+      {/* Glowing coins peeking out when ready */}
+      {isReady && (
+        <g>
+          <path d="M12 19.5C14 13.5 38 13.5 40 19.5H12Z" fill="#FEF08A" />
+          <circle cx="19" cy="17.5" r="3" fill="#FBBF24" stroke="#F59E0B" strokeWidth="1" />
+          <circle cx="26" cy="16" r="3.4" fill="#FDE047" stroke="#D97706" strokeWidth="1" />
+          <circle cx="33" cy="17.5" r="3" fill="#FBBF24" stroke="#F59E0B" strokeWidth="1" />
+        </g>
+      )}
+
+      {/* Domed 3D lid */}
       <path
         d={
-          isClaimed || isReady
-            ? 'M8 17C8 10.5 13 7 24 7C35 7 40 10.5 40 17H8Z'
-            : 'M8 19C8 12.5 13 9 24 9C35 9 40 12.5 40 19H8Z'
+          isReady
+            ? 'M9 17.5C9 9.8 14.5 6 26 6C37.5 6 43 9.8 43 17.5H9Z'
+            : 'M9 20.5C9 12.8 14.5 9 26 9C37.5 9 43 12.8 43 20.5H9Z'
         }
-        fill={bodyPrimary}
-        stroke={bodyDark}
-        strokeWidth="1.6"
-      />
-      {/* Lid metallic straps */}
-      <rect x="13" y={isClaimed || isReady ? '8' : '10'} width="4" height="9" rx="1.2" fill={trimGold} />
-      <rect x="31" y={isClaimed || isReady ? '8' : '10'} width="4" height="9" rx="1.2" fill={trimGold} />
-      {/* Open interior glow for ready chests */}
-      {isReady && (
-        <rect x="10" y="16" width="28" height="5" rx="1.5" fill="#FEF08A" />
-      )}
-      {/* Chest lower body */}
-      <rect
-        x="8"
-        y="19"
-        width="32"
-        height="17"
-        rx="3.5"
-        fill={bodyDark}
-        stroke={bodyDark}
+        fill={`url(#lid_${gradId})`}
+        stroke={woodDeep}
         strokeWidth="1.5"
       />
-      {/* Front highlight panel */}
-      <rect x="10" y="21" width="28" height="13" rx="2" fill={bodyPrimary} />
+      {/* Specular lid sheen */}
+      <path
+        d={
+          isReady
+            ? 'M14 11.5C17.5 9 34.5 9 38 11.5'
+            : 'M14 14.5C17.5 12 34.5 12 38 14.5'
+        }
+        stroke="white"
+        strokeOpacity="0.45"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+
+      {/* Lid gold trim straps */}
+      <rect x="14" y={isReady ? '7.5' : '10.5'} width="4.2" height="10" rx="1.4" fill={`url(#gold_${gradId})`} />
+      <rect x="33.8" y={isReady ? '7.5' : '10.5'} width="4.2" height="10" rx="1.4" fill={`url(#gold_${gradId})`} />
+
+      {/* Lower chest body */}
+      <rect
+        x="9"
+        y="20.5"
+        width="34"
+        height="19.5"
+        rx="4"
+        fill={`url(#base_${gradId})`}
+        stroke={woodDeep}
+        strokeWidth="1.5"
+      />
+      {/* Inner chamfer */}
+      <rect x="11.5" y="22.5" width="29" height="15" rx="2.2" fill={woodTop} fillOpacity="0.28" />
+
+      {/* Horizontal seam rim */}
+      <rect x="8.2" y="19.5" width="35.6" height="3.2" rx="1.5" fill={`url(#gold_${gradId})`} />
+
       {/* Vertical gold bands */}
-      <rect x="13" y="19" width="4" height="17" fill={trimGold} />
-      <rect x="31" y="19" width="4" height="17" fill={trimGold} />
-      {/* Center clasp */}
-      <rect x="20" y="16.5" width="8" height="8" rx="2" fill={trimHighlight} stroke={trimGold} strokeWidth="1.4" />
-      <circle cx="24" cy="20.5" r="1.4" fill={bodyDark} />
-      {/* Sparkle star when ready */}
+      <rect x="14" y="21" width="4.2" height="18.8" rx="1" fill={`url(#gold_${gradId})`} />
+      <rect x="33.8" y="21" width="4.2" height="18.8" rx="1" fill={`url(#gold_${gradId})`} />
+
+      {/* Center metallic lock shield */}
+      <rect
+        x="21.5"
+        y="17.5"
+        width="9"
+        height="9.5"
+        rx="2.6"
+        fill={`url(#gold_${gradId})`}
+        stroke={goldDeep}
+        strokeWidth="1.2"
+      />
+      <circle cx="26" cy="21.8" r="1.4" fill={woodDeep} />
+      <path d="M25.3 22.8H26.7L27 25H25L25.3 22.8Z" fill={woodDeep} />
+
+      {/* Ready sparkle */}
       {isReady && (
         <path
-          d="M39 5L40.2 8.2L43.5 9.4L40.2 10.6L39 13.8L37.8 10.6L34.5 9.4L37.8 8.2L39 5Z"
+          d="M42 4L43.3 7.6L47 8.9L43.3 10.2L42 13.8L40.7 10.2L37 8.9L40.7 7.6L42 4Z"
           fill="#F59E0B"
         />
       )}
@@ -207,12 +265,12 @@ export const Promotion: React.FC = () => {
     if (!user.id) return;
     try {
       const qs = `userId=${encodeURIComponent(user.id)}${user.uid ? `&uid=${encodeURIComponent(user.uid)}` : ''}${user.phone ? `&phone=${encodeURIComponent(user.phone)}` : ''}`;
-      const res = await fetch(apiUrl(`/api/wheel/state?${qs}`), { cache: 'no-store' });
+      const res = await fetch(apiUrl(`/api/promotion/chests-state?${qs}`), { cache: 'no-store' });
       const ct = res.headers.get('content-type') || '';
       if (res.ok && ct.includes('application/json')) {
         const data = await res.json().catch(() => null);
-        if (data?.success && data.wheelState) {
-          setServerValidRefs(Number(data.wheelState.validDepositingReferrals || 0));
+        if (data?.success) {
+          setServerValidRefs(Number(data.validDepositingReferrals || 0));
         }
       }
     } catch {
@@ -225,7 +283,7 @@ export const Promotion: React.FC = () => {
   }, [fetchValidReferralTelemetry]);
 
   const localValidDepositingRefs = useMemo(
-    () => level1.filter((m) => !m.isDemo && Number(m.depositAmount || 0) > 0).length,
+    () => level1.filter((m) => !m.isDemo && Number(m.depositAmount || 0) >= 500).length,
     [level1]
   );
   const validDepositingRefs = Math.max(serverValidRefs ?? 0, localValidDepositingRefs);
@@ -279,7 +337,7 @@ export const Promotion: React.FC = () => {
     }
     if (validDepositingRefs < chest.target) {
       showToast(
-        `Need ${chest.target} valid depositing referrals (${validDepositingRefs}/${chest.target} completed).`
+        `Need ${chest.target} referrals with ৳500+ deposit (${validDepositingRefs}/${chest.target} completed).`
       );
       return;
     }
@@ -510,16 +568,6 @@ export const Promotion: React.FC = () => {
           ))}
         </div>
 
-        {/* Full-Width Primary Button Directly Under Dots -> Opens Lucky Cash Wheel */}
-        <button
-          type="button"
-          onClick={() => navigateRoute('lucky-wheel', 'lucky-wheel')}
-          className="w-full min-h-[48px] py-3.5 px-4 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-sm tracking-wide shadow-md hover:brightness-105 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
-        >
-          <Gift className="w-4 h-4" />
-          <span>Invite Friends to Earn Cash</span>
-        </button>
-
         {/* Dedicated 3-Level Tree Breakdown */}
         <div className="bg-white rounded-3xl p-4 shadow-xs border border-cyan-200/80 space-y-2.5">
           <div className="flex items-center justify-between">
@@ -613,7 +661,7 @@ export const Promotion: React.FC = () => {
             <div>
               <h2 className="text-sm font-black text-slate-900">Invitation Rewards</h2>
               <p className="text-[11px] font-medium text-slate-500 mt-0.5 tabular-nums">
-                {validDepositingRefs} valid depositing {validDepositingRefs === 1 ? 'referral' : 'referrals'} completed
+                {validDepositingRefs} qualified referrals (৳500+ deposit each)
               </p>
             </div>
             <button
@@ -1190,24 +1238,24 @@ export const Promotion: React.FC = () => {
             </div>
             <div className="space-y-2.5 text-xs text-slate-600 leading-relaxed">
               <p>
-                1. Every direct friend who registers through your invite link and completes a verified deposit counts as 1 valid depositing referral.
+                1. Invite friends using your link — every direct referral who completes at least ৳500 in verified deposits unlocks 1 chest step.
               </p>
               <p>
-                2. Unlock each milestone treasure chest (+1 up to +10,000) and tap it to instantly credit the reward directly to your wallet.
+                2. Milestone chests scale from ৳50 (+1), ৳80 (+2), ৳100 (+3), ৳200 (+5) all the way up to ৳825,000 (+10,000).
               </p>
               <p>
-                3. Depositing referrals also unlock free Cash Wheel spins awarding up to ৳58 per spin — cash out ৳1,000 after 20 valid referrals.
+                3. Tap any highlighted treasure chest once unlocked to instantly credit the reward directly into your Deshi Win wallet.
               </p>
             </div>
             <button
               type="button"
               onClick={() => {
                 setShowChestRules(false);
-                navigateRoute('lucky-wheel', 'lucky-wheel');
+                copyInviteLink();
               }}
               className="w-full min-h-[44px] py-2.5 rounded-2xl bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-bold text-xs active:scale-95 transition-all"
             >
-              Open Cash Wheel
+              Copy Invitation Link
             </button>
           </div>
         </div>

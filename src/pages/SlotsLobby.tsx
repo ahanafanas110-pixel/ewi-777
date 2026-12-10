@@ -4,10 +4,10 @@ import { ArrowLeft, ArrowRight, Plus, ShieldCheck } from 'lucide-react';
 import { CustomerServiceLogo } from '../components/BrandLogos';
 import { EwiCoinBadgePair } from '../components/CoinFlipArtwork';
 import { GameMaintenanceModal } from '../components/GameMaintenanceModal';
+import { MiniGamesPadEmblem } from '../components/DashboardArtwork';
 import { GameItem } from '../types';
 import luckyJetPilotCleanImg from '../assets/images/lucky_jet_pilot_clean_1795168517207.jpg';
 import aviatorRedPlaneCleanImg from '../assets/images/aviator_red_plane_clean_1795168517074.jpg';
-import slotsTileImg from '../assets/images/tile_slots_dragon_edited_1795168517735.jpg';
 
 export const SlotsLobby: React.FC = () => {
   const { user, adminSettings, setActiveTab } = useApp();
@@ -108,11 +108,9 @@ export const SlotsLobby: React.FC = () => {
               Instant round settlements, crash flights, mines &amp; coin flip play in Taka (৳).
             </p>
           </div>
-          <img
-            src={slotsTileImg}
-            alt="Slots"
-            className="w-16 h-16 rounded-2xl object-cover border-2 border-amber-300/50 shadow-md flex-shrink-0"
-          />
+          <div className="w-16 h-16 rounded-2xl bg-white/10 backdrop-blur-xs border border-cyan-200/40 flex items-center justify-center flex-shrink-0 shadow-md">
+            <MiniGamesPadEmblem size={54} />
+          </div>
         </div>
 
         {/* Slots Games */}

@@ -2,10 +2,9 @@ import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { ArrowLeft, ArrowRight, Plus, ShieldCheck } from 'lucide-react';
 import { CustomerServiceLogo } from '../components/BrandLogos';
-import { PlaneGameLogo, TileLudoIcon } from '../components/DashboardArtwork';
+import { PlaneGameLogo, TileLudoIcon, JackpotWheelPadEmblem } from '../components/DashboardArtwork';
 import { GameMaintenanceModal } from '../components/GameMaintenanceModal';
 import { GameItem } from '../types';
-import casinoTileImg from '../assets/images/tile_casino_roulette_edited_1795168518026.jpg';
 
 export const CasinoLobby: React.FC = () => {
   const { user, adminSettings, setActiveTab } = useApp();
@@ -106,11 +105,9 @@ export const CasinoLobby: React.FC = () => {
               Play Deshi Ludo multiplayer boards &amp; PLANE Crash in crisp Taka (৳) rooms.
             </p>
           </div>
-          <img
-            src={casinoTileImg}
-            alt="Casino"
-            className="w-16 h-16 rounded-2xl object-cover border-2 border-amber-300/50 shadow-md flex-shrink-0"
-          />
+          <div className="w-16 h-16 rounded-2xl bg-white/10 backdrop-blur-xs border border-cyan-200/40 flex items-center justify-center flex-shrink-0 shadow-md">
+            <JackpotWheelPadEmblem size={54} />
+          </div>
         </div>
 
         {/* Game 1: DESHI LUDO */}
@@ -122,7 +119,7 @@ export const CasinoLobby: React.FC = () => {
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-14 h-14 rounded-2xl overflow-hidden border border-cyan-200 flex-shrink-0 shadow-xs">
-                  <TileLudoIcon />
+                  <TileLudoIcon size={56} className="w-full h-full" />
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
