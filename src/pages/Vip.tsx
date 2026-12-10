@@ -14,7 +14,6 @@ import {
 import { VIP_TIERS, getVipBadgeImage } from '../constants/vipTiers';
 import { DepositPastelIcon } from '../components/AccountIcons';
 import vipLevelUpGift from '../assets/images/vip_levelup_gift_1794826715707.jpg';
-import vipMonthlyChest from '../assets/images/vip_monthly_chest_1794826717578.jpg';
 import { getTranslation } from '../utils/i18n';
 
 const VipBadgeImg: React.FC<{
@@ -290,9 +289,10 @@ export const Vip: React.FC = () => {
               <div className="p-3.5 rounded-2xl bg-teal-50/60 border border-teal-200 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-3 min-w-0">
                   <img
-                    src={vipMonthlyChest}
+                    src="/assets/brand/chest-winged-transparent.png"
                     alt="Monthly VIP Chest"
-                    className="w-16 h-16 rounded-2xl object-cover border border-teal-200 shadow-xs flex-shrink-0 bg-white"
+                    draggable={false}
+                    className="w-16 h-16 object-contain drop-shadow-[0_4px_10px_rgba(13,148,136,0.25)] flex-shrink-0 select-none"
                   />
                   <div className="min-w-0">
                     <div className="font-black text-xs text-slate-900 flex items-center gap-1.5">

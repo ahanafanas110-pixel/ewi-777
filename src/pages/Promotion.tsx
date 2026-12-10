@@ -92,128 +92,40 @@ const PROMOTION_CHEST_ROWS: Array<{ dir: 'ltr' | 'rtl'; items: ChestMilestone[] 
   }
 ];
 
-const TreasureChestSvg: React.FC<{ state: 'locked' | 'ready' | 'claimed' }> = ({ state }) => {
+const TreasureChestArtwork: React.FC<{ state: 'locked' | 'ready' | 'claimed' }> = ({ state }) => {
   const isReady = state === 'ready';
   const isClaimed = state === 'claimed';
-  const gradId = React.useId().replace(/:/g, '');
-
-  const woodTop = isClaimed ? '#CBD5E1' : isReady ? '#22D3EE' : '#38BDF8';
-  const woodMid = isClaimed ? '#94A3B8' : isReady ? '#0891B2' : '#0284C7';
-  const woodDeep = isClaimed ? '#64748B' : isReady ? '#0E7490' : '#0369A1';
-  const goldLight = isClaimed ? '#F1F5F9' : '#FEF08A';
-  const goldMid = isClaimed ? '#CBD5E1' : '#FBBF24';
-  const goldDeep = isClaimed ? '#94A3B8' : '#D97706';
 
   return (
-    <svg width="46" height="42" viewBox="0 0 52 48" fill="none" aria-hidden="true" className="overflow-visible">
-      <defs>
-        <linearGradient id={`lid_${gradId}`} x1="8" y1="6" x2="44" y2="21" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor={woodTop} />
-          <stop offset="55%" stopColor={woodMid} />
-          <stop offset="100%" stopColor={woodDeep} />
-        </linearGradient>
-        <linearGradient id={`base_${gradId}`} x1="8" y1="20" x2="44" y2="41" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor={woodMid} />
-          <stop offset="100%" stopColor={woodDeep} />
-        </linearGradient>
-        <linearGradient id={`gold_${gradId}`} x1="12" y1="7" x2="40" y2="41" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor={goldLight} />
-          <stop offset="50%" stopColor={goldMid} />
-          <stop offset="100%" stopColor={goldDeep} />
-        </linearGradient>
-      </defs>
-
-      {/* Subtle transparent drop shadow only */}
-      <ellipse
-        cx="26"
-        cy="43.5"
-        rx="17"
-        ry="3.2"
-        fill={isReady ? '#0891B2' : '#0F172A'}
-        fillOpacity={isReady ? '0.22' : '0.12'}
-      />
-
-      {/* Glowing coins peeking out when ready */}
-      {isReady && (
-        <g>
-          <path d="M12 19.5C14 13.5 38 13.5 40 19.5H12Z" fill="#FEF08A" />
-          <circle cx="19" cy="17.5" r="3" fill="#FBBF24" stroke="#F59E0B" strokeWidth="1" />
-          <circle cx="26" cy="16" r="3.4" fill="#FDE047" stroke="#D97706" strokeWidth="1" />
-          <circle cx="33" cy="17.5" r="3" fill="#FBBF24" stroke="#F59E0B" strokeWidth="1" />
-        </g>
-      )}
-
-      {/* Domed 3D lid */}
-      <path
-        d={
+    <div className="relative w-12 h-12 flex items-center justify-center select-none">
+      <img
+        src="/assets/brand/chest-winged-transparent.png"
+        alt="Invitation Treasure Chest"
+        draggable={false}
+        className={`w-full h-full object-contain transition-all ${
           isReady
-            ? 'M9 17.5C9 9.8 14.5 6 26 6C37.5 6 43 9.8 43 17.5H9Z'
-            : 'M9 20.5C9 12.8 14.5 9 26 9C37.5 9 43 12.8 43 20.5H9Z'
-        }
-        fill={`url(#lid_${gradId})`}
-        stroke={woodDeep}
-        strokeWidth="1.5"
+            ? 'drop-shadow-[0_4px_10px_rgba(8,145,178,0.38)] scale-105'
+            : isClaimed
+            ? 'opacity-45 grayscale'
+            : 'opacity-85 drop-shadow-xs'
+        }`}
       />
-      {/* Specular lid sheen */}
-      <path
-        d={
-          isReady
-            ? 'M14 11.5C17.5 9 34.5 9 38 11.5'
-            : 'M14 14.5C17.5 12 34.5 12 38 14.5'
-        }
-        stroke="white"
-        strokeOpacity="0.45"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-
-      {/* Lid gold trim straps */}
-      <rect x="14" y={isReady ? '7.5' : '10.5'} width="4.2" height="10" rx="1.4" fill={`url(#gold_${gradId})`} />
-      <rect x="33.8" y={isReady ? '7.5' : '10.5'} width="4.2" height="10" rx="1.4" fill={`url(#gold_${gradId})`} />
-
-      {/* Lower chest body */}
-      <rect
-        x="9"
-        y="20.5"
-        width="34"
-        height="19.5"
-        rx="4"
-        fill={`url(#base_${gradId})`}
-        stroke={woodDeep}
-        strokeWidth="1.5"
-      />
-      {/* Inner chamfer */}
-      <rect x="11.5" y="22.5" width="29" height="15" rx="2.2" fill={woodTop} fillOpacity="0.28" />
-
-      {/* Horizontal seam rim */}
-      <rect x="8.2" y="19.5" width="35.6" height="3.2" rx="1.5" fill={`url(#gold_${gradId})`} />
-
-      {/* Vertical gold bands */}
-      <rect x="14" y="21" width="4.2" height="18.8" rx="1" fill={`url(#gold_${gradId})`} />
-      <rect x="33.8" y="21" width="4.2" height="18.8" rx="1" fill={`url(#gold_${gradId})`} />
-
-      {/* Center metallic lock shield */}
-      <rect
-        x="21.5"
-        y="17.5"
-        width="9"
-        height="9.5"
-        rx="2.6"
-        fill={`url(#gold_${gradId})`}
-        stroke={goldDeep}
-        strokeWidth="1.2"
-      />
-      <circle cx="26" cy="21.8" r="1.4" fill={woodDeep} />
-      <path d="M25.3 22.8H26.7L27 25H25L25.3 22.8Z" fill={woodDeep} />
-
-      {/* Ready sparkle */}
       {isReady && (
-        <path
-          d="M42 4L43.3 7.6L47 8.9L43.3 10.2L42 13.8L40.7 10.2L37 8.9L40.7 7.6L42 4Z"
-          fill="#F59E0B"
-        />
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 16 16"
+          fill="none"
+          aria-hidden="true"
+          className="absolute -top-0.5 -right-0.5 drop-shadow-xs pointer-events-none"
+        >
+          <path
+            d="M8 0.5L9.7 5.7L15 7.5L9.7 9.3L8 14.5L6.3 9.3L1 7.5L6.3 5.7L8 0.5Z"
+            fill="#FBBF24"
+          />
+        </svg>
       )}
-    </svg>
+    </div>
   );
 };
 
@@ -401,7 +313,7 @@ export const Promotion: React.FC = () => {
           title="Daily invitation records"
           className="min-w-[44px] min-h-[44px] flex items-center justify-end active:scale-95 transition-transform"
         >
-          <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#F0ABFC] via-[#C084FC] to-[#9333EA] text-white shadow-sm flex items-center justify-center">
+          <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#22D3EE] via-[#06B6D4] to-[#0D9488] text-white shadow-[0_6px_14px_rgba(8,145,178,0.28)] ring-1 ring-cyan-200/70 flex items-center justify-center">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
               <path d="M13 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v5" />
               <line x1="8" y1="8" x2="14" y2="8" />
@@ -728,7 +640,7 @@ export const Promotion: React.FC = () => {
                             </span>
 
                             <div className="my-0.5 flex items-center justify-center relative">
-                              <TreasureChestSvg state={chestState} />
+                              <TreasureChestArtwork state={chestState} />
                               {isClaimed && (
                                 <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-xs">
                                   <Check className="w-2.5 h-2.5 stroke-[3]" />
@@ -877,7 +789,7 @@ export const Promotion: React.FC = () => {
               rel="noopener noreferrer"
               className="flex flex-col items-center gap-1.5 group active:scale-95 transition-transform"
             >
-              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#F472B6] via-[#A855F7] to-[#3B82F6] text-white shadow-[0_6px_16px_rgba(168,85,247,0.28)] flex items-center justify-center group-hover:brightness-105">
+              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#22D3EE] via-[#0891B2] to-[#0D9488] text-white shadow-[0_6px_16px_rgba(8,145,178,0.26)] ring-2 ring-cyan-100 flex items-center justify-center group-hover:brightness-105">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
                   <path d="M9.5 9.2c.2-.4.4-.4.6-.4h.5c.2 0 .4 0 .5.4l.7 1.6c.1.2 0 .4-.1.5l-.4.5c-.1.1-.2.3-.1.5.4.8 1.2 1.6 2 2 .2.1.4 0 .5-.1l.5-.4c.2-.1.4-.2.6-.1l1.5.7c.3.1.4.3.4.5v.5c0 .3-.2.6-.5.8-.5.3-1.4.4-2.5-.1-1.4-.6-3.1-2-4-3.7-.5-1-.5-1.9-.2-2.6z" fill="white" stroke="none" />
@@ -892,7 +804,7 @@ export const Promotion: React.FC = () => {
               rel="noopener noreferrer"
               className="flex flex-col items-center gap-1.5 group active:scale-95 transition-transform"
             >
-              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#F472B6] via-[#A855F7] to-[#3B82F6] text-white shadow-[0_6px_16px_rgba(168,85,247,0.28)] flex items-center justify-center group-hover:brightness-105">
+              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#22D3EE] via-[#0891B2] to-[#0D9488] text-white shadow-[0_6px_16px_rgba(8,145,178,0.26)] ring-2 ring-cyan-100 flex items-center justify-center group-hover:brightness-105">
                 <svg width="21" height="21" viewBox="0 0 24 24" fill="white">
                   <path d="M21.42 4.24a1.1 1.1 0 0 0-1.15-.17L2.63 11.12a1 1 0 0 0 .08 1.88l4.52 1.44 1.72 5.41a.9.9 0 0 0 1.54.34l2.49-2.55 4.46 3.29a1.15 1.15 0 0 0 1.8-.68L22.1 5.4a1.1 1.1 0 0 0-.68-1.16ZM9.3 14.37l-.34 3.41-1.1-3.48 9.95-6.25-8.51 6.32Z" />
                 </svg>
@@ -906,7 +818,7 @@ export const Promotion: React.FC = () => {
               rel="noopener noreferrer"
               className="flex flex-col items-center gap-1.5 group active:scale-95 transition-transform"
             >
-              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#F472B6] via-[#A855F7] to-[#3B82F6] text-white shadow-[0_6px_16px_rgba(168,85,247,0.28)] flex items-center justify-center group-hover:brightness-105">
+              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#22D3EE] via-[#0891B2] to-[#0D9488] text-white shadow-[0_6px_16px_rgba(8,145,178,0.26)] ring-2 ring-cyan-100 flex items-center justify-center group-hover:brightness-105">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="white">
                   <path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5Z" />
                 </svg>
@@ -920,7 +832,7 @@ export const Promotion: React.FC = () => {
               rel="noopener noreferrer"
               className="flex flex-col items-center gap-1.5 group active:scale-95 transition-transform"
             >
-              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#F472B6] via-[#A855F7] to-[#3B82F6] text-white shadow-[0_6px_16px_rgba(168,85,247,0.28)] flex items-center justify-center group-hover:brightness-105">
+              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#22D3EE] via-[#0891B2] to-[#0D9488] text-white shadow-[0_6px_16px_rgba(8,145,178,0.26)] ring-2 ring-cyan-100 flex items-center justify-center group-hover:brightness-105">
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="white">
                   <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
                 </svg>
@@ -933,7 +845,7 @@ export const Promotion: React.FC = () => {
               onClick={copyInviteLink}
               className="flex flex-col items-center gap-1.5 group active:scale-95 transition-transform"
             >
-              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#F472B6] via-[#A855F7] to-[#3B82F6] text-white shadow-[0_6px_16px_rgba(168,85,247,0.28)] flex items-center justify-center group-hover:brightness-105">
+              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#22D3EE] via-[#0891B2] to-[#0D9488] text-white shadow-[0_6px_16px_rgba(8,145,178,0.26)] ring-2 ring-cyan-100 flex items-center justify-center group-hover:brightness-105">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
                   <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />

@@ -37,15 +37,13 @@ export const SuperJackpot: React.FC = () => {
             </p>
           </div>
 
-          {/* 3D Gift Box Illustration */}
-          <div className="w-24 h-24 flex-shrink-0 flex items-center justify-center rounded-2xl overflow-hidden bg-cyan-50/15 border border-cyan-200/35 shadow-sm">
-            <img
-              src="/assets/media/super_jackpot_chest.jpg"
-              alt="Super Jackpot VIP Chest"
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover"
-            />
-          </div>
+          {/* Transparent 3D Winged Treasure Chest */}
+          <img
+            src="/assets/brand/chest-winged-transparent.png"
+            alt="Super Jackpot VIP Chest"
+            draggable={false}
+            className="w-24 h-24 object-contain drop-shadow-[0_8px_16px_rgba(6,182,212,0.35)] flex-shrink-0 select-none"
+          />
         </div>
       </div>
 
