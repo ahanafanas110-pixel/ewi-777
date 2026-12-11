@@ -247,7 +247,9 @@ export const WinGoResultPopupModal: React.FC<ResultPopupModalProps> = ({ popup, 
                         : badge.tone === 'violet'
                         ? 'bg-[#9333EA]'
                         : badge.tone === 'orange'
-                        ? 'bg-[#FB923C]'
+                        ? 'bg-[#FFA74F]'
+                        : badge.tone === 'blue'
+                        ? 'bg-[#6BA6FF]'
                         : badge.tone === 'amber'
                         ? 'bg-[#0891B2]'
                         : 'bg-slate-600';
@@ -264,7 +266,7 @@ export const WinGoResultPopupModal: React.FC<ResultPopupModalProps> = ({ popup, 
                   <>
                     <span
                       className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold text-white shadow-2xs ${
-                        isSmall ? 'bg-[#109B4B]' : 'bg-[#FB923C]'
+                        isSmall ? 'bg-[#6BA6FF]' : 'bg-[#FFA74F]'
                       }`}
                     >
                       {isSmall ? 'Small' : 'Big'}

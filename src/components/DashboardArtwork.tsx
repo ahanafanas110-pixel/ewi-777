@@ -1,11 +1,13 @@
 import React from 'react';
 import catCrash3dImg from '../assets/images/binary_trading_logo_1796890350772.jpg';
-import catSlots3dImg from '../assets/images/game_icon_aviator_3d_1794734299543.jpg';
+import catSlots3dImg from '../assets/images/slots_soft_icon_1796983811222.jpg';
 import catWingo3dImg from '../assets/images/gold_trading_logo_1796890351450.jpg';
 import heroBgCleanImg from '../assets/images/welcome_hero_studio_1796035978863.jpg';
-import tileEwiWingoImg from '../assets/images/deshi_wingo_logo_1796890351065.jpg';
-import tileEwiK3Img from '../assets/images/deshi_k3_logo_1796890351497.jpg';
-import tileEwi5DImg from '../assets/images/deshi_5d_logo_1796890349278.jpg';
+import wingoSoftImg from '../assets/images/wingo_soft_icon_1796983811612.jpg';
+import tileEwiWingoImg from '../assets/images/deshi_wingo_soft_icon_1796983814807.jpg';
+import tileEwiK3Img from '../assets/images/deshi_k3_soft_icon_1796983811204.jpg';
+import tileEwi5DImg from '../assets/images/deshi_5d_soft_icon_1796983810137.jpg';
+import catCasino3dImg from '../assets/images/casino_soft_icon_1796983811493.jpg';
 import minesTileImg from '../assets/images/mines_diamond_icon_1794905505535.jpg';
 import coinFlipTileImg from '../assets/images/coin_flip_gold_logo_1794905505806.jpg';
 import aviatorPlaneTileImg from '../assets/images/game_icon_aviator_3d_1794734299543.jpg';
@@ -18,9 +20,8 @@ import superAcePosterImg from '../assets/images/super_ace_poster_1796207544916.j
 import pubg1minPosterImg from '../assets/images/pubg_1min_poster_1796207546171.jpg';
 import chickenRoad2PosterImg from '../assets/images/chicken_road_2_poster_1796207546548.jpg';
 
-const tileWingoImg = '/assets/aistudio/image_f79ff9e6.png';
+const tileWingoImg = wingoSoftImg;
 const ludoBoardTileImg = '/assets/aistudio/image_0de7fd21.png';
-const catCasino3dImg = ludoBoardTileImg;
 
 export const CatCrash3dImg = catCrash3dImg;
 export const CatSlots3dImg = catSlots3dImg;
@@ -32,6 +33,8 @@ export const TileLudoImg = ludoBoardTileImg;
 export const TileEwiWingoImg = tileEwiWingoImg;
 export const TileEwiK3Img = tileEwiK3Img;
 export const TileEwi5DImg = tileEwi5DImg;
+export const TileSlotsImg = catSlots3dImg;
+export const TileCasinoImg = catCasino3dImg;
 export const TileBinaryImg = binaryTradingTileImg;
 export const TileGoldImg = goldTradingTileImg;
 export const TileAviatorImg = aviatorPlaneTileImg;
@@ -86,6 +89,7 @@ export const GameHeroArtwork: React.FC<{ className?: string }> = ({
   <img
     src={heroBgCleanImg}
     alt="Deshi Win Arcade"
+    referrerPolicy="no-referrer"
     className={`rounded-2xl object-cover shadow-md select-none ${className}`}
     draggable={false}
   />
@@ -98,6 +102,7 @@ export const PlaneGameLogo: React.FC<IconProps> = ({ className = '', size = 48 }
     width={size}
     height={size}
     style={{ width: size, height: size }}
+    referrerPolicy="no-referrer"
     className={`rounded-2xl object-cover shadow-xs select-none ${className}`}
     draggable={false}
   />
@@ -110,7 +115,8 @@ export const TileWingoIcon: React.FC<IconProps> = ({ className = '', size = 48 }
     width={size}
     height={size}
     style={{ width: size, height: size }}
-    className={`rounded-2xl object-cover shadow-xs select-none ${className}`}
+    referrerPolicy="no-referrer"
+    className={`rounded-2xl object-cover bg-sky-50 shadow-2xs select-none ${className}`}
     draggable={false}
   />
 );
@@ -122,7 +128,8 @@ export const TileEwiWingoIcon: React.FC<IconProps> = ({ className = '', size = 4
     width={size}
     height={size}
     style={{ width: size, height: size }}
-    className={`rounded-2xl object-cover shadow-xs select-none ${className}`}
+    referrerPolicy="no-referrer"
+    className={`rounded-2xl object-cover bg-cyan-50 shadow-2xs select-none ${className}`}
     draggable={false}
   />
 );
@@ -134,7 +141,8 @@ export const TileEwiK3Icon: React.FC<IconProps> = ({ className = '', size = 48 }
     width={size}
     height={size}
     style={{ width: size, height: size }}
-    className={`rounded-2xl object-cover shadow-xs select-none ${className}`}
+    referrerPolicy="no-referrer"
+    className={`rounded-2xl object-cover bg-sky-50 shadow-2xs select-none ${className}`}
     draggable={false}
   />
 );
@@ -146,7 +154,8 @@ export const TileEwi5DIcon: React.FC<IconProps> = ({ className = '', size = 48 }
     width={size}
     height={size}
     style={{ width: size, height: size }}
-    className={`rounded-2xl object-cover shadow-xs select-none ${className}`}
+    referrerPolicy="no-referrer"
+    className={`rounded-2xl object-cover bg-emerald-50 shadow-2xs select-none ${className}`}
     draggable={false}
   />
 );
@@ -158,6 +167,7 @@ export const TileBinaryIcon: React.FC<IconProps> = ({ className = '', size = 48 
     width={size}
     height={size}
     style={{ width: size, height: size }}
+    referrerPolicy="no-referrer"
     className={`rounded-2xl object-cover shadow-xs select-none ${className}`}
     draggable={false}
   />
@@ -170,6 +180,7 @@ export const TileGoldIcon: React.FC<IconProps> = ({ className = '', size = 48 })
     width={size}
     height={size}
     style={{ width: size, height: size }}
+    referrerPolicy="no-referrer"
     className={`rounded-2xl object-cover shadow-xs select-none ${className}`}
     draggable={false}
   />
@@ -182,6 +193,7 @@ export const TileMinesIcon: React.FC<IconProps> = ({ className = '', size = 48 }
     width={size}
     height={size}
     style={{ width: size, height: size }}
+    referrerPolicy="no-referrer"
     className={`rounded-2xl object-cover shadow-xs select-none ${className}`}
     draggable={false}
   />
@@ -194,6 +206,7 @@ export const TileCoinFlipIcon: React.FC<IconProps> = ({ className = '', size = 4
     width={size}
     height={size}
     style={{ width: size, height: size }}
+    referrerPolicy="no-referrer"
     className={`rounded-2xl object-cover shadow-xs select-none ${className}`}
     draggable={false}
   />
@@ -206,6 +219,7 @@ export const TileAviatorIcon: React.FC<IconProps> = ({ className = '', size = 48
     width={size}
     height={size}
     style={{ width: size, height: size }}
+    referrerPolicy="no-referrer"
     className={`rounded-2xl object-cover shadow-xs select-none ${className}`}
     draggable={false}
   />
@@ -218,6 +232,7 @@ export const TileLuckyJetIcon: React.FC<IconProps> = ({ className = '', size = 4
     width={size}
     height={size}
     style={{ width: size, height: size }}
+    referrerPolicy="no-referrer"
     className={`rounded-2xl object-cover shadow-xs select-none ${className}`}
     draggable={false}
   />
@@ -230,6 +245,7 @@ export const TileLudoIcon: React.FC<IconProps> = ({ className = '', size = 48 })
     width={size}
     height={size}
     style={{ width: size, height: size }}
+    referrerPolicy="no-referrer"
     className={`rounded-2xl object-cover shadow-xs select-none ${className}`}
     draggable={false}
   />
@@ -288,109 +304,35 @@ export const PopularFlameEmblem: React.FC<IconProps> = ({ className = '', size =
 );
 
 export const MiniGamesPadEmblem: React.FC<IconProps> = ({ className = '', size = 48 }) => (
-  <svg
-    width={size}
-    height={size}
-    viewBox="0 0 56 56"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    className={`select-none ${className}`}
-    aria-hidden="true"
+  <div
+    style={{ width: size, height: size }}
+    className={`inline-flex items-center justify-center rounded-2xl overflow-hidden bg-gradient-to-br from-[#F3E8FF] to-[#EDE9FE] border border-white/90 shadow-2xs flex-shrink-0 select-none ${className}`}
   >
-    <defs>
-      <linearGradient id="mgFlame" x1="28" y1="4" x2="28" y2="50" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#22D3EE" />
-        <stop offset="55%" stopColor="#0891B2" />
-        <stop offset="100%" stopColor="#0F766E" />
-      </linearGradient>
-      <linearGradient id="mgPad" x1="10" y1="19" x2="46" y2="42" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#0F172A" />
-        <stop offset="100%" stopColor="#1E293B" />
-      </linearGradient>
-    </defs>
-    {/* Shield flame backdrop */}
-    <path
-      d="M28 5C28 5 35 12 35 19.5C35 21.5 34.2 23 34.2 23C34.2 23 39 19 39.8 14C44.5 19.5 46 26.5 44 33.5C41.5 42 35 48.5 28 51C21 48.5 14.5 42 12 33.5C10 26.5 11.5 19.5 16.2 14C17 19 21.8 23 21.8 23C21.8 23 21 21.5 21 19.5C21 12 28 5 28 5Z"
-      fill="url(#mgFlame)"
+    <img
+      src={catSlots3dImg}
+      alt="Slots"
+      width={size}
+      height={size}
+      referrerPolicy="no-referrer"
+      className="w-full h-full object-cover block"
+      draggable={false}
     />
-    {/* Glowing lower fire core */}
-    <ellipse cx="28" cy="40.5" rx="8.5" ry="6.5" fill="#FBBF24" />
-    <ellipse cx="28" cy="41.5" rx="4.5" ry="3.5" fill="#FEF9C3" />
-    {/* Sculpted cyan-rimmed controller body */}
-    <path
-      d="M15.5 21.5C12 21.5 9.2 24.4 8.5 28.4L6.8 37.5C6.2 40.6 8.6 43.2 11.5 42.4C13.8 41.8 15.8 39.4 17.5 36.8H38.5C40.2 39.4 42.2 41.8 44.5 42.4C47.4 43.2 49.8 40.6 49.2 37.5L47.5 28.4C46.8 24.4 44 21.5 40.5 21.5H15.5Z"
-      fill="url(#mgPad)"
-      stroke="#38BDF8"
-      strokeWidth="2"
-    />
-    {/* D-pad */}
-    <path d="M16 26.5H18.5V29H21V31.5H18.5V34H16V31.5H13.5V29H16V26.5Z" fill="#38BDF8" />
-    {/* ABXY buttons */}
-    <circle cx="38.5" cy="26.8" r="1.7" fill="#22D3EE" />
-    <circle cx="42" cy="30.2" r="1.7" fill="#F59E0B" />
-    <circle cx="35" cy="30.2" r="1.7" fill="#34D399" />
-    <circle cx="38.5" cy="33.5" r="1.7" fill="#FB7185" />
-    {/* Twin thumbsticks & center power core */}
-    <circle cx="22.5" cy="34.2" r="3" fill="#0F172A" stroke="#22D3EE" strokeWidth="1.5" />
-    <circle cx="33.5" cy="34.2" r="3" fill="#0F172A" stroke="#22D3EE" strokeWidth="1.5" />
-    <circle cx="28" cy="26.5" r="2.1" fill="#FEF08A" />
-  </svg>
+  </div>
 );
 
 export const JackpotWheelPadEmblem: React.FC<IconProps> = ({ className = '', size = 48 }) => (
-  <svg
-    width={size}
-    height={size}
-    viewBox="0 0 56 56"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    className={`select-none ${className}`}
-    aria-hidden="true"
+  <div
+    style={{ width: size, height: size }}
+    className={`inline-flex items-center justify-center rounded-2xl overflow-hidden bg-gradient-to-br from-[#FFE4EA] to-[#FFF1F2] border border-white/90 shadow-2xs flex-shrink-0 select-none ${className}`}
   >
-    <defs>
-      <linearGradient id="jwRim" x1="12" y1="8" x2="44" y2="38" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#06B6D4" />
-        <stop offset="100%" stopColor="#0D9488" />
-      </linearGradient>
-      <linearGradient id="jwPad" x1="10" y1="26" x2="46" y2="48" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#0E7490" />
-        <stop offset="100%" stopColor="#0F172A" />
-      </linearGradient>
-    </defs>
-    {/* Cyan & gold flame swoosh */}
-    <path
-      d="M42 12C45.5 15.5 47.5 21 46 27C44.5 22 41.5 19.5 41.5 19.5C41.5 19.5 43.5 15.5 42 12Z"
-      fill="#22D3EE"
+    <img
+      src={catCasino3dImg}
+      alt="Casino"
+      width={size}
+      height={size}
+      referrerPolicy="no-referrer"
+      className="w-full h-full object-cover block"
+      draggable={false}
     />
-    {/* Segmented Prize Wheel behind controller */}
-    <circle cx="28" cy="22.5" r="15.5" fill="white" stroke="url(#jwRim)" strokeWidth="2.8" />
-    <path d="M28 22.5L28 8A14.5 14.5 0 0 1 40.5 15.2Z" fill="#06B6D4" />
-    <path d="M28 22.5L40.5 15.2A14.5 14.5 0 0 1 40.5 29.8Z" fill="#FEF08A" />
-    <path d="M28 22.5L15.5 15.2A14.5 14.5 0 0 1 28 8Z" fill="#0D9488" />
-    <path d="M28 22.5L15.5 29.8A14.5 14.5 0 0 1 15.5 15.2Z" fill="#CCFBF1" />
-    <circle cx="28" cy="22.5" r="4.2" fill="#F59E0B" stroke="white" strokeWidth="1.5" />
-    {/* Wheel pointer pin */}
-    <path d="M28 4C30.2 4 32 5.7 32 7.8C32 9.8 28 13.5 28 13.5C28 13.5 24 9.8 24 7.8C24 5.7 25.8 4 28 4Z" fill="#F59E0B" stroke="white" strokeWidth="1.2" />
-    {/* Floating BDT coins */}
-    <circle cx="11" cy="14" r="5" fill="#FBBF24" stroke="#F59E0B" strokeWidth="1.4" />
-    <text x="11" y="16.2" textAnchor="middle" fill="#78350F" fontSize="6.5" fontWeight="900">৳</text>
-    <circle cx="46" cy="30" r="5" fill="#FBBF24" stroke="#F59E0B" strokeWidth="1.4" />
-    <text x="46" y="32.2" textAnchor="middle" fill="#78350F" fontSize="6.5" fontWeight="900">৳</text>
-    <circle cx="12" cy="43" r="5.5" fill="#FDE047" stroke="#D97706" strokeWidth="1.4" />
-    <text x="12" y="45.3" textAnchor="middle" fill="#78350F" fontSize="7" fontWeight="900">৳</text>
-    {/* Foreground cyan-trimmed Gamepad */}
-    <path
-      d="M18 28.5C15 28.5 12.6 31 12 34.4L10.6 42.2C10.1 44.9 12.1 47.1 14.6 46.4C16.6 45.9 18.2 43.8 19.6 41.6H36.4C37.8 43.8 39.4 45.9 41.4 46.4C43.9 47.1 45.9 44.9 45.4 42.2L44 34.4C43.4 31 41 28.5 38 28.5H18Z"
-      fill="url(#jwPad)"
-      stroke="#22D3EE"
-      strokeWidth="1.8"
-    />
-    <path d="M18.2 32.8H20.2V34.8H22.2V36.8H20.2V38.8H18.2V36.8H16.2V34.8H18.2V32.8Z" fill="#38BDF8" />
-    <circle cx="37" cy="33.2" r="1.4" fill="#22D3EE" />
-    <circle cx="39.8" cy="35.8" r="1.4" fill="#FBBF24" />
-    <circle cx="34.2" cy="35.8" r="1.4" fill="#34D399" />
-    <circle cx="37" cy="38.4" r="1.4" fill="#FB7185" />
-    <circle cx="23.5" cy="39" r="2.5" fill="#0F172A" stroke="#22D3EE" strokeWidth="1.3" />
-    <circle cx="32.5" cy="39" r="2.5" fill="#0F172A" stroke="#22D3EE" strokeWidth="1.3" />
-  </svg>
+  </div>
 );

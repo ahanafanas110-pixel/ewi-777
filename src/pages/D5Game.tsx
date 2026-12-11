@@ -555,13 +555,13 @@ export const D5Game: React.FC = () => {
           <div className="grid grid-cols-4 gap-2">
             <button
               onClick={() => openSlip('size', 'Big', selectedPos === 'SUM' ? 'Big (>=23)' : 'Big (5-9)', 2)}
-              className="py-2.5 rounded-xl bg-gradient-to-b from-[#06B6D4] to-[#0891B2] text-white font-black text-xs shadow-xs active:scale-95"
+              className="py-2.5 min-h-[44px] rounded-xl bg-gradient-to-b from-[#FFA852] to-[#FF9B3D] text-white font-black text-xs shadow-xs active:scale-95"
             >
               Big 2X
             </button>
             <button
               onClick={() => openSlip('size', 'Small', selectedPos === 'SUM' ? 'Small (<=22)' : 'Small (0-4)', 2)}
-              className="py-2.5 rounded-xl bg-gradient-to-b from-sky-400 to-blue-600 text-white font-black text-xs shadow-xs active:scale-95"
+              className="py-2.5 min-h-[44px] rounded-xl bg-gradient-to-b from-[#6BA6FF] to-[#5694F8] text-white font-black text-xs shadow-xs active:scale-95"
             >
               Small 2X
             </button>
@@ -775,7 +775,7 @@ export const D5Game: React.FC = () => {
                             <div className="inline-flex gap-1">
                               <span
                                 className={`w-4 h-4 rounded-full text-white font-black text-[9px] flex items-center justify-center ${
-                                  isBig ? 'bg-[#0891B2]' : 'bg-blue-500'
+                                  isBig ? 'bg-[#FFA74F]' : 'bg-[#6BA6FF]'
                                 }`}
                               >
                                 {isBig ? 'B' : 'S'}
@@ -865,12 +865,26 @@ export const D5Game: React.FC = () => {
         </div>
       </div>
 
-      {betSlip && (
+      {betSlip && (() => {
+        const isBigSlip = betSlip.selection === 'Big';
+        const isSmallSlip = betSlip.selection === 'Small';
+        const headerGrad = isBigSlip
+          ? 'from-[#FFA852] to-[#FF9B3D]'
+          : isSmallSlip
+          ? 'from-[#6BA6FF] to-[#5694F8]'
+          : 'from-[#0B2235] via-[#0E314A] to-[#0891B2]';
+        const activeBg = isBigSlip ? 'bg-[#FFA74F]' : isSmallSlip ? 'bg-[#6BA6FF]' : 'bg-[#0891B2]';
+        const btnGrad = isBigSlip
+          ? 'from-[#FFA852] to-[#FF9B3D]'
+          : isSmallSlip
+          ? 'from-[#6BA6FF] to-[#5694F8]'
+          : 'from-[#0891B2] to-[#0D9488]';
+        return (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-xs">
           <div className="w-full max-w-md bg-white border-t border-slate-200 rounded-t-3xl p-5 space-y-4 shadow-2xl animate-fade-in">
-            <div className="bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] -mx-5 -mt-5 px-5 py-3.5 rounded-t-3xl text-white flex items-center justify-between">
+            <div className={`bg-gradient-to-r ${headerGrad} -mx-5 -mt-5 px-5 py-3.5 rounded-t-3xl text-white flex items-center justify-between`}>
               <div>
-                <div className="text-xs font-bold text-cyan-100">Deshi 5D {mode.toUpperCase()} • Pos {selectedPos}</div>
+                <div className="text-xs font-bold text-white/85">Deshi 5D {mode.toUpperCase()} • Pos {selectedPos}</div>
                 <div className="text-base font-black">Select: {betSlip.label} ({betSlip.payoutRate}X)</div>
               </div>
               <button onClick={() => setBetSlip(null)} className="p-1 rounded-full hover:bg-white/20">
@@ -886,7 +900,7 @@ export const D5Game: React.FC = () => {
                     key={v}
                     onClick={() => setBetBaseAmount(v)}
                     className={`px-3 py-1.5 rounded-xl font-black ${
-                      betBaseAmount === v ? 'bg-[#0891B2] text-white' : 'bg-slate-100 text-slate-700'
+                      betBaseAmount === v ? `${activeBg} text-white` : 'bg-slate-100 text-slate-700'
                     }`}
                   >
                     ৳{v}
@@ -919,7 +933,7 @@ export const D5Game: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setBetMultiplier((m) => Math.min(9999, m + 1))}
-                  className="w-8 h-8 rounded-xl bg-[#0891B2] text-white font-black text-base"
+                  className={`w-8 h-8 rounded-xl ${activeBg} text-white font-black text-base`}
                 >
                   +
                 </button>
@@ -932,7 +946,7 @@ export const D5Game: React.FC = () => {
                   key={q}
                   onClick={() => setBetMultiplier(q)}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-black ${
-                    betMultiplier === q ? 'bg-[#0891B2] text-white' : 'bg-slate-100 text-slate-600'
+                    betMultiplier === q ? `${activeBg} text-white` : 'bg-slate-100 text-slate-600'
                   }`}
                 >
                   X{q}
@@ -949,14 +963,15 @@ export const D5Game: React.FC = () => {
               </button>
               <button
                 onClick={confirmBet}
-                className="col-span-2 py-3 rounded-full bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-black text-xs shadow-md"
+                className={`col-span-2 py-3 rounded-full bg-gradient-to-r ${btnGrad} text-white font-black text-xs shadow-md`}
               >
                 Total amount ৳{(betBaseAmount * betMultiplier).toFixed(2)}
               </button>
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {showRulesModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">

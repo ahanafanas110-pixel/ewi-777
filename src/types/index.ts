@@ -553,7 +553,7 @@ export interface WinGoPopupResult {
   resultColor: 'green' | 'red' | 'violet' | 'red-violet' | 'green-violet';
   resultSize: 'big' | 'small';
   gameLabel?: string;
-  badges?: Array<{ label: string; tone?: 'green' | 'red' | 'violet' | 'amber' | 'orange' | 'slate' }>;
+  badges?: Array<{ label: string; tone?: 'green' | 'red' | 'violet' | 'amber' | 'orange' | 'blue' | 'slate' }>;
 }
 
 export interface AviatorBet {

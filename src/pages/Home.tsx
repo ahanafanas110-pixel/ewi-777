@@ -705,10 +705,11 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                 </div>
               </div>
 
-              <div className="w-[82px] h-[72px] rounded-2xl overflow-hidden shadow-sm border-2 border-white bg-white flex-shrink-0 group-hover:scale-105 transition-transform">
+              <div className="w-[82px] h-[72px] rounded-2xl overflow-hidden shadow-2xs border-2 border-white bg-sky-50 flex-shrink-0 group-hover:scale-105 transition-transform">
                 <img
                   src={TileWingoImg}
                   alt="WINGO TRADING"
+                  referrerPolicy="no-referrer"
                   className="w-full h-full object-cover block"
                   draggable={false}
                 />
@@ -722,13 +723,13 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                     key={tile.id}
                     type="button"
                     onClick={tile.onClick}
-                    className="bg-white rounded-2xl p-3 border border-cyan-100 shadow-xs hover:border-cyan-400 active:scale-97 transition-all flex items-center sm:flex-col sm:text-center gap-2.5 text-left"
+                    className="bg-gradient-to-b from-white to-[#F4FBFF] rounded-2xl p-3 border border-cyan-100/90 shadow-2xs hover:border-cyan-300 active:scale-97 transition-all flex items-center sm:flex-col sm:text-center gap-2.5 text-left"
                   >
-                    <div className="w-13 h-13 rounded-2xl overflow-hidden border border-sky-100 bg-white shadow-2xs flex-shrink-0">
+                    <div className="w-13 h-13 rounded-2xl overflow-hidden border border-white bg-sky-50/70 shadow-2xs flex-shrink-0">
                       {tile.icon}
                     </div>
                     <div className="min-w-0">
-                      <div className="font-black text-xs text-slate-900 truncate">{tile.label}</div>
+                      <div className="font-black text-xs text-slate-800 truncate">{tile.label}</div>
                     </div>
                   </button>
                 ))}
@@ -745,10 +746,10 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
               <button
                 type="button"
                 onClick={handleBinaryClick}
-                className="group relative overflow-hidden rounded-3xl p-3.5 min-h-[116px] text-left bg-gradient-to-br from-[#D5F2FF] via-[#ECF9FF] to-white border border-sky-200/90 shadow-xs active:scale-[0.98] classy-card-hover flex flex-col justify-between"
+                className="group relative overflow-hidden rounded-3xl p-3.5 min-h-[116px] text-left bg-gradient-to-br from-[#DCF4FF] via-[#F0FAFF] to-white border border-sky-200/80 shadow-xs active:scale-[0.98] classy-card-hover flex flex-col justify-between"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="w-7 h-7 rounded-full bg-white shadow-2xs border border-sky-100 flex items-center justify-center text-sky-700">
+                  <div className="w-7 h-7 rounded-full bg-white shadow-2xs border border-sky-100 flex items-center justify-center text-sky-600">
                     <ChevronRight className="w-4 h-4 stroke-[2.8]" />
                   </div>
                 </div>
@@ -757,7 +758,7 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                     <div className="font-black italic text-[15px] tracking-tight text-slate-900 leading-tight uppercase truncate">
                       {getTranslation(language, 'binaryPro')}
                     </div>
-                    <div className="text-[10.5px] font-bold text-slate-600 mt-0.5 truncate">
+                    <div className="text-[10.5px] font-bold text-slate-500 mt-0.5 truncate">
                       Live Up / Down
                     </div>
                   </div>
@@ -773,10 +774,10 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
               <button
                 type="button"
                 onClick={() => goTab('slots')}
-                className="group relative overflow-hidden rounded-3xl p-3.5 min-h-[116px] text-left bg-gradient-to-br from-[#E6E0FF] via-[#F2EEFF] to-white border border-violet-200/90 shadow-xs active:scale-[0.98] classy-card-hover flex flex-col justify-between"
+                className="group relative overflow-hidden rounded-3xl p-3.5 min-h-[116px] text-left bg-gradient-to-br from-[#EDE7FF] via-[#F6F3FF] to-white border border-violet-200/80 shadow-xs active:scale-[0.98] classy-card-hover flex flex-col justify-between"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="w-7 h-7 rounded-full bg-white shadow-2xs border border-violet-100 flex items-center justify-center text-violet-700">
+                  <div className="w-7 h-7 rounded-full bg-white shadow-2xs border border-violet-100 flex items-center justify-center text-violet-600">
                     <ChevronRight className="w-4 h-4 stroke-[2.8]" />
                   </div>
                 </div>
@@ -785,12 +786,12 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                     <div className="font-black italic text-[15px] tracking-tight text-slate-900 leading-tight uppercase truncate">
                       {getTranslation(language, 'slots')}
                     </div>
-                    <div className="text-[10.5px] font-bold text-slate-600 mt-0.5 truncate">
+                    <div className="text-[10.5px] font-bold text-slate-500 mt-0.5 truncate">
                       Aviator · Mines
                     </div>
                   </div>
-                  <div className="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
-                    <MiniGamesPadEmblem size={48} />
+                  <div className="w-13 h-13 rounded-2xl flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+                    <MiniGamesPadEmblem size={50} />
                   </div>
                 </div>
               </button>
@@ -801,10 +802,10 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
               <button
                 type="button"
                 onClick={handleGoldMarketClick}
-                className="group relative overflow-hidden rounded-3xl p-3.5 min-h-[116px] text-left bg-gradient-to-br from-[#FEF3C7]/65 via-[#FFFBEB] to-white border border-amber-200/90 shadow-xs active:scale-[0.98] classy-card-hover flex flex-col justify-between"
+                className="group relative overflow-hidden rounded-3xl p-3.5 min-h-[116px] text-left bg-gradient-to-br from-[#FEF6D8] via-[#FFFDF2] to-white border border-amber-200/80 shadow-xs active:scale-[0.98] classy-card-hover flex flex-col justify-between"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="w-7 h-7 rounded-full bg-white shadow-2xs border border-amber-200 flex items-center justify-center text-amber-700">
+                  <div className="w-7 h-7 rounded-full bg-white shadow-2xs border border-amber-200/80 flex items-center justify-center text-amber-600">
                     <ChevronRight className="w-4 h-4 stroke-[2.8]" />
                   </div>
                 </div>
@@ -813,7 +814,7 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                     <div className="font-black italic text-[15px] tracking-tight text-slate-900 leading-tight uppercase truncate">
                       {getTranslation(language, 'goldMarket')}
                     </div>
-                    <div className="text-[10.5px] font-bold text-slate-600 mt-0.5 truncate">
+                    <div className="text-[10.5px] font-bold text-slate-500 mt-0.5 truncate">
                       XAU/USD Live
                     </div>
                   </div>
@@ -829,10 +830,10 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
               <button
                 type="button"
                 onClick={() => goTab('casino')}
-                className="group relative overflow-hidden rounded-3xl p-3.5 min-h-[116px] text-left bg-gradient-to-br from-[#FFE0E6] via-[#FFF0F3] to-white border border-rose-200/90 shadow-xs active:scale-[0.98] transition-all flex flex-col justify-between"
+                className="group relative overflow-hidden rounded-3xl p-3.5 min-h-[116px] text-left bg-gradient-to-br from-[#FFE8ED] via-[#FFF4F7] to-white border border-rose-200/80 shadow-xs active:scale-[0.98] transition-all flex flex-col justify-between"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="w-7 h-7 rounded-full bg-white shadow-2xs border border-rose-100 flex items-center justify-center text-rose-600">
+                  <div className="w-7 h-7 rounded-full bg-white shadow-2xs border border-rose-100 flex items-center justify-center text-rose-500">
                     <ChevronRight className="w-4 h-4 stroke-[2.8]" />
                   </div>
                 </div>
@@ -841,12 +842,12 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                     <div className="font-black italic text-[15px] tracking-tight text-slate-900 leading-tight uppercase truncate">
                       {getTranslation(language, 'casino')}
                     </div>
-                    <div className="text-[10.5px] font-bold text-slate-600 mt-0.5 truncate">
+                    <div className="text-[10.5px] font-bold text-slate-500 mt-0.5 truncate">
                       Plane · Ludo
                     </div>
                   </div>
-                  <div className="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
-                    <JackpotWheelPadEmblem size={48} />
+                  <div className="w-13 h-13 rounded-2xl flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+                    <JackpotWheelPadEmblem size={50} />
                   </div>
                 </div>
               </button>

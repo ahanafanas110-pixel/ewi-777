@@ -418,20 +418,20 @@ export const EwiWinGo: React.FC = () => {
             ))}
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="flex rounded-full overflow-hidden shadow-md">
             <button
               type="button"
               onClick={() => openBetDrawer('size', 'big', 'Big (5-9)', '1.89X')}
-              className="py-3 rounded-2xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-sm shadow-sm active:scale-95"
+              className="flex-1 py-3.5 min-h-[46px] px-3 bg-gradient-to-r from-[#FFA852] to-[#FF9B3D] text-white font-black text-sm tracking-wide whitespace-nowrap active:brightness-95 transition-all"
             >
-              BIG · 1.89X
+              Big · 1.89X
             </button>
             <button
               type="button"
               onClick={() => openBetDrawer('size', 'small', 'Small (0-4)', '1.89X')}
-              className="py-3 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white font-black text-sm shadow-sm active:scale-95"
+              className="flex-1 py-3.5 min-h-[46px] px-3 bg-gradient-to-r from-[#6BA6FF] to-[#5694F8] text-white font-black text-sm tracking-wide whitespace-nowrap active:brightness-95 transition-all"
             >
-              SMALL · 1.89X
+              Small · 1.89X
             </button>
           </div>
         </div>
@@ -478,7 +478,13 @@ export const EwiWinGo: React.FC = () => {
                   <div className="flex items-center justify-center">
                     <WinGoBall number={row.number} size="sm" />
                   </div>
-                  <div className="font-bold text-slate-700 capitalize">{row.size}</div>
+                  <div
+                    className={`font-black capitalize ${
+                      row.size === 'big' ? 'text-[#F97316]' : 'text-[#3B82F6]'
+                    }`}
+                  >
+                    {row.size}
+                  </div>
                   <div className="flex items-center justify-center gap-1">
                     {row.color.includes('green') && <span className="w-3 h-3 rounded-full bg-emerald-500" />}
                     {row.color.includes('red') && <span className="w-3 h-3 rounded-full bg-rose-500" />}
@@ -560,12 +566,35 @@ export const EwiWinGo: React.FC = () => {
         </div>
       </div>
 
-      {drawerOpen && betSpec && !isLocked && (
+      {drawerOpen && betSpec && !isLocked && (() => {
+        const isBigBet = betSpec.type === 'size' && betSpec.value === 'big';
+        const isSmallBet = betSpec.type === 'size' && betSpec.value === 'small';
+        const drawerLabelCls = isBigBet
+          ? 'text-[#F97316]'
+          : isSmallBet
+          ? 'text-[#3B82F6]'
+          : 'text-[#0891B2]';
+        const drawerChipCls = isBigBet
+          ? 'bg-[#FFA74F] text-white border-[#FFA74F]'
+          : isSmallBet
+          ? 'bg-[#6BA6FF] text-white border-[#6BA6FF]'
+          : 'bg-[#0891B2] text-white border-[#0891B2]';
+        const drawerSolidCls = isBigBet
+          ? 'bg-[#FFA74F]'
+          : isSmallBet
+          ? 'bg-[#6BA6FF]'
+          : 'bg-[#0891B2]';
+        const drawerBtnGrad = isBigBet
+          ? 'from-[#FFA852] to-[#FF9B3D]'
+          : isSmallBet
+          ? 'from-[#6BA6FF] to-[#5694F8]'
+          : 'from-[#0891B2] via-[#06B6D4] to-[#0D9488]';
+        return (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end justify-center">
           <div className="w-full max-w-md bg-white border-t border-slate-200 rounded-t-3xl p-5 space-y-4 shadow-2xl animate-scale-up">
             <div className="flex items-center justify-between">
               <div>
-                <div className="text-[10px] font-black uppercase tracking-wider text-[#0891B2]">
+                <div className={`text-[10px] font-black uppercase tracking-wider ${drawerLabelCls}`}>
                   Deshi WinGo {mode}
                 </div>
                 <div className="text-base font-black text-slate-900">
@@ -587,7 +616,7 @@ export const EwiWinGo: React.FC = () => {
                   Amount (Min ৳10)
                 </span>
                 <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1">
-                  <span className="text-xs font-black text-[#0891B2]">৳</span>
+                  <span className={`text-xs font-black ${drawerLabelCls}`}>৳</span>
                   <input
                     type="number"
                     min={10}
@@ -611,7 +640,7 @@ export const EwiWinGo: React.FC = () => {
                     onClick={() => setStake(amt)}
                     className={`py-2 rounded-xl text-xs font-black border ${
                       stake === amt
-                        ? 'bg-[#0891B2] text-white border-[#0891B2]'
+                        ? drawerChipCls
                         : 'bg-slate-50 text-slate-700 border-slate-200'
                     }`}
                   >
@@ -646,7 +675,7 @@ export const EwiWinGo: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setMultiplier((m) => Math.min(999, m + 1))}
-                    className="w-8 h-8 rounded-lg bg-[#0891B2] text-white font-black text-base flex items-center justify-center"
+                    className={`w-8 h-8 rounded-lg ${drawerSolidCls} text-white font-black text-base flex items-center justify-center`}
                   >
                     +
                   </button>
@@ -660,7 +689,7 @@ export const EwiWinGo: React.FC = () => {
                     onClick={() => setMultiplier(m)}
                     className={`py-2 rounded-xl text-xs font-black border ${
                       multiplier === m
-                        ? 'bg-[#0891B2] text-white border-[#0891B2]'
+                        ? drawerChipCls
                         : 'bg-slate-50 text-slate-700 border-slate-200'
                     }`}
                   >
@@ -673,14 +702,15 @@ export const EwiWinGo: React.FC = () => {
             <button
               type="button"
               onClick={handleConfirmBet}
-              className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-sm shadow-md active:scale-98 flex items-center justify-center gap-2 tabular-nums"
+              className={`w-full py-3.5 rounded-full bg-gradient-to-r ${drawerBtnGrad} text-white font-black text-sm shadow-md active:scale-98 flex items-center justify-center gap-2 tabular-nums`}
             >
               <CheckCircle2 className="w-4 h-4" />
               <span>Total Bet ৳{(Math.max(10, stake) * Math.max(1, multiplier)).toFixed(2)}</span>
             </button>
           </div>
         </div>
-      )}
+        );
+      })()}
     </div>
   );
 };

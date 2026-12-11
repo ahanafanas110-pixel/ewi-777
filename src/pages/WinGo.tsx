@@ -44,18 +44,18 @@ function getSlipTheme(type: 'color' | 'number' | 'size', value: string | number)
     if (valStr === 'big') {
       return {
         label: 'Big',
-        headerGrad: 'from-[#0891B2] via-[#06B6D4] to-[#0D9488]',
-        solidBg: 'bg-[#0891B2]',
-        accentText: 'text-[#0891B2]',
-        buttonGrad: 'from-[#0891B2] via-[#06B6D4] to-[#0D9488]'
+        headerGrad: 'from-[#FFA852] to-[#FF9B3D]',
+        solidBg: 'bg-[#FFA74F]',
+        accentText: 'text-[#F97316]',
+        buttonGrad: 'from-[#FFA852] to-[#FF9B3D]'
       };
     }
     return {
       label: 'Small',
-      headerGrad: 'from-blue-600 via-blue-500 to-indigo-600',
-      solidBg: 'bg-blue-600',
-      accentText: 'text-blue-600',
-      buttonGrad: 'from-blue-600 to-indigo-600'
+      headerGrad: 'from-[#6BA6FF] to-[#5694F8]',
+      solidBg: 'bg-[#6BA6FF]',
+      accentText: 'text-[#3B82F6]',
+      buttonGrad: 'from-[#6BA6FF] to-[#5694F8]'
     };
   }
   if (type === 'color') {
@@ -591,18 +591,20 @@ export const WinGo: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="flex rounded-full overflow-hidden shadow-md">
             <button
+              type="button"
               onClick={() => handleOpenBet('size', 'big')}
               disabled={isBetLocked}
-              className="py-3.5 rounded-2xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-sm shadow-md active:scale-95 transition-all disabled:opacity-50"
+              className="flex-1 py-3.5 min-h-[46px] px-3 bg-gradient-to-r from-[#FFA852] to-[#FF9B3D] text-white font-black text-sm tracking-wide whitespace-nowrap active:brightness-95 transition-all disabled:opacity-50"
             >
               {getTranslation(language, 'big')} (5-9) 1.89X
             </button>
             <button
+              type="button"
               onClick={() => handleOpenBet('size', 'small')}
               disabled={isBetLocked}
-              className="py-3.5 rounded-2xl bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-black text-sm shadow-md active:scale-95 transition-all disabled:opacity-50"
+              className="flex-1 py-3.5 min-h-[46px] px-3 bg-gradient-to-r from-[#6BA6FF] to-[#5694F8] text-white font-black text-sm tracking-wide whitespace-nowrap active:brightness-95 transition-all disabled:opacity-50"
             >
               {getTranslation(language, 'small')} (0-4) 1.89X
             </button>
@@ -661,7 +663,7 @@ export const WinGo: React.FC = () => {
                           <td className="py-2.5 text-center">
                             <span
                               className={`font-black capitalize text-[11px] ${
-                                res.size === 'big' ? 'text-amber-600' : 'text-blue-600'
+                                res.size === 'big' ? 'text-[#F97316]' : 'text-[#3B82F6]'
                               }`}
                             >
                               {res.size}
@@ -866,7 +868,7 @@ export const WinGo: React.FC = () => {
                               >
                                 <span
                                   className={`w-5 h-5 rounded-full text-white text-[10px] font-black flex items-center justify-center shadow-2xs ${
-                                    isBig ? 'bg-amber-400' : 'bg-blue-500'
+                                    isBig ? 'bg-[#FFA74F]' : 'bg-[#6BA6FF]'
                                   }`}
                                 >
                                   {isBig ? 'B' : 'S'}

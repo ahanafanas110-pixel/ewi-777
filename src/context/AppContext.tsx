@@ -9701,7 +9701,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       gameLabel: `Deshi K3 ${mode}`,
       badges: [
         { label: `Dice ${dice.join('-')}`, tone: 'amber' },
-        { label: isBig ? 'Big' : 'Small', tone: isBig ? 'orange' : 'green' },
+        { label: isBig ? 'Big' : 'Small', tone: isBig ? 'orange' : 'blue' },
         { label: isEven ? 'Even' : 'Odd', tone: isEven ? 'red' : 'violet' },
         { label: String(sum), tone: 'amber' }
       ]
@@ -9881,7 +9881,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       gameLabel: `Deshi 5D ${mode}`,
       badges: [
         { label: digits.join('-'), tone: 'amber' },
-        { label: isSumBig ? 'Big' : 'Small', tone: isSumBig ? 'orange' : 'green' },
+        { label: isSumBig ? 'Big' : 'Small', tone: isSumBig ? 'orange' : 'blue' },
         { label: `Sum ${sum}`, tone: 'violet' }
       ]
     });

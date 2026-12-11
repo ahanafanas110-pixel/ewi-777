@@ -833,7 +833,7 @@ export const K3Game: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => openSlip('total_prop', 'Small', 'Small (3-10)', 2)}
-                  className="py-2.5 rounded-xl bg-gradient-to-b from-[#60A5FA] to-[#3B82F6] text-white font-black text-xs shadow-xs active:scale-95 transition-transform"
+                  className="py-2.5 min-h-[44px] rounded-xl bg-gradient-to-b from-[#6BA6FF] to-[#5694F8] text-white font-black text-xs shadow-xs active:scale-95 transition-transform"
                 >
                   <div className="text-[13px] leading-tight">Small</div>
                   <div className="text-[11px] opacity-95 font-bold tabular-nums">2X</div>
@@ -841,7 +841,7 @@ export const K3Game: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => openSlip('total_prop', 'Big', 'Big (11-18)', 2)}
-                  className="py-2.5 rounded-xl bg-gradient-to-b from-[#FBBF24] to-[#F59E0B] text-white font-black text-xs shadow-xs active:scale-95 transition-transform"
+                  className="py-2.5 min-h-[44px] rounded-xl bg-gradient-to-b from-[#FFA852] to-[#FF9B3D] text-white font-black text-xs shadow-xs active:scale-95 transition-transform"
                 >
                   <div className="text-[13px] leading-tight">Big</div>
                   <div className="text-[11px] opacity-95 font-bold tabular-nums">2X</div>
@@ -1236,7 +1236,7 @@ export const K3Game: React.FC = () => {
                       </td>
                       <td className="py-2.5 px-1 text-center text-[11px] font-bold text-slate-700">
                         <span className="font-black text-slate-900 mr-1">{row.sum}</span>
-                        <span className={row.size === 'Big' ? 'text-[#0891B2]' : 'text-blue-600'}>{row.size}</span>{' '}
+                        <span className={row.size === 'Big' ? 'text-[#F97316]' : 'text-[#3B82F6]'}>{row.size}</span>{' '}
                         <span className={row.parity === 'Even' ? 'text-emerald-600' : 'text-indigo-600'}>{row.parity}</span>
                       </td>
                       <td className="py-2.5 px-2">
@@ -1364,12 +1364,27 @@ export const K3Game: React.FC = () => {
         </div>
       </div>
 
-      {betSlipItems && betSlipItems.length > 0 && (
+      {betSlipItems && betSlipItems.length > 0 && (() => {
+        const singleSel = betSlipItems.length === 1 ? betSlipItems[0].selection : '';
+        const isBigSlip = singleSel === 'Big';
+        const isSmallSlip = singleSel === 'Small';
+        const headerGrad = isBigSlip
+          ? 'from-[#FFA852] to-[#FF9B3D]'
+          : isSmallSlip
+          ? 'from-[#6BA6FF] to-[#5694F8]'
+          : 'from-[#0B2235] via-[#0E314A] to-[#0891B2]';
+        const activeBg = isBigSlip ? 'bg-[#FFA74F]' : isSmallSlip ? 'bg-[#6BA6FF]' : 'bg-[#0891B2]';
+        const btnGrad = isBigSlip
+          ? 'from-[#FFA852] to-[#FF9B3D]'
+          : isSmallSlip
+          ? 'from-[#6BA6FF] to-[#5694F8]'
+          : 'from-[#0891B2] to-[#0D9488]';
+        return (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-xs">
           <div className="w-full max-w-md bg-white border-t border-slate-200 rounded-t-3xl p-5 space-y-4 shadow-2xl animate-fade-in">
-            <div className="bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] -mx-5 -mt-5 px-5 py-3.5 rounded-t-3xl text-white flex items-center justify-between gap-2">
+            <div className={`bg-gradient-to-r ${headerGrad} -mx-5 -mt-5 px-5 py-3.5 rounded-t-3xl text-white flex items-center justify-between gap-2`}>
               <div className="min-w-0">
-                <div className="text-xs font-bold text-cyan-100">
+                <div className="text-xs font-bold text-white/85">
                   Deshi K3 {mode.toUpperCase()} · {betSlipItems.length} {betSlipItems.length === 1 ? 'selection' : 'combinations'}
                 </div>
                 <div className="text-sm font-black truncate">
@@ -1393,7 +1408,7 @@ export const K3Game: React.FC = () => {
                     type="button"
                     onClick={() => setBetBaseAmount(v)}
                     className={`px-3 py-1.5 rounded-xl font-black tabular-nums ${
-                      betBaseAmount === v ? 'bg-[#0891B2] text-white' : 'bg-slate-100 text-slate-700'
+                      betBaseAmount === v ? `${activeBg} text-white` : 'bg-slate-100 text-slate-700'
                     }`}
                   >
                     ৳{v}
@@ -1426,7 +1441,7 @@ export const K3Game: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setBetMultiplier((m) => Math.min(9999, m + 1))}
-                  className="w-8 h-8 rounded-xl bg-[#0891B2] text-white font-black text-base"
+                  className={`w-8 h-8 rounded-xl ${activeBg} text-white font-black text-base`}
                 >
                   +
                 </button>
@@ -1440,7 +1455,7 @@ export const K3Game: React.FC = () => {
                   type="button"
                   onClick={() => setBetMultiplier(q)}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-black tabular-nums ${
-                    betMultiplier === q ? 'bg-[#0891B2] text-white' : 'bg-slate-100 text-slate-600'
+                    betMultiplier === q ? `${activeBg} text-white` : 'bg-slate-100 text-slate-600'
                   }`}
                 >
                   X{q}
@@ -1459,14 +1474,15 @@ export const K3Game: React.FC = () => {
               <button
                 type="button"
                 onClick={confirmBet}
-                className="col-span-2 py-3 rounded-full bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-black text-xs shadow-md tabular-nums"
+                className={`col-span-2 py-3 rounded-full bg-gradient-to-r ${btnGrad} text-white font-black text-xs shadow-md tabular-nums`}
               >
                 Total amount ৳{(betBaseAmount * betMultiplier * betSlipItems.length).toFixed(2)}
               </button>
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {activeRuleTip && (
         <div

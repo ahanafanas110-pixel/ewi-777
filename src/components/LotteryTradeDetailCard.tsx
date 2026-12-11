@@ -43,8 +43,8 @@ interface LotteryTradeDetailCardProps {
 }
 
 const BADGE_BG: Record<LotteryTradeCardData['selectionTone'], string> = {
-  orange: 'bg-gradient-to-br from-amber-400 to-orange-500 text-white',
-  blue: 'bg-gradient-to-br from-sky-400 to-blue-600 text-white',
+  orange: 'bg-gradient-to-br from-[#FFA852] to-[#FF9B3D] text-white',
+  blue: 'bg-gradient-to-br from-[#6BA6FF] to-[#5694F8] text-white',
   green: 'bg-gradient-to-br from-emerald-500 to-emerald-600 text-white',
   red: 'bg-gradient-to-br from-rose-500 to-rose-600 text-white',
   violet: 'bg-gradient-to-br from-purple-500 to-purple-700 text-white',
@@ -255,7 +255,7 @@ export const LotteryTradeDetailCard: React.FC<LotteryTradeDetailCardProps> = ({
                   {item.wingoResult.color.includes('violet') && (
                     <span className="text-purple-600">Violet</span>
                   )}
-                  <span className={item.wingoResult.size === 'big' ? 'text-amber-500' : 'text-sky-600'}>
+                  <span className={item.wingoResult.size === 'big' ? 'text-[#F97316]' : 'text-[#3B82F6]'}>
                     {item.wingoResult.size === 'big' ? 'Big' : 'Small'}
                   </span>
                 </>
@@ -265,7 +265,7 @@ export const LotteryTradeDetailCard: React.FC<LotteryTradeDetailCardProps> = ({
                     [{item.k3Result.dice.join('-')}]
                   </span>
                   <span className="text-slate-900 tabular-nums">Sum {item.k3Result.sum}</span>
-                  <span className={item.k3Result.size === 'Big' ? 'text-amber-500' : 'text-sky-600'}>
+                  <span className={item.k3Result.size === 'Big' ? 'text-[#F97316]' : 'text-[#3B82F6]'}>
                     {item.k3Result.size}
                   </span>
                   <span className={item.k3Result.parity === 'Even' ? 'text-emerald-600' : 'text-indigo-600'}>
@@ -278,7 +278,7 @@ export const LotteryTradeDetailCard: React.FC<LotteryTradeDetailCardProps> = ({
                     {item.d5Result.digits.join(' ')}
                   </span>
                   <span className="text-slate-600 tabular-nums">Sum {item.d5Result.sum}</span>
-                  <span className={item.d5Result.size === 'Big' ? 'text-amber-500' : 'text-sky-600'}>
+                  <span className={item.d5Result.size === 'Big' ? 'text-[#F97316]' : 'text-[#3B82F6]'}>
                     {item.d5Result.size}
                   </span>
                   <span className={item.d5Result.parity === 'Even' ? 'text-emerald-600' : 'text-indigo-600'}>
