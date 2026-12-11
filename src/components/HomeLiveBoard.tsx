@@ -452,12 +452,12 @@ export const HomeLiveBoard: React.FC = () => {
               </div>
 
               <div className="flex items-center gap-3 flex-shrink-0">
-                <div className="w-14 h-9 rounded-xl overflow-hidden bg-cyan-50 border border-slate-200/70 flex-shrink-0">
+                <div className="w-11 h-11 rounded-xl overflow-hidden bg-slate-900/5 ring-1 ring-inset ring-black/10 shadow-xs flex-shrink-0">
                   <img
                     src={getGameThumb(row.game)}
                     alt={row.game}
                     referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover scale-[1.06] block"
                   />
                 </div>
                 <div className="text-right min-w-[96px]">

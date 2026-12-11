@@ -409,7 +409,7 @@ export const CustomerServiceLogo: React.FC<{ size?: number; className?: string }
 };
 
 /**
- * Pure Transparent 3D Sapphire/Cyan Liquid Crystal Waterdrop Logo for Binary Market
+ * Pure Transparent 3D Sapphire Crystal Jewel Waterdrop Logo for Binary Market
  */
 export const BinaryWaterdropLogo: React.FC<{ size?: number; className?: string }> = ({
   size = 36,
@@ -427,61 +427,68 @@ export const BinaryWaterdropLogo: React.FC<{ size?: number; className?: string }
       aria-label="Binary Waterdrop"
     >
       <defs>
-        <linearGradient id={`binDropBody_${uid}`} x1="25%" y1="8%" x2="78%" y2="94%">
-          <stop offset="0%" stopColor="#E0F7FF" stopOpacity="0.95" />
-          <stop offset="36%" stopColor="#67E8F9" stopOpacity="0.88" />
-          <stop offset="76%" stopColor="#22D3EE" stopOpacity="0.9" />
-          <stop offset="100%" stopColor="#0891B2" stopOpacity="0.92" />
+        <linearGradient id={`binDropBody_${uid}`} x1="18%" y1="6%" x2="82%" y2="96%">
+          <stop offset="0%" stopColor="#BAE6FD" />
+          <stop offset="28%" stopColor="#0EA5E9" />
+          <stop offset="68%" stopColor="#0369A1" />
+          <stop offset="100%" stopColor="#0C4A6E" />
         </linearGradient>
-        <radialGradient id={`binDropCore_${uid}`} cx="38%" cy="52%" r="56%">
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.68" />
-          <stop offset="55%" stopColor="#A5F3FC" stopOpacity="0.28" />
-          <stop offset="100%" stopColor="#06B6D4" stopOpacity="0" />
+        <radialGradient id={`binDropCore_${uid}`} cx="36%" cy="56%" r="58%">
+          <stop offset="0%" stopColor="#67E8F9" stopOpacity="0.62" />
+          <stop offset="52%" stopColor="#0284C7" stopOpacity="0.22" />
+          <stop offset="100%" stopColor="#082F49" stopOpacity="0.4" />
         </radialGradient>
-        <linearGradient id={`binDropRim_${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.95" />
-          <stop offset="50%" stopColor="#ECFEFF" stopOpacity="0.65" />
-          <stop offset="100%" stopColor="#38BDF8" stopOpacity="0.55" />
+        <linearGradient id={`binDropRim_${uid}`} x1="15%" y1="5%" x2="85%" y2="95%">
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="45%" stopColor="#7DD3FC" />
+          <stop offset="100%" stopColor="#0284C7" />
         </linearGradient>
-        <filter id={`binDropGlow_${uid}`} x="-20%" y="-15%" width="140%" height="140%">
-          <feDropShadow dx="0" dy="3" stdDeviation="3.5" floodColor="#06B6D4" floodOpacity="0.16" />
+        <filter id={`binDropGlow_${uid}`} x="-20%" y="-15%" width="140%" height="145%">
+          <feDropShadow dx="0" dy="5" stdDeviation="4" floodColor="#0369A1" floodOpacity="0.34" />
         </filter>
       </defs>
 
       <g filter={`url(#binDropGlow_${uid})`}>
         <path
-          d="M50 8C50 8 20 42.5 20 63.5C20 80.3 33.4 93 50 93C66.6 93 80 80.3 80 63.5C80 42.5 50 8 50 8Z"
+          d="M50 7C50 7 19 42 19 63.5C19 80.7 32.9 93.5 50 93.5C67.1 93.5 81 80.7 81 63.5C81 42 50 7 50 7Z"
           fill={`url(#binDropBody_${uid})`}
           stroke={`url(#binDropRim_${uid})`}
-          strokeWidth="2"
+          strokeWidth="2.4"
         />
         <path
-          d="M50 12C50 12 24 44 24 63C24 77.6 35.6 89 50 89C64.4 89 76 77.6 76 63C76 44 50 12 50 12Z"
+          d="M50 11.5C50 11.5 23.5 44 23.5 63.2C23.5 78 35.4 89.2 50 89.2C64.6 89.2 76.5 78 76.5 63.2C76.5 44 50 11.5 50 11.5Z"
           fill={`url(#binDropCore_${uid})`}
         />
-        {/* Crisp upward candlestick motif floating cleanly inside droplet */}
-        <g opacity="0.92">
-          <line x1="38" y1="53" x2="38" y2="75" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" />
-          <rect x="35.2" y="59" width="5.6" height="10" rx="1.8" fill="#FFFFFF" />
-          <line x1="50" y1="45" x2="50" y2="73" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" />
-          <rect x="47.2" y="51" width="5.6" height="14" rx="1.8" fill="#D1FAE5" />
-          <line x1="62" y1="38" x2="62" y2="68" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" />
-          <rect x="59.2" y="43" width="5.6" height="15" rx="1.8" fill="#FFFFFF" />
-        </g>
-        {/* Specular liquid glass shine */}
+        {/* Crisp subtle inner glass bevel */}
         <path
-          d="M36 42C30.5 50.5 28.5 58.5 29.8 66.5C30.3 69.2 33.8 69.5 34.4 66.7C35.3 61.5 36.8 53.5 41.2 44.8C42.4 42.3 37.8 39.4 36 42Z"
-          fill="#FFFFFF"
-          opacity="0.72"
+          d="M50 16C34 38 28 54 28.5 64.5C29.3 78.2 38.6 85.5 50 85.5C61.4 85.5 70.7 78.2 71.5 64.5C72 54 66 38 50 16Z"
+          stroke="rgba(224,242,254,0.38)"
+          strokeWidth="1.2"
+          fill="none"
         />
-        <circle cx="43.5" cy="31.5" r="2.8" fill="#FFFFFF" opacity="0.88" />
+        {/* Crisp emerald + rose + gold candlestick bars */}
+        <g>
+          <line x1="36.5" y1="53" x2="36.5" y2="76" stroke="#34D399" strokeWidth="2.2" strokeLinecap="round" />
+          <rect x="33.5" y="59" width="6" height="11" rx="1.6" fill="#10B981" stroke="#A7F3D0" strokeWidth="0.9" />
+          <line x1="50" y1="45" x2="50" y2="74" stroke="#FB7185" strokeWidth="2.2" strokeLinecap="round" />
+          <rect x="47" y="51" width="6" height="14" rx="1.6" fill="#F43F5E" stroke="#FECDD3" strokeWidth="0.9" />
+          <line x1="63.5" y1="36" x2="63.5" y2="69" stroke="#6EE7B7" strokeWidth="2.2" strokeLinecap="round" />
+          <rect x="60.5" y="42" width="6" height="17" rx="1.6" fill="#34D399" stroke="#ECFDF5" strokeWidth="0.9" />
+        </g>
+        {/* Razor-sharp jewel specular gleam */}
+        <path
+          d="M36.5 39.5C30.8 48.2 28.5 56.5 29.8 64.8C30.2 67.3 33.4 67.5 34 64.8C35 59.8 36.8 51.6 41.5 42.5C42.6 40.3 38.2 37.1 36.5 39.5Z"
+          fill="#FFFFFF"
+          opacity="0.88"
+        />
+        <circle cx="44.5" cy="27.5" r="2.7" fill="#FFFFFF" opacity="0.95" />
       </g>
     </svg>
   );
 };
 
 /**
- * Pure Transparent 3D Soft Champagne-Gold Crystal Waterdrop Logo for Gold Market (XAU/USD)
+ * Pure Transparent 3D 24K Molten Bullion Crystal Waterdrop Logo for Gold Market (XAU/USD)
  */
 export const GoldMarketLogo: React.FC<{ size?: number; className?: string }> = ({
   size = 32,
@@ -499,66 +506,65 @@ export const GoldMarketLogo: React.FC<{ size?: number; className?: string }> = (
       aria-label="Gold Market Waterdrop"
     >
       <defs>
-        <linearGradient id={`goldDropBody_${uid}`} x1="22%" y1="8%" x2="80%" y2="94%">
-          <stop offset="0%" stopColor="#FEF9C3" stopOpacity="0.96" />
-          <stop offset="34%" stopColor="#FDE047" stopOpacity="0.9" />
-          <stop offset="72%" stopColor="#FBBF24" stopOpacity="0.92" />
-          <stop offset="100%" stopColor="#F59E0B" stopOpacity="0.94" />
+        <linearGradient id={`goldDropBody_${uid}`} x1="18%" y1="6%" x2="84%" y2="96%">
+          <stop offset="0%" stopColor="#FEF9C3" />
+          <stop offset="28%" stopColor="#FACC15" />
+          <stop offset="68%" stopColor="#D97706" />
+          <stop offset="100%" stopColor="#92400E" />
         </linearGradient>
-        <radialGradient id={`goldDropCore_${uid}`} cx="40%" cy="52%" r="55%">
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.75" />
-          <stop offset="55%" stopColor="#FEF08A" stopOpacity="0.3" />
-          <stop offset="100%" stopColor="#F59E0B" stopOpacity="0" />
+        <radialGradient id={`goldDropCore_${uid}`} cx="38%" cy="56%" r="56%">
+          <stop offset="0%" stopColor="#FEF08A" stopOpacity="0.72" />
+          <stop offset="52%" stopColor="#F59E0B" stopOpacity="0.28" />
+          <stop offset="100%" stopColor="#78350F" stopOpacity="0.35" />
         </radialGradient>
-        <linearGradient id={`goldDropRim_${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.96" />
-          <stop offset="50%" stopColor="#FEF3C7" stopOpacity="0.68" />
-          <stop offset="100%" stopColor="#F59E0B" stopOpacity="0.52" />
+        <linearGradient id={`goldDropRim_${uid}`} x1="15%" y1="5%" x2="85%" y2="95%">
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="45%" stopColor="#FDE047" />
+          <stop offset="100%" stopColor="#B45309" />
         </linearGradient>
-        <filter id={`goldDropGlow_${uid}`} x="-20%" y="-15%" width="140%" height="140%">
-          <feDropShadow dx="0" dy="3" stdDeviation="3.5" floodColor="#F59E0B" floodOpacity="0.18" />
+        <filter id={`goldDropGlow_${uid}`} x="-20%" y="-15%" width="140%" height="145%">
+          <feDropShadow dx="0" dy="5" stdDeviation="4" floodColor="#B45309" floodOpacity="0.34" />
         </filter>
       </defs>
 
       <g filter={`url(#goldDropGlow_${uid})`}>
         <path
-          d="M50 8C50 8 20 42.5 20 63.5C20 80.3 33.4 93 50 93C66.6 93 80 80.3 80 63.5C80 42.5 50 8 50 8Z"
+          d="M50 7C50 7 19 42 19 63.5C19 80.7 32.9 93.5 50 93.5C67.1 93.5 81 80.7 81 63.5C81 42 50 7 50 7Z"
           fill={`url(#goldDropBody_${uid})`}
           stroke={`url(#goldDropRim_${uid})`}
-          strokeWidth="2"
+          strokeWidth="2.4"
         />
         <path
-          d="M50 12C50 12 24 44 24 63C24 77.6 35.6 89 50 89C64.4 89 76 77.6 76 63C76 44 50 12 50 12Z"
+          d="M50 11.5C50 11.5 23.5 44 23.5 63.2C23.5 78 35.4 89.2 50 89.2C64.6 89.2 76.5 78 76.5 63.2C76.5 44 50 11.5 50 11.5Z"
           fill={`url(#goldDropCore_${uid})`}
         />
-        {/* Subtle molten crystal diamond facet + Au emblem */}
+        {/* Crisp bullion diamond emblem */}
         <path
-          d="M50 42L63 59L50 76L37 59L50 42Z"
-          fill="#FFFBEB"
-          fillOpacity="0.32"
-          stroke="#FFFFFF"
-          strokeOpacity="0.78"
-          strokeWidth="1.5"
+          d="M50 40L66 59.5L50 79L34 59.5L50 40Z"
+          fill="#78350F"
+          fillOpacity="0.28"
+          stroke="#FEF9C3"
+          strokeWidth="1.8"
         />
         <text
           x="50"
-          y="63.5"
+          y="64.5"
           textAnchor="middle"
           fill="#FFFFFF"
-          fontSize="14.5"
+          fontSize="16"
           fontWeight="900"
           fontFamily="system-ui, sans-serif"
           letterSpacing="0.5"
         >
           Au
         </text>
-        {/* Specular liquid glass shine */}
+        {/* Razor-sharp specular liquid gold shine */}
         <path
-          d="M36 42C30.5 50.5 28.5 58.5 29.8 66.5C30.3 69.2 33.8 69.5 34.4 66.7C35.3 61.5 36.8 53.5 41.2 44.8C42.4 42.3 37.8 39.4 36 42Z"
+          d="M36.5 39.5C30.8 48.2 28.5 56.5 29.8 64.8C30.2 67.3 33.4 67.5 34 64.8C35 59.8 36.8 51.6 41.5 42.5C42.6 40.3 38.2 37.1 36.5 39.5Z"
           fill="#FFFFFF"
-          opacity="0.75"
+          opacity="0.9"
         />
-        <circle cx="43.5" cy="31.5" r="2.8" fill="#FFFFFF" opacity="0.9" />
+        <circle cx="44.5" cy="27.5" r="2.7" fill="#FFFFFF" opacity="0.95" />
       </g>
     </svg>
   );

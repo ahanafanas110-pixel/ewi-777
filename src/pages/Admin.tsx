@@ -299,7 +299,7 @@ export const Admin: React.FC = () => {
       if (document.visibilityState !== 'hidden') {
         heartbeatAdminAccess(sid).catch(() => {});
       }
-    }, 15000);
+    }, 60000);
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') {
         heartbeatAdminAccess(sid).catch(() => {});

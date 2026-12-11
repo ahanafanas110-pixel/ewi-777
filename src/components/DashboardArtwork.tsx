@@ -1,13 +1,13 @@
 import React from 'react';
 import catCrash3dImg from '../assets/images/binary_trading_logo_1796890350772.jpg';
-import catSlots3dImg from '../assets/images/slots_soft_icon_1796983811222.jpg';
+import catSlots3dImg from '../assets/images/slots_premium_icon_1797006215761.jpg';
 import catWingo3dImg from '../assets/images/gold_trading_logo_1796890351450.jpg';
 import heroBgCleanImg from '../assets/images/welcome_hero_studio_1796035978863.jpg';
-import wingoSoftImg from '../assets/images/wingo_soft_icon_1796983811612.jpg';
-import tileEwiWingoImg from '../assets/images/deshi_wingo_soft_icon_1796983814807.jpg';
-import tileEwiK3Img from '../assets/images/deshi_k3_soft_icon_1796983811204.jpg';
-import tileEwi5DImg from '../assets/images/deshi_5d_soft_icon_1796983810137.jpg';
-import catCasino3dImg from '../assets/images/casino_soft_icon_1796983811493.jpg';
+import wingoSoftImg from '../assets/images/wingo_premium_icon_1797006212694.jpg';
+import tileEwiWingoImg from '../assets/images/deshi_wingo_premium_icon_1797006214100.jpg';
+import tileEwiK3Img from '../assets/images/deshi_k3_premium_icon_1797006212992.jpg';
+import tileEwi5DImg from '../assets/images/deshi_5d_premium_icon_1797006214944.jpg';
+import catCasino3dImg from '../assets/images/casino_premium_icon_1797006217505.jpg';
 import minesTileImg from '../assets/images/mines_diamond_icon_1794905505535.jpg';
 import aviatorPlaneTileImg from '../assets/images/game_icon_aviator_3d_1794734299543.jpg';
 import luckyJetTileImg from '../assets/images/lucky_jet_pilot_clean_1795168517207.jpg';
@@ -48,6 +48,38 @@ interface IconProps {
   className?: string;
   size?: number;
 }
+
+const PremiumTileImage: React.FC<{
+  src: string;
+  alt: string;
+  size: number;
+  className?: string;
+  fallbackBg: string;
+  fallbackLabel: string;
+}> = ({ src, alt, size, className = '', fallbackBg, fallbackLabel }) => {
+  const [failed, setFailed] = React.useState(false);
+  return (
+    <div
+      style={{ width: size, height: size }}
+      className={`inline-flex items-center justify-center rounded-2xl overflow-hidden flex-shrink-0 select-none shadow-[0_6px_14px_rgba(15,23,42,0.14)] ring-1 ring-inset ring-black/10 ${fallbackBg} ${className}`}
+    >
+      {failed ? (
+        <span className="font-black text-white text-xs tracking-tight">{fallbackLabel}</span>
+      ) : (
+        <img
+          src={src}
+          alt={alt}
+          width={size}
+          height={size}
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+          className="w-full h-full object-cover scale-[1.09] block"
+          draggable={false}
+        />
+      )}
+    </div>
+  );
+};
 
 export const resolveGamePosterImage = (
   id?: string,
@@ -109,54 +141,46 @@ export const PlaneGameLogo: React.FC<IconProps> = ({ className = '', size = 48 }
 );
 
 export const TileWingoIcon: React.FC<IconProps> = ({ className = '', size = 48 }) => (
-  <img
+  <PremiumTileImage
     src={tileWingoImg}
     alt="WinGo"
-    width={size}
-    height={size}
-    style={{ width: size, height: size }}
-    referrerPolicy="no-referrer"
-    className={`rounded-2xl object-cover bg-sky-50 shadow-2xs select-none ${className}`}
-    draggable={false}
+    size={size}
+    className={className}
+    fallbackBg="bg-gradient-to-br from-sky-700 to-cyan-900"
+    fallbackLabel="WG"
   />
 );
 
 export const TileEwiWingoIcon: React.FC<IconProps> = ({ className = '', size = 48 }) => (
-  <img
+  <PremiumTileImage
     src={tileEwiWingoImg}
     alt="Deshi WinGo"
-    width={size}
-    height={size}
-    style={{ width: size, height: size }}
-    referrerPolicy="no-referrer"
-    className={`rounded-2xl object-cover bg-cyan-50 shadow-2xs select-none ${className}`}
-    draggable={false}
+    size={size}
+    className={className}
+    fallbackBg="bg-gradient-to-br from-emerald-700 to-teal-900"
+    fallbackLabel="DW"
   />
 );
 
 export const TileEwiK3Icon: React.FC<IconProps> = ({ className = '', size = 48 }) => (
-  <img
+  <PremiumTileImage
     src={tileEwiK3Img}
     alt="Deshi K3"
-    width={size}
-    height={size}
-    style={{ width: size, height: size }}
-    referrerPolicy="no-referrer"
-    className={`rounded-2xl object-cover bg-sky-50 shadow-2xs select-none ${className}`}
-    draggable={false}
+    size={size}
+    className={className}
+    fallbackBg="bg-gradient-to-br from-indigo-700 to-blue-950"
+    fallbackLabel="K3"
   />
 );
 
 export const TileEwi5DIcon: React.FC<IconProps> = ({ className = '', size = 48 }) => (
-  <img
+  <PremiumTileImage
     src={tileEwi5DImg}
     alt="Deshi 5D"
-    width={size}
-    height={size}
-    style={{ width: size, height: size }}
-    referrerPolicy="no-referrer"
-    className={`rounded-2xl object-cover bg-emerald-50 shadow-2xs select-none ${className}`}
-    draggable={false}
+    size={size}
+    className={className}
+    fallbackBg="bg-gradient-to-br from-emerald-800 to-green-950"
+    fallbackLabel="5D"
   />
 );
 
@@ -304,35 +328,23 @@ export const PopularFlameEmblem: React.FC<IconProps> = ({ className = '', size =
 );
 
 export const MiniGamesPadEmblem: React.FC<IconProps> = ({ className = '', size = 48 }) => (
-  <div
-    style={{ width: size, height: size }}
-    className={`inline-flex items-center justify-center rounded-2xl overflow-hidden bg-gradient-to-br from-[#F3E8FF] to-[#EDE9FE] border border-white/90 shadow-2xs flex-shrink-0 select-none ${className}`}
-  >
-    <img
-      src={catSlots3dImg}
-      alt="Slots"
-      width={size}
-      height={size}
-      referrerPolicy="no-referrer"
-      className="w-full h-full object-cover block"
-      draggable={false}
-    />
-  </div>
+  <PremiumTileImage
+    src={catSlots3dImg}
+    alt="Slots"
+    size={size}
+    className={className}
+    fallbackBg="bg-gradient-to-br from-purple-800 to-indigo-950"
+    fallbackLabel="777"
+  />
 );
 
 export const JackpotWheelPadEmblem: React.FC<IconProps> = ({ className = '', size = 48 }) => (
-  <div
-    style={{ width: size, height: size }}
-    className={`inline-flex items-center justify-center rounded-2xl overflow-hidden bg-gradient-to-br from-[#FFE4EA] to-[#FFF1F2] border border-white/90 shadow-2xs flex-shrink-0 select-none ${className}`}
-  >
-    <img
-      src={catCasino3dImg}
-      alt="Casino"
-      width={size}
-      height={size}
-      referrerPolicy="no-referrer"
-      className="w-full h-full object-cover block"
-      draggable={false}
-    />
-  </div>
+  <PremiumTileImage
+    src={catCasino3dImg}
+    alt="Casino"
+    size={size}
+    className={className}
+    fallbackBg="bg-gradient-to-br from-rose-800 to-red-950"
+    fallbackLabel="VIP"
+  />
 );

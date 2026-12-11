@@ -5,6 +5,7 @@ import {
   doc,
   collection,
   getDoc,
+  getDocFromServer,
   getDocs,
   setDoc,
   updateDoc,
@@ -14,6 +15,7 @@ import {
   where,
   limit,
   orderBy,
+  disableNetwork,
   Unsubscribe
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
@@ -114,10 +116,18 @@ interface FirestoreErrorInfo {
   };
 }
 
+export const FIREBASE_QUOTA_UPGRADE_URL = `https://console.firebase.google.com/project/${firebaseConfig.projectId}/firestore/databases/${firebaseConfig.firestoreDatabaseId}/data?openUpgradeDialog=true`;
+
 const QUOTA_COOLDOWN_KEY = 'ewi777_fb_quota_until';
+const QUOTA_EVENT_NAME = 'ewi-firestore-quota-exceeded';
+let quotaNetworkDisabled = false;
+let quotaEventDispatched = false;
+
 let firestoreQuotaCooldownUntil = (() => {
   try {
-    return Number(sessionStorage.getItem(QUOTA_COOLDOWN_KEY) || '0') || 0;
+    const lsVal = Number(localStorage.getItem(QUOTA_COOLDOWN_KEY) || '0') || 0;
+    const ssVal = Number(sessionStorage.getItem(QUOTA_COOLDOWN_KEY) || '0') || 0;
+    return Math.max(lsVal, ssVal);
   } catch {
     return 0;
   }
@@ -127,16 +137,58 @@ export function isFirestoreQuotaCooldownActive(): boolean {
   return Date.now() < firestoreQuotaCooldownUntil;
 }
 
-export function tripFirestoreQuotaCooldown(durationMs = 15 * 60 * 1000): void {
+export function tripFirestoreQuotaCooldown(durationMs = 30 * 60 * 1000): void {
   firestoreQuotaCooldownUntil = Math.max(firestoreQuotaCooldownUntil, Date.now() + durationMs);
+  try {
+    localStorage.setItem(QUOTA_COOLDOWN_KEY, String(firestoreQuotaCooldownUntil));
+  } catch {}
   try {
     sessionStorage.setItem(QUOTA_COOLDOWN_KEY, String(firestoreQuotaCooldownUntil));
   } catch {}
+  if (!quotaNetworkDisabled) {
+    quotaNetworkDisabled = true;
+    void disableNetwork(db).catch(() => {});
+  }
+  if (typeof window !== 'undefined' && !quotaEventDispatched) {
+    quotaEventDispatched = true;
+    try {
+      window.dispatchEvent(new CustomEvent(QUOTA_EVENT_NAME));
+    } catch {}
+  }
 }
 
 function isQuotaError(error: unknown): boolean {
+  const code = String((error as any)?.code || '');
   const msg = error instanceof Error ? error.message : String(error || '');
-  return /quota\s*limit\s*exceeded|resource[-_ ]exhausted|daily\s*read\s*units|free\s*tier\s*database/i.test(msg);
+  return (
+    code === 'resource-exhausted' ||
+    /quota\s*limit\s*exceeded|resource[-_ ]exhausted|daily\s*(?:read|write)\s*units|free\s*tier\s*database|maximum\s*backoff/i.test(msg)
+  );
+}
+
+export async function testFirestoreConnection(): Promise<void> {
+  if (isFirestoreQuotaCooldownActive()) {
+    if (!quotaNetworkDisabled) {
+      quotaNetworkDisabled = true;
+      void disableNetwork(db).catch(() => {});
+    }
+    return;
+  }
+  try {
+    await getDocFromServer(doc(db, 'test', 'connection'));
+  } catch (error) {
+    if (isQuotaError(error)) {
+      tripFirestoreQuotaCooldown();
+      return;
+    }
+    if (error instanceof Error && error.message.includes('the client is offline')) {
+      console.error('Please check your Firebase configuration.');
+    }
+  }
+}
+
+if (typeof window !== 'undefined') {
+  void testFirestoreConnection();
 }
 
 export function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null): never {
@@ -257,6 +309,19 @@ export async function deleteBoundWalletInFirebase(cleanNum: string): Promise<voi
 }
 
 // ================= APP SETTINGS (Admin Controlled) =================
+let appSettingsDocKnownExists = false;
+const lastSyncedSettingsFieldMap = new Map<string, string>();
+
+function recordSyncedAppSettings(raw: Record<string, any>) {
+  appSettingsDocKnownExists = true;
+  for (const [k, v] of Object.entries(raw)) {
+    if (k === 'updatedAt') continue;
+    try {
+      lastSyncedSettingsFieldMap.set(k, JSON.stringify(v));
+    } catch {}
+  }
+}
+
 export function subscribeAppSettingsInFirebase(
   onUpdate: (settings: Partial<AdminSettings>) => void
 ): Unsubscribe {
@@ -266,7 +331,9 @@ export function subscribeAppSettingsInFirebase(
     doc(db, 'appConfig', 'settings'),
     (snap) => {
       if (snap.exists()) {
-        onUpdate(snap.data() as Partial<AdminSettings>);
+        const data = snap.data() as Partial<AdminSettings>;
+        recordSyncedAppSettings(data as Record<string, any>);
+        onUpdate(data);
       }
     },
     (error) => {
@@ -310,10 +377,42 @@ export async function saveAppSettingsToFirebase(settings: AdminSettings): Promis
       popupTitle: String(settings.popupTitle || '').slice(0, 200),
       popupMessage: String(settings.popupMessage || '').slice(0, 4000),
       popupImageUrl: String(settings.popupImageUrl || '').slice(0, 320000),
-      banners: safeBanners,
-      updatedAt: Date.now()
-    });
-    await setDoc(doc(db, 'appConfig', 'settings'), payload, { merge: true });
+      banners: safeBanners
+    }) as Record<string, any>;
+
+    if (appSettingsDocKnownExists && lastSyncedSettingsFieldMap.size > 0) {
+      const changedPatch: Record<string, any> = {};
+      for (const [k, v] of Object.entries(payload)) {
+        if (k === 'updatedAt') continue;
+        let serialized = '';
+        try {
+          serialized = JSON.stringify(v);
+        } catch {
+          changedPatch[k] = v;
+          continue;
+        }
+        if (lastSyncedSettingsFieldMap.get(k) !== serialized) {
+          changedPatch[k] = v;
+        }
+      }
+      if (Object.keys(changedPatch).length === 0) {
+        return true;
+      }
+      changedPatch.updatedAt = Date.now();
+      try {
+        await updateDoc(doc(db, 'appConfig', 'settings'), changedPatch);
+        recordSyncedAppSettings(changedPatch);
+        return true;
+      } catch (err: any) {
+        if (String(err?.code || '') !== 'not-found') {
+          throw err;
+        }
+      }
+    }
+
+    const fullPayload = { ...payload, updatedAt: Date.now() };
+    await setDoc(doc(db, 'appConfig', 'settings'), fullPayload, { merge: true });
+    recordSyncedAppSettings(fullPayload);
     return true;
   } catch (error) {
     logFirestoreNonFatal(error, OperationType.WRITE, path);
@@ -326,7 +425,10 @@ export async function getAppSettingsFromFirebase(): Promise<Partial<AdminSetting
   const path = 'appConfig/settings';
   try {
     const snap = await getDoc(doc(db, 'appConfig', 'settings'));
-    return snap.exists() ? (snap.data() as Partial<AdminSettings>) : null;
+    if (!snap.exists()) return null;
+    const data = snap.data() as Partial<AdminSettings>;
+    recordSyncedAppSettings(data as Record<string, any>);
+    return data;
   } catch (error) {
     logFirestoreNonFatal(error, OperationType.GET, path);
     return null;
@@ -334,6 +436,92 @@ export async function getAppSettingsFromFirebase(): Promise<Partial<AdminSetting
 }
 
 // ================= USERS =================
+const knownUserSerializedFields = new Map<string, Map<string, string>>();
+const pendingUserFlushTimers = new Map<string, ReturnType<typeof setTimeout>>();
+const pendingUserPatches = new Map<string, Record<string, any>>();
+const pendingUserResolvers = new Map<string, Array<() => void>>();
+
+function recordUserSnapshotFields(userId: string, obj: Record<string, any>) {
+  let fieldMap = knownUserSerializedFields.get(userId);
+  if (!fieldMap) {
+    fieldMap = new Map<string, string>();
+    knownUserSerializedFields.set(userId, fieldMap);
+  }
+  for (const [k, v] of Object.entries(obj)) {
+    if (k === 'updatedAt') continue;
+    try {
+      fieldMap.set(k, JSON.stringify(v));
+    } catch {}
+  }
+}
+
+function buildNormalizedUserPayload(user: User, id: string): Record<string, any> {
+  return stripUndefinedDeep({
+    ...user,
+    id,
+    balance: Math.max(0, Number(user.balance) || 0),
+    lockedBalance: Math.max(0, Number(user.lockedBalance) || 0),
+    avatar: String(user.avatar || '').slice(0, 320000),
+    nickname: String(user.nickname || 'Player').slice(0, 80)
+  }) as Record<string, any>;
+}
+
+async function flushPendingUserWrite(id: string): Promise<void> {
+  pendingUserFlushTimers.delete(id);
+  const patch = pendingUserPatches.get(id);
+  pendingUserPatches.delete(id);
+  const resolvers = pendingUserResolvers.get(id) || [];
+  pendingUserResolvers.delete(id);
+
+  const finish = () => resolvers.forEach((r) => r());
+  if (!patch || Object.keys(patch).length === 0 || isFirestoreQuotaCooldownActive()) {
+    finish();
+    return;
+  }
+
+  const path = `users/${id}`;
+  try {
+    const hasBaseline = knownUserSerializedFields.has(id);
+    if (hasBaseline) {
+      try {
+        await updateDoc(doc(db, 'users', id), patch);
+        recordUserSnapshotFields(id, patch);
+        finish();
+        return;
+      } catch (err: any) {
+        if (String(err?.code || '') !== 'not-found') {
+          throw err;
+        }
+      }
+    }
+    await setDoc(doc(db, 'users', id), { id, balance: 0, ...patch }, { merge: true });
+    recordUserSnapshotFields(id, patch);
+  } catch (error) {
+    logFirestoreNonFatal(error, OperationType.WRITE, path);
+  } finally {
+    finish();
+  }
+}
+
+function queueCoalescedUserPatch(id: string, patch: Record<string, any>, delayMs = 850): Promise<void> {
+  const existing = pendingUserPatches.get(id) || {};
+  const merged = { ...existing, ...patch };
+  pendingUserPatches.set(id, merged);
+
+  return new Promise((resolve) => {
+    const list = pendingUserResolvers.get(id) || [];
+    list.push(resolve);
+    pendingUserResolvers.set(id, list);
+
+    const oldTimer = pendingUserFlushTimers.get(id);
+    if (oldTimer) clearTimeout(oldTimer);
+    const timer = setTimeout(() => {
+      void flushPendingUserWrite(id);
+    }, delayMs);
+    pendingUserFlushTimers.set(id, timer);
+  });
+}
+
 export function subscribeUsersInFirebase(onUpdate: (users: User[]) => void): Unsubscribe {
   if (isFirestoreQuotaCooldownActive()) return () => {};
   const path = 'users';
@@ -345,11 +533,13 @@ export function subscribeUsersInFirebase(onUpdate: (users: User[]) => void): Uns
       snap.forEach((d) => {
         const data = d.data() as User;
         if (data && data.id) {
-          list.push({
+          const normalized = {
             ...data,
             balance: Math.max(0, Number(data.balance) || 0),
             lockedBalance: Math.max(0, Number(data.lockedBalance) || 0)
-          });
+          };
+          recordUserSnapshotFields(sanitizeFirestoreId(normalized.id), normalized as Record<string, any>);
+          list.push(normalized);
         }
       });
       onUpdate(list);
@@ -377,11 +567,13 @@ export function subscribeSingleUserInFirebase(
       }
       const data = snap.data() as User;
       if (data && data.id) {
-        onUpdate({
+        const normalized = {
           ...data,
           balance: Math.max(0, Number(data.balance) || 0),
           lockedBalance: Math.max(0, Number(data.lockedBalance) || 0)
-        });
+        };
+        recordUserSnapshotFields(id, normalized as Record<string, any>);
+        onUpdate(normalized);
       }
     },
     (error) => {
@@ -395,15 +587,35 @@ export async function saveUserToFirebase(user: User): Promise<void> {
   const id = sanitizeFirestoreId(user.id);
   const path = `users/${id}`;
   try {
-    const payload = stripUndefinedDeep({
-      ...user,
-      id,
-      balance: Math.max(0, Number(user.balance) || 0),
-      lockedBalance: Math.max(0, Number(user.lockedBalance) || 0),
-      avatar: String(user.avatar || '').slice(0, 320000),
-      nickname: String(user.nickname || 'Player').slice(0, 80)
-    });
+    const payload = buildNormalizedUserPayload(user, id);
+    const baseline = knownUserSerializedFields.get(id);
+    if (baseline && baseline.size > 0) {
+      const changedPatch: Record<string, any> = {};
+      for (const [k, v] of Object.entries(payload)) {
+        if (k === 'updatedAt') continue;
+        let serialized = '';
+        try {
+          serialized = JSON.stringify(v);
+        } catch {
+          changedPatch[k] = v;
+          continue;
+        }
+        if (baseline.get(k) !== serialized) {
+          changedPatch[k] = v;
+        }
+      }
+      if (Object.keys(changedPatch).length === 0) {
+        return;
+      }
+      if (payload.updatedAt !== undefined) {
+        changedPatch.updatedAt = payload.updatedAt;
+      }
+      await queueCoalescedUserPatch(id, changedPatch);
+      return;
+    }
+
     await setDoc(doc(db, 'users', id), payload, { merge: true });
+    recordUserSnapshotFields(id, payload);
   } catch (error) {
     logFirestoreNonFatal(error, OperationType.WRITE, path);
   }
@@ -426,21 +638,33 @@ export async function updateUserInFirebase(
         : {}),
       ...(patch.avatar !== undefined ? { avatar: String(patch.avatar || '').slice(0, 320000) } : {}),
       ...(patch.nickname !== undefined ? { nickname: String(patch.nickname || 'Player').slice(0, 80) } : {})
-    });
-    if (fallbackUser) {
-      const merged = stripUndefinedDeep({
-        ...fallbackUser,
-        ...cleanPatch,
-        id,
-        balance: Math.max(0, Number(cleanPatch.balance ?? fallbackUser.balance ?? 0) || 0),
-        lockedBalance: Math.max(0, Number(cleanPatch.lockedBalance ?? fallbackUser.lockedBalance ?? 0) || 0)
+    }) as Record<string, any>;
+
+    const baseline = knownUserSerializedFields.get(id);
+    if (baseline && baseline.size > 0) {
+      const changedKeys = Object.keys(cleanPatch).filter((k) => {
+        if (k === 'updatedAt') return false;
+        try {
+          return baseline.get(k) !== JSON.stringify(cleanPatch[k]);
+        } catch {
+          return true;
+        }
       });
-      await setDoc(doc(db, 'users', id), merged, { merge: true });
-    } else {
-      try {
-        await updateDoc(doc(db, 'users', id), cleanPatch);
-      } catch {
-        await setDoc(doc(db, 'users', id), { id, balance: 0, ...cleanPatch }, { merge: true });
+      if (changedKeys.length === 0) return;
+    }
+
+    try {
+      await updateDoc(doc(db, 'users', id), cleanPatch);
+      recordUserSnapshotFields(id, cleanPatch);
+    } catch (err: any) {
+      if (String(err?.code || '') === 'not-found') {
+        const merged = fallbackUser
+          ? buildNormalizedUserPayload({ ...fallbackUser, ...cleanPatch, id } as User, id)
+          : { id, balance: 0, ...cleanPatch };
+        await setDoc(doc(db, 'users', id), merged, { merge: true });
+        recordUserSnapshotFields(id, merged);
+      } else {
+        throw err;
       }
     }
   } catch (error) {
@@ -1061,13 +1285,21 @@ export function subscribeUserTransactionsInFirebase(
   );
 }
 
+const writtenTransactionIds = new Set<string>();
+
 export async function saveTransactionToFirebase(tx: Transaction): Promise<void> {
   if (!tx?.id || isFirestoreQuotaCooldownActive()) return;
   const id = sanitizeFirestoreId(tx.id);
+  if (writtenTransactionIds.has(id)) return;
   const path = `transactions/${id}`;
   try {
     const ref = doc(db, 'transactions', id);
-    await setDoc(ref, stripUndefinedDeep({ ...tx, id }), { merge: true });
+    await setDoc(ref, stripUndefinedDeep({ ...tx, id }));
+    writtenTransactionIds.add(id);
+    if (writtenTransactionIds.size > 500) {
+      const first = writtenTransactionIds.values().next().value;
+      if (first) writtenTransactionIds.delete(first);
+    }
   } catch (error) {
     logFirestoreNonFatal(error, OperationType.CREATE, path);
   }
@@ -1164,9 +1396,19 @@ export function subscribeAdminAccessLogsInFirebase(
   );
 }
 
+const lastAdminLogWrittenSig = new Map<string, { sig: string; at: number }>();
+
 export async function saveAdminAccessLogToFirebase(entry: AdminAccessLog): Promise<void> {
   if (!entry?.id || isFirestoreQuotaCooldownActive()) return;
   const id = sanitizeFirestoreId(entry.id);
+  const action = entry.action || 'visit';
+  const sig = `${action}:${entry.phoneAttempt || ''}:${entry.ip || ''}`;
+  const prev = lastAdminLogWrittenSig.get(id);
+  const now = Date.now();
+  // Deduplicate rapid heartbeat rewrites on the same session entry
+  if (prev && prev.sig === sig && now - prev.at < 90_000) {
+    return;
+  }
   const path = `adminAccessLogs/${id}`;
   try {
     await setDoc(
@@ -1179,13 +1421,14 @@ export async function saveAdminAccessLogToFirebase(entry: AdminAccessLog): Promi
         enteredAtMs: Number(entry.enteredAtMs) || Date.now(),
         ...(entry.lastSeenAtMs !== undefined ? { lastSeenAtMs: Number(entry.lastSeenAtMs) || Date.now() } : {}),
         ...(entry.staySeconds !== undefined ? { staySeconds: Math.max(0, Math.round(Number(entry.staySeconds) || 0)) } : {}),
-        action: entry.action || 'visit',
+        action,
         ...(entry.phoneAttempt ? { phoneAttempt: String(entry.phoneAttempt).slice(0, 64) } : {}),
         ...(entry.userAgent ? { userAgent: String(entry.userAgent).slice(0, 240) } : {}),
         route: String(entry.route || '/admin-ewi777-panel-009').slice(0, 120)
       }),
       { merge: true }
     );
+    lastAdminLogWrittenSig.set(id, { sig, at: now });
   } catch (error) {
     logFirestoreNonFatal(error, OperationType.WRITE, path);
   }
@@ -1214,9 +1457,17 @@ export function subscribeMarketPoolsInFirebase(
   );
 }
 
+const lastMarketPoolSig = new Map<string, string>();
+
 export async function saveMarketPoolInFirebase(pool: MarketPoolEntry): Promise<void> {
   if (!pool?.poolId || isFirestoreQuotaCooldownActive()) return;
   const id = sanitizeFirestoreId(pool.poolId);
+  const { updatedAt: _u, ...rest } = pool;
+  let sig = '';
+  try {
+    sig = JSON.stringify(rest);
+  } catch {}
+  if (sig && lastMarketPoolSig.get(id) === sig) return;
   const path = `marketPools/${id}`;
   try {
     await setDoc(
@@ -1224,6 +1475,7 @@ export async function saveMarketPoolInFirebase(pool: MarketPoolEntry): Promise<v
       stripUndefinedDeep({ ...pool, poolId: id }),
       { merge: true }
     );
+    if (sig) lastMarketPoolSig.set(id, sig);
   } catch (error) {
     logFirestoreNonFatal(error, OperationType.WRITE, path);
   }
@@ -1312,24 +1564,50 @@ export function subscribeCrashStateInFirebase(
   );
 }
 
+const lastCrashStateSig: Partial<Record<'aviator' | 'luckyjet', string>> = {};
+const pendingCrashStateByGame: Partial<Record<'aviator' | 'luckyjet', CrashPoolState>> = {};
+const crashStateFlushTimers: Partial<Record<'aviator' | 'luckyjet', ReturnType<typeof setTimeout>>> = {};
+
 export async function saveCrashStateToFirebase(state: CrashPoolState): Promise<void> {
   if (!state?.game || isFirestoreQuotaCooldownActive()) return;
   if (state.game !== 'aviator' && state.game !== 'luckyjet') return;
   const gameId = state.game;
-  const path = `crashState/${gameId}`;
-  try {
-    await setDoc(
-      doc(db, 'crashState', gameId),
-      stripUndefinedDeep({
-        ...state,
-        game: gameId,
-        bets: Array.isArray(state.bets) ? state.bets.slice(0, 60) : []
-      }),
-      { merge: true }
-    );
-  } catch (error) {
-    logFirestoreNonFatal(error, OperationType.WRITE, path);
+  const trimmedBets = Array.isArray(state.bets) ? state.bets.slice(-25) : [];
+  const nextState: CrashPoolState = {
+    ...state,
+    game: gameId,
+    bets: trimmedBets
+  };
+  pendingCrashStateByGame[gameId] = nextState;
+
+  if (crashStateFlushTimers[gameId]) {
+    clearTimeout(crashStateFlushTimers[gameId]);
   }
+  crashStateFlushTimers[gameId] = setTimeout(async () => {
+    delete crashStateFlushTimers[gameId];
+    const latest = pendingCrashStateByGame[gameId];
+    delete pendingCrashStateByGame[gameId];
+    if (!latest || isFirestoreQuotaCooldownActive()) return;
+
+    const { updatedAt: _u, ...sigBody } = latest;
+    let sig = '';
+    try {
+      sig = JSON.stringify(sigBody);
+    } catch {}
+    if (sig && lastCrashStateSig[gameId] === sig) return;
+
+    const path = `crashState/${gameId}`;
+    try {
+      await setDoc(
+        doc(db, 'crashState', gameId),
+        stripUndefinedDeep(latest),
+        { merge: true }
+      );
+      if (sig) lastCrashStateSig[gameId] = sig;
+    } catch (error) {
+      logFirestoreNonFatal(error, OperationType.WRITE, path);
+    }
+  }, 420);
 }
 
 // ================= REAL-TIME PRIVATE LUDO ROOMS =================
@@ -1779,33 +2057,88 @@ export async function saveEwalletModifyRequestToFirebase(req: EwalletModifyReque
 // ================= SHARED 500-RESULT WINGO DRAW HISTORY =================
 
 const COMPACT_WINGO_HISTORY_MAX = 500;
+const knownWingoHeadByMode: Partial<Record<WinGoMode, { period: string; count: number; sig: string }>> = {};
+const lastWingoWriteAtByMode: Partial<Record<WinGoMode, number>> = {};
 
-export function compactWingoHistoryItems(items: WinGoResult[], mode: WinGoMode): WinGoResult[] {
-  const seen = new Set<string>();
-  const clean: WinGoResult[] = [];
-  for (const row of items) {
-    const p = String(row?.periodNumber || '').trim();
-    const num = Number(row?.number);
-    if (!p || seen.has(p) || Number.isNaN(num)) continue;
-    seen.add(p);
+function deriveCompactWingoMeta(safeNum: number): { color: WinGoResult['color']; size: WinGoResult['size'] } {
+  return {
+    color:
+      safeNum === 0
+        ? 'red-violet'
+        : safeNum === 5
+        ? 'green-violet'
+        : safeNum % 2 === 1
+        ? 'green'
+        : 'red',
+    size: safeNum >= 5 ? 'big' : 'small'
+  };
+}
+
+function decodeWingoEntry(raw: unknown, mode: WinGoMode): WinGoResult | null {
+  if (typeof raw === 'string') {
+    const parts = raw.split('|');
+    const p = String(parts[0] || '').trim();
+    const num = Number(parts[1]);
+    if (!p || Number.isNaN(num)) return null;
     const safeNum = Math.min(9, Math.max(0, Math.round(num)));
-    clean.push({
+    const { color, size } = deriveCompactWingoMeta(safeNum);
+    return {
       periodNumber: p,
       number: safeNum,
-      color:
-        row.color ||
-        (safeNum === 0
-          ? 'red-violet'
-          : safeNum === 5
-          ? 'green-violet'
-          : safeNum % 2 === 1
-          ? 'green'
-          : 'red'),
-      size: row.size || (safeNum >= 5 ? 'big' : 'small'),
+      color,
+      size,
+      time: String(parts[2] || '').slice(0, 20),
+      mode,
+      source: parts[3] === 'a' ? 'api' : 'local'
+    };
+  }
+  if (raw && typeof raw === 'object') {
+    const row = raw as Partial<WinGoResult>;
+    const p = String(row.periodNumber || '').trim();
+    const num = Number(row.number);
+    if (!p || Number.isNaN(num)) return null;
+    const safeNum = Math.min(9, Math.max(0, Math.round(num)));
+    const fallbackMeta = deriveCompactWingoMeta(safeNum);
+    return {
+      periodNumber: p,
+      number: safeNum,
+      color: row.color || fallbackMeta.color,
+      size: row.size || fallbackMeta.size,
       time: String(row.time || '').slice(0, 20),
       mode,
       source: row.source === 'api' ? 'api' : 'local'
-    });
+    };
+  }
+  return null;
+}
+
+function encodeWingoEntriesCompact(items: WinGoResult[]): string[] {
+  return items.slice(0, COMPACT_WINGO_HISTORY_MAX).map((r) => {
+    const cleanTime = String(r.time || '').replace(/\|/g, '').slice(0, 20);
+    const srcFlag = r.source === 'api' ? 'a' : 'l';
+    return `${r.periodNumber}|${r.number}|${cleanTime}|${srcFlag}`;
+  });
+}
+
+function recordKnownWingoHead(mode: WinGoMode, compact: WinGoResult[]) {
+  if (!compact.length) return;
+  const period = compact[0].periodNumber;
+  const sig = `${period}:${compact[0].number}:${compact.length}`;
+  knownWingoHeadByMode[mode] = { period, count: compact.length, sig };
+}
+
+export function getKnownWingoHeadPeriodInFirebase(mode: WinGoMode): string {
+  return knownWingoHeadByMode[mode]?.period || '';
+}
+
+export function compactWingoHistoryItems(items: unknown[], mode: WinGoMode): WinGoResult[] {
+  const seen = new Set<string>();
+  const clean: WinGoResult[] = [];
+  for (const raw of items) {
+    const decoded = decodeWingoEntry(raw, mode);
+    if (!decoded || seen.has(decoded.periodNumber)) continue;
+    seen.add(decoded.periodNumber);
+    clean.push(decoded);
   }
   clean.sort((a, b) => {
     if (a.periodNumber.length === b.periodNumber.length) {
@@ -1823,8 +2156,10 @@ export async function getWingoHistoryFromFirebase(mode: WinGoMode): Promise<WinG
   try {
     const snap = await getDoc(doc(db, 'wingoHistory', safeMode));
     if (!snap.exists()) return [];
-    const data = snap.data() as { items?: WinGoResult[] };
-    return Array.isArray(data?.items) ? compactWingoHistoryItems(data.items, safeMode) : [];
+    const data = snap.data() as { items?: unknown[] };
+    const compact = Array.isArray(data?.items) ? compactWingoHistoryItems(data.items, safeMode) : [];
+    recordKnownWingoHead(safeMode, compact);
+    return compact;
   } catch (error) {
     logFirestoreNonFatal(error, OperationType.GET, path);
     return [];
@@ -1836,12 +2171,29 @@ export async function saveWingoHistoryToFirebase(mode: WinGoMode, items: WinGoRe
   const safeMode: WinGoMode = ['30s', '1m', '3m', '5m'].includes(mode) ? mode : '30s';
   const compact = compactWingoHistoryItems(items, safeMode);
   if (compact.length === 0) return;
+
+  const topPeriod = compact[0].periodNumber;
+  const sig = `${topPeriod}:${compact[0].number}:${compact.length}`;
+  const known = knownWingoHeadByMode[safeMode];
+  if (known && (known.sig === sig || (known.period === topPeriod && known.count >= compact.length))) {
+    return;
+  }
+
+  const now = Date.now();
+  const lastWriteAt = lastWingoWriteAtByMode[safeMode] || 0;
+  if (now - lastWriteAt < 12_000) {
+    return;
+  }
+
+  const encoded = encodeWingoEntriesCompact(compact);
   const path = `wingoHistory/${safeMode}`;
   try {
+    lastWingoWriteAtByMode[safeMode] = now;
+    knownWingoHeadByMode[safeMode] = { period: topPeriod, count: compact.length, sig };
     await setDoc(doc(db, 'wingoHistory', safeMode), {
       mode: safeMode,
-      items: compact,
-      updatedAt: Date.now()
+      items: encoded,
+      updatedAt: now
     });
   } catch (error) {
     logFirestoreNonFatal(error, OperationType.WRITE, path);
@@ -1859,9 +2211,11 @@ export function subscribeWingoHistoryInFirebase(
     doc(db, 'wingoHistory', safeMode),
     (snap) => {
       if (!snap.exists()) return;
-      const data = snap.data() as { items?: WinGoResult[] };
+      const data = snap.data() as { items?: unknown[] };
       if (Array.isArray(data?.items) && data.items.length > 0) {
-        onUpdate(compactWingoHistoryItems(data.items, safeMode));
+        const compact = compactWingoHistoryItems(data.items, safeMode);
+        recordKnownWingoHead(safeMode, compact);
+        onUpdate(compact);
       }
     },
     (error) => {

@@ -652,12 +652,12 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                       </div>
                     </div>
 
-                    <div className="w-[74px] h-[74px] rounded-xl overflow-hidden border border-white bg-slate-900/5 shadow-sm flex-shrink-0 group-hover:scale-[1.04] transition-transform">
+                    <div className="w-[74px] h-[74px] rounded-2xl overflow-hidden ring-1 ring-inset ring-black/10 bg-slate-900/5 shadow-[0_6px_14px_rgba(15,23,42,0.12)] flex-shrink-0 group-hover:scale-[1.04] transition-transform">
                       <img
                         src={game.img}
                         alt={game.title}
                         referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover block"
+                        className="w-full h-full object-cover scale-[1.06] block"
                         draggable={false}
                       />
                     </div>
@@ -705,12 +705,12 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                 </div>
               </div>
 
-              <div className="w-[82px] h-[72px] rounded-2xl overflow-hidden shadow-2xs border-2 border-white bg-sky-50 flex-shrink-0 group-hover:scale-105 transition-transform">
+              <div className="w-[74px] h-[74px] rounded-2xl overflow-hidden shadow-[0_8px_18px_rgba(14,165,233,0.22)] ring-2 ring-amber-300/80 bg-[#04233C] flex-shrink-0 group-hover:scale-105 transition-transform">
                 <img
                   src={TileWingoImg}
                   alt="WINGO TRADING"
                   referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover block"
+                  className="w-full h-full object-cover scale-[1.09] block"
                   draggable={false}
                 />
               </div>
@@ -723,9 +723,9 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                     key={tile.id}
                     type="button"
                     onClick={tile.onClick}
-                    className="bg-gradient-to-b from-white to-[#F4FBFF] rounded-2xl p-3 border border-cyan-100/90 shadow-2xs hover:border-cyan-300 active:scale-97 transition-all flex items-center sm:flex-col sm:text-center gap-2.5 text-left"
+                    className="bg-gradient-to-b from-white to-[#F4FBFF] rounded-2xl p-3 border border-cyan-100/90 shadow-xs hover:border-cyan-300 active:scale-97 transition-all flex items-center sm:flex-col sm:text-center gap-2.5 text-left"
                   >
-                    <div className="w-13 h-13 rounded-2xl overflow-hidden border border-white bg-sky-50/70 shadow-2xs flex-shrink-0">
+                    <div className="flex-shrink-0">
                       {tile.icon}
                     </div>
                     <div className="min-w-0">
@@ -762,8 +762,8 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                       Live Up / Down
                     </div>
                   </div>
-                  <div className="w-13 h-13 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
-                    <BinaryWaterdropLogo size={50} className="waterdrop-float" />
+                  <div className="w-[54px] h-[54px] flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+                    <BinaryWaterdropLogo size={54} className="waterdrop-float" />
                   </div>
                 </div>
               </button>
@@ -790,8 +790,8 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                       Aviator · Mines
                     </div>
                   </div>
-                  <div className="w-13 h-13 rounded-2xl flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
-                    <MiniGamesPadEmblem size={50} />
+                  <div className="w-[54px] h-[54px] rounded-2xl flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+                    <MiniGamesPadEmblem size={54} />
                   </div>
                 </div>
               </button>
@@ -818,8 +818,8 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                       XAU/USD Live
                     </div>
                   </div>
-                  <div className="w-13 h-13 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
-                    <GoldMarketLogo size={50} className="waterdrop-float" />
+                  <div className="w-[54px] h-[54px] flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+                    <GoldMarketLogo size={54} className="waterdrop-float" />
                   </div>
                 </div>
               </button>
@@ -846,8 +846,8 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                       Plane · Ludo
                     </div>
                   </div>
-                  <div className="w-13 h-13 rounded-2xl flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
-                    <JackpotWheelPadEmblem size={50} />
+                  <div className="w-[54px] h-[54px] rounded-2xl flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+                    <JackpotWheelPadEmblem size={54} />
                   </div>
                 </div>
               </button>

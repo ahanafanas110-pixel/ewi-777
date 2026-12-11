@@ -97,6 +97,7 @@ import {
   subscribeEwalletModifyRequestsInFirebase,
   saveEwalletModifyRequestToFirebase,
   compactWingoHistoryItems,
+  getKnownWingoHeadPeriodInFirebase,
   getWingoHistoryFromFirebase,
   saveWingoHistoryToFirebase,
   subscribeWingoHistoryInFirebase
@@ -2125,6 +2126,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
     return initial;
   });
+  const wingoMarketsRef = useRef(wingoMarkets);
+  wingoMarketsRef.current = wingoMarkets;
 
   const [bets, setBets] = useState<WinGoBet[]>(() => {
     try {
@@ -4242,6 +4245,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [wingoApiStatus]);
 
   const wingoSyncedHeadRef = useRef<Partial<Record<WinGoMode, string>>>({});
+  const wingoFbPushTimerRef = useRef<Partial<Record<WinGoMode, ReturnType<typeof setTimeout>>>>({});
+  const lastAdminHbFbAtRef = useRef<number>(0);
   const lastPlayCheckAtRef = useRef<number>(0);
 
   const reportPlaySession = async (gameName: string, force: boolean = false): Promise<boolean> => {
@@ -4347,12 +4352,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return mapped.length > 0 ? mapped : null;
   };
 
-  const persistWingoHistoryEverywhere = (mode: WinGoMode, mergedHistory: WinGoResult[]) => {
+  const persistWingoHistoryEverywhere = (
+    mode: WinGoMode,
+    mergedHistory: WinGoResult[],
+    allowFirebaseWrite = false
+  ) => {
     const top500 = mergedHistory.slice(0, 500);
-    const sig = `${top500[0]?.periodNumber || ''}:${top500.length}`;
-    if (!top500.length || wingoSyncedHeadRef.current[mode] === sig) return;
+    if (!top500.length) return;
+    const head = top500[0];
+    const sig = `${head.periodNumber}:${top500.length}`;
+    if (wingoSyncedHeadRef.current[mode] === sig) return;
     wingoSyncedHeadRef.current[mode] = sig;
-    saveWingoHistoryToFirebase(mode, top500).catch(() => {});
+
     fetch(apiUrl('/api/wingo/history/push'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -4366,6 +4377,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }))
       })
     }).catch(() => {});
+
+    const canWriteFb =
+      allowFirebaseWrite &&
+      (userRef.current.isLoggedIn || isAdminLoggedInRef.current) &&
+      (head.source === 'api' || isAdminLoggedInRef.current) &&
+      getKnownWingoHeadPeriodInFirebase(mode) !== head.periodNumber;
+
+    if (!canWriteFb) return;
+
+    const existingTimer = wingoFbPushTimerRef.current[mode];
+    if (existingTimer) clearTimeout(existingTimer);
+    // Random stagger prevents all concurrent tabs from writing the same round simultaneously
+    const staggerMs = isAdminLoggedInRef.current ? 400 : 1800 + Math.floor(Math.random() * 2800);
+    wingoFbPushTimerRef.current[mode] = setTimeout(() => {
+      delete wingoFbPushTimerRef.current[mode];
+      const latestHistory = wingoMarketsRef.current[mode]?.history || top500;
+      const latestHead = latestHistory[0];
+      if (!latestHead) return;
+      if (getKnownWingoHeadPeriodInFirebase(mode) === latestHead.periodNumber) return;
+      saveWingoHistoryToFirebase(mode, latestHistory).catch(() => {});
+    }, staggerMs);
   };
 
   const applyResolvedWingoOutcome = (mode: WinGoMode, resolvingPeriod: string, resolvedNumber: number, resolvedTime?: string) => {
@@ -4512,14 +4544,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       color,
       size,
       time: timeStr,
-      mode
+      mode,
+      source: apiLatestResultsRef.current[mode]?.has(resolvingPeriod) ? 'api' : 'local'
     };
+
+    const currentHistory = wingoMarketsRef.current[mode]?.history || [];
+    const dedupedOutside = mergeWingoResults500(currentHistory, [newResult], mode);
 
     setWingoMarkets((prev) => {
       const cur = prev[mode];
       if (!cur) return prev;
       const dedupedHistory = mergeWingoResults500(cur.history, [newResult], mode);
-      persistWingoHistoryEverywhere(mode, dedupedHistory);
       return {
         ...prev,
         [mode]: {
@@ -4528,6 +4563,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       };
     });
+
+    persistWingoHistoryEverywhere(
+      mode,
+      dedupedOutside,
+      newResult.source === 'api' || userRoundBets.length > 0 || isAdminLoggedInRef.current
+    );
   };
 
   const syncWingoFromApi = async (targetMode?: WinGoMode) => {
@@ -4572,12 +4613,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setWingoApiStatus((prev) => ({ ...prev, [mode]: 'live' }));
         setWingoLastSyncTime(new Date().toLocaleTimeString());
 
+        const existingHist = wingoMarketsRef.current[mode]?.history || [];
+        const mergedOutside = mergeWingoResults500(existingHist, liveList, mode);
+
         setWingoMarkets((prev) => {
           const cur = prev[mode];
           if (!cur) return prev;
           const nextApiPeriod = apiNextPeriodRef.current[mode] || cur.period;
           const merged500 = mergeWingoResults500(cur.history, liveList, mode);
-          persistWingoHistoryEverywhere(mode, merged500);
           return {
             ...prev,
             [mode]: {
@@ -4587,11 +4630,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             }
           };
         });
+
+        persistWingoHistoryEverywhere(mode, mergedOutside, true);
       })
     );
   };
 
   useEffect(() => {
+    const onQuotaExceeded = () => {
+      showToast('Cloud sync quota paused temporarily — local & server mode active.');
+    };
+    window.addEventListener('ewi-firestore-quota-exceeded', onQuotaExceeded);
+
     // Hydrate all 4 WinGo modes up to 500 records from Firebase on boot
     WINGO_MODES.forEach((mode) => {
       getWingoHistoryFromFirebase(mode)
@@ -4608,9 +4658,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
     syncWingoFromApi();
     const apiPoll = setInterval(() => {
+      if (document.visibilityState === 'hidden') return;
       syncWingoFromApi();
-    }, 6000);
-    return () => clearInterval(apiPoll);
+    }, 10000);
+    return () => {
+      window.removeEventListener('ewi-firestore-quota-exceeded', onQuotaExceeded);
+      clearInterval(apiPoll);
+      Object.values(wingoFbPushTimerRef.current).forEach((t) => {
+        if (t) clearTimeout(t);
+      });
+    };
   }, []);
 
   useEffect(() => {
@@ -5133,15 +5190,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                       }
                     };
                     adminSettingsRef.current = next;
-                    fetch(apiUrl('/api/settings'), {
-                      method: 'POST',
-                      headers: {
-                        'Content-Type': 'application/json',
-                        ...(isAdminLoggedInRef.current ? getAdminAuthHeaders() : {})
-                      },
-                      body: JSON.stringify({ settings: next })
-                    }).catch(() => {});
-                    saveAppSettingsToFirebase(next).catch(() => {});
+                    if (isPrivilegedSessionHost(isAdminLoggedInRef.current, userRef.current)) {
+                      fetch(apiUrl('/api/settings'), {
+                        method: 'POST',
+                        headers: {
+                          'Content-Type': 'application/json',
+                          ...(isAdminLoggedInRef.current ? getAdminAuthHeaders() : {})
+                        },
+                        body: JSON.stringify({ settings: next })
+                      }).catch(() => {});
+                      saveAppSettingsToFirebase(next).catch(() => {});
+                    }
                     return next;
                   });
                 }, 0);
@@ -5157,7 +5216,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 color,
                 size,
                 time: timeStr,
-                mode
+                mode,
+                source: apiOfficialNum !== undefined ? 'api' : 'local'
               };
 
               setTimeout(() => {
@@ -5165,7 +5225,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               }, 0);
 
               const dedupedHistory = mergeWingoResults500(current.history, [newResult], mode);
-              persistWingoHistoryEverywhere(mode, dedupedHistory);
 
               updatedMarkets[mode] = {
                 ...current,
@@ -5228,7 +5287,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                     mode
                   };
                   const merged = mergeWingoResults500(cm.history, [row], mode);
-                  persistWingoHistoryEverywhere(mode, merged);
                   return {
                     ...prevM,
                     [mode]: {
@@ -5882,7 +5940,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setAdminAccessLogs((prev) =>
         [updatedEntry!, ...prev.filter((l) => l.id !== updatedEntry!.id)].slice(0, 200)
       );
-      saveAdminAccessLogToFirebase(updatedEntry).catch(() => {});
+      if (nowMs - lastAdminHbFbAtRef.current >= 120_000) {
+        lastAdminHbFbAtRef.current = nowMs;
+        saveAdminAccessLogToFirebase(updatedEntry).catch(() => {});
+      }
       return;
     }
 
@@ -5891,7 +5952,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (!existing) return prev;
       const staySeconds = Math.max(0, Math.round((nowMs - (existing.enteredAtMs || nowMs)) / 1000));
       const patched: AdminAccessLog = { ...existing, lastSeenAtMs: nowMs, staySeconds };
-      saveAdminAccessLogToFirebase(patched).catch(() => {});
+      if (nowMs - lastAdminHbFbAtRef.current >= 120_000) {
+        lastAdminHbFbAtRef.current = nowMs;
+        saveAdminAccessLogToFirebase(patched).catch(() => {});
+      }
       return [patched, ...prev.filter((l) => l.id !== existing.id)].slice(0, 200);
     });
   };
