@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import { ArrowLeft, RefreshCw, Clock, History, ShieldCheck } from 'lucide-react';
 import { Ewi777Logo } from '../components/BrandLogos';
-import { EwiCoinFace, EwiCoinBadgePair } from '../components/CoinFlipArtwork';
+import { EwiCoinFace, COIN_FLIP_GOLD_IMG } from '../components/CoinFlipArtwork';
 import { resolveCoinFlipOutcome } from '../utils/syncedMarkets';
 
 const ROUND_SEC = 20;
@@ -172,8 +172,11 @@ export const CoinFlipGame: React.FC = () => {
         <div className="relative z-10 flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => {}}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/30 border border-cyan-300/35 text-xs font-black font-mono tabular-nums text-cyan-100"
+            onClick={() => {
+              setEpoch(computeCoinEpoch(Date.now()));
+              showToast('Balance synced');
+            }}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/30 border border-cyan-300/35 text-xs font-black font-mono tabular-nums text-cyan-100 active:scale-95"
           >
             <span>৳{Math.max(0, (user.balance || 0) - (user.lockedBalance || 0)).toFixed(2)}</span>
             <RefreshCw className="w-3 h-3 text-cyan-300" />
@@ -184,7 +187,12 @@ export const CoinFlipGame: React.FC = () => {
       <div className="p-4 space-y-4">
         <div className="flex items-center justify-between bg-white rounded-2xl px-3.5 py-2.5 border border-slate-200 shadow-2xs">
           <div className="flex items-center gap-2.5">
-            <EwiCoinBadgePair size={38} />
+            <img
+              src={COIN_FLIP_GOLD_IMG}
+              alt="Coin Flip"
+              referrerPolicy="no-referrer"
+              className="w-10 h-10 rounded-xl object-cover border border-amber-300 shadow-xs flex-shrink-0"
+            />
             <div>
               <div className="font-black text-xs tracking-wider text-[#0891B2]">COIN FLIP · DESHI WIN</div>
               <div className="text-[10px] text-slate-500 font-bold">GOLD vs SILVER · 1.89X PAYOUT</div>
@@ -204,15 +212,15 @@ export const CoinFlipGame: React.FC = () => {
         <div
           className="rounded-3xl p-6 border shadow-2xl flex flex-col items-center justify-center relative overflow-hidden transition-colors duration-500"
           style={{
-            borderColor: isSilverArena ? 'rgba(220, 38, 38, 0.35)' : 'rgba(234, 179, 8, 0.35)',
-            backgroundColor: isSilverArena ? '#180607' : '#141506',
+            borderColor: isSilverArena ? 'rgba(96, 165, 250, 0.4)' : 'rgba(234, 179, 8, 0.42)',
+            backgroundColor: isSilverArena ? '#091322' : '#161105',
             backgroundImage: isSilverArena
-              ? 'radial-gradient(circle at 50% 45%, rgba(153, 27, 27, 0.55) 0%, rgba(16, 6, 7, 0.96) 76%), linear-gradient(to right, rgba(220, 38, 38, 0.14) 1px, transparent 1px), linear-gradient(to bottom, rgba(220, 38, 38, 0.14) 1px, transparent 1px)'
-              : 'radial-gradient(circle at 50% 45%, rgba(101, 90, 14, 0.55) 0%, rgba(16, 16, 6, 0.96) 76%), linear-gradient(to right, rgba(202, 138, 4, 0.15) 1px, transparent 1px), linear-gradient(to bottom, rgba(202, 138, 4, 0.15) 1px, transparent 1px)',
+              ? 'radial-gradient(circle at 50% 45%, rgba(59, 130, 246, 0.35) 0%, rgba(9, 19, 34, 0.96) 76%), linear-gradient(to right, rgba(96, 165, 250, 0.12) 1px, transparent 1px), linear-gradient(to bottom, rgba(96, 165, 250, 0.12) 1px, transparent 1px)'
+              : 'radial-gradient(circle at 50% 45%, rgba(180, 120, 14, 0.45) 0%, rgba(18, 13, 5, 0.96) 76%), linear-gradient(to right, rgba(234, 179, 8, 0.14) 1px, transparent 1px), linear-gradient(to bottom, rgba(234, 179, 8, 0.14) 1px, transparent 1px)',
             backgroundSize: '100% 100%, 36px 36px, 36px 36px'
           }}
         >
-          <div className="text-[11px] font-bold uppercase tracking-widest text-amber-200/90 mb-4 relative z-10">
+          <div className={`text-[11px] font-bold uppercase tracking-widest mb-4 relative z-10 ${isSilverArena ? 'text-sky-200/90' : 'text-amber-200/90'}`}>
             {isFlipping
               ? 'Flipping Official Deshi Win Coin...'
               : epoch.isLocked
@@ -240,7 +248,7 @@ export const CoinFlipGame: React.FC = () => {
               </div>
 
               <div
-                className="absolute inset-0 flex items-center justify-center rounded-full shadow-[0_0_40px_rgba(203,213,225,0.45)]"
+                className="absolute inset-0 flex items-center justify-center rounded-full shadow-[0_0_40px_rgba(147,197,253,0.45)]"
                 style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}
               >
                 <EwiCoinFace side="SILVER" size={176} />

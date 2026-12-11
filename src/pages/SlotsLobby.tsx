@@ -2,9 +2,8 @@ import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { ArrowLeft, ArrowRight, Plus, ShieldCheck } from 'lucide-react';
 import { CustomerServiceLogo } from '../components/BrandLogos';
-import { EwiCoinBadgePair } from '../components/CoinFlipArtwork';
 import { GameMaintenanceModal } from '../components/GameMaintenanceModal';
-import { MiniGamesPadEmblem, TileAviatorImg } from '../components/DashboardArtwork';
+import { MiniGamesPadEmblem, TileAviatorImg, TileCoinFlipImg } from '../components/DashboardArtwork';
 import { GameItem } from '../types';
 import luckyJetPilotCleanImg from '../assets/images/lucky_jet_pilot_clean_1795168517207.jpg';
 
@@ -124,6 +123,7 @@ export const SlotsLobby: React.FC = () => {
                 <img
                   src={luckyJetPilotCleanImg}
                   alt="Lucky Jet"
+                  referrerPolicy="no-referrer"
                   className="w-14 h-14 rounded-2xl object-cover border border-cyan-200 flex-shrink-0"
                 />
                 <div className="min-w-0">
@@ -153,6 +153,7 @@ export const SlotsLobby: React.FC = () => {
                 <img
                   src={TileAviatorImg}
                   alt="Aviator Plane"
+                  referrerPolicy="no-referrer"
                   className="w-14 h-14 rounded-2xl object-cover border border-rose-200 flex-shrink-0"
                 />
                 <div className="min-w-0">
@@ -209,9 +210,12 @@ export const SlotsLobby: React.FC = () => {
               className="bg-white rounded-3xl p-4 border border-slate-200 shadow-xs hover:border-cyan-400 cursor-pointer active:scale-99 transition-all flex items-center justify-between gap-3"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-14 h-14 rounded-2xl bg-cyan-50 border border-cyan-200 flex items-center justify-center flex-shrink-0">
-                  <EwiCoinBadgePair size={42} />
-                </div>
+                <img
+                  src={TileCoinFlipImg}
+                  alt="Coin Flip"
+                  referrerPolicy="no-referrer"
+                  className="w-14 h-14 rounded-2xl object-cover border border-amber-300 flex-shrink-0 shadow-xs"
+                />
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
                     <span className="font-black text-base text-slate-900">Coin Flip</span>

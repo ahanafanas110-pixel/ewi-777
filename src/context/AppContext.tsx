@@ -669,7 +669,7 @@ export const DEFAULT_GAMES: GameItem[] = [
     id: 'game_coinflip',
     slug: 'coin-flip',
     title: 'Coin Flip',
-    imageUrl: '',
+    imageUrl: '/assets/aistudio/image_117e1039.png',
     category: 'Slots',
     badge: '1.89X',
     price: '1.89X',

@@ -9,7 +9,6 @@ import tileEwiK3Img from '../assets/images/deshi_k3_soft_icon_1796983811204.jpg'
 import tileEwi5DImg from '../assets/images/deshi_5d_soft_icon_1796983810137.jpg';
 import catCasino3dImg from '../assets/images/casino_soft_icon_1796983811493.jpg';
 import minesTileImg from '../assets/images/mines_diamond_icon_1794905505535.jpg';
-import coinFlipTileImg from '../assets/images/coin_flip_gold_logo_1794905505806.jpg';
 import aviatorPlaneTileImg from '../assets/images/game_icon_aviator_3d_1794734299543.jpg';
 import luckyJetTileImg from '../assets/images/lucky_jet_pilot_clean_1795168517207.jpg';
 import binaryTradingTileImg from '../assets/images/binary_trading_logo_1796890350772.jpg';
@@ -22,6 +21,7 @@ import chickenRoad2PosterImg from '../assets/images/chicken_road_2_poster_179620
 
 const tileWingoImg = wingoSoftImg;
 const ludoBoardTileImg = '/assets/aistudio/image_0de7fd21.png';
+const coinFlipTileImg = '/assets/aistudio/image_117e1039.png';
 
 export const CatCrash3dImg = catCrash3dImg;
 export const CatSlots3dImg = catSlots3dImg;
