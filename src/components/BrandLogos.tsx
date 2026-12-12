@@ -427,24 +427,24 @@ export const BinaryWaterdropLogo: React.FC<{ size?: number; className?: string }
       aria-label="Binary Waterdrop"
     >
       <defs>
-        <linearGradient id={`binDropBody_${uid}`} x1="18%" y1="6%" x2="82%" y2="96%">
-          <stop offset="0%" stopColor="#BAE6FD" />
-          <stop offset="28%" stopColor="#0EA5E9" />
-          <stop offset="68%" stopColor="#0369A1" />
-          <stop offset="100%" stopColor="#0C4A6E" />
+        <linearGradient id={`binDropBody_${uid}`} x1="20%" y1="6%" x2="82%" y2="96%">
+          <stop offset="0%" stopColor="#ECFEFF" stopOpacity="0.95" />
+          <stop offset="28%" stopColor="#38BDF8" stopOpacity="0.88" />
+          <stop offset="72%" stopColor="#0284C7" stopOpacity="0.85" />
+          <stop offset="100%" stopColor="#7DD3FC" stopOpacity="0.92" />
         </linearGradient>
-        <radialGradient id={`binDropCore_${uid}`} cx="36%" cy="56%" r="58%">
-          <stop offset="0%" stopColor="#67E8F9" stopOpacity="0.62" />
-          <stop offset="52%" stopColor="#0284C7" stopOpacity="0.22" />
-          <stop offset="100%" stopColor="#082F49" stopOpacity="0.4" />
+        <radialGradient id={`binDropCaustic_${uid}`} cx="50%" cy="76%" r="46%">
+          <stop offset="0%" stopColor="#E0F7FF" stopOpacity="0.72" />
+          <stop offset="55%" stopColor="#22D3EE" stopOpacity="0.28" />
+          <stop offset="100%" stopColor="#0EA5E9" stopOpacity="0" />
         </radialGradient>
         <linearGradient id={`binDropRim_${uid}`} x1="15%" y1="5%" x2="85%" y2="95%">
           <stop offset="0%" stopColor="#FFFFFF" />
-          <stop offset="45%" stopColor="#7DD3FC" />
-          <stop offset="100%" stopColor="#0284C7" />
+          <stop offset="48%" stopColor="#BAE6FD" />
+          <stop offset="100%" stopColor="#38BDF8" />
         </linearGradient>
-        <filter id={`binDropGlow_${uid}`} x="-20%" y="-15%" width="140%" height="145%">
-          <feDropShadow dx="0" dy="5" stdDeviation="4" floodColor="#0369A1" floodOpacity="0.34" />
+        <filter id={`binDropGlow_${uid}`} x="-16%" y="-12%" width="132%" height="132%">
+          <feDropShadow dx="0" dy="3" stdDeviation="2.4" floodColor="#0EA5E9" floodOpacity="0.2" />
         </filter>
       </defs>
 
@@ -453,35 +453,34 @@ export const BinaryWaterdropLogo: React.FC<{ size?: number; className?: string }
           d="M50 7C50 7 19 42 19 63.5C19 80.7 32.9 93.5 50 93.5C67.1 93.5 81 80.7 81 63.5C81 42 50 7 50 7Z"
           fill={`url(#binDropBody_${uid})`}
           stroke={`url(#binDropRim_${uid})`}
-          strokeWidth="2.4"
+          strokeWidth="2.2"
         />
+        {/* Translucent bottom caustic refraction bounce */}
         <path
           d="M50 11.5C50 11.5 23.5 44 23.5 63.2C23.5 78 35.4 89.2 50 89.2C64.6 89.2 76.5 78 76.5 63.2C76.5 44 50 11.5 50 11.5Z"
-          fill={`url(#binDropCore_${uid})`}
+          fill={`url(#binDropCaustic_${uid})`}
         />
-        {/* Crisp subtle inner glass bevel */}
         <path
-          d="M50 16C34 38 28 54 28.5 64.5C29.3 78.2 38.6 85.5 50 85.5C61.4 85.5 70.7 78.2 71.5 64.5C72 54 66 38 50 16Z"
-          stroke="rgba(224,242,254,0.38)"
-          strokeWidth="1.2"
-          fill="none"
+          d="M31 74C36.2 82.6 43 86.2 50 86.2C57 86.2 63.8 82.6 69 74C63.5 78.6 56.8 80.8 50 80.8C43.2 80.8 36.5 78.6 31 74Z"
+          fill="#FFFFFF"
+          opacity="0.48"
         />
-        {/* Crisp emerald + rose + gold candlestick bars */}
+        {/* Crisp emerald + rose + cyan candlestick bars */}
         <g>
-          <line x1="36.5" y1="53" x2="36.5" y2="76" stroke="#34D399" strokeWidth="2.2" strokeLinecap="round" />
-          <rect x="33.5" y="59" width="6" height="11" rx="1.6" fill="#10B981" stroke="#A7F3D0" strokeWidth="0.9" />
-          <line x1="50" y1="45" x2="50" y2="74" stroke="#FB7185" strokeWidth="2.2" strokeLinecap="round" />
-          <rect x="47" y="51" width="6" height="14" rx="1.6" fill="#F43F5E" stroke="#FECDD3" strokeWidth="0.9" />
-          <line x1="63.5" y1="36" x2="63.5" y2="69" stroke="#6EE7B7" strokeWidth="2.2" strokeLinecap="round" />
-          <rect x="60.5" y="42" width="6" height="17" rx="1.6" fill="#34D399" stroke="#ECFDF5" strokeWidth="0.9" />
+          <line x1="36.5" y1="53" x2="36.5" y2="75" stroke="#34D399" strokeWidth="2.2" strokeLinecap="round" />
+          <rect x="33.5" y="58.5" width="6" height="11" rx="1.7" fill="#10B981" stroke="#ECFDF5" strokeWidth="0.9" />
+          <line x1="50" y1="44.5" x2="50" y2="73" stroke="#FB7185" strokeWidth="2.2" strokeLinecap="round" />
+          <rect x="47" y="50.5" width="6" height="14" rx="1.7" fill="#F43F5E" stroke="#FFF1F2" strokeWidth="0.9" />
+          <line x1="63.5" y1="36" x2="63.5" y2="68" stroke="#6EE7B7" strokeWidth="2.2" strokeLinecap="round" />
+          <rect x="60.5" y="42" width="6" height="16.5" rx="1.7" fill="#34D399" stroke="#FFFFFF" strokeWidth="0.9" />
         </g>
-        {/* Razor-sharp jewel specular gleam */}
+        {/* Crystal specular gleam */}
         <path
           d="M36.5 39.5C30.8 48.2 28.5 56.5 29.8 64.8C30.2 67.3 33.4 67.5 34 64.8C35 59.8 36.8 51.6 41.5 42.5C42.6 40.3 38.2 37.1 36.5 39.5Z"
           fill="#FFFFFF"
-          opacity="0.88"
+          opacity="0.92"
         />
-        <circle cx="44.5" cy="27.5" r="2.7" fill="#FFFFFF" opacity="0.95" />
+        <circle cx="44.5" cy="27.5" r="2.7" fill="#FFFFFF" opacity="0.96" />
       </g>
     </svg>
   );
@@ -506,24 +505,24 @@ export const GoldMarketLogo: React.FC<{ size?: number; className?: string }> = (
       aria-label="Gold Market Waterdrop"
     >
       <defs>
-        <linearGradient id={`goldDropBody_${uid}`} x1="18%" y1="6%" x2="84%" y2="96%">
-          <stop offset="0%" stopColor="#FEF9C3" />
-          <stop offset="28%" stopColor="#FACC15" />
-          <stop offset="68%" stopColor="#D97706" />
-          <stop offset="100%" stopColor="#92400E" />
+        <linearGradient id={`goldDropBody_${uid}`} x1="20%" y1="6%" x2="84%" y2="96%">
+          <stop offset="0%" stopColor="#FFFBEB" stopOpacity="0.96" />
+          <stop offset="28%" stopColor="#FDE047" stopOpacity="0.9" />
+          <stop offset="72%" stopColor="#F59E0B" stopOpacity="0.88" />
+          <stop offset="100%" stopColor="#FDE68A" stopOpacity="0.94" />
         </linearGradient>
-        <radialGradient id={`goldDropCore_${uid}`} cx="38%" cy="56%" r="56%">
-          <stop offset="0%" stopColor="#FEF08A" stopOpacity="0.72" />
-          <stop offset="52%" stopColor="#F59E0B" stopOpacity="0.28" />
-          <stop offset="100%" stopColor="#78350F" stopOpacity="0.35" />
+        <radialGradient id={`goldDropCaustic_${uid}`} cx="50%" cy="76%" r="46%">
+          <stop offset="0%" stopColor="#FFFBEB" stopOpacity="0.78" />
+          <stop offset="55%" stopColor="#FACC15" stopOpacity="0.32" />
+          <stop offset="100%" stopColor="#F59E0B" stopOpacity="0" />
         </radialGradient>
         <linearGradient id={`goldDropRim_${uid}`} x1="15%" y1="5%" x2="85%" y2="95%">
           <stop offset="0%" stopColor="#FFFFFF" />
-          <stop offset="45%" stopColor="#FDE047" />
-          <stop offset="100%" stopColor="#B45309" />
+          <stop offset="48%" stopColor="#FEF08A" />
+          <stop offset="100%" stopColor="#F59E0B" />
         </linearGradient>
-        <filter id={`goldDropGlow_${uid}`} x="-20%" y="-15%" width="140%" height="145%">
-          <feDropShadow dx="0" dy="5" stdDeviation="4" floodColor="#B45309" floodOpacity="0.34" />
+        <filter id={`goldDropGlow_${uid}`} x="-16%" y="-12%" width="132%" height="132%">
+          <feDropShadow dx="0" dy="3" stdDeviation="2.4" floodColor="#F59E0B" floodOpacity="0.2" />
         </filter>
       </defs>
 
@@ -532,19 +531,25 @@ export const GoldMarketLogo: React.FC<{ size?: number; className?: string }> = (
           d="M50 7C50 7 19 42 19 63.5C19 80.7 32.9 93.5 50 93.5C67.1 93.5 81 80.7 81 63.5C81 42 50 7 50 7Z"
           fill={`url(#goldDropBody_${uid})`}
           stroke={`url(#goldDropRim_${uid})`}
-          strokeWidth="2.4"
+          strokeWidth="2.2"
         />
+        {/* Translucent bottom champagne-gold caustic refraction */}
         <path
           d="M50 11.5C50 11.5 23.5 44 23.5 63.2C23.5 78 35.4 89.2 50 89.2C64.6 89.2 76.5 78 76.5 63.2C76.5 44 50 11.5 50 11.5Z"
-          fill={`url(#goldDropCore_${uid})`}
+          fill={`url(#goldDropCaustic_${uid})`}
         />
-        {/* Crisp bullion diamond emblem */}
         <path
-          d="M50 40L66 59.5L50 79L34 59.5L50 40Z"
-          fill="#78350F"
-          fillOpacity="0.28"
-          stroke="#FEF9C3"
-          strokeWidth="1.8"
+          d="M31 74C36.2 82.6 43 86.2 50 86.2C57 86.2 63.8 82.6 69 74C63.5 78.6 56.8 80.8 50 80.8C43.2 80.8 36.5 78.6 31 74Z"
+          fill="#FFFFFF"
+          opacity="0.52"
+        />
+        {/* Crisp crystal diamond bullion emblem */}
+        <path
+          d="M50 39.5L66.5 59.5L50 79.5L33.5 59.5L50 39.5Z"
+          fill="#D97706"
+          fillOpacity="0.16"
+          stroke="#FFFBEB"
+          strokeWidth="1.9"
         />
         <text
           x="50"
@@ -558,13 +563,13 @@ export const GoldMarketLogo: React.FC<{ size?: number; className?: string }> = (
         >
           Au
         </text>
-        {/* Razor-sharp specular liquid gold shine */}
+        {/* Crystal specular liquid gold shine */}
         <path
           d="M36.5 39.5C30.8 48.2 28.5 56.5 29.8 64.8C30.2 67.3 33.4 67.5 34 64.8C35 59.8 36.8 51.6 41.5 42.5C42.6 40.3 38.2 37.1 36.5 39.5Z"
           fill="#FFFFFF"
-          opacity="0.9"
+          opacity="0.94"
         />
-        <circle cx="44.5" cy="27.5" r="2.7" fill="#FFFFFF" opacity="0.95" />
+        <circle cx="44.5" cy="27.5" r="2.7" fill="#FFFFFF" opacity="0.96" />
       </g>
     </svg>
   );

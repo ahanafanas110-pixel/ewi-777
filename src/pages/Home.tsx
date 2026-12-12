@@ -705,7 +705,7 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                 </div>
               </div>
 
-              <div className="w-[74px] h-[74px] rounded-2xl overflow-hidden shadow-[0_8px_18px_rgba(14,165,233,0.22)] ring-2 ring-amber-300/80 bg-[#04233C] flex-shrink-0 group-hover:scale-105 transition-transform">
+              <div className="w-[74px] h-[74px] rounded-2xl overflow-hidden shadow-[0_6px_14px_rgba(14,165,233,0.18)] ring-1 ring-inset ring-black/10 flex-shrink-0 group-hover:scale-105 transition-transform">
                 <img
                   src={TileWingoImg}
                   alt="WINGO TRADING"
@@ -882,8 +882,8 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                 <span>→</span>
               </div>
             </div>
-            <div className="w-[74px] h-[74px] rounded-2xl overflow-hidden shadow-sm border-2 border-white bg-white flex-shrink-0 group-hover:scale-105 transition-transform">
-              <TileLudoIcon size={74} className="w-full h-full" />
+            <div className="w-[74px] h-[74px] rounded-2xl overflow-hidden shadow-[0_6px_14px_rgba(15,23,42,0.14)] ring-1 ring-inset ring-black/10 flex-shrink-0 group-hover:scale-105 transition-transform">
+              <TileLudoIcon size={74} className="w-full h-full scale-[1.09]" />
             </div>
           </button>
         )}
