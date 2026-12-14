@@ -2,6 +2,7 @@ import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import {
   getFirestore,
+  initializeFirestore,
   doc,
   collection,
   getDoc,
@@ -45,7 +46,20 @@ import type {
 } from '../types';
 
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+export const db = (() => {
+  try {
+    return initializeFirestore(
+      app,
+      {
+        experimentalForceLongPolling: true,
+        ignoreUndefinedProperties: true
+      },
+      firebaseConfig.firestoreDatabaseId
+    );
+  } catch {
+    return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+  }
+})();
 export const auth = getAuth(app);
 
 export async function connectGmailWithPopup(): Promise<{
@@ -166,12 +180,94 @@ function isQuotaError(error: unknown): boolean {
   );
 }
 
+function isOfflineOrUnavailableError(error: unknown): boolean {
+  const code = String((error as any)?.code || '');
+  const msg = error instanceof Error ? error.message : String(error || '');
+  return (
+    code === 'unavailable' ||
+    /the client is offline|could not reach cloud firestore|backend didn't respond|network[-_ ]error|failed to fetch/i.test(msg)
+  );
+}
+
+function decodeFirestoreRestValue(val: any): any {
+  if (!val || typeof val !== 'object') return undefined;
+  if ('nullValue' in val) return null;
+  if ('booleanValue' in val) return Boolean(val.booleanValue);
+  if ('integerValue' in val) return Number(val.integerValue);
+  if ('doubleValue' in val) return Number(val.doubleValue);
+  if ('stringValue' in val) return String(val.stringValue);
+  if ('timestampValue' in val) return String(val.timestampValue);
+  if ('arrayValue' in val) {
+    const arr = Array.isArray(val.arrayValue?.values) ? val.arrayValue.values : [];
+    return arr.map((item: any) => decodeFirestoreRestValue(item)).filter((item: any) => item !== undefined);
+  }
+  if ('mapValue' in val) {
+    const fields = val.mapValue?.fields || {};
+    const out: Record<string, any> = {};
+    for (const [k, v] of Object.entries(fields)) {
+      const decoded = decodeFirestoreRestValue(v);
+      if (decoded !== undefined) out[k] = decoded;
+    }
+    return out;
+  }
+  return undefined;
+}
+
+async function fetchFirestoreDocViaRest<T = Record<string, any>>(
+  collectionName: string,
+  docId: string
+): Promise<{ ok: boolean; status: number; data: T | null }> {
+  if (typeof fetch === 'undefined' || !firebaseConfig.projectId || !firebaseConfig.firestoreDatabaseId) {
+    return { ok: false, status: 0, data: null };
+  }
+  const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+    firebaseConfig.projectId
+  )}/databases/${encodeURIComponent(firebaseConfig.firestoreDatabaseId)}/documents/${encodeURIComponent(
+    collectionName
+  )}/${encodeURIComponent(docId)}?key=${encodeURIComponent(firebaseConfig.apiKey || '')}`;
+
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), 6500) : null;
+  try {
+    const res = await fetch(url, {
+      method: 'GET',
+      cache: 'no-store',
+      ...(controller ? { signal: controller.signal } : {})
+    });
+    if (res.status === 429) {
+      tripFirestoreQuotaCooldown();
+      return { ok: true, status: 429, data: null };
+    }
+    if (res.status === 404) {
+      return { ok: true, status: 404, data: null };
+    }
+    if (!res.ok) {
+      return { ok: false, status: res.status, data: null };
+    }
+    const json = (await res.json()) as { fields?: Record<string, any> };
+    const fields = json?.fields || {};
+    const parsed: Record<string, any> = {};
+    for (const [k, v] of Object.entries(fields)) {
+      const decoded = decodeFirestoreRestValue(v);
+      if (decoded !== undefined) parsed[k] = decoded;
+    }
+    return { ok: true, status: 200, data: parsed as T };
+  } catch {
+    return { ok: false, status: 0, data: null };
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 export async function testFirestoreConnection(): Promise<void> {
   if (isFirestoreQuotaCooldownActive()) {
     if (!quotaNetworkDisabled) {
       quotaNetworkDisabled = true;
       void disableNetwork(db).catch(() => {});
     }
+    return;
+  }
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return;
   }
   try {
@@ -181,8 +277,14 @@ export async function testFirestoreConnection(): Promise<void> {
       tripFirestoreQuotaCooldown();
       return;
     }
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
+    if (isOfflineOrUnavailableError(error)) {
+      const restProbe = await fetchFirestoreDocViaRest('test', 'connection');
+      if (restProbe.ok) {
+        return;
+      }
+      if (restProbe.status >= 400 && restProbe.status < 500) {
+        console.error('Please check your Firebase configuration.');
+      }
     }
   }
 }
@@ -219,6 +321,9 @@ export function handleFirestoreError(error: unknown, operationType: OperationTyp
 function logFirestoreNonFatal(error: unknown, operationType: OperationType, path: string | null) {
   if (isQuotaError(error)) {
     tripFirestoreQuotaCooldown();
+    return;
+  }
+  if (isOfflineOrUnavailableError(error)) {
     return;
   }
   try {
@@ -430,6 +535,14 @@ export async function getAppSettingsFromFirebase(): Promise<Partial<AdminSetting
     recordSyncedAppSettings(data as Record<string, any>);
     return data;
   } catch (error) {
+    if (isOfflineOrUnavailableError(error)) {
+      const rest = await fetchFirestoreDocViaRest<Partial<AdminSettings>>('appConfig', 'settings');
+      if (rest.ok && rest.data) {
+        recordSyncedAppSettings(rest.data as Record<string, any>);
+        return rest.data;
+      }
+      return null;
+    }
     logFirestoreNonFatal(error, OperationType.GET, path);
     return null;
   }
@@ -2161,6 +2274,15 @@ export async function getWingoHistoryFromFirebase(mode: WinGoMode): Promise<WinG
     recordKnownWingoHead(safeMode, compact);
     return compact;
   } catch (error) {
+    if (isOfflineOrUnavailableError(error)) {
+      const rest = await fetchFirestoreDocViaRest<{ items?: unknown[] }>('wingoHistory', safeMode);
+      if (rest.ok && rest.data && Array.isArray(rest.data.items)) {
+        const compact = compactWingoHistoryItems(rest.data.items, safeMode);
+        recordKnownWingoHead(safeMode, compact);
+        return compact;
+      }
+      return [];
+    }
     logFirestoreNonFatal(error, OperationType.GET, path);
     return [];
   }
