@@ -10,56 +10,94 @@ import { AnnouncementModal } from './components/AnnouncementModal';
 import { Ewi777Logo } from './components/BrandLogos';
 import { Home } from './pages/Home';
 import { Login } from './pages/Login';
+import { LiveChat } from './pages/LiveChat';
 import { WelcomeLanding } from './components/WelcomeLanding';
 
-const Activity = lazy(() => import('./pages/Activity').then((m) => ({ default: m.Activity })));
-const Promotion = lazy(() => import('./pages/Promotion').then((m) => ({ default: m.Promotion })));
-const PartnerRewards = lazy(() => import('./pages/PromotionPages').then((m) => ({ default: m.PartnerRewards })));
-const SubordinateData = lazy(() => import('./pages/PromotionPages').then((m) => ({ default: m.SubordinateData })));
-const CommissionDetail = lazy(() => import('./pages/PromotionPages').then((m) => ({ default: m.CommissionDetail })));
-const AgentLineService = lazy(() => import('./pages/PromotionPages').then((m) => ({ default: m.AgentLineService })));
-const RebateRatio = lazy(() => import('./pages/PromotionPages').then((m) => ({ default: m.RebateRatio })));
-const InvitationRecords = lazy(() => import('./pages/PromotionPages').then((m) => ({ default: m.InvitationRecords })));
-const Wallet = lazy(() => import('./pages/Wallet').then((m) => ({ default: m.Wallet })));
-const Withdraw = lazy(() => import('./pages/Withdraw').then((m) => ({ default: m.Withdraw })));
-const Account = lazy(() => import('./pages/Account').then((m) => ({ default: m.Account })));
-const Register = lazy(() => import('./pages/Register').then((m) => ({ default: m.Register })));
-const WinGo = lazy(() => import('./pages/WinGo').then((m) => ({ default: m.WinGo })));
-const Deposit = lazy(() => import('./pages/Deposit').then((m) => ({ default: m.Deposit })));
-const Safe = lazy(() => import('./pages/Safe').then((m) => ({ default: m.Safe })));
-const Vip = lazy(() => import('./pages/Vip').then((m) => ({ default: m.Vip })));
-const TransactionHistory = lazy(() => import('./pages/TransactionHistory').then((m) => ({ default: m.TransactionHistory })));
-const CustomerService = lazy(() => import('./pages/CustomerService').then((m) => ({ default: m.CustomerService })));
-const LiveChat = lazy(() => import('./pages/LiveChat').then((m) => ({ default: m.LiveChat })));
-const UsdtCheckout = lazy(() => import('./pages/UsdtCheckout').then((m) => ({ default: m.UsdtCheckout })));
-const Admin = lazy(() => import('./pages/Admin').then((m) => ({ default: m.Admin })));
-const BinaryMarket = lazy(() => import('./pages/BinaryMarket').then((m) => ({ default: m.BinaryMarket })));
-const AviatorPlane = lazy(() => import('./pages/AviatorPlane').then((m) => ({ default: m.AviatorPlane })));
-const LuckyJetGame = lazy(() => import('./pages/LuckyJetGame').then((m) => ({ default: m.LuckyJetGame })));
-const CoinFlipGame = lazy(() => import('./pages/CoinFlipGame').then((m) => ({ default: m.CoinFlipGame })));
-const Salary = lazy(() => import('./pages/Salary').then((m) => ({ default: m.Salary })));
-const Gifts = lazy(() => import('./pages/Gifts').then((m) => ({ default: m.Gifts })));
-const Attendance = lazy(() => import('./pages/Attendance').then((m) => ({ default: m.Attendance })));
-const ChangeNickname = lazy(() => import('./pages/ChangeNickname').then((m) => ({ default: m.ChangeNickname })));
-const ChangeLoginPassword = lazy(() => import('./pages/ChangeLoginPassword').then((m) => ({ default: m.ChangeLoginPassword })));
-const LanguagePage = lazy(() => import('./pages/LanguagePage').then((m) => ({ default: m.LanguagePage })));
-const MinesGame = lazy(() => import('./pages/MinesGame').then((m) => ({ default: m.MinesGame })));
-const ActivityAward = lazy(() => import('./pages/ActivityAward').then((m) => ({ default: m.ActivityAward })));
-const BettingRebate = lazy(() => import('./pages/BettingRebate').then((m) => ({ default: m.BettingRebate })));
-const SuperJackpot = lazy(() => import('./pages/SuperJackpot').then((m) => ({ default: m.SuperJackpot })));
-const FirstGift = lazy(() => import('./pages/FirstGift').then((m) => ({ default: m.FirstGift })));
-const K3Game = lazy(() => import('./pages/K3Game').then((m) => ({ default: m.K3Game })));
-const D5Game = lazy(() => import('./pages/D5Game').then((m) => ({ default: m.D5Game })));
-const GameStatistics = lazy(() => import('./pages/GameStatistics').then((m) => ({ default: m.GameStatistics })));
-const EwiWinGo = lazy(() => import('./pages/EwiWinGo').then((m) => ({ default: m.EwiWinGo })));
-const AllCharts = lazy(() => import('./pages/AllCharts').then((m) => ({ default: m.AllCharts })));
-const PlaneGame = lazy(() => import('./pages/PlaneGame').then((m) => ({ default: m.PlaneGame })));
-const CasinoLobby = lazy(() => import('./pages/CasinoLobby').then((m) => ({ default: m.CasinoLobby })));
-const SlotsLobby = lazy(() => import('./pages/SlotsLobby').then((m) => ({ default: m.SlotsLobby })));
-const LudoGame = lazy(() => import('./pages/LudoGame').then((m) => ({ default: m.LudoGame })));
-const MentorPanel = lazy(() => import('./pages/MentorPanel').then((m) => ({ default: m.MentorPanel })));
-const SportsBetting = lazy(() => import('./pages/SportsBetting').then((m) => ({ default: m.SportsBetting })));
-const PrivacyAndRisk = lazy(() => import('./pages/PrivacyAndRisk').then((m) => ({ default: m.PrivacyAndRisk })));
+const CHUNK_ERR_RE =
+  /Loading chunk|Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i;
+
+function lazyWithRetry<T extends React.ComponentType<any>>(
+  loader: () => Promise<{ default: T }>
+): React.LazyExoticComponent<T> {
+  return lazy(async () => {
+    const maxRetries = 2;
+    let lastError: unknown;
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      try {
+        return await loader();
+      } catch (err) {
+        lastError = err;
+        const msg = err instanceof Error ? err.message : String(err || '');
+        if (!CHUNK_ERR_RE.test(msg) || attempt >= maxRetries) {
+          break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)));
+      }
+    }
+
+    const finalMsg = lastError instanceof Error ? lastError.message : String(lastError || '');
+    if (CHUNK_ERR_RE.test(finalMsg) && typeof window !== 'undefined') {
+      try {
+        const lastReload = Number(sessionStorage.getItem('ewi_chunk_reload_at') || 0);
+        if (Date.now() - lastReload > 15000) {
+          sessionStorage.setItem('ewi_chunk_reload_at', String(Date.now()));
+          window.location.reload();
+          return await new Promise<{ default: T }>(() => {});
+        }
+      } catch {}
+    }
+
+    throw lastError;
+  });
+}
+
+const Activity = lazyWithRetry(() => import('./pages/Activity').then((m) => ({ default: m.Activity })));
+const Promotion = lazyWithRetry(() => import('./pages/Promotion').then((m) => ({ default: m.Promotion })));
+const PartnerRewards = lazyWithRetry(() => import('./pages/PromotionPages').then((m) => ({ default: m.PartnerRewards })));
+const SubordinateData = lazyWithRetry(() => import('./pages/PromotionPages').then((m) => ({ default: m.SubordinateData })));
+const CommissionDetail = lazyWithRetry(() => import('./pages/PromotionPages').then((m) => ({ default: m.CommissionDetail })));
+const AgentLineService = lazyWithRetry(() => import('./pages/PromotionPages').then((m) => ({ default: m.AgentLineService })));
+const RebateRatio = lazyWithRetry(() => import('./pages/PromotionPages').then((m) => ({ default: m.RebateRatio })));
+const InvitationRecords = lazyWithRetry(() => import('./pages/PromotionPages').then((m) => ({ default: m.InvitationRecords })));
+const Wallet = lazyWithRetry(() => import('./pages/Wallet').then((m) => ({ default: m.Wallet })));
+const Withdraw = lazyWithRetry(() => import('./pages/Withdraw').then((m) => ({ default: m.Withdraw })));
+const Account = lazyWithRetry(() => import('./pages/Account').then((m) => ({ default: m.Account })));
+const Register = lazyWithRetry(() => import('./pages/Register').then((m) => ({ default: m.Register })));
+const WinGo = lazyWithRetry(() => import('./pages/WinGo').then((m) => ({ default: m.WinGo })));
+const Deposit = lazyWithRetry(() => import('./pages/Deposit').then((m) => ({ default: m.Deposit })));
+const Safe = lazyWithRetry(() => import('./pages/Safe').then((m) => ({ default: m.Safe })));
+const Vip = lazyWithRetry(() => import('./pages/Vip').then((m) => ({ default: m.Vip })));
+const TransactionHistory = lazyWithRetry(() => import('./pages/TransactionHistory').then((m) => ({ default: m.TransactionHistory })));
+const CustomerService = lazyWithRetry(() => import('./pages/CustomerService').then((m) => ({ default: m.CustomerService })));
+const UsdtCheckout = lazyWithRetry(() => import('./pages/UsdtCheckout').then((m) => ({ default: m.UsdtCheckout })));
+const Admin = lazyWithRetry(() => import('./pages/Admin').then((m) => ({ default: m.Admin })));
+const BinaryMarket = lazyWithRetry(() => import('./pages/BinaryMarket').then((m) => ({ default: m.BinaryMarket })));
+const AviatorPlane = lazyWithRetry(() => import('./pages/AviatorPlane').then((m) => ({ default: m.AviatorPlane })));
+const LuckyJetGame = lazyWithRetry(() => import('./pages/LuckyJetGame').then((m) => ({ default: m.LuckyJetGame })));
+const CoinFlipGame = lazyWithRetry(() => import('./pages/CoinFlipGame').then((m) => ({ default: m.CoinFlipGame })));
+const Salary = lazyWithRetry(() => import('./pages/Salary').then((m) => ({ default: m.Salary })));
+const Gifts = lazyWithRetry(() => import('./pages/Gifts').then((m) => ({ default: m.Gifts })));
+const Attendance = lazyWithRetry(() => import('./pages/Attendance').then((m) => ({ default: m.Attendance })));
+const ChangeNickname = lazyWithRetry(() => import('./pages/ChangeNickname').then((m) => ({ default: m.ChangeNickname })));
+const ChangeLoginPassword = lazyWithRetry(() => import('./pages/ChangeLoginPassword').then((m) => ({ default: m.ChangeLoginPassword })));
+const LanguagePage = lazyWithRetry(() => import('./pages/LanguagePage').then((m) => ({ default: m.LanguagePage })));
+const MinesGame = lazyWithRetry(() => import('./pages/MinesGame').then((m) => ({ default: m.MinesGame })));
+const ActivityAward = lazyWithRetry(() => import('./pages/ActivityAward').then((m) => ({ default: m.ActivityAward })));
+const BettingRebate = lazyWithRetry(() => import('./pages/BettingRebate').then((m) => ({ default: m.BettingRebate })));
+const SuperJackpot = lazyWithRetry(() => import('./pages/SuperJackpot').then((m) => ({ default: m.SuperJackpot })));
+const FirstGift = lazyWithRetry(() => import('./pages/FirstGift').then((m) => ({ default: m.FirstGift })));
+const K3Game = lazyWithRetry(() => import('./pages/K3Game').then((m) => ({ default: m.K3Game })));
+const D5Game = lazyWithRetry(() => import('./pages/D5Game').then((m) => ({ default: m.D5Game })));
+const GameStatistics = lazyWithRetry(() => import('./pages/GameStatistics').then((m) => ({ default: m.GameStatistics })));
+const EwiWinGo = lazyWithRetry(() => import('./pages/EwiWinGo').then((m) => ({ default: m.EwiWinGo })));
+const AllCharts = lazyWithRetry(() => import('./pages/AllCharts').then((m) => ({ default: m.AllCharts })));
+const PlaneGame = lazyWithRetry(() => import('./pages/PlaneGame').then((m) => ({ default: m.PlaneGame })));
+const CasinoLobby = lazyWithRetry(() => import('./pages/CasinoLobby').then((m) => ({ default: m.CasinoLobby })));
+const SlotsLobby = lazyWithRetry(() => import('./pages/SlotsLobby').then((m) => ({ default: m.SlotsLobby })));
+const LudoGame = lazyWithRetry(() => import('./pages/LudoGame').then((m) => ({ default: m.LudoGame })));
+const MentorPanel = lazyWithRetry(() => import('./pages/MentorPanel').then((m) => ({ default: m.MentorPanel })));
+const SportsBetting = lazyWithRetry(() => import('./pages/SportsBetting').then((m) => ({ default: m.SportsBetting })));
+const PrivacyAndRisk = lazyWithRetry(() => import('./pages/PrivacyAndRisk').then((m) => ({ default: m.PrivacyAndRisk })));
 import { ExtraFirstDepositModal } from './components/AccountIcons';
 import { WinGoResultPopupModal } from './components/WinGoAssets';
 import { CustomerServiceLogo } from './components/BrandLogos';
@@ -709,8 +747,7 @@ class AppErrorBoundary extends React.Component<
   componentDidCatch(error: unknown) {
     console.error('AppErrorBoundary caught error:', error);
     const msg = error instanceof Error ? error.message : String(error || '');
-    const isChunkLoadErr =
-      /Loading chunk|Failed to fetch dynamically imported module|Importing a module script failed/i.test(msg);
+    const isChunkLoadErr = CHUNK_ERR_RE.test(msg);
     if (isChunkLoadErr) {
       try {
         const lastReload = Number(sessionStorage.getItem('ewi_chunk_reload_at') || 0);
@@ -742,14 +779,21 @@ class AppErrorBoundary extends React.Component<
     }
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-6 text-center text-slate-900">
+        <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-6 text-center text-slate-900 gap-3">
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="px-6 py-2.5 rounded-full bg-gradient-to-r from-[#0E7490] to-[#06B6D4] text-white font-black text-xs shadow-md active:scale-95"
+          >
+            Reload App
+          </button>
           <button
             type="button"
             onClick={() => {
               this.setState({ hasError: false, recoveryAttempts: 0 });
               window.location.hash = '#/';
             }}
-            className="px-6 py-2.5 rounded-full bg-gradient-to-r from-[#0E7490] to-[#06B6D4] text-white font-black text-xs shadow-md active:scale-95"
+            className="px-6 py-2 rounded-full bg-white border border-slate-200 text-slate-700 font-bold text-xs active:scale-95"
           >
             Return to Home
           </button>
