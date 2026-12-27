@@ -1756,65 +1756,73 @@ async function startServer() {
   };
 
   app.post('/api/pay-session/create', (req, res) => {
-    if (store.settings.depositEnabled === false) {
-      return res.status(403).json({ success: false, message: 'Deposit system is currently paused by Administrator' });
+    try {
+      if (store.settings.depositEnabled === false) {
+        return res.status(403).json({ success: false, message: 'Deposit system is currently paused by Administrator' });
+      }
+      const { amount, method, gatewayId, channel, userId, uid, userPhone } = req.body || {};
+      const numAmt = Number(amount);
+      if (!Number.isFinite(numAmt) || numAmt < 100 || numAmt > 100000) {
+        return res.status(400).json({ success: false, message: 'Deposit amount must be between ৳100 and ৳100,000' });
+      }
+      const methodClean: 'Nagad' | 'bKash' = String(method || '').toLowerCase() === 'bkash' ? 'bKash' : 'Nagad';
+      const cleanAmt = +numAmt.toFixed(2);
+      const nowMs = Date.now();
+      const dateStamp = new Date(nowMs).toISOString().slice(2, 10).replace(/-/g, '');
+      const uniqueSuffix = crypto.randomBytes(4).toString('hex').toUpperCase();
+      const orderId = `DW${dateStamp}${uniqueSuffix}`;
+      const payNumber = resolveManualPayNumberServer(methodClean, gatewayId ? String(gatewayId) : undefined);
+      const bonusAmount = computeServerDepositBonus(cleanAmt);
+      const bonusTurnover = +(bonusAmount * 10).toFixed(2);
+      const resolvedChannel = String(channel || `${methodClean} Send Money`).trim();
+      const targetUser = findUserServer(userId, uid, userPhone);
+      const isDemoUser = Boolean(targetUser?.isDemo);
+
+      const newDep: any = {
+        id: orderId,
+        orderId,
+        sessionId: orderId,
+        ...(gatewayId ? { gatewayId: String(gatewayId) } : {}),
+        userId: String(userId || targetUser?.id || 'guest'),
+        userPhone: String(userPhone || targetUser?.phone || uid || 'Wallet').trim(),
+        method: methodClean,
+        channel: resolvedChannel,
+        amount: cleanAmt,
+        bonusAmount,
+        bonusTurnover,
+        payNumber,
+        senderNumber: String(userPhone || targetUser?.phone || uid || 'Wallet').trim(),
+        trxId: '',
+        trxSubmitted: false,
+        status: 'pending',
+        checkoutUrl: `#/pay/${orderId}`,
+        expiresAtMs: nowMs + PAY_SESSION_TTL_MS,
+        ...(isDemoUser ? { isDemo: true } : {}),
+        createdAtMs: nowMs,
+        time: new Date(nowMs).toISOString().replace('T', ' ').slice(0, 19)
+      };
+
+      store.deposits = [
+        newDep,
+        ...(store.deposits || []).filter((d: any) => d.id !== newDep.id && d.orderId !== newDep.orderId)
+      ];
+      saveStore(store);
+      patchFirestoreDoc('deposits', String(newDep.id), newDep).catch(() => false);
+
+      return res.json({
+        success: true,
+        orderId,
+        checkoutUrl: `#/pay/${orderId}`,
+        session: sanitizePaySession(newDep),
+        deposit: newDep
+      });
+    } catch (err: any) {
+      console.error('[pay-session/create] error:', err?.message || err);
+      return res.status(500).json({
+        success: false,
+        message: 'Unable to create payment session. Please try again.'
+      });
     }
-    const { amount, method, gatewayId, channel, userId, uid, userPhone } = req.body || {};
-    const numAmt = Number(amount);
-    if (!Number.isFinite(numAmt) || numAmt < 100 || numAmt > 100000) {
-      return res.status(400).json({ success: false, message: 'Deposit amount must be between ৳100 and ৳100,000' });
-    }
-    const methodClean: 'Nagad' | 'bKash' = String(method || '').toLowerCase() === 'bkash' ? 'bKash' : 'Nagad';
-    const cleanAmt = +numAmt.toFixed(2);
-    const nowMs = Date.now();
-    const dateStamp = new Date(nowMs).toISOString().slice(2, 10).replace(/-/g, '');
-    const uniqueSuffix = crypto.randomBytes(4).toString('hex').toUpperCase();
-    const orderId = `DW${dateStamp}${uniqueSuffix}`;
-    const payNumber = resolveManualPayNumberServer(methodClean, gatewayId ? String(gatewayId) : undefined);
-    const bonusAmount = computeServerDepositBonus(cleanAmt);
-    const bonusTurnover = +(bonusAmount * 10).toFixed(2);
-    const resolvedChannel = String(channel || `${methodClean} Send Money`).trim();
-    const targetUser = findUserServer(userId, uid, userPhone);
-    const isDemoUser = Boolean(targetUser?.isDemo);
-
-    const newDep: any = {
-      id: orderId,
-      orderId,
-      sessionId: orderId,
-      ...(gatewayId ? { gatewayId: String(gatewayId) } : {}),
-      userId: String(userId || targetUser?.id || 'guest'),
-      userPhone: String(userPhone || targetUser?.phone || uid || 'Wallet').trim(),
-      method: methodClean,
-      channel: resolvedChannel,
-      amount: cleanAmt,
-      bonusAmount,
-      bonusTurnover,
-      payNumber,
-      senderNumber: String(userPhone || targetUser?.phone || uid || 'Wallet').trim(),
-      trxId: '',
-      trxSubmitted: false,
-      status: 'pending',
-      checkoutUrl: `#/pay/${orderId}`,
-      expiresAtMs: nowMs + PAY_SESSION_TTL_MS,
-      ...(isDemoUser ? { isDemo: true } : {}),
-      createdAtMs: nowMs,
-      time: new Date(nowMs).toISOString().replace('T', ' ').slice(0, 19)
-    };
-
-    store.deposits = [
-      newDep,
-      ...(store.deposits || []).filter((d: any) => d.id !== newDep.id && d.orderId !== newDep.orderId)
-    ];
-    saveStore(store);
-    patchFirestoreDoc('deposits', String(newDep.id), newDep).catch(() => false);
-
-    return res.json({
-      success: true,
-      orderId,
-      checkoutUrl: `#/pay/${orderId}`,
-      session: sanitizePaySession(newDep),
-      deposit: newDep
-    });
   });
 
   app.get('/api/pay-session/:orderId', (req, res) => {

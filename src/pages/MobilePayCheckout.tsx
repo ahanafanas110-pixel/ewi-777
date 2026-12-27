@@ -20,6 +20,9 @@ import {
 } from 'lucide-react';
 import { parsePayCheckoutRoute, useApp } from '../context/AppContext';
 import { apiUrl } from '../utils/phoneAndApi';
+import { doc, getDoc } from 'firebase/firestore';
+import { db, updateDepositInFirebase } from '../lib/firebase';
+import { getDepositBonusForBdt, getDepositBonusTurnover } from '../utils/depositBonus';
 
 export interface PaySessionData {
   orderId: string;
@@ -95,6 +98,62 @@ export const MobilePayCheckout: React.FC = () => {
     return () => clearInterval(t);
   }, []);
 
+  const buildSessionFromDoc = useCallback(
+    (raw: Record<string, any>, fallbackOrderId: string): PaySessionData => {
+      const now = Date.now();
+      const createdAtMs = Number(raw.createdAtMs) || now;
+      const expiresAtMs = Number(raw.expiresAtMs) || createdAtMs + 10 * 60 * 1000;
+      const m: 'Nagad' | 'bKash' = raw.method === 'bKash' ? 'bKash' : 'Nagad';
+      const amt = Number(raw.amount || 0);
+      const bAmt =
+        typeof raw.bonusAmount === 'number' ? raw.bonusAmount : getDepositBonusForBdt(amt);
+      const bTurn =
+        typeof raw.bonusTurnover === 'number'
+          ? raw.bonusTurnover
+          : getDepositBonusTurnover(bAmt);
+      const trxSubmitted = Boolean(
+        raw.trxSubmitted || (raw.trxId && raw.trxId !== fallbackOrderId && raw.status !== 'pending')
+      );
+      const oid = String(raw.orderId || raw.id || fallbackOrderId);
+      const payNum = String(
+        raw.payNumber ||
+          (m === 'bKash' ? adminSettings.bkashNumber : adminSettings.nagadNumber) ||
+          DEFAULT_PAY_NUMBER
+      ).trim();
+      return {
+        orderId: oid,
+        method: m,
+        channel: String(raw.channel || `${m} Send Money`),
+        amount: amt,
+        bonusAmount: bAmt,
+        bonusTurnover: bTurn,
+        payNumber: payNum || DEFAULT_PAY_NUMBER,
+        status: (raw.status || 'pending') as PaySessionData['status'],
+        trxSubmitted,
+        ...(trxSubmitted && raw.trxId ? { trxId: String(raw.trxId) } : {}),
+        ...(raw.rejectionReason ? { rejectionReason: String(raw.rejectionReason) } : {}),
+        checkoutUrl: `#/pay/${encodeURIComponent(oid)}`,
+        createdAtMs,
+        expiresAtMs,
+        expired: !trxSubmitted && raw.status === 'pending' && now > expiresAtMs
+      };
+    },
+    [adminSettings.bkashNumber, adminSettings.nagadNumber]
+  );
+
+  const loadSessionFromFirestore = useCallback(
+    async (oid: string): Promise<PaySessionData | null> => {
+      try {
+        const snap = await getDoc(doc(db, 'deposits', oid));
+        if (!snap.exists()) return null;
+        return buildSessionFromDoc(snap.data() as Record<string, any>, oid);
+      } catch {
+        return null;
+      }
+    },
+    [buildSessionFromDoc]
+  );
+
   const fetchSession = useCallback(
     async (silent = false) => {
       if (!orderId) {
@@ -107,20 +166,50 @@ export const MobilePayCheckout: React.FC = () => {
         const res = await fetch(apiUrl(`/api/pay-session/${encodeURIComponent(orderId)}`), {
           cache: 'no-store'
         });
-        const data = await res.json().catch(() => null);
-        if (!res.ok || !data?.success || !data?.session) {
-          if (!silent || !session) {
-            setLoadError(data?.message || 'Payment order not found or expired.');
+        const ct = res.headers.get('content-type') || '';
+        const data = ct.includes('application/json') ? await res.json().catch(() => null) : null;
+        if (res.ok && data?.success && data?.session) {
+          setLoadError(null);
+          const s: PaySessionData = data.session;
+          setSession(s);
+          if (s.trxSubmitted || s.status === 'processing' || s.status === 'approved' || s.status === 'rejected') {
+            setStep('instructions');
           }
           return;
         }
-        setLoadError(null);
-        const s: PaySessionData = data.session;
-        setSession(s);
-        if (s.trxSubmitted || s.status === 'processing' || s.status === 'approved' || s.status === 'rejected') {
-          setStep('instructions');
+        // Fallback to Firestore if backend route is unavailable/stale or order was created client-side
+        const fsSession = await loadSessionFromFirestore(orderId);
+        if (fsSession) {
+          setLoadError(null);
+          setSession(fsSession);
+          if (
+            fsSession.trxSubmitted ||
+            fsSession.status === 'processing' ||
+            fsSession.status === 'approved' ||
+            fsSession.status === 'rejected'
+          ) {
+            setStep('instructions');
+          }
+          return;
+        }
+        if (!silent || !session) {
+          setLoadError(data?.message || 'Payment order not found or expired.');
         }
       } catch {
+        const fsSession = await loadSessionFromFirestore(orderId);
+        if (fsSession) {
+          setLoadError(null);
+          setSession(fsSession);
+          if (
+            fsSession.trxSubmitted ||
+            fsSession.status === 'processing' ||
+            fsSession.status === 'approved' ||
+            fsSession.status === 'rejected'
+          ) {
+            setStep('instructions');
+          }
+          return;
+        }
         if (!silent && !session) {
           setLoadError('Unable to load payment session. Please check your connection.');
         }
@@ -129,7 +218,7 @@ export const MobilePayCheckout: React.FC = () => {
         setCheckingStatus(false);
       }
     },
-    [orderId, session]
+    [orderId, session, loadSessionFromFirestore]
   );
 
   useEffect(() => {
@@ -227,6 +316,21 @@ export const MobilePayCheckout: React.FC = () => {
       return;
     }
     setSubmitting(true);
+    const submitViaFirestoreFallback = async () => {
+      await updateDepositInFirebase(session.orderId, {
+        trxId: clean,
+        status: 'processing',
+        ...( { trxSubmitted: true, submittedAtMs: Date.now() } as any )
+      });
+      setSession((prev) =>
+        prev
+          ? { ...prev, trxId: clean, trxSubmitted: true, status: 'processing', expired: false }
+          : prev
+      );
+      setTrxInput('');
+      setShowDetailsUnderBanner(false);
+      setShowSubmittedModal(true);
+    };
     try {
       const res = await fetch(
         apiUrl(`/api/pay-session/${encodeURIComponent(session.orderId)}/submit-trx`),
@@ -236,17 +340,27 @@ export const MobilePayCheckout: React.FC = () => {
           body: JSON.stringify({ trxId: clean })
         }
       );
-      const data = await res.json().catch(() => null);
-      if (!res.ok || !data?.success) {
-        showToast(data?.message || (lang === 'bn' ? 'জমা দেওয়া যায়নি' : 'Unable to submit Transaction ID'));
+      const ct = res.headers.get('content-type') || '';
+      const data = ct.includes('application/json') ? await res.json().catch(() => null) : null;
+      if (res.ok && data?.success) {
+        setSession(data.session);
+        setTrxInput('');
+        setShowDetailsUnderBanner(false);
+        setShowSubmittedModal(true);
         return;
       }
-      setSession(data.session);
-      setTrxInput('');
-      setShowDetailsUnderBanner(false);
-      setShowSubmittedModal(true);
+      if ((res.status === 400 || res.status === 409) && data?.message) {
+        showToast(data.message);
+        return;
+      }
+      // Backend route unavailable/stale or order only exists in Firestore yet
+      await submitViaFirestoreFallback();
     } catch {
-      showToast(lang === 'bn' ? 'নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন' : 'Network error, please try again');
+      try {
+        await submitViaFirestoreFallback();
+      } catch {
+        showToast(lang === 'bn' ? 'নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন' : 'Network error, please try again');
+      }
     } finally {
       setSubmitting(false);
     }

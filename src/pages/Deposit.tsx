@@ -24,6 +24,7 @@ import {
   getDepositBonusTurnover
 } from '../utils/depositBonus';
 import { apiUrl } from '../utils/phoneAndApi';
+import { saveDepositToFirebase } from '../lib/firebase';
 
 type GatewayCategory = 'ewallet' | 'usdt' | 'custom';
 type EWalletMethod = 'bKash' | 'Nagad';
@@ -261,6 +262,49 @@ export const Deposit: React.FC = () => {
       if (isCreatingCheckout) return;
       setIsCreatingCheckout(true);
       setActiveCheckoutUrl(null);
+      const createFirestoreFallbackOrder = async () => {
+        const nowMs = Date.now();
+        const dateStamp = new Date(nowMs).toISOString().slice(2, 10).replace(/-/g, '');
+        const randBytes = new Uint8Array(4);
+        crypto.getRandomValues(randBytes);
+        const suffix = Array.from(randBytes)
+          .map((b) => b.toString(16).padStart(2, '0'))
+          .join('')
+          .toUpperCase();
+        const orderId = `DW${dateStamp}${suffix}`;
+        const payNumber = String(
+          activeChannelObj?.accountNumber ||
+            (selectedMethod === 'Nagad' ? adminSettings.nagadNumber : adminSettings.bkashNumber) ||
+            '01874467510'
+        ).trim();
+        const bonusAmt = getDepositBonusForBdt(effectiveBdtBase);
+        const bonusTurn = getDepositBonusTurnover(bonusAmt);
+        const fallbackDep: any = {
+          id: orderId,
+          orderId,
+          sessionId: orderId,
+          ...(activeChannelObj?.id ? { gatewayId: activeChannelObj.id } : {}),
+          userId: user.id || 'guest',
+          userPhone: user.phone || user.uid || 'Wallet',
+          method: selectedMethod,
+          channel: activeChannelObj?.name || `${selectedMethod} Send Money`,
+          amount: +Number(effectiveBdtBase).toFixed(2),
+          bonusAmount: bonusAmt,
+          bonusTurnover: bonusTurn,
+          payNumber,
+          senderNumber: user.phone || user.uid || 'Wallet',
+          trxId: '',
+          trxSubmitted: false,
+          status: 'pending' as const,
+          checkoutUrl: `#/pay/${orderId}`,
+          expiresAtMs: nowMs + 10 * 60 * 1000,
+          ...(user.isDemo ? { isDemo: true } : {}),
+          createdAtMs: nowMs,
+          time: new Date(nowMs).toISOString().replace('T', ' ').slice(0, 19)
+        };
+        await saveDepositToFirebase(fallbackDep);
+        setActiveTab('pay-checkout', `#/pay/${encodeURIComponent(orderId)}`);
+      };
       try {
         const res = await fetch(apiUrl('/api/pay-session/create'), {
           method: 'POST',
@@ -275,17 +319,29 @@ export const Deposit: React.FC = () => {
             userPhone: user.phone || user.uid || 'Wallet'
           })
         });
-        const data = await res.json().catch(() => null);
-        if (!res.ok || !data?.success || !data?.orderId) {
-          showToast(data?.message || 'Unable to create payment link');
+        const ct = res.headers.get('content-type') || '';
+        const data = ct.includes('application/json') ? await res.json().catch(() => null) : null;
+        if (res.ok && data?.success && data?.orderId) {
+          const uniqueHash = `#/pay/${encodeURIComponent(String(data.orderId))}`;
+          setActiveTab('pay-checkout', uniqueHash);
           return;
         }
-        const uniqueHash = `#/pay/${encodeURIComponent(String(data.orderId))}`;
-        setActiveTab('pay-checkout', uniqueHash);
+        // Surface explicit policy/validation rejections (400/403) verbatim
+        if ((res.status === 400 || res.status === 403) && data?.message) {
+          showToast(data.message);
+          return;
+        }
+        // Endpoint missing/stale/restarting (404/5xx/HTML): create unique order via Firestore directly
+        await createFirestoreFallbackOrder();
         return;
       } catch {
-        showToast('Network error while creating payment link');
-        return;
+        try {
+          await createFirestoreFallbackOrder();
+          return;
+        } catch {
+          showToast('Unable to create payment link. Please try again.');
+          return;
+        }
       } finally {
         setIsCreatingCheckout(false);
       }
