@@ -1225,8 +1225,70 @@ function mergeWingoHistoryServer(existingList: any[], incomingList: any[], maxIt
     .slice(0, maxItems);
 }
 
+function ensureDemoUserInMemory() {
+  if (!Array.isArray(store.users)) store.users = [];
+  const demoPhone = '01711223344';
+  const demoPass = 'Demo@777';
+  const existing = store.users.find(
+    (u: any) =>
+      u &&
+      (normalizePhoneServer(String(u.phone || '')) === demoPhone ||
+        String(u.id || '') === 'demo_default_990077' ||
+        String(u.uid || '') === '990077')
+  );
+  if (existing) {
+    existing.isDemo = true;
+    existing.isBanned = false;
+    existing.isLocked = false;
+    existing.gmailVerified = true;
+    existing.role = 'USER';
+    if (!existing.loginPasswordHash) {
+      existing.loginPasswordHash = sha256HexServer(demoPass);
+    }
+    return;
+  }
+  const nowMs = Date.now();
+  const demoUser: any = {
+    id: 'demo_default_990077',
+    uid: '990077',
+    phone: demoPhone,
+    email: 'demo@deshiwin.demo',
+    verifiedEmail: 'demo@deshiwin.demo',
+    gmailVerified: true,
+    gmailVerifiedAt: new Date(nowMs).toISOString(),
+    nickname: 'DeshiWin Demo',
+    avatar: '',
+    balance: 25000,
+    safeBalance: 0,
+    lockedBalance: 0,
+    vipLevel: 2,
+    exp: 1500,
+    totalDeposited: 5000,
+    totalWithdrawn: 0,
+    inviteCode: 'DEMO777',
+    referredBy: '',
+    lastLogin: new Date(nowMs).toLocaleString(),
+    isLoggedIn: false,
+    loginPasswordHash: sha256HexServer(demoPass),
+    turnoverRequired: 0,
+    turnoverCompleted: 0,
+    isBanned: false,
+    isLocked: false,
+    role: 'USER',
+    isDemo: true,
+    isMentor: false,
+    createdAt: new Date(nowMs).toISOString(),
+    updatedAt: nowMs
+  };
+  store.users.unshift(demoUser);
+  markUsersDirty();
+  saveStore(store);
+  patchFirestoreDoc('users', String(demoUser.id), demoUser).catch(() => false);
+}
+
 async function startServer() {
   ensureOwnerUserInMemory();
+  ensureDemoUserInMemory();
   const app = express();
   const PORT = resolveListenPort();
 
