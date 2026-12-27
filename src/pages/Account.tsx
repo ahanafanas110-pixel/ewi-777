@@ -163,7 +163,7 @@ export const Account: React.FC<AccountProps> = () => {
         unreadNotificationsCount > 0 ? (
           <span className="flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-            <span className="text-[11px] font-black text-emerald-700">
+            <span className="text-[11px] font-black text-emerald-400">
               {unreadNotificationsCount}
             </span>
           </span>
@@ -297,9 +297,9 @@ export const Account: React.FC<AccountProps> = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-28">
-      <div className="px-4 pt-4 space-y-4">
-        {/* Top Profile Header */}
+    <div className="min-h-screen dw-ambient-canvas text-white pb-28">
+      {/* Private Club Obsidian Hero */}
+      <div className="dw-hero-vault text-white px-4 pt-5 pb-16 rounded-b-2xl">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-3 min-w-0">
             <div
@@ -318,27 +318,27 @@ export const Account: React.FC<AccountProps> = () => {
                 <img
                   src={user.avatar}
                   alt={user.nickname}
-                  className="w-12 h-12 rounded-full object-cover border-2 border-cyan-500 shadow-md"
+                  className="w-13 h-13 rounded-full object-cover border-2 border-[#8B5CF6] shadow-md"
                 />
               ) : (
-                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-cyan-600 to-teal-700 border-2 border-cyan-400 shadow-md flex items-center justify-center text-white font-black text-lg">
+                <div className="w-13 h-13 rounded-full bg-white/10 border-2 border-[#8B5CF6] shadow-md flex items-center justify-center text-[#8B5CF6] font-black text-lg">
                   {(user.nickname || user.phone || 'M').charAt(0).toUpperCase() || <UserIcon className="w-6 h-6" />}
                 </div>
               )}
-              <div className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-white text-cyan-600 flex items-center justify-center shadow border border-cyan-300">
+              <div className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-[#8B5CF6] text-white flex items-center justify-center shadow border border-[#08080C]">
                 <Camera className="w-3 h-3" />
               </div>
             </div>
 
             <div className="min-w-0">
-              <div className="text-base font-black text-slate-900 tracking-tight truncate">
+              <div className="text-base font-black text-white tracking-tight truncate">
                 {getTranslation(language, 'helloGreeting')} <span className="uppercase">{user.nickname || user.phone || 'MEMBER'}</span>
               </div>
               <div className="flex items-center gap-2 mt-1 flex-wrap text-[11px]">
                 <button
                   type="button"
                   onClick={() => go('vip')}
-                  className="px-2 py-0.5 rounded-lg bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-black flex items-center gap-1 shadow-2xs active:scale-95"
+                  className="px-2 py-0.5 rounded-lg bg-gradient-to-r from-[#A855F7] to-[#7C3AED] text-white font-black flex items-center gap-1 shadow-2xs active:scale-95"
                 >
                   <img
                     src={user.vipLevel >= 1 ? getVipBadgeImage(user.vipLevel) : '/assets/media/image_b85a3980.png'}
@@ -352,14 +352,14 @@ export const Account: React.FC<AccountProps> = () => {
                   <span>VIP{user.vipLevel}</span>
                 </button>
 
-                <span className="inline-flex items-center gap-1 font-bold text-slate-600 tabular-nums">
+                <span className="inline-flex items-center gap-1 font-bold text-zinc-300 tabular-nums">
                   <span>UID {user.uid || 'N/A'}</span>
                   {user.uid && (
                     <button
                       type="button"
                       onClick={copyUid}
                       aria-label="Copy UID"
-                      className="p-0.5 rounded text-cyan-700 hover:bg-cyan-50 active:scale-90"
+                      className="p-0.5 rounded text-[#8B5CF6] hover:bg-white/10 active:scale-90"
                     >
                       <Copy className="w-3 h-3" />
                     </button>
@@ -376,8 +376,8 @@ export const Account: React.FC<AccountProps> = () => {
                   }}
                   className={`inline-flex items-center gap-1 font-black transition-colors ${
                     user.gmailVerified
-                      ? 'text-emerald-700'
-                      : 'text-amber-700 hover:underline active:scale-95'
+                      ? 'text-emerald-300'
+                      : 'text-[#8B5CF6] hover:underline active:scale-95'
                   }`}
                 >
                   {user.gmailVerified ? (
@@ -405,11 +405,11 @@ export const Account: React.FC<AccountProps> = () => {
                 setIsNotificationOpen(true);
               }}
               aria-label="Notifications"
-              className="relative w-9 h-9 rounded-full bg-white border border-slate-200 shadow-xs flex items-center justify-center active:scale-95 transition-all"
+              className="relative w-9 h-9 rounded-xl bg-white/10 border border-white/15 shadow-xs flex items-center justify-center active:scale-95 transition-all"
             >
               <NotificationRowIcon size={20} />
               {unreadNotificationsCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white" />
+                <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#8B5CF6] ring-2 ring-[#08080C]" />
               )}
             </button>
 
@@ -417,24 +417,26 @@ export const Account: React.FC<AccountProps> = () => {
               type="button"
               onClick={() => go('customer-service')}
               aria-label="Customer Service"
-              className="w-9 h-9 rounded-full bg-white border border-slate-200 shadow-xs flex items-center justify-center active:scale-95 transition-all"
+              className="w-9 h-9 rounded-xl bg-white/10 border border-white/15 shadow-xs flex items-center justify-center active:scale-95 transition-all"
             >
               <HeadsetServiceRowIcon size={20} />
             </button>
           </div>
         </div>
+      </div>
 
-        {/* Holding Assets Card */}
-        <div className="bg-white rounded-3xl p-4 border border-cyan-100 shadow-sm space-y-4 relative overflow-hidden">
+      <div className="px-4 -mt-11 space-y-4">
+        {/* Holding Assets Vault Card */}
+        <div className="dw-glass-accent rounded-2xl p-4 space-y-4 relative overflow-hidden">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+              <div className="flex items-center gap-1.5 text-xs font-medium text-zinc-400">
                 <span>{getTranslation(language, 'holdingAssetsBdt')}</span>
                 <button
                   type="button"
                   onClick={() => setHideBalance((prev) => !prev)}
                   aria-label="Toggle balance visibility"
-                  className="text-cyan-700 hover:opacity-80"
+                  className="text-zinc-300 hover:text-white transition-colors"
                 >
                   {hideBalance ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                 </button>
@@ -442,70 +444,70 @@ export const Account: React.FC<AccountProps> = () => {
               <button
                 type="button"
                 onClick={() => go('wallet')}
-                className="mt-1 flex items-center gap-1 text-2xl font-black text-slate-900 tracking-tight tabular-nums active:scale-98"
+                className="mt-1 flex items-center gap-1 text-[30px] font-bold font-display text-white tracking-tight tabular-nums active:scale-98 leading-none"
               >
-                <span>{hideBalance ? '••••••' : `৳${user.balance.toFixed(2)}`}</span>
-                <ChevronRight className="w-5 h-5 text-cyan-600" />
+                <span className={hideBalance ? 'text-white' : 'dw-champagne-text'}>
+                  {hideBalance ? '••••••' : `৳${user.balance.toFixed(2)}`}
+                </span>
+                <ChevronRight className="w-5 h-5 text-violet-300" />
               </button>
             </div>
 
             <button
               type="button"
               onClick={() => go('wallet')}
-              className="px-3 py-1.5 rounded-xl bg-cyan-50 border border-cyan-200 text-cyan-800 text-[11px] font-black flex items-center gap-1 active:scale-95"
+              className="px-3 py-1.5 rounded-xl dw-btn-obsidian text-zinc-100 text-[11px] font-semibold flex items-center gap-1"
             >
               <span>{getTranslation(language, 'wallet')}</span>
-              <ChevronRight className="w-3.5 h-3.5" />
+              <ChevronRight className="w-3.5 h-3.5 text-violet-300" />
             </button>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-2.5">
             <button
               type="button"
               onClick={() => go('deposit')}
-              className="py-2.5 rounded-full bg-gradient-to-r from-cyan-500 via-sky-500 to-teal-500 text-white font-black text-sm shadow-sm flex items-center justify-center gap-2 active:scale-97 transition-transform whitespace-nowrap"
+              className="py-3 min-h-[46px] rounded-xl dw-btn-obsidian text-violet-200 font-bold text-sm flex items-center justify-center gap-2 whitespace-nowrap"
             >
-              <WalletIcon className="w-4 h-4 stroke-[2.3]" />
+              <WalletIcon className="w-4 h-4 stroke-[2]" />
               <span>{getTranslation(language, 'deposit') || 'Deposit'}</span>
             </button>
 
             <button
               type="button"
               onClick={() => go('withdraw')}
-              className="py-2.5 rounded-full bg-gradient-to-r from-teal-500 via-cyan-500 to-sky-500 text-white font-black text-sm shadow-sm flex items-center justify-center gap-2 active:scale-97 transition-transform whitespace-nowrap"
+              className="py-3 min-h-[46px] rounded-xl dw-btn-primary text-white font-bold text-sm flex items-center justify-center gap-2 whitespace-nowrap"
             >
-              <CreditCard className="w-4 h-4 stroke-[2.3]" />
+              <CreditCard className="w-4 h-4 stroke-[2]" />
               <span>{getTranslation(language, 'withdraw') || 'Withdraw'}</span>
             </button>
           </div>
         </div>
 
         {/* Account Verification (Gmail) Card */}
-        <div className="bg-white rounded-3xl p-4 border border-cyan-100 shadow-xs flex items-center justify-between gap-3">
+        <div className="dw-glass-card rounded-2xl p-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div
-              className={`w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0 ${
+              className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${
                 user.gmailVerified
-                  ? 'bg-emerald-50 text-emerald-600 border border-emerald-200'
-                  : 'bg-amber-50 text-amber-600 border border-amber-200'
+                  ? 'bg-emerald-500/12 text-emerald-400 border border-emerald-500/30'
+                  : 'bg-[#2B2316] text-[#E5C88B] border border-[#D8BE8B]/30'
               }`}
             >
               {user.gmailVerified ? <BadgeCheck className="w-5 h-5" /> : <Mail className="w-5 h-5" />}
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs font-black text-slate-900">ID Verification</span>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-white">ID Verification</span>
                 <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
-                    user.gmailVerified
-                      ? 'bg-emerald-100 text-emerald-700'
-                      : 'bg-amber-100 text-amber-700'
+                  className={`text-[10px] font-semibold ${
+                    user.gmailVerified ? 'text-emerald-400' : 'text-[#E5C88B]'
                   }`}
                 >
-                  {user.gmailVerified ? 'Verified' : 'Unverified'}
+                  · {user.gmailVerified ? 'Verified' : 'Unverified'}
                 </span>
               </div>
-              <div className="text-[11px] text-slate-500 font-medium truncate mt-0.5">
+              <div className="text-[11px] text-zinc-400 truncate mt-0.5">
                 {user.gmailVerified && user.verifiedEmail
                   ? user.verifiedEmail
                   : 'Connect your @gmail.com account to verify your ID'}
@@ -519,35 +521,35 @@ export const Account: React.FC<AccountProps> = () => {
                 setGmailError('');
                 setShowGmailVerifyModal(true);
               }}
-              className="px-3.5 py-2 rounded-full bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white text-[11px] font-black shadow-xs active:scale-95 whitespace-nowrap flex-shrink-0"
+              className="px-3.5 py-2 rounded-xl dw-btn-primary text-white text-[11px] font-bold whitespace-nowrap flex-shrink-0"
             >
-              Verify Gmail
+              Verify
             </button>
           )}
         </div>
 
-        {/* Standalone Safe Card (Positioned Directly Below Holding Assets) */}
+        {/* Standalone Safe Vault Card */}
         <button
           type="button"
           onClick={() => go('safe')}
-          className="w-full bg-white rounded-3xl p-4 border border-cyan-100 shadow-xs flex items-center justify-between gap-3 text-left hover:border-cyan-300 active:scale-[0.99] transition-all"
+          className="w-full dw-glass-accent rounded-2xl p-4 flex items-center justify-between gap-3 text-left classy-card-hover active:scale-[0.99]"
         >
           <div className="flex items-center gap-3 min-w-0">
             <PinkSafePlateLogo size={42} />
             <div className="min-w-0">
-              <div className="text-sm font-black text-slate-900 leading-tight">
-                {getTranslation(language, 'safeVaultMenu') || 'Safe'}
+              <div className="text-sm font-bold font-display text-white leading-tight">
+                {getTranslation(language, 'safeVaultMenu') || 'Safe Vault'}
               </div>
-              <div className="text-[11px] text-slate-500 font-medium mt-0.5 leading-snug">
-                Daily interest rate 0.1%, earnings calculated regularly
+              <div className="text-[11px] text-zinc-400 mt-0.5 leading-snug">
+                Daily interest 0.1% · Earnings credited regularly
               </div>
             </div>
           </div>
           <div className="flex items-center gap-1.5 flex-shrink-0">
-            <span className="px-3 py-1 rounded-full bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-black text-xs tabular-nums shadow-2xs">
+            <span className="text-xs font-bold font-display dw-champagne-text tabular-nums">
               {hideBalance ? '••••' : `৳${(user.safeBalance || 0).toFixed(2)}`}
             </span>
-            <ChevronRight className="w-4 h-4 text-slate-400" />
+            <ChevronRight className="w-4 h-4 text-violet-300" />
           </div>
         </button>
 
@@ -555,15 +557,15 @@ export const Account: React.FC<AccountProps> = () => {
         <div className="grid grid-cols-2 gap-2.5">
           <button
             type="button"
-            onClick={() => go('game-statistics')}
-            className="bg-white rounded-2xl p-3 border border-slate-200 shadow-xs flex items-center gap-2.5 text-left hover:border-cyan-400 active:scale-98 transition-all"
+            onClick={() => go('game-history')}
+            className="dw-glass-card rounded-2xl p-3 flex items-center gap-2.5 text-left classy-card-hover active:scale-98"
           >
             <GameHistoryGridIcon size={36} />
             <div className="min-w-0">
-              <div className="font-extrabold text-xs text-slate-900 truncate">
+              <div className="font-bold text-xs text-white truncate">
                 {getTranslation(language, 'gameHistory')}
               </div>
-              <div className="text-[10px] text-slate-500 mt-0.5 truncate">
+              <div className="text-[10px] text-zinc-400 mt-0.5 truncate">
                 {getTranslation(language, 'myGameHistory')}
               </div>
             </div>
@@ -575,14 +577,14 @@ export const Account: React.FC<AccountProps> = () => {
               setHistoryFilterTab('all');
               go('transaction-history');
             }}
-            className="bg-white rounded-2xl p-3 border border-slate-200 shadow-xs flex items-center gap-2.5 text-left hover:border-cyan-400 active:scale-98 transition-all"
+            className="dw-glass-card rounded-2xl p-3 flex items-center gap-2.5 text-left classy-card-hover active:scale-98"
           >
             <TransactionGridIcon size={36} />
             <div className="min-w-0">
-              <div className="font-extrabold text-xs text-slate-900 truncate">
+              <div className="font-bold text-xs text-white truncate">
                 {getTranslation(language, 'transactionHistory')}
               </div>
-              <div className="text-[10px] text-slate-500 mt-0.5 truncate">
+              <div className="text-[10px] text-zinc-400 mt-0.5 truncate">
                 {getTranslation(language, 'myTransactionHistory')}
               </div>
             </div>
@@ -594,14 +596,14 @@ export const Account: React.FC<AccountProps> = () => {
               setHistoryFilterTab('deposit');
               go('transaction-history');
             }}
-            className="bg-white rounded-2xl p-3 border border-slate-200 shadow-xs flex items-center gap-2.5 text-left hover:border-cyan-400 active:scale-98 transition-all"
+            className="dw-glass-card rounded-2xl p-3 flex items-center gap-2.5 text-left classy-card-hover active:scale-98"
           >
             <DepositHistoryGridIcon size={36} />
             <div className="min-w-0">
-              <div className="font-extrabold text-xs text-slate-900 truncate">
+              <div className="font-bold text-xs text-white truncate">
                 {getTranslation(language, 'deposit')}
               </div>
-              <div className="text-[10px] text-slate-500 mt-0.5 truncate">
+              <div className="text-[10px] text-zinc-400 mt-0.5 truncate">
                 {getTranslation(language, 'myDepositHistory')}
               </div>
             </div>
@@ -613,14 +615,14 @@ export const Account: React.FC<AccountProps> = () => {
               setHistoryFilterTab('withdraw');
               go('transaction-history');
             }}
-            className="bg-white rounded-2xl p-3 border border-slate-200 shadow-xs flex items-center gap-2.5 text-left hover:border-cyan-400 active:scale-98 transition-all"
+            className="dw-glass-card rounded-2xl p-3 flex items-center gap-2.5 text-left classy-card-hover active:scale-98"
           >
             <WithdrawHistoryGridIcon size={36} />
             <div className="min-w-0">
-              <div className="font-extrabold text-xs text-slate-900 truncate">
+              <div className="font-bold text-xs text-white truncate">
                 {getTranslation(language, 'withdraw')}
               </div>
-              <div className="text-[10px] text-slate-500 mt-0.5 truncate">
+              <div className="text-[10px] text-zinc-400 mt-0.5 truncate">
                 {getTranslation(language, 'myWithdrawHistory')}
               </div>
             </div>
@@ -628,7 +630,7 @@ export const Account: React.FC<AccountProps> = () => {
         </div>
 
         {/* Settings & Menu Card */}
-        <div className="bg-white rounded-3xl p-1.5 border border-slate-200 shadow-xs divide-y divide-slate-100">
+        <div className="dw-glass-card rounded-2xl p-1.5 divide-y divide-white/[0.06]">
           {menuRows.map((row) => {
             const Icon = row.icon;
             return (
@@ -636,13 +638,13 @@ export const Account: React.FC<AccountProps> = () => {
                 key={row.id}
                 type="button"
                 onClick={row.onClick}
-                className="w-full px-3 py-3 flex items-center justify-between text-left hover:bg-slate-50 rounded-2xl active:scale-99 transition-colors"
+                className="w-full px-3 py-3 flex items-center justify-between text-left hover:bg-white/[0.05] rounded-xl active:scale-99 transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-cyan-50/75 border border-cyan-100 flex items-center justify-center text-cyan-600 flex-shrink-0">
-                    <Icon size={24} className="w-6 h-6" />
+                  <div className="w-9 h-9 rounded-xl bg-[#161322] border border-white/[0.08] flex items-center justify-center flex-shrink-0">
+                    <Icon size={22} className="w-5 h-5" />
                   </div>
-                  <span className="text-xs font-bold text-slate-800 truncate">
+                  <span className="text-[12.5px] font-semibold text-zinc-100 truncate">
                     {row.label}
                   </span>
                 </div>
@@ -650,11 +652,11 @@ export const Account: React.FC<AccountProps> = () => {
                 <div className="flex items-center gap-1.5 flex-shrink-0">
                   {row.rightNode}
                   {row.rightText && (
-                    <span className="text-xs font-semibold text-slate-500 max-w-[110px] truncate">
+                    <span className="text-xs font-medium text-zinc-400 max-w-[110px] truncate tabular-nums">
                       {row.rightText}
                     </span>
                   )}
-                  <ChevronRight className="w-4 h-4 text-slate-400" />
+                  <ChevronRight className="w-4 h-4 text-zinc-600" />
                 </div>
               </button>
             );
@@ -665,7 +667,7 @@ export const Account: React.FC<AccountProps> = () => {
         <button
           type="button"
           onClick={() => setShowLogoutConfirm(true)}
-          className="w-full py-3.5 rounded-full border border-rose-200 text-rose-600 bg-white font-extrabold text-xs shadow-xs hover:bg-rose-50 active:scale-98 transition-all flex items-center justify-center gap-2"
+          className="w-full py-3.5 rounded-xl border border-rose-500/30 text-rose-400 bg-[#0D0B12] font-bold text-xs hover:bg-rose-500/12 active:scale-98 transition-colors flex items-center justify-center gap-2"
         >
           <LogOut className="w-4 h-4" />
           <span>{getTranslation(language, 'logout') || 'Log out'}</span>
@@ -675,16 +677,16 @@ export const Account: React.FC<AccountProps> = () => {
       {showLogoutConfirm && (
         <div
           onClick={() => setShowLogoutConfirm(false)}
-          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-5"
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-5"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[300px] bg-white rounded-3xl p-6 shadow-2xl border border-slate-100 text-center space-y-5"
+            className="w-full max-w-[304px] dw-glass-accent rounded-2xl p-6 text-center space-y-5"
           >
-            <div className="w-16 h-16 rounded-full bg-gradient-to-br from-rose-500 to-red-500 text-white flex items-center justify-center mx-auto shadow-md shadow-rose-200">
-              <span className="text-3xl font-black leading-none">!</span>
+            <div className="w-14 h-14 rounded-2xl bg-rose-500/15 border border-rose-500/35 text-rose-400 flex items-center justify-center mx-auto">
+              <LogOut className="w-6 h-6" />
             </div>
-            <h3 className="text-base font-black text-slate-900">Do you want to log out?</h3>
+            <h3 className="text-base font-bold font-display text-white">Do you want to log out?</h3>
             <div className="space-y-2.5 pt-1">
               <button
                 type="button"
@@ -692,14 +694,14 @@ export const Account: React.FC<AccountProps> = () => {
                   setShowLogoutConfirm(false);
                   logout();
                 }}
-                className="w-full py-3 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-sm shadow-md active:scale-98 transition-all"
+                className="w-full py-3 rounded-xl dw-btn-primary text-white font-bold text-sm"
               >
                 Confirm
               </button>
               <button
                 type="button"
                 onClick={() => setShowLogoutConfirm(false)}
-                className="w-full py-2.5 rounded-full border border-cyan-500 text-cyan-600 bg-white font-black text-sm hover:bg-cyan-50 active:scale-98 transition-all"
+                className="w-full py-2.5 rounded-xl dw-btn-obsidian text-zinc-200 font-semibold text-sm"
               >
                 Cancel
               </button>
@@ -720,26 +722,26 @@ export const Account: React.FC<AccountProps> = () => {
       {showGmailVerifyModal && (
         <div
           onClick={() => !gmailBusy && setShowGmailVerifyModal(false)}
-          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm bg-white rounded-3xl p-5 border border-cyan-100 shadow-2xl space-y-4"
+            className="w-full max-w-sm dw-glass-accent rounded-2xl p-5 space-y-4"
           >
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-500/30 text-violet-300 flex items-center justify-center">
                   <Mail className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-slate-900">Gmail ID Verification</h3>
-                  <p className="text-[11px] text-slate-500">Connect @gmail.com to verify your ID</p>
+                  <h3 className="text-sm font-bold font-display text-white">Gmail ID Verification</h3>
+                  <p className="text-[11px] text-zinc-400">Connect @gmail.com to verify your ID</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => !gmailBusy && setShowGmailVerifyModal(false)}
-                className="p-1.5 rounded-full hover:bg-slate-100 text-slate-400"
+                className="p-1.5 rounded-lg hover:bg-white/[0.08] text-zinc-400"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -749,21 +751,21 @@ export const Account: React.FC<AccountProps> = () => {
               type="button"
               onClick={handleConnectGmailPopup}
               disabled={gmailBusy}
-              className="w-full py-3 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs shadow-md active:scale-98 disabled:opacity-60 flex items-center justify-center gap-2"
+              className="w-full py-3 rounded-xl dw-btn-primary text-white font-bold text-xs disabled:opacity-60 flex items-center justify-center gap-2"
             >
               <Mail className="w-4 h-4" />
               <span>{gmailBusy ? 'Connecting Gmail...' : 'Connect Google (@gmail.com)'}</span>
             </button>
 
             {gmailError && (
-              <div className="p-2.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold">
+              <div className="p-2.5 rounded-xl bg-amber-500/12 border border-amber-500/30 text-amber-300 text-[11px] font-medium">
                 {gmailError}
               </div>
             )}
 
             {(gmailPopupFallback || true) && (
-              <form onSubmit={handleManualGmailVerify} className="space-y-2.5 pt-2 border-t border-slate-100">
-                <label className="block text-[11px] font-bold text-slate-600">
+              <form onSubmit={handleManualGmailVerify} className="space-y-2.5 pt-2 border-t border-white/[0.08]">
+                <label className="block text-[11px] font-medium text-zinc-400">
                   Or enter your @gmail.com address to link:
                 </label>
                 <input
@@ -771,13 +773,13 @@ export const Account: React.FC<AccountProps> = () => {
                   value={gmailInput}
                   onChange={(e) => setGmailInput(e.target.value)}
                   placeholder="yourname@gmail.com"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                  className="w-full bg-[#110F1B] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-xs font-medium text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-violet-500"
                   required
                 />
                 <button
                   type="submit"
                   disabled={gmailBusy}
-                  className="w-full py-2.5 rounded-full border border-cyan-300 text-cyan-700 font-extrabold text-xs hover:bg-cyan-50 disabled:opacity-60"
+                  className="w-full py-2.5 rounded-xl dw-btn-obsidian text-violet-200 font-bold text-xs disabled:opacity-60"
                 >
                   {gmailBusy ? 'Verifying...' : 'Confirm & Verify Gmail'}
                 </button>

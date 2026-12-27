@@ -113,12 +113,12 @@ interface MentorSupportMsg {
 }
 
 const MENTOR_CAT_META: Record<SupportCategory, { label: string; cls: string }> = {
-  salary: { label: 'Salary', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
-  deposit_problem: { label: 'Deposit', cls: 'bg-cyan-100 text-cyan-800 border-cyan-200' },
-  withdraw_problem: { label: 'Withdraw', cls: 'bg-amber-100 text-amber-800 border-amber-200' },
-  usdt_kyc: { label: 'USDT/KYC', cls: 'bg-purple-100 text-purple-800 border-purple-200' },
-  account_password: { label: 'Account', cls: 'bg-rose-100 text-rose-800 border-rose-200' },
-  general: { label: 'General', cls: 'bg-slate-100 text-slate-700 border-slate-200' }
+  salary: { label: 'Salary', cls: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' },
+  deposit_problem: { label: 'Deposit', cls: 'bg-violet-500/20 text-violet-400 border-violet-500/28' },
+  withdraw_problem: { label: 'Withdraw', cls: 'bg-amber-500/20 text-amber-400 border-amber-500/30' },
+  usdt_kyc: { label: 'USDT/KYC', cls: 'bg-violet-500/20 text-violet-300 border-violet-500/28' },
+  account_password: { label: 'Account', cls: 'bg-rose-500/20 text-rose-400 border-rose-500/30' },
+  general: { label: 'General', cls: 'bg-[#16161F] text-zinc-300 border-white/[0.09]' }
 };
 
 function inferMentorSupportCat(m: { category?: SupportCategory; text?: string }): SupportCategory {
@@ -444,19 +444,19 @@ export const MentorPanel: React.FC = () => {
   // =================== STRICT PER-ID ACCESS GATE (NO IP / NO BACKDOOR) ===================
   if (!hasMentorAccess) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col justify-center items-center p-4">
-        <div className="w-full max-w-md bg-white rounded-3xl p-6 shadow-sm border border-slate-200 space-y-5 text-center">
+      <div className="min-h-screen bg-[#050507] text-zinc-100 flex flex-col justify-center items-center p-4">
+        <div className="w-full max-w-md bg-[#0D0D12] rounded-3xl p-6 shadow-sm border border-white/[0.09] space-y-5 text-center">
           <div className="inline-flex mx-auto">
             <Ewi777Logo height={44} logoUrl={adminSettings.appLogoUrl} />
           </div>
-          <div className="w-14 h-14 rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center mx-auto">
+          <div className="w-14 h-14 rounded-2xl bg-rose-500/12 border border-rose-500/30 text-rose-400 flex items-center justify-center mx-auto">
             <Lock className="w-6.5 h-6.5" />
           </div>
           <div className="space-y-1.5">
-            <h1 className="font-black text-lg tracking-tight text-slate-900">
+            <h1 className="font-black text-lg tracking-tight text-zinc-100">
               MENTOR ACCESS RESTRICTED
             </h1>
-            <p className="text-xs text-slate-600 leading-relaxed">
+            <p className="text-xs text-zinc-400 leading-relaxed">
               Mentor Panel can only be opened directly inside an authorized Mentor account. Please sign in with an ID granted Mentor access by the Admin.
             </p>
           </div>
@@ -469,7 +469,7 @@ export const MentorPanel: React.FC = () => {
                 setActiveTab('login', '#/login');
               }
             }}
-            className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-black text-xs shadow-sm active:scale-95 transition-all"
+            className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#13131C] to-[#21173D] text-white font-black text-xs shadow-sm active:scale-95 transition-all"
           >
             {user?.isLoggedIn ? 'Return to Account' : 'Go to Login'}
           </button>
@@ -480,8 +480,8 @@ export const MentorPanel: React.FC = () => {
 
   if (!mentorSession || (expectedMentorId && mentorSession.mentorId !== expectedMentorId)) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col justify-center items-center p-4">
-        <div className="w-full max-w-md bg-white rounded-3xl p-6 shadow-sm border border-cyan-100 space-y-5 text-center">
+      <div className="min-h-screen bg-[#050507] text-zinc-100 flex flex-col justify-center items-center p-4">
+        <div className="w-full max-w-md bg-[#0D0D12] rounded-3xl p-6 shadow-sm border border-violet-500/20 space-y-5 text-center">
           <div className="flex items-center justify-between">
             <button
               type="button"
@@ -490,14 +490,14 @@ export const MentorPanel: React.FC = () => {
                   ? setActiveTab('admin', '#/admin-ewi777-panel-009')
                   : setActiveTab('account', '#/account')
               }
-              className="p-2 rounded-xl bg-slate-100 text-slate-600 hover:text-slate-900"
+              className="p-2 rounded-xl bg-[#16161F] text-zinc-400 hover:text-slate-900"
               aria-label="Back to Account"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-teal-50 border border-teal-200">
-              <ShieldCheck className="w-3.5 h-3.5 text-teal-700" />
-              <span className="text-[11px] font-bold text-teal-700">Authorized ID</span>
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-violet-500/12 border border-violet-500/28">
+              <ShieldCheck className="w-3.5 h-3.5 text-violet-400" />
+              <span className="text-[11px] font-bold text-violet-400">Authorized ID</span>
             </div>
           </div>
 
@@ -505,14 +505,14 @@ export const MentorPanel: React.FC = () => {
             <Ewi777Logo height={44} logoUrl={adminSettings.appLogoUrl} />
           </div>
           <div className="space-y-1">
-            <h1 className="font-black text-lg tracking-tight text-slate-900">MENTOR PORTAL</h1>
-            <p className="text-xs text-slate-500">
+            <h1 className="font-black text-lg tracking-tight text-zinc-100">MENTOR PORTAL</h1>
+            <p className="text-xs text-zinc-400">
               Signed in as {user.nickname || user.uid || user.phone}
             </p>
           </div>
 
           {loginError && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700">
+            <div className="p-3 rounded-xl bg-rose-500/12 border border-rose-500/30 text-xs font-bold text-rose-400">
               {loginError}
             </div>
           )}
@@ -521,7 +521,7 @@ export const MentorPanel: React.FC = () => {
             type="button"
             onClick={handleAssignedUserEnter}
             disabled={isLoggingIn}
-            className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-sm shadow-sm disabled:opacity-60"
+            className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-sm shadow-sm disabled:opacity-60"
           >
             {isLoggingIn ? 'Opening Mentor Portal...' : `Open Mentor Panel (${user.nickname || user.uid})`}
           </button>
@@ -545,17 +545,17 @@ export const MentorPanel: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-12">
+    <div className="min-h-screen bg-[#050507] text-zinc-100 pb-12">
       {/* Top Bar */}
-      <header className="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <header className="sticky top-0 z-30 bg-[#0D0D12] border-b border-white/[0.09] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Ewi777Logo height={36} logoUrl={adminSettings.appLogoUrl} />
           <div>
-            <div className="text-xs font-black text-slate-900 flex items-center gap-1.5">
-              <UserCheck className="w-3.5 h-3.5 text-[#0891B2]" />
+            <div className="text-xs font-black text-zinc-100 flex items-center gap-1.5">
+              <UserCheck className="w-3.5 h-3.5 text-violet-300" />
               <span>MENTOR: {mentorSession.mentor.name}</span>
             </div>
-            <div className="text-[10px] font-mono text-slate-500">
+            <div className="text-[10px] font-mono text-zinc-400">
               UID: {user.uid || mentorSession.mentor.username} • Authorized Mentor Account
             </div>
           </div>
@@ -565,7 +565,7 @@ export const MentorPanel: React.FC = () => {
           <button
             type="button"
             onClick={() => fetchMentorData(false)}
-            className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1"
+            className="px-3 py-1.5 rounded-xl bg-[#16161F] hover:bg-white/[0.12] text-zinc-300 text-xs font-bold flex items-center gap-1"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoadingData ? 'animate-spin' : ''}`} />
             <span>Sync</span>
@@ -573,7 +573,7 @@ export const MentorPanel: React.FC = () => {
           <button
             type="button"
             onClick={() => handleMentorLogout(undefined, true)}
-            className="px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-black flex items-center gap-1"
+            className="px-3 py-1.5 rounded-xl bg-rose-500/12 border border-rose-500/30 text-rose-400 text-xs font-black flex items-center gap-1"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Exit</span>
@@ -591,8 +591,8 @@ export const MentorPanel: React.FC = () => {
               onClick={() => setTab(t.id)}
               className={`flex-shrink-0 px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 border transition-all ${
                 activeTab === t.id
-                  ? 'bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white border-transparent shadow-xs'
-                  : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                  ? 'bg-gradient-to-r from-[#13131C] to-[#21173D] text-white border-transparent shadow-xs'
+                  : 'bg-[#0D0D12] border-white/[0.09] text-zinc-400 hover:bg-white/[0.06]'
               }`}
             >
               {t.icon}
@@ -611,8 +611,8 @@ export const MentorPanel: React.FC = () => {
           });
           return (
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-            <div className="md:col-span-4 bg-white border border-slate-200 rounded-2xl p-3 space-y-2 max-h-[580px] overflow-y-auto">
-              <div className="text-xs font-black text-[#0891B2] px-2 pb-2 border-b border-slate-200">
+            <div className="md:col-span-4 bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-3 space-y-2 max-h-[580px] overflow-y-auto">
+              <div className="text-xs font-black text-violet-300 px-2 pb-2 border-b border-white/[0.09]">
                 USER THREADS ({filteredThreads.length})
               </div>
               <div className="flex flex-wrap gap-1 px-1">
@@ -636,7 +636,7 @@ export const MentorPanel: React.FC = () => {
                     className={`px-2 py-0.5 rounded-full text-[9px] font-black border transition-all ${
                       supportChannelFilter === chBtn.id
                         ? 'bg-teal-600 text-white border-teal-600'
-                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                        : 'bg-[#111117] text-zinc-400 border-white/[0.09] hover:bg-white/[0.09]'
                     }`}
                   >
                     {chBtn.label}
@@ -658,8 +658,8 @@ export const MentorPanel: React.FC = () => {
                         onClick={() => setSupportCategoryFilter(catKey)}
                         className={`px-2 py-0.5 rounded-full text-[9px] font-black border transition-all ${
                           supportCategoryFilter === catKey
-                            ? 'bg-[#0891B2] text-white border-[#0891B2]'
-                            : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                            ? 'bg-[#13131C] text-white border-[#13131C]'
+                            : 'bg-[#111117] text-zinc-400 border-white/[0.09] hover:bg-white/[0.09]'
                         }`}
                       >
                         {label} ({count})
@@ -669,7 +669,7 @@ export const MentorPanel: React.FC = () => {
                 )}
               </div>
               {filteredThreads.length === 0 ? (
-                <div className="py-10 text-center text-xs text-slate-500">No support chats in this category.</div>
+                <div className="py-10 text-center text-xs text-zinc-400">No support chats in this category.</div>
               ) : (
                 filteredThreads.map((th) => {
                   const badge = MENTOR_CAT_META[th.category];
@@ -680,15 +680,15 @@ export const MentorPanel: React.FC = () => {
                       onClick={() => setSelectedChatUserId(th.userId)}
                       className={`w-full p-2.5 rounded-xl border text-left transition-all ${
                         selectedChatUserId === th.userId
-                          ? 'bg-cyan-50 border-cyan-300'
-                          : 'bg-slate-50 border-slate-200'
+                          ? 'bg-violet-500/12 border-cyan-300'
+                          : 'bg-[#111117] border-white/[0.09]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1.5">
-                        <span className="text-xs font-black text-slate-900 truncate">{th.userNickname}</span>
+                        <span className="text-xs font-black text-zinc-100 truncate">{th.userNickname}</span>
                         <div className="flex items-center gap-1 flex-shrink-0">
                           {th.hasMentorChat && (
-                            <span className="px-1.5 py-0.2 rounded-full border border-teal-200 bg-teal-50 text-teal-700 text-[8px] font-black uppercase">
+                            <span className="px-1.5 py-0.2 rounded-full border border-violet-500/28 bg-violet-500/12 text-violet-400 text-[8px] font-black uppercase">
                               Mentor Chat
                             </span>
                           )}
@@ -698,20 +698,20 @@ export const MentorPanel: React.FC = () => {
                           {th.hasUnanswered && <span className="w-2 h-2 rounded-full bg-rose-500" />}
                         </div>
                       </div>
-                      <div className="text-[10px] font-mono text-slate-500">UID: {th.userUid}</div>
-                      <div className="text-[11px] text-slate-700 truncate mt-0.5">{th.lastMessage}</div>
+                      <div className="text-[10px] font-mono text-zinc-400">UID: {th.userUid}</div>
+                      <div className="text-[11px] text-zinc-300 truncate mt-0.5">{th.lastMessage}</div>
                     </button>
                   );
                 })
               )}
             </div>
 
-            <div className="md:col-span-8 bg-white border border-slate-200 rounded-2xl p-4 flex flex-col min-h-[500px] max-h-[580px]">
+            <div className="md:col-span-8 bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4 flex flex-col min-h-[500px] max-h-[580px]">
               {(() => {
                 const thread = supportThreads.find((t) => t.userId === selectedChatUserId);
                 if (!thread) {
                   return (
-                    <div className="flex-1 flex items-center justify-center text-xs text-slate-500">
+                    <div className="flex-1 flex items-center justify-center text-xs text-zinc-400">
                       Select a member thread from the left to reply.
                     </div>
                   );
@@ -756,24 +756,24 @@ export const MentorPanel: React.FC = () => {
 
                 return (
                   <>
-                    <div className="pb-2.5 border-b border-slate-200 flex items-center justify-between">
+                    <div className="pb-2.5 border-b border-white/[0.09] flex items-center justify-between">
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="font-black text-sm text-slate-900">{thread.userNickname}</span>
+                          <span className="font-black text-sm text-zinc-100">{thread.userNickname}</span>
                           <span className={`px-2 py-0.5 rounded-full border text-[9px] font-black uppercase ${MENTOR_CAT_META[thread.category].cls}`}>
                             {MENTOR_CAT_META[thread.category].label}
                           </span>
                           {thread.latestChannel === 'mentor_chat' && (
-                            <span className="px-2 py-0.5 rounded-full border border-teal-200 bg-teal-50 text-teal-700 text-[9px] font-black uppercase">
+                            <span className="px-2 py-0.5 rounded-full border border-violet-500/28 bg-violet-500/12 text-violet-400 text-[9px] font-black uppercase">
                               Mentor Chat
                             </span>
                           )}
                         </div>
-                        <div className="text-[10px] font-mono text-slate-500">
+                        <div className="text-[10px] font-mono text-zinc-400">
                           UID: {thread.userUid} • {thread.userPhone}
                         </div>
                       </div>
-                      <span className="px-2.5 py-1 rounded-full bg-cyan-50 border border-cyan-200 text-[#0891B2] text-[10px] font-black">
+                      <span className="px-2.5 py-1 rounded-full bg-violet-500/12 border border-violet-500/28 text-violet-300 text-[10px] font-black">
                         Mentor Reply Mode
                       </span>
                     </div>
@@ -787,8 +787,8 @@ export const MentorPanel: React.FC = () => {
                           <div
                             className={`max-w-[78%] rounded-2xl px-3.5 py-2 text-xs space-y-1.5 ${
                               m.sender === 'admin'
-                                ? 'bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white'
-                                : 'bg-slate-50 border border-slate-200 text-slate-800'
+                                ? 'bg-gradient-to-r from-[#13131C] to-[#21173D] text-white'
+                                : 'bg-[#111117] border border-white/[0.09] text-zinc-100'
                             }`}
                           >
                             {m.imageUrl && (
@@ -800,7 +800,7 @@ export const MentorPanel: React.FC = () => {
                             )}
                             {m.text && <div>{m.text}</div>}
                           </div>
-                          <span className="text-[10px] text-slate-500 mt-0.5 px-1">
+                          <span className="text-[10px] text-zinc-400 mt-0.5 px-1">
                             {m.sender === 'admin'
                               ? m.repliedByRole === 'mentor'
                                 ? `Mentor • ${m.repliedByName || 'Support'}`
@@ -812,8 +812,8 @@ export const MentorPanel: React.FC = () => {
                       ))}
                     </div>
 
-                    <form onSubmit={(e) => sendReply(e)} className="pt-2.5 border-t border-slate-200 flex gap-2">
-                      <label className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200 text-[#0891B2] flex items-center justify-center cursor-pointer flex-shrink-0">
+                    <form onSubmit={(e) => sendReply(e)} className="pt-2.5 border-t border-white/[0.09] flex gap-2">
+                      <label className="w-10 h-10 rounded-xl bg-[#111117] border border-white/[0.09] text-violet-300 flex items-center justify-center cursor-pointer flex-shrink-0">
                         <ImageIcon className="w-4 h-4" />
                         <input
                           type="file"
@@ -828,11 +828,11 @@ export const MentorPanel: React.FC = () => {
                         value={replyText}
                         onChange={(e) => setReplyText(e.target.value)}
                         placeholder="Type reply as Mentor..."
-                        className="flex-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"
+                        className="flex-1 px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-xs text-zinc-100"
                       />
                       <button
                         type="submit"
-                        className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-black text-xs flex items-center gap-1"
+                        className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#13131C] to-[#21173D] text-white font-black text-xs flex items-center gap-1"
                       >
                         <Send className="w-3.5 h-3.5" />
                         <span>Send</span>
@@ -849,7 +849,7 @@ export const MentorPanel: React.FC = () => {
         {/* 2. WITHDRAWALS QUEUE */}
         {activeTab === 'withdraws' && (
           <div className="space-y-3">
-            <div className="bg-white border border-slate-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
+            <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
               <div className="flex gap-1.5">
                 {(['pending', 'processing', 'all'] as const).map((f) => (
                   <button
@@ -858,23 +858,23 @@ export const MentorPanel: React.FC = () => {
                     onClick={() => setWdFilter(f)}
                     className={`px-3 py-1.5 rounded-xl text-xs font-bold border uppercase ${
                       wdFilter === f
-                        ? 'bg-cyan-50 border-cyan-400 text-[#0891B2]'
-                        : 'bg-slate-50 border-slate-200 text-slate-600'
+                        ? 'bg-violet-500/12 border-cyan-400 text-violet-300'
+                        : 'bg-[#111117] border-white/[0.09] text-zinc-400'
                     }`}
                   >
                     {f}
                   </button>
                 ))}
               </div>
-              <span className="text-xs font-mono text-slate-500">
+              <span className="text-xs font-mono text-zinc-400">
                 {filteredWithdraws.length} requests (Auto-syncs every 2.5s)
               </span>
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+            <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 text-[10px] font-black text-slate-500 uppercase border-b border-slate-200">
+                  <thead className="bg-[#111117] text-[10px] font-black text-zinc-400 uppercase border-b border-white/[0.09]">
                     <tr>
                       <th className="px-4 py-3">ORDER ID</th>
                       <th className="px-4 py-3">MEMBER</th>
@@ -885,41 +885,41 @@ export const MentorPanel: React.FC = () => {
                       <th className="px-4 py-3 text-right">ACTION</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200">
+                  <tbody className="divide-y divide-white/[0.08]">
                     {filteredWithdraws.length === 0 ? (
                       <tr>
-                        <td colSpan={7} className="py-8 text-center text-slate-500">
+                        <td colSpan={7} className="py-8 text-center text-zinc-400">
                           No matching withdrawal requests.
                         </td>
                       </tr>
                     ) : (
                       filteredWithdraws.map((w) => (
-                        <tr key={w.id} className="hover:bg-slate-50">
-                          <td className="px-4 py-3 font-mono font-bold text-[#0891B2]">{w.orderId}</td>
+                        <tr key={w.id} className="hover:bg-white/[0.06]">
+                          <td className="px-4 py-3 font-mono font-bold text-violet-300">{w.orderId}</td>
                           <td className="px-4 py-3">
-                            <div className="font-bold text-slate-900">{w.userName}</div>
-                            <div className="text-[10px] font-mono text-slate-500">{w.userPhone}</div>
+                            <div className="font-bold text-zinc-100">{w.userName}</div>
+                            <div className="text-[10px] font-mono text-zinc-400">{w.userPhone}</div>
                           </td>
-                          <td className="px-4 py-3 font-mono font-black text-rose-600 tabular-nums">
+                          <td className="px-4 py-3 font-mono font-black text-rose-400 tabular-nums">
                             <div>৳{Number(w.amount || 0).toFixed(2)}</div>
                             {Number(w.usdAmount || 0) > 0 && (
-                              <div className="text-[10px] text-slate-500">
+                              <div className="text-[10px] text-zinc-400">
                                 ${Number(w.usdAmount || 0).toFixed(2)}
                               </div>
                             )}
                           </td>
                           <td className="px-4 py-3">
-                            <div className="font-bold text-slate-800">{w.method}</div>
-                            <div className="text-[10px] font-mono text-slate-500">{w.number}</div>
+                            <div className="font-bold text-zinc-100">{w.method}</div>
+                            <div className="text-[10px] font-mono text-zinc-400">{w.number}</div>
                           </td>
                           <td className="px-4 py-3">
                             <span
                               className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${
                                 w.status === 'completed'
-                                  ? 'bg-emerald-50 text-emerald-700'
+                                  ? 'bg-emerald-500/12 text-emerald-400'
                                   : w.status === 'rejected'
-                                  ? 'bg-rose-50 text-rose-700'
-                                  : 'bg-cyan-50 text-[#0891B2]'
+                                  ? 'bg-rose-500/12 text-rose-400'
+                                  : 'bg-violet-500/12 text-violet-300'
                               }`}
                             >
                               {w.status}
@@ -932,10 +932,10 @@ export const MentorPanel: React.FC = () => {
                                 value={wdNoteDrafts[w.id] || ''}
                                 onChange={(e) => setWdNoteDrafts((p) => ({ ...p, [w.id]: e.target.value }))}
                                 placeholder="Reason / note..."
-                                className="px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px] w-36"
+                                className="px-2.5 py-1.5 rounded-lg bg-[#111117] border border-white/[0.09] text-[11px] w-36"
                               />
                             ) : (
-                              <span className="text-[11px] text-slate-500">{w.rejectionReason || w.adminNote || '—'}</span>
+                              <span className="text-[11px] text-zinc-400">{w.rejectionReason || w.adminNote || '—'}</span>
                             )}
                           </td>
                           <td className="px-4 py-3 text-right">
@@ -955,7 +955,7 @@ export const MentorPanel: React.FC = () => {
                                         fetchMentorData(true);
                                       }
                                     }}
-                                    className="px-2.5 py-1 rounded-lg bg-cyan-50 border border-cyan-200 text-[#0891B2] text-[10px] font-black"
+                                    className="px-2.5 py-1 rounded-lg bg-violet-500/12 border border-violet-500/28 text-violet-300 text-[10px] font-black"
                                   >
                                     PROCESSING
                                   </button>
@@ -1012,111 +1012,111 @@ export const MentorPanel: React.FC = () => {
                   fetchMentorData(true);
                 }
               }}
-              className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3"
+              className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4 space-y-3"
             >
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-black text-[#0891B2] uppercase">
+                <h3 className="text-xs font-black text-violet-300 uppercase">
                   Generate Gift Code (Budget Capped)
                 </h3>
-                <span className="px-2.5 py-1 rounded-lg bg-cyan-50 border border-cyan-200 text-[#0891B2] text-[11px] font-mono font-black">
+                <span className="px-2.5 py-1 rounded-lg bg-violet-500/12 border border-violet-500/28 text-violet-300 text-[11px] font-mono font-black">
                   Remaining: ৳{remainingBudget.toFixed(0)} / ৳{Number(mentorSession.mentor.giftCodeBudget || 0).toFixed(0)}
                 </span>
               </div>
 
               <div className="grid grid-cols-2 gap-2.5 text-xs">
                 <div>
-                  <label className="text-[10px] font-bold text-slate-500 block mb-1">CODE</label>
+                  <label className="text-[10px] font-bold text-zinc-400 block mb-1">CODE</label>
                   <input
                     type="text"
                     required
                     value={giftCodeInput}
                     onChange={(e) => setGiftCodeInput(e.target.value.toUpperCase())}
                     placeholder="MNT777GIFT"
-                    className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono font-black uppercase"
+                    className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] font-mono font-black uppercase"
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-slate-500 block mb-1">TARGET UID (Optional)</label>
+                  <label className="text-[10px] font-bold text-zinc-400 block mb-1">TARGET UID (Optional)</label>
                   <input
                     type="text"
                     value={giftTargetUid}
                     onChange={(e) => setGiftTargetUid(e.target.value.toUpperCase())}
                     placeholder="Blank = All"
-                    className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono uppercase"
+                    className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] font-mono uppercase"
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-slate-500 block mb-1">REWARD PER CLAIM ৳</label>
+                  <label className="text-[10px] font-bold text-zinc-400 block mb-1">REWARD PER CLAIM ৳</label>
                   <input
                     type="number"
                     min={1}
                     required
                     value={giftAmtInput}
                     onChange={(e) => setGiftAmtInput(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono font-bold"
+                    className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] font-mono font-bold"
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-slate-500 block mb-1">MAX CLAIMS</label>
+                  <label className="text-[10px] font-bold text-zinc-400 block mb-1">MAX CLAIMS</label>
                   <input
                     type="number"
                     min={1}
                     required
                     value={giftMaxClaims}
                     onChange={(e) => setGiftMaxClaims(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono font-bold"
+                    className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] font-mono font-bold"
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-slate-500 block mb-1">TURNOVER ৳</label>
+                  <label className="text-[10px] font-bold text-zinc-400 block mb-1">TURNOVER ৳</label>
                   <input
                     type="number"
                     min={0}
                     value={giftTurnoverInput}
                     onChange={(e) => setGiftTurnoverInput(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono font-bold"
+                    className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] font-mono font-bold"
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-slate-500 block mb-1">REASON</label>
+                  <label className="text-[10px] font-bold text-zinc-400 block mb-1">REASON</label>
                   <input
                     type="text"
                     value={giftReason}
                     onChange={(e) => setGiftReason(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200"
+                    className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09]"
                   />
                 </div>
               </div>
 
               <button
                 type="submit"
-                className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-black text-xs"
+                className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#13131C] to-[#21173D] text-white font-black text-xs"
               >
                 CREATE GIFT CODE
               </button>
             </form>
 
-            <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-2.5">
-              <h3 className="text-xs font-black text-slate-700 uppercase">
+            <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4 space-y-2.5">
+              <h3 className="text-xs font-black text-zinc-300 uppercase">
                 My Generated Gift Codes ({myGiftCodes.length})
               </h3>
               {myGiftCodes.length === 0 ? (
-                <div className="py-10 text-center text-xs text-slate-500">No gift codes created yet.</div>
+                <div className="py-10 text-center text-xs text-zinc-400">No gift codes created yet.</div>
               ) : (
                 <div className="space-y-2 max-h-[320px] overflow-y-auto">
                   {myGiftCodes.map((g) => (
                     <div
                       key={g.code}
-                      className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs"
+                      className="p-2.5 rounded-xl bg-[#111117] border border-white/[0.09] flex items-center justify-between text-xs"
                     >
                       <div>
-                        <div className="font-mono font-black text-[#0891B2]">{g.code}</div>
-                        <div className="text-[10px] text-slate-500">
+                        <div className="font-mono font-black text-violet-300">{g.code}</div>
+                        <div className="text-[10px] text-zinc-400">
                           ৳{g.amount} • {g.claimedCount}/{g.maxClaims} claimed{' '}
                           {g.targetUid ? `• UID ${g.targetUid}` : ''}
                         </div>
                       </div>
-                      <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-black">
+                      <span className="px-2 py-0.5 rounded bg-emerald-500/12 text-emerald-400 text-[10px] font-black">
                         {g.active !== false ? 'ACTIVE' : 'ENDED'}
                       </span>
                     </div>
@@ -1130,32 +1130,32 @@ export const MentorPanel: React.FC = () => {
         {/* 4. DAILY STATS (COUNTS ONLY — ZERO MONETARY TOTALS) */}
         {activeTab === 'stats' && (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="bg-white border border-slate-200 rounded-2xl p-5">
-              <div className="text-[11px] font-black text-slate-500 uppercase">
+            <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-5">
+              <div className="text-[11px] font-black text-zinc-400 uppercase">
                 Today&apos;s Registrations
               </div>
-              <div className="text-3xl font-mono font-black text-[#0891B2] mt-2 tabular-nums">
+              <div className="text-3xl font-mono font-black text-violet-300 mt-2 tabular-nums">
                 {countsOnly.todayRegistrationsCount}
               </div>
-              <div className="text-[11px] text-slate-500 mt-1">New member accounts joined today</div>
+              <div className="text-[11px] text-zinc-400 mt-1">New member accounts joined today</div>
             </div>
-            <div className="bg-white border border-slate-200 rounded-2xl p-5">
-              <div className="text-[11px] font-black text-slate-500 uppercase">
+            <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-5">
+              <div className="text-[11px] font-black text-zinc-400 uppercase">
                 Binary / USDT Depositors
               </div>
-              <div className="text-3xl font-mono font-black text-emerald-600 mt-2 tabular-nums">
+              <div className="text-3xl font-mono font-black text-emerald-400 mt-2 tabular-nums">
                 {countsOnly.binaryDepositorsCount}
               </div>
-              <div className="text-[11px] text-slate-500 mt-1">Unique accounts via USDT / Binary</div>
+              <div className="text-[11px] text-zinc-400 mt-1">Unique accounts via USDT / Binary</div>
             </div>
-            <div className="bg-white border border-slate-200 rounded-2xl p-5">
-              <div className="text-[11px] font-black text-slate-500 uppercase">
+            <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-5">
+              <div className="text-[11px] font-black text-zinc-400 uppercase">
                 bKash &amp; Nagad Depositors
               </div>
-              <div className="text-3xl font-mono font-black text-rose-600 mt-2 tabular-nums">
+              <div className="text-3xl font-mono font-black text-rose-400 mt-2 tabular-nums">
                 {countsOnly.bkashNagadDepositorsCount}
               </div>
-              <div className="text-[11px] text-slate-500 mt-1">Unique accounts via bKash / Nagad</div>
+              <div className="text-[11px] text-zinc-400 mt-1">Unique accounts via bKash / Nagad</div>
             </div>
           </div>
         )}
@@ -1176,12 +1176,12 @@ export const MentorPanel: React.FC = () => {
                 setNoticeMessage('');
               }
             }}
-            className="max-w-xl bg-white border border-slate-200 rounded-2xl p-5 space-y-3.5"
+            className="max-w-xl bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-5 space-y-3.5"
           >
-            <h3 className="text-xs font-black text-[#0891B2] uppercase">Send Broadcast / User Notice</h3>
+            <h3 className="text-xs font-black text-violet-300 uppercase">Send Broadcast / User Notice</h3>
             <div className="space-y-3 text-xs">
               <div>
-                <label className="text-[11px] font-bold text-slate-500 block mb-1">
+                <label className="text-[11px] font-bold text-zinc-400 block mb-1">
                   Target UID (Type &quot;ALL&quot; for everyone, or a member UID)
                 </label>
                 <input
@@ -1189,34 +1189,34 @@ export const MentorPanel: React.FC = () => {
                   required
                   value={noticeTargetUid}
                   onChange={(e) => setNoticeTargetUid(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono font-bold"
+                  className="w-full px-3 py-2.5 rounded-xl bg-[#111117] border border-white/[0.09] font-mono font-bold"
                 />
               </div>
               <div>
-                <label className="text-[11px] font-bold text-slate-500 block mb-1">Title</label>
+                <label className="text-[11px] font-bold text-zinc-400 block mb-1">Title</label>
                 <input
                   type="text"
                   required
                   value={noticeTitle}
                   onChange={(e) => setNoticeTitle(e.target.value)}
                   placeholder="Official Support Update"
-                  className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold"
+                  className="w-full px-3 py-2.5 rounded-xl bg-[#111117] border border-white/[0.09] font-bold"
                 />
               </div>
               <div>
-                <label className="text-[11px] font-bold text-slate-500 block mb-1">Message</label>
+                <label className="text-[11px] font-bold text-zinc-400 block mb-1">Message</label>
                 <textarea
                   rows={4}
                   required
                   value={noticeMessage}
                   onChange={(e) => setNoticeMessage(e.target.value)}
                   placeholder="Write announcement message..."
-                  className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200"
+                  className="w-full px-3 py-2.5 rounded-xl bg-[#111117] border border-white/[0.09]"
                 />
               </div>
               <button
                 type="submit"
-                className="w-full py-3 rounded-xl bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-black text-xs"
+                className="w-full py-3 rounded-xl bg-gradient-to-r from-[#13131C] to-[#21173D] text-white font-black text-xs"
               >
                 SEND NOTIFICATION
               </button>
@@ -1227,7 +1227,7 @@ export const MentorPanel: React.FC = () => {
         {/* 6. REGISTERED USERS LIST — FULL OVERVIEW & LIVE SYNC */}
         {activeTab === 'users' && (
           <div className="space-y-3">
-            <div className="bg-white border border-slate-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
+            <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
               <div className="relative flex-1 max-w-sm">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
@@ -1235,18 +1235,18 @@ export const MentorPanel: React.FC = () => {
                   value={userSearch}
                   onChange={(e) => setUserSearch(e.target.value)}
                   placeholder="Search UID, phone, IP, or device..."
-                  className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs"
+                  className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-xs"
                 />
               </div>
-              <span className="text-xs font-mono text-slate-500">
+              <span className="text-xs font-mono text-zinc-400">
                 {filteredUsers.length} members • Live Auto-Sync (2.5s)
               </span>
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+            <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 text-[10px] font-black text-slate-500 uppercase border-b border-slate-200">
+                  <thead className="bg-[#111117] text-[10px] font-black text-zinc-400 uppercase border-b border-white/[0.09]">
                     <tr>
                       <th className="px-4 py-3">MEMBER</th>
                       <th className="px-4 py-3">BALANCES &amp; DEP / WD</th>
@@ -1256,11 +1256,11 @@ export const MentorPanel: React.FC = () => {
                       <th className="px-4 py-3 text-right">CONTROLS</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200">
+                  <tbody className="divide-y divide-white/[0.08]">
                     {filteredUsers.map((u) => (
-                      <tr key={u.id} className="hover:bg-slate-50 align-top">
+                      <tr key={u.id} className="hover:bg-white/[0.06] align-top">
                         <td className="px-4 py-3">
-                          <div className="font-bold text-slate-900 flex flex-wrap items-center gap-1.5">
+                          <div className="font-bold text-zinc-100 flex flex-wrap items-center gap-1.5">
                             <span>{u.nickname}</span>
                             {u.isBanned && (
                               <span className="px-1.5 py-0.2 rounded bg-rose-600 text-white text-[9px] font-black">
@@ -1268,7 +1268,7 @@ export const MentorPanel: React.FC = () => {
                               </span>
                             )}
                           </div>
-                          <div className="text-[10px] font-mono text-slate-500">
+                          <div className="text-[10px] font-mono text-zinc-400">
                             UID: {u.uid} • {u.phone}
                           </div>
                           <div className="text-[10px] font-mono text-slate-400 mt-0.5">
@@ -1276,76 +1276,76 @@ export const MentorPanel: React.FC = () => {
                           </div>
                         </td>
                         <td className="px-4 py-3 font-mono tabular-nums min-w-[140px]">
-                          <div className="font-black text-[#0891B2]">
+                          <div className="font-black text-violet-300">
                             Bal: ৳{Number(u.balance || 0).toFixed(2)}
                           </div>
                           {Number(u.lockedBalance || 0) > 0 && (
-                            <div className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-50 border border-amber-300 text-amber-800 text-[9px] font-black mt-0.5">
+                            <div className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/12 border border-amber-500/35 text-amber-400 text-[9px] font-black mt-0.5">
                               <Lock className="w-2.5 h-2.5" />
                               <span>Hold: ৳{Number(u.lockedBalance || 0).toFixed(2)}</span>
                             </div>
                           )}
-                          <div className="text-[10px] text-emerald-700 font-bold mt-0.5">
+                          <div className="text-[10px] text-emerald-400 font-bold mt-0.5">
                             Dep: ৳{Number(u.totalDeposited || 0).toFixed(2)}
                           </div>
-                          <div className="text-[10px] text-rose-600 font-bold">
+                          <div className="text-[10px] text-rose-400 font-bold">
                             WD: ৳{Number(u.totalWithdrawn || 0).toFixed(2)}
                           </div>
                         </td>
                         <td className="px-4 py-3 min-w-[195px]">
-                          <div className="font-mono text-[10px] font-bold text-slate-800 space-y-0.5 tabular-nums">
+                          <div className="font-mono text-[10px] font-bold text-zinc-100 space-y-0.5 tabular-nums">
                             <div>
-                              L1: <span className="text-[#0891B2]">{u.l1Depositors || 0}</span> · ৳{Math.round(u.l1Deposit || 0).toLocaleString()}
+                              L1: <span className="text-violet-300">{u.l1Depositors || 0}</span> · ৳{Math.round(u.l1Deposit || 0).toLocaleString()}
                             </div>
                             <div>
-                              L2: <span className="text-[#0891B2]">{u.l2Depositors || 0}</span> · ৳{Math.round(u.l2Deposit || 0).toLocaleString()}
+                              L2: <span className="text-violet-300">{u.l2Depositors || 0}</span> · ৳{Math.round(u.l2Deposit || 0).toLocaleString()}
                             </div>
                             <div>
-                              L3: <span className="text-[#0891B2]">{u.l3Depositors || 0}</span> · ৳{Math.round(u.l3Deposit || 0).toLocaleString()}
+                              L3: <span className="text-violet-300">{u.l3Depositors || 0}</span> · ৳{Math.round(u.l3Deposit || 0).toLocaleString()}
                             </div>
                           </div>
                           <div className="mt-1 flex flex-wrap items-center gap-1">
                             <span
                               className={`px-1.5 py-0.5 rounded text-[9px] font-black border tabular-nums ${
                                 u.allLevels25Ok && (u.totalDepositors || 0) >= 5
-                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                  : 'bg-slate-100 text-slate-700 border-slate-200'
+                                  ? 'bg-emerald-500/12 text-emerald-400 border-emerald-500/30'
+                                  : 'bg-[#16161F] text-zinc-300 border-white/[0.09]'
                               }`}
                             >
                               {u.totalDepositors || 0}/5 · ৳{Math.round(u.totalTeamDeposit || 0).toLocaleString()} {u.allLevels25Ok ? '· 25%+ OK' : '· Need 25%+'}
                             </span>
                             {u.teamDirty ? (
-                              <span className="px-1.5 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-700 text-[9px] font-black">
+                              <span className="px-1.5 py-0.5 rounded bg-rose-500/12 border border-rose-500/30 text-rose-400 text-[9px] font-black">
                                 Team Same IP/VPN
                               </span>
                             ) : (
-                              <span className="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 text-[9px] font-black">
+                              <span className="px-1.5 py-0.5 rounded bg-emerald-500/12 border border-emerald-500/30 text-emerald-400 text-[9px] font-black">
                                 Team Clean
                               </span>
                             )}
                           </div>
                         </td>
                         <td className="px-4 py-3 min-w-[175px]">
-                          <div className="text-[11px] font-bold text-slate-800">{u.deviceName}</div>
+                          <div className="text-[11px] font-bold text-zinc-100">{u.deviceName}</div>
                           <div className="flex flex-wrap items-center gap-1 mt-1">
-                            <span className="text-[10px] font-mono font-bold text-[#0891B2]">{u.lastIp}</span>
+                            <span className="text-[10px] font-mono font-bold text-violet-300">{u.lastIp}</span>
                             {u.sameIpCount >= 2 && (
-                              <span className="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-300 text-amber-900 text-[9px] font-black">
+                              <span className="px-1.5 py-0.5 rounded bg-amber-500/12 border border-amber-500/35 text-amber-400 text-[9px] font-black">
                                 SAME IP ({u.sameIpCount})
                               </span>
                             )}
                             {u.isVpn ? (
-                              <span className="px-1.5 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-700 text-[9px] font-black">
+                              <span className="px-1.5 py-0.5 rounded bg-rose-500/12 border border-rose-500/30 text-rose-400 text-[9px] font-black">
                                 USE VPN
                               </span>
                             ) : (
-                              <span className="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 text-[9px] font-black">
+                              <span className="px-1.5 py-0.5 rounded bg-emerald-500/12 border border-emerald-500/30 text-emerald-400 text-[9px] font-black">
                                 CLEAN IP
                               </span>
                             )}
                           </div>
                           {u.registeredIp && u.registeredIp !== u.lastIp && (
-                            <div className="text-[10px] font-mono text-slate-500 mt-0.5">
+                            <div className="text-[10px] font-mono text-zinc-400 mt-0.5">
                               Reg: {u.registeredIp}
                             </div>
                           )}
@@ -1356,8 +1356,8 @@ export const MentorPanel: React.FC = () => {
                                   key={peerUid}
                                   className={`px-1.5 py-0.2 rounded font-mono text-[9px] font-bold border ${
                                     peerUid === u.uid
-                                      ? 'bg-[#0891B2] text-white border-[#0891B2]'
-                                      : 'bg-amber-50 text-amber-800 border-amber-200'
+                                      ? 'bg-[#13131C] text-white border-[#13131C]'
+                                      : 'bg-amber-500/12 text-amber-400 border-amber-500/30'
                                   }`}
                                 >
                                   {peerUid}
@@ -1366,7 +1366,7 @@ export const MentorPanel: React.FC = () => {
                             </div>
                           )}
                         </td>
-                        <td className="px-4 py-3 font-mono text-[11px] text-slate-700 tabular-nums">
+                        <td className="px-4 py-3 font-mono text-[11px] text-zinc-300 tabular-nums">
                           {Number(u.turnoverCompleted || 0).toFixed(0)} /{' '}
                           {Number(u.turnoverRequired || 0).toFixed(0)}
                         </td>
@@ -1409,7 +1409,7 @@ export const MentorPanel: React.FC = () => {
                               onChange={(e) =>
                                 setTurnoverDrafts((p) => ({ ...p, [u.id]: e.target.value }))
                               }
-                              className="w-20 px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-mono"
+                              className="w-20 px-2 py-1 rounded-lg bg-[#111117] border border-white/[0.09] text-[11px] font-mono"
                             />
                             <button
                               type="button"
@@ -1424,7 +1424,7 @@ export const MentorPanel: React.FC = () => {
                                   fetchMentorData(true);
                                 }
                               }}
-                              className="px-2.5 py-1 rounded-lg bg-[#0891B2] text-white text-[10px] font-black"
+                              className="px-2.5 py-1 rounded-lg bg-[#13131C] text-white text-[10px] font-black"
                             >
                               Set Req
                             </button>
@@ -1442,8 +1442,8 @@ export const MentorPanel: React.FC = () => {
                               }}
                               className={`px-2.5 py-1 rounded-lg text-[10px] font-black ${
                                 u.isBanned
-                                  ? 'bg-emerald-50 border border-emerald-200 text-emerald-700'
-                                  : 'bg-rose-50 border border-rose-200 text-rose-700'
+                                  ? 'bg-emerald-500/12 border border-emerald-500/30 text-emerald-400'
+                                  : 'bg-rose-500/12 border border-rose-500/30 text-rose-400'
                               }`}
                             >
                               {u.isBanned ? 'Unban' : 'Ban'}

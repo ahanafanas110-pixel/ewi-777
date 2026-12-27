@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Award, Trophy, User as UserIcon } from 'lucide-react';
+import { Award, Crown, Trophy, User as UserIcon } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { apiUrl } from '../utils/phoneAndApi';
 import { getTranslation } from '../utils/i18n';
@@ -96,11 +96,11 @@ function getGameThumb(gameKey: string): string {
 }
 
 const AVATAR_GRADIENTS = [
-  'from-cyan-500 to-teal-600',
-  'from-rose-500 to-orange-500',
-  'from-indigo-500 to-blue-600',
-  'from-emerald-500 to-teal-600',
-  'from-amber-500 to-orange-600'
+  'from-violet-700 to-purple-950',
+  'from-zinc-600 to-zinc-900',
+  'from-purple-700 to-indigo-950',
+  'from-amber-700/80 to-stone-900',
+  'from-slate-600 to-slate-900'
 ];
 
 const FALLBACK_TICKER_PHONES = [
@@ -399,7 +399,7 @@ export const HomeLiveBoard: React.FC = () => {
           src={avatarUrl}
           alt={label}
           referrerPolicy="no-referrer"
-          className={`${sizeClass} rounded-full object-cover flex-shrink-0 bg-slate-100`}
+          className={`${sizeClass} rounded-full object-cover flex-shrink-0 bg-[#16161F]`}
         />
       );
     }
@@ -428,31 +428,31 @@ export const HomeLiveBoard: React.FC = () => {
       <section className="space-y-2.5">
         <div className="flex items-center justify-between px-0.5">
           <div className="flex items-center gap-2">
-            <span aria-hidden="true" className="w-1 h-4 rounded-full bg-cyan-600 flex-shrink-0" />
-            <h3 className="font-black text-slate-900 text-sm tracking-tight">
+            <Award className="w-4 h-4 text-violet-400 flex-shrink-0" />
+            <h3 className="font-bold text-white text-sm tracking-tight">
               {getTranslation(language, 'winningInformation')}
             </h3>
           </div>
-          <span className="text-[10px] font-black tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-md">
-            LIVE FEED
+          <span className="text-[10.5px] font-medium text-emerald-400">
+            Live payouts
           </span>
         </div>
 
-        <div className="space-y-2 overflow-hidden">
+        <div className="space-y-1.5 overflow-hidden">
           {visibleWins.map((row, idx) => (
             <div
               key={`${row.id}_${tickIndex + idx}`}
-              className="bg-white rounded-2xl px-3 py-2.5 border border-slate-200/75 shadow-[0_3px_10px_rgba(15,23,42,0.03)] flex items-center justify-between gap-2.5 transition-all duration-300"
+              className="dw-glass-card rounded-xl px-3 py-2.5 flex items-center justify-between gap-2.5 transition-colors duration-200"
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                {renderAvatar(row.avatar, row.displayName, tickIndex + idx, 'w-10 h-10 border border-slate-200')}
-                <span className="text-xs font-extrabold text-slate-800 truncate max-w-[110px] tabular-nums">
+                {renderAvatar(row.avatar, row.displayName, tickIndex + idx, 'w-9 h-9 border border-white/[0.12]')}
+                <span className="text-xs font-semibold text-zinc-200 truncate max-w-[110px] tabular-nums">
                   {row.displayName}
                 </span>
               </div>
 
-              <div className="flex items-center gap-3 flex-shrink-0">
-                <div className="w-11 h-11 rounded-xl overflow-hidden bg-slate-900/5 ring-1 ring-inset ring-black/10 shadow-xs flex-shrink-0">
+              <div className="flex items-center gap-2.5 flex-shrink-0">
+                <div className="w-10 h-10 rounded-lg overflow-hidden bg-[#141320] border border-white/[0.1] flex-shrink-0">
                   <img
                     src={getGameThumb(row.game)}
                     alt={row.game}
@@ -461,10 +461,10 @@ export const HomeLiveBoard: React.FC = () => {
                   />
                 </div>
                 <div className="text-right min-w-[96px]">
-                  <div className="text-xs font-black text-slate-900 tabular-nums">
+                  <div className="text-xs font-bold font-display text-white tabular-nums">
                     {getTranslation(language, 'receiveLabel')} ৳{row.amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </div>
-                  <div className="text-[10px] font-semibold text-slate-400">
+                  <div className="text-[10px] font-medium text-zinc-400">
                     {getTranslation(language, 'winningAmount')}
                   </div>
                 </div>
@@ -478,50 +478,45 @@ export const HomeLiveBoard: React.FC = () => {
       <section className="space-y-3">
         <div className="flex items-center justify-between px-0.5">
           <div className="flex items-center gap-2">
-            <img
-              src="/assets/trophy_transparent.png"
-              alt="Earnings Champion Trophy"
-              className="w-8 h-8 object-contain drop-shadow-[0_4px_10px_rgba(249,115,22,0.38)] flex-shrink-0 -my-1"
-            />
-            <h3 className="font-black text-slate-900 text-sm tracking-tight">
+            <Trophy className="w-4 h-4 text-[#E5C88B] flex-shrink-0" />
+            <h3 className="font-bold font-display text-white text-[15px] tracking-tight">
               {getTranslation(language, 'todaysEarningsChart')}
             </h3>
           </div>
-          <span className="text-[11px] font-black tracking-widest uppercase text-[#0891B2] bg-cyan-50/90 border border-cyan-200/80 px-2.5 py-0.5 rounded-md">
-            TOP 10
+          <span className="text-[11px] font-semibold text-zinc-400">
+            Top 10
           </span>
         </div>
 
         {realTopTen.length === 0 ? (
-          <div className="bg-white rounded-2xl p-5 border border-slate-200 text-center text-xs text-slate-500 font-semibold">
+          <div className="bg-[#0D0D12] rounded-xl p-5 border border-white/[0.08] text-center text-xs text-zinc-400 font-medium">
             No member balances recorded yet.
           </div>
         ) : (
           <div className="space-y-3">
-            {/* Top 3 Championship Podium — Light Mode 3D Stepped Studio Stage */}
-            <div className="relative rounded-3xl bg-gradient-to-b from-[#F0FDFA] via-white to-[#EEF7FB] border border-cyan-200/90 shadow-[0_12px_32px_rgba(8,145,178,0.10)] overflow-hidden pt-7 px-3 pb-0">
-              {/* Soft Pearl-Cyan & Gold Studio Lighting Backdrop */}
+            {/* Top 3 Smoked Obsidian Glass & Champagne-Amethyst Podium */}
+            <div className="relative rounded-2xl dw-glass-accent overflow-hidden pt-6 px-3 pb-0">
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_14%,rgba(6,182,212,0.14),transparent_58%),radial-gradient(ellipse_at_50%_90%,rgba(245,158,11,0.12),transparent_48%)]"
+                className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(167,139,250,0.22),transparent_62%)]"
               />
 
-              <div className="relative z-10 grid grid-cols-3 items-end gap-0">
-                {/* Rank #2 Left Pedestal (Sapphire Blue Ring) */}
+              <div className="relative z-10 grid grid-cols-3 items-end gap-1.5">
+                {/* Rank #2 Left Pedestal */}
                 <div className="flex flex-col items-center">
                   <div className="flex flex-col items-center px-1 pb-2.5 text-center w-full">
-                    <div className="w-[62px] h-[62px] sm:w-[70px] sm:h-[70px] rounded-full overflow-hidden border-[2.5px] border-[#2563EB] bg-white shadow-[0_8px_18px_rgba(37,99,235,0.22)]">
+                    <div className="w-[58px] h-[58px] sm:w-[64px] sm:h-[64px] rounded-full overflow-hidden border-2 border-zinc-400/75 bg-[#141320] shadow-[0_6px_18px_rgba(0,0,0,0.55)]">
                       <img
                         src={top2?.avatar || podiumSilverAvatarImg}
                         alt={top2?.displayName || 'Rank 2'}
                         referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover scale-[1.08]"
+                        className="w-full h-full object-cover scale-[1.06]"
                       />
                     </div>
-                    <div className="mt-2 text-[11px] sm:text-xs font-black text-slate-900 truncate max-w-full tracking-tight">
+                    <div className="mt-2 text-[11px] font-semibold text-zinc-200 truncate max-w-full">
                       {top2 ? top2.displayName : 'Open Spot'}
                     </div>
-                    <div className="mt-0.5 text-[11px] sm:text-xs font-black text-[#D97706] tabular-nums truncate max-w-full">
+                    <div className="mt-0.5 text-[11px] font-bold text-zinc-300 tabular-nums truncate max-w-full">
                       {top2
                         ? `৳${top2.balance.toLocaleString('en-US', {
                             minimumFractionDigits: 2,
@@ -531,70 +526,32 @@ export const HomeLiveBoard: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Stepped Light 3D Column #02 */}
-                  <div className="w-full">
-                    <div
-                      className="h-3.5 bg-gradient-to-b from-[#DBEAFE] to-[#BFDBFE] border-t border-white"
-                      style={{ clipPath: 'polygon(6% 0%, 100% 0%, 100% 100%, 0% 100%)' }}
-                    />
-                    <div className="h-[104px] bg-gradient-to-b from-[#EFF6FF] via-[#E2E8F0] to-[#CBD5E1] border-l border-white/90 flex items-center justify-center relative">
-                      <span className="text-[38px] sm:text-[42px] font-black text-blue-900/20 tracking-tighter leading-none select-none tabular-nums">
-                        02
-                      </span>
-                    </div>
+                  <div className="w-full rounded-t-xl bg-gradient-to-b from-[#1E1D2A] to-[#0E0D15] border-t border-x border-white/[0.12] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] h-[88px] flex flex-col items-center justify-center">
+                    <span className="text-[32px] font-bold font-display text-zinc-400/55 tracking-tight leading-none select-none tabular-nums">
+                      02
+                    </span>
                   </div>
                 </div>
 
-                {/* Rank #1 Center Hero Pedestal (Gold Ring + Tilted Crown + Tallest 01 Column) */}
+                {/* Rank #1 Center Pedestal */}
                 <div className="flex flex-col items-center relative z-10">
                   <div className="flex flex-col items-center px-1 pb-2.5 text-center w-full">
-                    <div className="relative">
-                      {/* 3D Gold Crown with Green Emerald Star Gem */}
-                      <svg
-                        viewBox="0 0 64 48"
-                        aria-hidden="true"
-                        className="w-8 h-6 sm:w-9 sm:h-7 absolute -top-3.5 -left-2 -rotate-[22deg] z-20 drop-shadow-[0_3px_8px_rgba(245,158,11,0.45)]"
-                      >
-                        <defs>
-                          <linearGradient id="podiumCrownGold" x1="0" y1="0" x2="1" y2="1">
-                            <stop offset="0%" stopColor="#FEF08A" />
-                            <stop offset="50%" stopColor="#FBBF24" />
-                            <stop offset="100%" stopColor="#D97706" />
-                          </linearGradient>
-                        </defs>
-                        <path
-                          d="M8 38L4 14L20 24L32 7L44 24L60 14L56 38Z"
-                          fill="url(#podiumCrownGold)"
-                          stroke="#B45309"
-                          strokeWidth="2"
-                          strokeLinejoin="round"
-                        />
-                        <rect x="8" y="38" width="48" height="6" rx="3" fill="#D97706" />
-                        <circle cx="4" cy="13" r="3" fill="#FDE047" />
-                        <circle cx="32" cy="6" r="3.5" fill="#FEF08A" />
-                        <circle cx="60" cy="13" r="3" fill="#FDE047" />
-                        <polygon
-                          points="32,19 34.4,24.4 40.2,25 35.8,28.8 37.1,34.5 32,31.4 26.9,34.5 28.2,28.8 23.8,25 29.6,24.4"
-                          fill="#22C55E"
-                          stroke="#14532D"
-                          strokeWidth="1"
-                        />
-                      </svg>
-
-                      <div className="w-[74px] h-[74px] sm:w-[84px] sm:h-[84px] rounded-full overflow-hidden border-[3px] border-[#F59E0B] bg-white shadow-[0_10px_24px_rgba(245,158,11,0.30)]">
+                    <div className="relative flex flex-col items-center">
+                      <Crown className="w-5 h-5 text-[#E5C88B] mb-1 stroke-[2]" />
+                      <div className="w-[70px] h-[70px] sm:w-[78px] sm:h-[78px] rounded-full overflow-hidden border-2 border-[#E5C88B]/80 bg-[#161026] shadow-[0_0_28px_rgba(216,190,139,0.28)]">
                         <img
                           src={top1?.avatar || podiumKingAvatarImg}
                           alt={top1?.displayName || 'Rank 1'}
                           referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover scale-[1.08]"
+                          className="w-full h-full object-cover scale-[1.06]"
                         />
                       </div>
                     </div>
 
-                    <div className="mt-2 text-xs sm:text-[13px] font-black text-[#B45309] truncate max-w-full tracking-tight">
+                    <div className="mt-2 text-xs font-bold text-white truncate max-w-full">
                       {top1 ? top1.displayName : 'Open Spot'}
                     </div>
-                    <div className="mt-0.5 text-xs sm:text-[13px] font-black text-[#D97706] tabular-nums truncate max-w-full">
+                    <div className="mt-0.5 text-xs font-bold dw-champagne-text tabular-nums truncate max-w-full">
                       {top1
                         ? `৳${top1.balance.toLocaleString('en-US', {
                             minimumFractionDigits: 2,
@@ -604,54 +561,29 @@ export const HomeLiveBoard: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Stepped Light 3D Column #01 */}
-                  <div className="w-full shadow-[0_-6px_22px_rgba(8,145,178,0.10)]">
-                    <div
-                      className="h-4 bg-gradient-to-b from-[#FEF3C7] to-[#FDE68A] border-t border-white"
-                      style={{ clipPath: 'polygon(4% 0%, 96% 0%, 100% 100%, 0% 100%)' }}
-                    />
-                    <div className="h-[148px] bg-gradient-to-b from-white via-[#ECFEFF] to-[#CCFBF1] border-x border-cyan-200/80 flex flex-col items-center justify-between pt-4 pb-1 relative overflow-hidden">
-                      <span className="text-[42px] sm:text-[46px] font-black text-cyan-900/20 tracking-tighter leading-none select-none tabular-nums">
-                        01
-                      </span>
-
-                      {/* Bottom Golden-Cyan Radiant Arch & Transparent Champion Trophy */}
-                      <div className="relative w-full flex items-end justify-center pt-1">
-                        <div
-                          aria-hidden="true"
-                          className="absolute bottom-0 w-24 h-12 rounded-t-full bg-amber-300/35 blur-md pointer-events-none"
-                        />
-                        <div
-                          aria-hidden="true"
-                          className="absolute -bottom-1 inset-x-0 h-5 border-t border-cyan-300/70 bg-white/85"
-                          style={{ clipPath: 'ellipse(55% 100% at 50% 100%)' }}
-                        />
-                        <img
-                          src="/assets/trophy_transparent.png"
-                          alt="Champion Trophy"
-                          referrerPolicy="no-referrer"
-                          className="relative z-10 w-16 h-16 sm:w-[68px] sm:h-[68px] object-contain drop-shadow-[0_6px_14px_rgba(245,158,11,0.36)] pointer-events-none select-none translate-y-0.5"
-                        />
-                      </div>
-                    </div>
+                  <div className="w-full rounded-t-xl bg-gradient-to-b from-[#2A1B4D] via-[#170F2B] to-[#0C0915] border-t border-x border-[#E5C88B]/40 shadow-[inset_0_1px_0_rgba(229,200,139,0.28)] h-[126px] flex flex-col items-center justify-center">
+                    <span className="text-[42px] font-bold font-display dw-champagne-text tracking-tight leading-none select-none tabular-nums opacity-85">
+                      01
+                    </span>
+                    <Trophy className="w-5 h-5 text-[#E5C88B]/85 mt-2 stroke-[1.8]" />
                   </div>
                 </div>
 
-                {/* Rank #3 Right Pedestal (Violet Ring) */}
+                {/* Rank #3 Right Pedestal */}
                 <div className="flex flex-col items-center">
                   <div className="flex flex-col items-center px-1 pb-2.5 text-center w-full">
-                    <div className="w-[58px] h-[58px] sm:w-[64px] sm:h-[64px] rounded-full overflow-hidden border-[2.5px] border-[#8B5CF6] bg-white shadow-[0_8px_18px_rgba(139,92,246,0.22)]">
+                    <div className="w-[54px] h-[54px] sm:w-[60px] sm:h-[60px] rounded-full overflow-hidden border-2 border-violet-400/55 bg-[#141320] shadow-[0_6px_18px_rgba(0,0,0,0.5)]">
                       <img
                         src={top3?.avatar || podiumBronzeAvatarImg}
                         alt={top3?.displayName || 'Rank 3'}
                         referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover scale-[1.08]"
+                        className="w-full h-full object-cover scale-[1.06]"
                       />
                     </div>
-                    <div className="mt-2 text-[11px] sm:text-xs font-black text-slate-900 truncate max-w-full tracking-tight">
+                    <div className="mt-2 text-[11px] font-semibold text-zinc-200 truncate max-w-full">
                       {top3 ? top3.displayName : 'Open Spot'}
                     </div>
-                    <div className="mt-0.5 text-[11px] sm:text-xs font-black text-[#D97706] tabular-nums truncate max-w-full">
+                    <div className="mt-0.5 text-[11px] font-bold text-zinc-300 tabular-nums truncate max-w-full">
                       {top3
                         ? `৳${top3.balance.toLocaleString('en-US', {
                             minimumFractionDigits: 2,
@@ -661,40 +593,33 @@ export const HomeLiveBoard: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Stepped Light 3D Column #03 */}
-                  <div className="w-full">
-                    <div
-                      className="h-3.5 bg-gradient-to-b from-[#EDE9FE] to-[#DDD6FE] border-t border-white"
-                      style={{ clipPath: 'polygon(0% 0%, 94% 0%, 100% 100%, 0% 100%)' }}
-                    />
-                    <div className="h-[84px] bg-gradient-to-b from-[#F5F3FF] via-[#E9E4F5] to-[#DDD6FE] border-r border-white/90 flex items-center justify-center relative">
-                      <span className="text-[36px] sm:text-[40px] font-black text-violet-900/20 tracking-tighter leading-none select-none tabular-nums">
-                        03
-                      </span>
-                    </div>
+                  <div className="w-full rounded-t-xl bg-gradient-to-b from-[#1D162B] to-[#0E0C15] border-t border-x border-violet-500/28 shadow-[inset_0_1px_0_rgba(167,139,250,0.14)] h-[72px] flex flex-col items-center justify-center">
+                    <span className="text-[28px] font-bold font-display text-violet-300/45 tracking-tight leading-none select-none tabular-nums">
+                      03
+                    </span>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Ranks #4 to #10 White Rows */}
-            <div className="space-y-2 pb-4">
+            {/* Ranks #4 to #10 Glass Rows */}
+            <div className="space-y-1.5 pb-4">
               {restTopTen.map((entry) => (
                 <div
                   key={entry.id}
-                  className="bg-white rounded-2xl px-3.5 py-2.5 border border-slate-200/80 shadow-2xs flex items-center justify-between gap-2.5"
+                  className="dw-glass-card rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2.5"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className="w-5 text-center font-black text-sm text-slate-400 tabular-nums">
+                    <span className="w-5 text-center font-bold font-display text-xs text-zinc-400 tabular-nums">
                       {entry.rank}
                     </span>
-                    {renderAvatar(entry.avatar, entry.displayName, entry.rank, 'w-9 h-9 border border-slate-200')}
-                    <span className="text-xs font-extrabold text-slate-800 truncate">
+                    {renderAvatar(entry.avatar, entry.displayName, entry.rank, 'w-8 h-8 border border-white/[0.12]')}
+                    <span className="text-xs font-semibold text-zinc-200 truncate">
                       {entry.displayName}
                     </span>
                   </div>
 
-                  <span className="text-xs font-black text-[#0891B2] tabular-nums flex-shrink-0">
+                  <span className="text-xs font-bold font-display text-violet-300 tabular-nums flex-shrink-0">
                     ৳{entry.balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>

@@ -21,7 +21,7 @@ export const EwiCoinFace: React.FC<EwiCoinFaceProps> = ({
 
   const rimBg = isGold
     ? 'bg-gradient-to-br from-[#FEF08A] via-[#EAB308] to-[#92400E]'
-    : 'bg-gradient-to-br from-[#FFFFFF] via-[#CBD5E1] to-[#475569]';
+    : 'bg-gradient-to-br from-[#12101A] via-[#CBD5E1] to-[#475569]';
 
   const fallbackGrad = isGold
     ? 'bg-gradient-to-br from-[#FDE047] via-[#D97706] to-[#78350F] text-[#FEF9C3]'

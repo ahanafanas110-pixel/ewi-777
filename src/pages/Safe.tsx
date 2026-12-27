@@ -31,18 +31,18 @@ export const Safe: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-24">
+    <div className="min-h-screen bg-[#050507] text-zinc-100 pb-24">
       {/* Top Bar */}
-      <div className="bg-white px-4 py-3 border-b border-slate-200 flex items-center justify-between sticky top-0 z-30 shadow-2xs">
+      <div className="bg-[#0D0D12] px-4 py-3 border-b border-white/[0.09] flex items-center justify-between sticky top-0 z-30 shadow-2xs">
         <button
           type="button"
           onClick={() => goBack('account')}
           aria-label="Back"
-          className="relative z-20 p-2 -ml-1.5 min-w-[40px] min-h-[40px] rounded-full flex items-center justify-center text-slate-700 hover:bg-slate-100 hover:text-cyan-700 active:scale-95 transition-all cursor-pointer"
+          className="relative z-20 p-2 -ml-1.5 min-w-[40px] min-h-[40px] rounded-full flex items-center justify-center text-zinc-300 hover:bg-white/[0.09] hover:text-violet-300 active:scale-95 transition-all cursor-pointer"
         >
           <ArrowLeft className="w-5 h-5 stroke-[2.5]" />
         </button>
-        <h2 className="text-base font-extrabold text-slate-900">
+        <h2 className="text-base font-extrabold text-zinc-100">
           {getTranslation(language, 'safe')}
         </h2>
         <div className="w-6" />
@@ -50,34 +50,34 @@ export const Safe: React.FC = () => {
 
       <div className="p-4 space-y-4">
         {/* Banner with Interest Rate */}
-        <div className="text-center text-xs font-bold text-cyan-700">
+        <div className="text-center text-xs font-bold text-violet-400">
           {getTranslation(language, 'interestRate')}
         </div>
 
         {/* Safe Vault Card */}
-        <div className="bg-gradient-to-br from-[#0B2235] via-[#0E314A] to-[#0891B2] rounded-3xl p-5 text-white shadow-md relative overflow-hidden">
+        <div className="bg-gradient-to-br from-[#08080C] via-[#101018] to-[#13131C] rounded-3xl p-5 text-white shadow-md relative overflow-hidden">
           <div className="flex items-center justify-between mb-2">
             <PinkSafePlateLogo size={36} />
             <div className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white/15 text-xs font-bold border border-white/20">
-              <Shield className="w-3.5 h-3.5 text-cyan-200" />
+              <Shield className="w-3.5 h-3.5 text-violet-300" />
               <span>{getTranslation(language, 'financialSecurity')}</span>
             </div>
           </div>
 
-          <div className="text-xs text-cyan-100 font-medium">
+          <div className="text-xs text-zinc-300 font-medium">
             {getTranslation(language, 'safeVaultBalance')}
           </div>
           <div className="text-3xl font-black mt-1 tabular-nums">৳{user.safeBalance.toFixed(2)}</div>
         </div>
 
         {/* Transfer Box */}
-        <div className="bg-white rounded-3xl p-5 shadow-xs border border-slate-200 space-y-4">
-          <div className="flex border-b border-slate-200">
+        <div className="bg-[#0D0D12] rounded-3xl p-5 shadow-xs border border-white/[0.09] space-y-4">
+          <div className="flex border-b border-white/[0.09]">
             <button
               onClick={() => setActiveTabMode('in')}
               className={`flex-1 pb-3 text-xs font-bold text-center border-b-2 transition-all ${
                 activeTab === 'in'
-                  ? 'border-cyan-600 text-cyan-700'
+                  ? 'border-cyan-600 text-violet-400'
                   : 'border-transparent text-slate-400'
               }`}
             >
@@ -87,7 +87,7 @@ export const Safe: React.FC = () => {
               onClick={() => setActiveTabMode('out')}
               className={`flex-1 pb-3 text-xs font-bold text-center border-b-2 transition-all ${
                 activeTab === 'out'
-                  ? 'border-cyan-600 text-cyan-700'
+                  ? 'border-cyan-600 text-violet-400'
                   : 'border-transparent text-slate-400'
               }`}
             >
@@ -97,7 +97,7 @@ export const Safe: React.FC = () => {
 
           {/* Amount input & presets */}
           <div>
-            <div className="flex items-center justify-between text-xs text-slate-600 font-bold mb-2">
+            <div className="flex items-center justify-between text-xs text-zinc-400 font-bold mb-2">
               <span>{getTranslation(language, 'depositAmount')} (Min ৳200)</span>
               <button
                 type="button"
@@ -105,7 +105,7 @@ export const Safe: React.FC = () => {
                   const unlocked = Math.max(0, +(Number(user.balance || 0) - Math.max(0, Number(user.lockedBalance || 0))).toFixed(2));
                   setCustomAmount(activeTab === 'in' ? unlocked.toString() : user.safeBalance.toString());
                 }}
-                className="text-cyan-700 font-black text-xs hover:underline"
+                className="text-violet-400 font-black text-xs hover:underline"
               >
                 All
               </button>
@@ -114,7 +114,7 @@ export const Safe: React.FC = () => {
               type="number"
               value={customAmount}
               onChange={(e) => setCustomAmount(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm font-black text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+              className="w-full bg-[#111117] border border-white/[0.09] rounded-2xl px-4 py-3 text-sm font-black text-zinc-100 focus:outline-none focus:ring-2 focus:ring-violet-500"
             />
           </div>
 
@@ -126,8 +126,8 @@ export const Safe: React.FC = () => {
                 onClick={() => handleSelectMultiplier(mul)}
                 className={`py-2 rounded-xl text-xs font-black border transition-all ${
                   amountMultiplier === mul
-                    ? 'bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white border-transparent shadow-xs'
-                    : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                    ? 'bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white border-transparent shadow-xs'
+                    : 'bg-[#111117] border-white/[0.09] text-zinc-300 hover:bg-white/[0.09]'
                 }`}
               >
                 {mul}x
@@ -136,8 +136,8 @@ export const Safe: React.FC = () => {
           </div>
 
           {/* Amount Available & Info */}
-          <div className="bg-slate-50 rounded-2xl p-3 text-xs space-y-1.5 border border-slate-200">
-            <div className="flex items-center justify-between font-semibold text-slate-700">
+          <div className="bg-[#111117] rounded-2xl p-3 text-xs space-y-1.5 border border-white/[0.09]">
+            <div className="flex items-center justify-between font-semibold text-zinc-300">
               <span>{getTranslation(language, 'amountAvailable')}</span>
               <span className="font-mono font-bold tabular-nums">
                 ৳{activeTab === 'in'
@@ -145,9 +145,9 @@ export const Safe: React.FC = () => {
                   : user.safeBalance.toFixed(2)}
               </span>
             </div>
-            <div className="flex items-center justify-between text-[11px] text-slate-500">
+            <div className="flex items-center justify-between text-[11px] text-zinc-400">
               <span>{getTranslation(language, 'estimatedRevenue24h')}</span>
-              <span className="text-cyan-700 font-bold tabular-nums">
+              <span className="text-violet-400 font-bold tabular-nums">
                 ৳{((Number(customAmount) || 0) * 0.00006 * 48).toFixed(2)}
               </span>
             </div>
@@ -155,7 +155,7 @@ export const Safe: React.FC = () => {
 
           <button
             onClick={handleTransfer}
-            className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-extrabold text-sm shadow-sm active:scale-98 transition-all hover:brightness-105"
+            className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-extrabold text-sm shadow-sm active:scale-98 transition-all hover:brightness-105"
           >
             {activeTab === 'in'
               ? getTranslation(language, 'transferIn')

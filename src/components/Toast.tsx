@@ -41,7 +41,7 @@ export const Toast: React.FC = () => {
         }
       : {
           shell: 'bg-[#0F172A]/95 text-white border-teal-400/45 shadow-[0_14px_34px_rgba(15,23,42,0.26)]',
-          iconWrap: 'bg-teal-400/20 text-teal-300',
+          iconWrap: 'bg-teal-400/20 text-violet-300',
           Icon: CheckCircle2
         };
 

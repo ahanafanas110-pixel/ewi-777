@@ -9,8 +9,8 @@ export const NotificationModal: React.FC = () => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fade-in">
-      <div className="bg-white rounded-3xl w-full max-w-sm max-h-[82vh] flex flex-col shadow-2xl border border-cyan-100 overflow-hidden">
-        <div className="bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] px-5 py-4 text-white flex items-center justify-between">
+      <div className="bg-[#0D0D12] rounded-3xl w-full max-w-sm max-h-[82vh] flex flex-col shadow-2xl border border-violet-500/20 overflow-hidden">
+        <div className="bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] px-5 py-4 text-white flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Bell className="w-5 h-5" />
             <h3 className="font-black text-base tracking-tight">Notifications</h3>
@@ -41,13 +41,13 @@ export const NotificationModal: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#F8FAFC]">
+        <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#050507]">
           {notifications.length === 0 ? (
             <div className="text-center py-10 space-y-2">
-              <div className="w-12 h-12 rounded-2xl bg-cyan-50 text-cyan-600 flex items-center justify-center mx-auto">
+              <div className="w-12 h-12 rounded-2xl bg-violet-500/12 text-violet-400 flex items-center justify-center mx-auto">
                 <Bell className="w-6 h-6" />
               </div>
-              <div className="text-sm font-extrabold text-slate-700">No notifications yet</div>
+              <div className="text-sm font-extrabold text-zinc-300">No notifications yet</div>
               <p className="text-xs text-slate-400">
                 Account updates, turnover notices, and rewards will appear here.
               </p>
@@ -56,12 +56,12 @@ export const NotificationModal: React.FC = () => {
             notifications.map((n) => (
               <div
                 key={n.id}
-                className={`p-3.5 rounded-2xl border shadow-2xs space-y-1.5 bg-white ${
+                className={`p-3.5 rounded-2xl border shadow-2xs space-y-1.5 bg-[#0D0D12] ${
                   n.type === 'turnover'
-                    ? 'border-cyan-200'
+                    ? 'border-violet-500/28'
                     : n.type === 'bonus'
-                    ? 'border-emerald-200'
-                    : 'border-slate-200'
+                    ? 'border-emerald-500/30'
+                    : 'border-white/[0.09]'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
@@ -69,10 +69,10 @@ export const NotificationModal: React.FC = () => {
                     <div
                       className={`w-7 h-7 rounded-xl flex items-center justify-center flex-shrink-0 ${
                         n.type === 'turnover'
-                          ? 'bg-cyan-50 text-cyan-700'
+                          ? 'bg-violet-500/12 text-violet-400'
                           : n.type === 'bonus'
-                          ? 'bg-emerald-50 text-emerald-600'
-                          : 'bg-slate-100 text-slate-600'
+                          ? 'bg-emerald-500/12 text-emerald-400'
+                          : 'bg-[#16161F] text-zinc-400'
                       }`}
                     >
                       {n.type === 'turnover' ? (
@@ -83,19 +83,19 @@ export const NotificationModal: React.FC = () => {
                         <Info className="w-4 h-4" />
                       )}
                     </div>
-                    <span className="font-black text-xs text-slate-800">{n.title}</span>
+                    <span className="font-black text-xs text-zinc-100">{n.title}</span>
                   </div>
                   <span className="text-[10px] text-slate-400 font-medium whitespace-nowrap">
                     {n.time.split(',')[1]?.trim() || n.time}
                   </span>
                 </div>
 
-                <p className="text-xs font-semibold text-slate-700 leading-relaxed pl-9">
+                <p className="text-xs font-semibold text-zinc-300 leading-relaxed pl-9">
                   {n.message}
                 </p>
 
                 {n.reason && (
-                  <div className="ml-9 px-2.5 py-1.5 rounded-xl bg-cyan-50 border border-cyan-200 text-[11px] font-bold text-cyan-800">
+                  <div className="ml-9 px-2.5 py-1.5 rounded-xl bg-violet-500/12 border border-violet-500/28 text-[11px] font-bold text-violet-400">
                     Reason: {n.reason}
                   </div>
                 )}
@@ -104,11 +104,11 @@ export const NotificationModal: React.FC = () => {
           )}
         </div>
 
-        <div className="p-3 bg-white border-t border-slate-100">
+        <div className="p-3 bg-[#0D0D12] border-t border-white/[0.06]">
           <button
             type="button"
             onClick={() => setIsNotificationOpen(false)}
-            className="w-full py-2.5 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs shadow-sm active:scale-98"
+            className="w-full py-2.5 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-xs shadow-sm active:scale-98"
           >
             Close
           </button>

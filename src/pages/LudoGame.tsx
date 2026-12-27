@@ -157,7 +157,7 @@ const RealisticDiceCube: React.FC<{
           ? `0 8px 20px ${accentHex}45, inset 0 2px 4px rgba(255,255,255,0.95)`
           : '0 4px 10px rgba(15,23,42,0.14), inset 0 2px 3px rgba(255,255,255,0.9)'
       }}
-      className={`relative w-14 h-14 rounded-2xl bg-gradient-to-br from-white via-[#F8FAFC] to-[#CBD5E1] border-2 border-slate-300 border-b-[5px] border-b-slate-400/90 p-2 grid grid-cols-3 grid-rows-3 place-items-center transition-all duration-150 ${
+      className={`relative w-14 h-14 rounded-2xl bg-gradient-to-br from-[#12121A] via-[#08080C] to-[#CBD5E1] border-2 border-white/[0.14] border-b-[5px] border-b-slate-400/90 p-2 grid grid-cols-3 grid-rows-3 place-items-center transition-all duration-150 ${
         rolling
           ? 'scale-95 rotate-12 shadow-lg ring-2 ring-cyan-400'
           : canTap
@@ -198,7 +198,7 @@ const LudoPawnSvg: React.FC<{ color: LudoPlayer['color']; isValid: boolean; uid:
   > = {
     red: { light: '#FDA4AF', mid: '#E11D48', dark: '#9F1239', rim: '#FFF1F2' },
     green: { light: '#6EE7B7', mid: '#059669', dark: '#065F46', rim: '#ECFDF5' },
-    yellow: { light: '#67E8F9', mid: '#0891B2', dark: '#155E75', rim: '#ECFEFF' },
+    yellow: { light: '#B5C0DE', mid: '#13131C', dark: '#13131C', rim: '#F4F5FA' },
     blue: { light: '#93C5FD', mid: '#2563EB', dark: '#1E3A8A', rim: '#EFF6FF' }
   };
   const pal = palette[color];
@@ -294,33 +294,33 @@ const COLOR_STYLES: Record<
     label: 'Red',
     hex: '#EF4444',
     bg: 'bg-rose-500',
-    lightBg: 'bg-rose-50',
+    lightBg: 'bg-rose-500/12',
     border: 'border-rose-500',
-    text: 'text-rose-700'
+    text: 'text-rose-400'
   },
   green: {
     label: 'Green',
     hex: '#10B981',
     bg: 'bg-emerald-500',
-    lightBg: 'bg-emerald-50',
+    lightBg: 'bg-emerald-500/12',
     border: 'border-emerald-500',
-    text: 'text-emerald-700'
+    text: 'text-emerald-400'
   },
   yellow: {
     label: 'Yellow',
-    hex: '#0891B2',
+    hex: '#13131C',
     bg: 'bg-cyan-600',
-    lightBg: 'bg-cyan-50',
+    lightBg: 'bg-violet-500/12',
     border: 'border-cyan-600',
-    text: 'text-cyan-700'
+    text: 'text-violet-400'
   },
   blue: {
     label: 'Blue',
     hex: '#3B82F6',
     bg: 'bg-blue-600',
-    lightBg: 'bg-blue-50',
+    lightBg: 'bg-violet-500/12',
     border: 'border-blue-600',
-    text: 'text-blue-700'
+    text: 'text-sky-400'
   }
 };
 
@@ -2250,13 +2250,13 @@ export const LudoGame: React.FC = () => {
               return (
                 <div
                   key={idx}
-                  className={`w-full h-full border-[0.5px] border-slate-300/80 flex items-center justify-center relative ${cellBg}`}
+                  className={`w-full h-full border-[0.5px] border-white/[0.14] flex items-center justify-center relative ${cellBg}`}
                 >
                   {isStar && (
                     <div
                       className={`w-[72%] h-[72%] rounded-full flex items-center justify-center ${
                         cellBg.startsWith('bg-[#FAF7F0]')
-                          ? 'bg-slate-200/70 text-slate-500'
+                          ? 'bg-[#1E1E28]/70 text-zinc-400'
                           : 'bg-white/20 text-white'
                       }`}
                     >
@@ -2271,7 +2271,7 @@ export const LudoGame: React.FC = () => {
                           : r === 0 && c === 7
                           ? 'text-emerald-600'
                           : r === 7 && c === 14
-                          ? 'text-cyan-700'
+                          ? 'text-violet-400'
                           : 'text-blue-600'
                       }`}
                     >
@@ -2342,13 +2342,13 @@ export const LudoGame: React.FC = () => {
           >
             <polygon points="0,0 50,50 0,100" fill="#E11D48" />
             <polygon points="0,0 100,0 50,50" fill="#059669" />
-            <polygon points="100,0 100,100 50,50" fill="#0891B2" />
+            <polygon points="100,0 100,100 50,50" fill="#13131C" />
             <polygon points="0,100 100,100 50,50" fill="#2563EB" />
             <line x1="0" y1="0" x2="100" y2="100" stroke="rgba(255,255,255,0.45)" strokeWidth="1.2" />
             <line x1="100" y1="0" x2="0" y2="100" stroke="rgba(255,255,255,0.45)" strokeWidth="1.2" />
-            <circle cx="50" cy="50" r="18" fill="#FAF7F0" stroke="#0891B2" strokeWidth="2.5" />
+            <circle cx="50" cy="50" r="18" fill="#FAF7F0" stroke="#13131C" strokeWidth="2.5" />
           </svg>
-          <div className="absolute top-[50%] left-[50%] -translate-x-1/2 -translate-y-1/2 pointer-events-none text-[#0891B2] z-10">
+          <div className="absolute top-[50%] left-[50%] -translate-x-1/2 -translate-y-1/2 pointer-events-none text-violet-300 z-10">
             <Crown className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-cyan-100" />
           </div>
 
@@ -2396,7 +2396,7 @@ export const LudoGame: React.FC = () => {
                     transform: `scale(${isValid ? 1.18 : stackScale})`
                   }}
                   className={`w-full h-full flex items-center justify-center transition-transform duration-150 ${
-                    isValid ? 'drop-shadow-[0_0_8px_rgba(6,182,212,0.95)]' : ''
+                    isValid ? 'drop-shadow-[0_0_8px_rgba(42, 52, 87,0.95)]' : ''
                   }`}
                 >
                   <LudoPawnSvg color={p.color} isValid={isValid} uid={`${pIdx}_${tIdx}`} />
@@ -2424,8 +2424,8 @@ export const LudoGame: React.FC = () => {
               <span
                 className={`inline-block px-2.5 py-1 rounded-full text-[11px] font-black shadow-lg border whitespace-nowrap animate-bounce ${
                   boardBurst.kind === 'capture'
-                    ? 'bg-rose-600 text-white border-rose-200'
-                    : 'bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white border-cyan-100'
+                    ? 'bg-rose-600 text-white border-rose-500/30'
+                    : 'bg-gradient-to-r from-[#13131C] to-[#21173D] text-white border-violet-500/20'
                 }`}
               >
                 {boardBurst.label}
@@ -2438,9 +2438,9 @@ export const LudoGame: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-24">
+    <div className="min-h-screen bg-[#050507] text-zinc-100 pb-24">
       {/* Sticky Header */}
-      <div className="sticky top-0 z-30 bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] text-white px-4 py-3 flex items-center justify-between shadow-md">
+      <div className="sticky top-0 z-30 bg-gradient-to-r from-[#08080C] via-[#101018] to-[#13131C] text-white px-4 py-3 flex items-center justify-between shadow-md">
         <button
           type="button"
           onClick={async () => {
@@ -2460,7 +2460,7 @@ export const LudoGame: React.FC = () => {
 
         <div className="flex flex-col items-center">
           <Ewi777Logo height={36} logoUrl={adminSettings.appLogoUrl} />
-          <div className="text-[10px] font-bold text-cyan-100 mt-0.5">
+          <div className="text-[10px] font-bold text-zinc-300 mt-0.5">
             Deshi Ludo • ৳20 – ৳50,000
           </div>
         </div>
@@ -2472,7 +2472,7 @@ export const LudoGame: React.FC = () => {
             aria-label={soundEnabled ? 'Mute sound' : 'Unmute sound'}
             className="p-1.5 rounded-full bg-white/15 border border-white/20 hover:bg-white/25 active:scale-95"
           >
-            {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4 text-cyan-200" />}
+            {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4 text-violet-300" />}
           </button>
           <div className="px-2.5 py-1 rounded-full bg-white/15 border border-white/25 text-xs font-mono font-black tabular-nums">
             ৳{Math.max(0, Number(user.balance || 0) - Math.max(0, Number(user.lockedBalance || 0))).toFixed(0)}
@@ -2483,20 +2483,20 @@ export const LudoGame: React.FC = () => {
       <div className="max-w-lg mx-auto px-3 pt-4 space-y-4">
         {/* Realistic Lobby Showcase Banner when idle */}
         {!onlineMatch && !activeRoom && (
-          <div className="bg-white border border-cyan-100 rounded-3xl p-3.5 shadow-xs flex items-center gap-3.5">
+          <div className="bg-[#0D0D12] border border-violet-500/20 rounded-3xl p-3.5 shadow-xs flex items-center gap-3.5">
             <img
               src={ludoHeroImg}
               alt="Deshi Ludo Royal Board"
-              className="w-16 h-16 rounded-2xl object-cover border border-cyan-100 shadow-xs flex-shrink-0"
+              className="w-16 h-16 rounded-2xl object-cover border border-violet-500/20 shadow-xs flex-shrink-0"
             />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
-                <span className="text-sm font-black text-slate-900">Deshi Royal Ludo Club</span>
-                <span className="px-2 py-0.5 rounded-md bg-cyan-50 border border-cyan-200 text-[#0891B2] text-[9px] font-black uppercase">
+                <span className="text-sm font-black text-zinc-100">Deshi Royal Ludo Club</span>
+                <span className="px-2 py-0.5 rounded-md bg-violet-500/12 border border-violet-500/28 text-violet-300 text-[9px] font-black uppercase">
                   Live Table
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">
+              <p className="text-[11px] text-zinc-400 mt-0.5 leading-snug">
                 3D Wooden Board • Live Voice &amp; Chat • Play online or invite friends with a private password room.
               </p>
             </div>
@@ -2505,14 +2505,14 @@ export const LudoGame: React.FC = () => {
 
         {/* Mode Switcher: Hidden once a match or room starts so gameplay stays distraction-free */}
         {!onlineMatch && !activeRoom && (
-          <div className="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-white border border-slate-200 shadow-xs">
+          <div className="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-[#0D0D12] border border-white/[0.09] shadow-xs">
             <button
               type="button"
               onClick={() => setSection('online')}
               className={`py-2.5 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all ${
                 section === 'online'
-                  ? 'bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white shadow-xs'
-                  : 'text-slate-600 hover:bg-slate-50'
+                  ? 'bg-gradient-to-r from-[#13131C] to-[#21173D] text-white shadow-xs'
+                  : 'text-zinc-400 hover:bg-white/[0.06]'
               }`}
             >
               <Dices className="w-4 h-4" />
@@ -2523,8 +2523,8 @@ export const LudoGame: React.FC = () => {
               onClick={() => setSection('friends')}
               className={`py-2.5 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all ${
                 section === 'friends'
-                  ? 'bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white shadow-xs'
-                  : 'text-slate-600 hover:bg-slate-50'
+                  ? 'bg-gradient-to-r from-[#13131C] to-[#21173D] text-white shadow-xs'
+                  : 'text-zinc-400 hover:bg-white/[0.06]'
               }`}
             >
               <Users className="w-4 h-4" />
@@ -2537,15 +2537,15 @@ export const LudoGame: React.FC = () => {
         {section === 'online' && (
           <div className="space-y-4">
             {!onlineMatch ? (
-              <div className="bg-white border border-slate-200 rounded-3xl p-4 shadow-xs space-y-4">
+              <div className="bg-[#0D0D12] border border-white/[0.09] rounded-3xl p-4 shadow-xs space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h2 className="text-base font-black text-slate-900">Quick Online Table</h2>
-                    <p className="text-[11px] text-slate-500">
+                    <h2 className="text-base font-black text-zinc-100">Quick Online Table</h2>
+                    <p className="text-[11px] text-zinc-400">
                       Instant matchmaking against live online players
                     </p>
                   </div>
-                  <span className="px-2.5 py-1 rounded-lg bg-cyan-50 border border-cyan-200 text-[#0891B2] text-[10px] font-black">
+                  <span className="px-2.5 py-1 rounded-lg bg-violet-500/12 border border-violet-500/28 text-violet-300 text-[10px] font-black">
                     Min ৳20
                   </span>
                 </div>
@@ -2557,12 +2557,12 @@ export const LudoGame: React.FC = () => {
                     onClick={() => setOnlineSize(2)}
                     className={`p-3 rounded-2xl border text-left transition-all ${
                       onlineSize === 2
-                        ? 'bg-cyan-50 border-[#0891B2] ring-2 ring-cyan-500/20'
-                        : 'bg-slate-50 border-slate-200'
+                        ? 'bg-violet-500/12 border-[#13131C] ring-2 ring-cyan-500/20'
+                        : 'bg-[#111117] border-white/[0.09]'
                     }`}
                   >
-                    <div className="text-xs font-black text-slate-900">1v1 Battle (2 Players)</div>
-                    <div className="text-[11px] font-bold text-[#0891B2] mt-1">
+                    <div className="text-xs font-black text-zinc-100">1v1 Battle (2 Players)</div>
+                    <div className="text-[11px] font-bold text-violet-300 mt-1">
                       Win ৳{(parsedStake * 1.9).toFixed(0)} (1.9x)
                     </div>
                   </button>
@@ -2571,11 +2571,11 @@ export const LudoGame: React.FC = () => {
                     onClick={() => setOnlineSize(4)}
                     className={`p-3 rounded-2xl border text-left transition-all ${
                       onlineSize === 4
-                        ? 'bg-cyan-50 border-[#0891B2] ring-2 ring-cyan-500/20'
-                        : 'bg-slate-50 border-slate-200'
+                        ? 'bg-violet-500/12 border-[#13131C] ring-2 ring-cyan-500/20'
+                        : 'bg-[#111117] border-white/[0.09]'
                     }`}
                   >
-                    <div className="text-xs font-black text-slate-900">4-Player Classic</div>
+                    <div className="text-xs font-black text-zinc-100">4-Player Classic</div>
                     <div className="text-[11px] font-bold text-emerald-600 mt-1">
                       Win ৳{(parsedStake * 4 * 0.9).toFixed(0)} (90% Pool)
                     </div>
@@ -2585,18 +2585,18 @@ export const LudoGame: React.FC = () => {
                 {/* Entry Stake Input */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-extrabold text-slate-600">
+                    <span className="text-xs font-extrabold text-zinc-400">
                       Entry Stake (৳20 – ৳50,000)
                     </span>
-                    <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1">
-                      <span className="text-xs font-black text-[#0891B2]">৳</span>
+                    <div className="flex items-center gap-1 bg-[#111117] border border-white/[0.09] rounded-xl px-2.5 py-1">
+                      <span className="text-xs font-black text-violet-300">৳</span>
                       <input
                         type="number"
                         min={20}
                         max={50000}
                         value={stakeInput}
                         onChange={(e) => setStakeInput(e.target.value)}
-                        className="w-24 bg-transparent text-right font-mono font-black text-sm text-slate-900 focus:outline-none tabular-nums"
+                        className="w-24 bg-transparent text-right font-mono font-black text-sm text-zinc-100 focus:outline-none tabular-nums"
                       />
                     </div>
                   </div>
@@ -2608,8 +2608,8 @@ export const LudoGame: React.FC = () => {
                         onClick={() => setStakeInput(String(amt))}
                         className={`py-2 rounded-xl text-xs font-black border ${
                           Number(stakeInput) === amt
-                            ? 'bg-[#0891B2] text-white border-[#0891B2]'
-                            : 'bg-slate-50 text-slate-700 border-slate-200'
+                            ? 'bg-[#13131C] text-white border-[#13131C]'
+                            : 'bg-[#111117] text-zinc-300 border-white/[0.09]'
                         }`}
                       >
                         ৳{amt}
@@ -2622,7 +2622,7 @@ export const LudoGame: React.FC = () => {
                   type="button"
                   disabled={Boolean(onlineSearching)}
                   onClick={startOnlineMatch}
-                  className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-sm shadow-md active:scale-98 disabled:opacity-60"
+                  className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-sm shadow-md active:scale-98 disabled:opacity-60"
                 >
                   {onlineSearching ? 'MATCHING LIVE PLAYERS...' : `FIND MATCH & PLAY • ৳${parsedStake}`}
                 </button>
@@ -2630,13 +2630,13 @@ export const LudoGame: React.FC = () => {
             ) : (
               <div className="space-y-3">
                 {/* Match Info Banner */}
-                <div className="bg-white border border-slate-200 rounded-2xl p-3 flex items-center justify-between gap-2 shadow-xs">
+                <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-3 flex items-center justify-between gap-2 shadow-xs">
                   <div className="min-w-0">
-                    <div className="text-[10px] font-black text-[#0891B2] uppercase">
+                    <div className="text-[10px] font-black text-violet-300 uppercase">
                       {onlineMatch.mode === 'online_2p' ? '2P Quick Match' : '4P Classic Match'} • Stake ৳
                       {onlineMatch.stake}
                     </div>
-                    <div className="text-xs font-bold text-slate-800 mt-0.5 truncate">
+                    <div className="text-xs font-bold text-zinc-100 mt-0.5 truncate">
                       {onlineMatch.statusText}
                     </div>
                   </div>
@@ -2644,7 +2644,7 @@ export const LudoGame: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setOnlineMatch(null)}
-                      className="px-3 py-1.5 rounded-xl bg-[#0891B2] text-white text-xs font-black whitespace-nowrap"
+                      className="px-3 py-1.5 rounded-xl bg-[#13131C] text-white text-xs font-black whitespace-nowrap"
                     >
                       Play Again
                     </button>
@@ -2652,7 +2652,7 @@ export const LudoGame: React.FC = () => {
                     <button
                       type="button"
                       onClick={handleForfeitOnlineMatch}
-                      className="px-2.5 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-black whitespace-nowrap"
+                      className="px-2.5 py-1.5 rounded-xl bg-rose-500/12 border border-rose-500/30 text-rose-400 text-[11px] font-black whitespace-nowrap"
                     >
                       Exit (Forfeit)
                     </button>
@@ -2672,8 +2672,8 @@ export const LudoGame: React.FC = () => {
                     return (
                       <div
                         key={p.userId}
-                        className={`relative p-2 rounded-xl border bg-white flex items-center justify-between gap-1.5 ${
-                          isActive ? 'border-[#0891B2] ring-2 ring-cyan-500/20' : 'border-slate-200'
+                        className={`relative p-2 rounded-xl border bg-[#0D0D12] flex items-center justify-between gap-1.5 ${
+                          isActive ? 'border-[#13131C] ring-2 ring-cyan-500/20' : 'border-white/[0.09]'
                         }`}
                       >
                         {bubble && (
@@ -2683,7 +2683,7 @@ export const LudoGame: React.FC = () => {
                         )}
                         <div className="flex items-center gap-1.5 min-w-0">
                           <span className={`w-3 h-3 rounded-full flex-shrink-0 ${COLOR_STYLES[p.color].bg}`} />
-                          <span className="text-[11px] font-black text-slate-900 truncate">
+                          <span className="text-[11px] font-black text-zinc-100 truncate">
                             {p.name}
                           </span>
                         </div>
@@ -2692,7 +2692,7 @@ export const LudoGame: React.FC = () => {
                             <span
                               key={pip}
                               className={`w-1.5 h-1.5 rounded-full ${
-                                pip < homeCount ? COLOR_STYLES[p.color].bg : 'bg-slate-200'
+                                pip < homeCount ? COLOR_STYLES[p.color].bg : 'bg-[#1E1E28]'
                               }`}
                             />
                           ))}
@@ -2715,8 +2715,8 @@ export const LudoGame: React.FC = () => {
                 )}
 
                 {currentOnlineValidTokens.size > 0 && (
-                  <div className="bg-cyan-50 border border-cyan-200 rounded-2xl p-2.5 flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[11px] font-black text-[#0891B2]">
+                  <div className="bg-violet-500/12 border border-violet-500/28 rounded-2xl p-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] font-black text-violet-300">
                       Tap a glowing pawn or quick-move:
                     </span>
                     <div className="flex flex-wrap gap-1.5">
@@ -2725,7 +2725,7 @@ export const LudoGame: React.FC = () => {
                           key={tIdx}
                           type="button"
                           onClick={() => executeOnlineMove(tIdx)}
-                          className="px-3 py-1 rounded-xl bg-[#0891B2] text-white text-[11px] font-black shadow-xs active:scale-95"
+                          className="px-3 py-1 rounded-xl bg-[#13131C] text-white text-[11px] font-black shadow-xs active:scale-95"
                         >
                           Pawn #{tIdx + 1}
                         </button>
@@ -2735,7 +2735,7 @@ export const LudoGame: React.FC = () => {
                 )}
 
                 {/* Dice Control Bar with Realistic 3D Pip Dice */}
-                <div className="bg-white border border-slate-200 rounded-2xl p-3.5 flex items-center justify-between gap-3 shadow-xs">
+                <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-3.5 flex items-center justify-between gap-3 shadow-xs">
                   <div className="flex items-center gap-3">
                     <RealisticDiceCube
                       value={onlineMatch.diceValue}
@@ -2750,10 +2750,10 @@ export const LudoGame: React.FC = () => {
                       onTap={handleOnlineHumanRoll}
                     />
                     <div>
-                      <div className="text-xs font-black text-slate-900">
+                      <div className="text-xs font-black text-zinc-100">
                         {onlineMatch.turnIdx === 0 ? 'Your Turn' : `${onlineMatch.players[onlineMatch.turnIdx]?.name}'s Turn`}
                       </div>
-                      <div className="text-[10px] text-slate-500">
+                      <div className="text-[10px] text-zinc-400">
                         {onlineMatch.awaitingMove
                           ? 'Select a glowing pawn on the board'
                           : onlineMatch.turnIdx === 0
@@ -2772,31 +2772,31 @@ export const LudoGame: React.FC = () => {
                       onlineMatch.turnIdx !== 0
                     }
                     onClick={handleOnlineHumanRoll}
-                    className="px-5 py-3 rounded-2xl bg-gradient-to-r from-[#0891B2] to-[#0D9488] disabled:bg-slate-200 disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-500 text-white font-black text-xs shadow-sm active:scale-95"
+                    className="px-5 py-3 rounded-2xl bg-gradient-to-r from-[#13131C] to-[#21173D] disabled:bg-[#16161F] disabled:from-[#16161F] disabled:to-[#16161F] disabled:text-zinc-500 text-white font-black text-xs shadow-sm active:scale-95"
                   >
                     {onlineMatch.rolling ? 'Rolling...' : 'ROLL DICE'}
                   </button>
                 </div>
 
                 {onlineMatch.finished && (
-                  <div className="bg-white border border-cyan-200 rounded-2xl p-4 flex items-center justify-between gap-3 shadow-sm">
+                  <div className="bg-[#0D0D12] border border-violet-500/28 rounded-2xl p-4 flex items-center justify-between gap-3 shadow-sm">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-10 h-10 rounded-xl bg-cyan-50 text-[#0891B2] flex items-center justify-center flex-shrink-0">
+                      <div className="w-10 h-10 rounded-xl bg-violet-500/12 text-violet-300 flex items-center justify-center flex-shrink-0">
                         <Trophy className="w-5 h-5" />
                       </div>
                       <div>
-                        <div className="text-xs font-black text-slate-900">
+                        <div className="text-xs font-black text-zinc-100">
                           {onlineMatch.winnerIdx === 0
                             ? 'Victory! Prize Credited'
                             : `${onlineMatch.players[onlineMatch.winnerIdx ?? 1]?.name} Won This Round`}
                         </div>
-                        <div className="text-[11px] text-slate-500">{onlineMatch.statusText}</div>
+                        <div className="text-[11px] text-zinc-400">{onlineMatch.statusText}</div>
                       </div>
                     </div>
                     <button
                       type="button"
                       onClick={() => setOnlineMatch(null)}
-                      className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white text-xs font-black whitespace-nowrap"
+                      className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#13131C] to-[#21173D] text-white text-xs font-black whitespace-nowrap"
                     >
                       Play Again
                     </button>
@@ -2828,20 +2828,20 @@ export const LudoGame: React.FC = () => {
             {activeRoom ? (
               <div className="space-y-3">
                 {/* Room Header Card */}
-                <div className="bg-white border border-cyan-200 rounded-2xl p-3.5 space-y-2.5 shadow-xs">
+                <div className="bg-[#0D0D12] border border-violet-500/28 rounded-2xl p-3.5 space-y-2.5 shadow-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <div className="text-[10px] font-black text-[#0891B2] uppercase">
+                      <div className="text-[10px] font-black text-violet-300 uppercase">
                         Room #{activeRoom.code} • {activeRoom.mode.replace('_', ' ').toUpperCase()} • Stake ৳
                         {activeRoom.stake}
                       </div>
-                      <div className="text-xs font-bold text-slate-800 mt-0.5">{roomStatusText}</div>
+                      <div className="text-xs font-bold text-zinc-100 mt-0.5">{roomStatusText}</div>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => copyInviteLink(activeRoom.code, activeRoom.password)}
-                        className="px-3 py-1.5 rounded-xl bg-cyan-50 border border-cyan-200 text-[#0891B2] text-[11px] font-black flex items-center gap-1"
+                        className="px-3 py-1.5 rounded-xl bg-violet-500/12 border border-violet-500/28 text-violet-300 text-[11px] font-black flex items-center gap-1"
                       >
                         <Share2 className="w-3.5 h-3.5" />
                         <span>Invite Link</span>
@@ -2850,7 +2850,7 @@ export const LudoGame: React.FC = () => {
                         <button
                           type="button"
                           onClick={handleForfeitPlayingRoom}
-                          className="px-2.5 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-black"
+                          className="px-2.5 py-1.5 rounded-xl bg-rose-500/12 border border-rose-500/30 text-rose-400 text-[11px] font-black"
                         >
                           Exit (Forfeit)
                         </button>
@@ -2858,7 +2858,7 @@ export const LudoGame: React.FC = () => {
                         <button
                           type="button"
                           onClick={handleCancelWaitingRoom}
-                          className="px-2.5 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-black"
+                          className="px-2.5 py-1.5 rounded-xl bg-rose-500/12 border border-rose-500/30 text-rose-400 text-[11px] font-black"
                         >
                           Cancel (৳{(activeRoom.stake * 0.9).toFixed(0)})
                         </button>
@@ -2866,7 +2866,7 @@ export const LudoGame: React.FC = () => {
                         <button
                           type="button"
                           onClick={handleLeaveWaitingRoomRefund}
-                          className="px-2.5 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-black"
+                          className="px-2.5 py-1.5 rounded-xl bg-rose-500/12 border border-rose-500/30 text-rose-400 text-[11px] font-black"
                         >
                           Refund ৳{(activeRoom.stake * 0.9).toFixed(0)}
                         </button>
@@ -2879,7 +2879,7 @@ export const LudoGame: React.FC = () => {
                             } catch {}
                             setActiveRoom(null);
                           }}
-                          className="px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-600 text-[11px] font-bold"
+                          className="px-2.5 py-1.5 rounded-xl bg-[#16161F] text-zinc-400 text-[11px] font-bold"
                         >
                           Leave
                         </button>
@@ -2888,7 +2888,7 @@ export const LudoGame: React.FC = () => {
                   </div>
 
                   {/* Payout Summary Rule Pill */}
-                  <div className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-700 flex items-center justify-between">
+                  <div className="px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-[11px] text-zinc-300 flex items-center justify-between">
                     <span className="font-bold">Prize Rule:</span>
                     <span className="font-black text-emerald-600">
                       {activeRoom.mode === '2p_winner'
@@ -2911,12 +2911,12 @@ export const LudoGame: React.FC = () => {
                     return (
                       <div
                         key={idx}
-                        className={`relative p-2.5 rounded-xl border bg-white flex items-center justify-between gap-1.5 ${
+                        className={`relative p-2.5 rounded-xl border bg-[#0D0D12] flex items-center justify-between gap-1.5 ${
                           p?.forfeited
-                            ? 'border-rose-200 bg-rose-50/40 opacity-60'
+                            ? 'border-rose-500/30 bg-rose-500/15 opacity-60'
                             : isTurn
-                            ? 'border-[#0891B2] ring-2 ring-cyan-500/20'
-                            : 'border-slate-200'
+                            ? 'border-[#13131C] ring-2 ring-cyan-500/20'
+                            : 'border-white/[0.09]'
                         }`}
                       >
                         {bubble && (
@@ -2928,7 +2928,7 @@ export const LudoGame: React.FC = () => {
                           <>
                             <div className="flex items-center gap-1.5 min-w-0">
                               <span className={`w-3 h-3 rounded-full flex-shrink-0 ${COLOR_STYLES[p.color].bg}`} />
-                              <span className="text-xs font-black text-slate-900 truncate">
+                              <span className="text-xs font-black text-zinc-100 truncate">
                                 {p.name}
                                 {p.forfeited ? ' (Out)' : ''}
                               </span>
@@ -2941,7 +2941,7 @@ export const LudoGame: React.FC = () => {
                                 <span
                                   key={pip}
                                   className={`w-1.5 h-1.5 rounded-full ${
-                                    pip < homeCount ? COLOR_STYLES[p.color].bg : 'bg-slate-200'
+                                    pip < homeCount ? COLOR_STYLES[p.color].bg : 'bg-[#1E1E28]'
                                   }`}
                                 />
                               ))}
@@ -2958,8 +2958,8 @@ export const LudoGame: React.FC = () => {
                 </div>
 
                 {activeRoom.status === 'finished' && activeRoom.payouts && (
-                  <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 space-y-2">
-                    <div className="flex items-center gap-2 text-emerald-700 font-black text-sm">
+                  <div className="bg-emerald-500/12 border border-emerald-500/30 rounded-2xl p-4 space-y-2">
+                    <div className="flex items-center gap-2 text-emerald-400 font-black text-sm">
                       <Trophy className="w-4 h-4" />
                       <span>Match Finished — Final Standings</span>
                     </div>
@@ -2967,9 +2967,9 @@ export const LudoGame: React.FC = () => {
                       {activeRoom.payouts.map((po) => (
                         <div
                           key={po.userId}
-                          className="flex items-center justify-between px-3 py-1.5 rounded-xl bg-white border border-emerald-100 text-xs"
+                          className="flex items-center justify-between px-3 py-1.5 rounded-xl bg-[#0D0D12] border border-emerald-500/20 text-xs"
                         >
-                          <span className="font-bold text-slate-800">
+                          <span className="font-bold text-zinc-100">
                             #{po.rank} {po.name}
                           </span>
                           <span className="font-mono font-black text-emerald-600">
@@ -2982,35 +2982,35 @@ export const LudoGame: React.FC = () => {
                 )}
 
                 {activeRoom.status === 'waiting' ? (
-                  <div className="bg-white border border-slate-200 rounded-2xl p-5 text-center space-y-3">
-                    <div className="w-12 h-12 rounded-2xl bg-cyan-50 text-[#0891B2] flex items-center justify-center mx-auto">
+                  <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-5 text-center space-y-3">
+                    <div className="w-12 h-12 rounded-2xl bg-violet-500/12 text-violet-300 flex items-center justify-center mx-auto">
                       <Users className="w-6 h-6" />
                     </div>
                     <div>
-                      <div className="text-sm font-black text-slate-900">
+                      <div className="text-sm font-black text-zinc-100">
                         Waiting for Friends ({activeRoom.players.length} / {activeRoom.maxPlayers})
                       </div>
-                      <p className="text-xs text-slate-500 mt-1">
+                      <p className="text-xs text-zinc-400 mt-1">
                         Share this invite link and password. Match starts automatically once all{' '}
                         {activeRoom.maxPlayers} friends join!
                       </p>
                     </div>
 
                     {/* Direct Shareable Link + Credentials Box */}
-                    <div className="bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-left space-y-1.5">
-                      <div className="text-[10px] font-black text-slate-500 uppercase">Shareable Invite Link</div>
-                      <div className="font-mono text-[11px] text-[#0891B2] break-all select-all">
+                    <div className="bg-[#111117] border border-white/[0.09] rounded-xl p-2.5 text-left space-y-1.5">
+                      <div className="text-[10px] font-black text-zinc-400 uppercase">Shareable Invite Link</div>
+                      <div className="font-mono text-[11px] text-violet-300 break-all select-all">
                         {buildInviteUrl(activeRoom.code)}
                       </div>
-                      <div className="flex flex-wrap items-center gap-3 text-[11px] pt-1 border-t border-slate-200/80">
-                        <span className="font-bold text-slate-700">
-                          Code: <strong className="font-mono text-slate-900">{activeRoom.code}</strong>
+                      <div className="flex flex-wrap items-center gap-3 text-[11px] pt-1 border-t border-white/[0.09]">
+                        <span className="font-bold text-zinc-300">
+                          Code: <strong className="font-mono text-zinc-100">{activeRoom.code}</strong>
                         </span>
                         {((activeRoom.password && activeRoom.password !== '***') ||
                           hostSecretsRef.current[activeRoom.code.toUpperCase()]) && (
-                          <span className="font-bold text-slate-700">
+                          <span className="font-bold text-zinc-300">
                             Password:{' '}
-                            <strong className="font-mono text-emerald-700">
+                            <strong className="font-mono text-emerald-400">
                               {activeRoom.password !== '***'
                                 ? activeRoom.password
                                 : hostSecretsRef.current[activeRoom.code.toUpperCase()]}
@@ -3024,7 +3024,7 @@ export const LudoGame: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => copyInviteLink(activeRoom.code, activeRoom.password)}
-                        className="px-4 py-2.5 rounded-full bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white text-xs font-black inline-flex items-center gap-1.5"
+                        className="px-4 py-2.5 rounded-full bg-gradient-to-r from-[#13131C] to-[#21173D] text-white text-xs font-black inline-flex items-center gap-1.5"
                       >
                         <Copy className="w-3.5 h-3.5" />
                         <span>Copy Link &amp; Pass</span>
@@ -3032,7 +3032,7 @@ export const LudoGame: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => shareInviteNative(activeRoom)}
-                        className="px-4 py-2.5 rounded-full bg-cyan-50 border border-cyan-200 text-[#0891B2] text-xs font-black inline-flex items-center gap-1.5"
+                        className="px-4 py-2.5 rounded-full bg-violet-500/12 border border-violet-500/28 text-violet-300 text-xs font-black inline-flex items-center gap-1.5"
                       >
                         <Share2 className="w-3.5 h-3.5" />
                         <span>Share</span>
@@ -3041,7 +3041,7 @@ export const LudoGame: React.FC = () => {
                         <button
                           type="button"
                           onClick={handleCancelWaitingRoom}
-                          className="px-4 py-2.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-xs font-black inline-flex items-center gap-1.5"
+                          className="px-4 py-2.5 rounded-full bg-rose-500/12 border border-rose-500/30 text-rose-400 text-xs font-black inline-flex items-center gap-1.5"
                         >
                           <X className="w-3.5 h-3.5" />
                           <span>Cancel &amp; Refund ৳{(activeRoom.stake * 0.9).toFixed(0)} (90%)</span>
@@ -3050,7 +3050,7 @@ export const LudoGame: React.FC = () => {
                         <button
                           type="button"
                           onClick={handleLeaveWaitingRoomRefund}
-                          className="px-4 py-2.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-xs font-black inline-flex items-center gap-1.5"
+                          className="px-4 py-2.5 rounded-full bg-rose-500/12 border border-rose-500/30 text-rose-400 text-xs font-black inline-flex items-center gap-1.5"
                         >
                           <X className="w-3.5 h-3.5" />
                           <span>Leave &amp; Refund ৳{(activeRoom.stake * 0.9).toFixed(0)} (90%)</span>
@@ -3075,8 +3075,8 @@ export const LudoGame: React.FC = () => {
                     )}
 
                     {currentRoomValidTokens.size > 0 && (
-                      <div className="bg-cyan-50 border border-cyan-200 rounded-2xl p-2.5 flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-[11px] font-black text-[#0891B2]">
+                      <div className="bg-violet-500/12 border border-violet-500/28 rounded-2xl p-2.5 flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[11px] font-black text-violet-300">
                           Tap glowing pawn or quick-move:
                         </span>
                         <div className="flex flex-wrap gap-1.5">
@@ -3085,7 +3085,7 @@ export const LudoGame: React.FC = () => {
                               key={tIdx}
                               type="button"
                               onClick={() => executeRoomTokenMove(tIdx)}
-                              className="px-3 py-1 rounded-xl bg-[#0891B2] text-white text-[11px] font-black shadow-xs active:scale-95"
+                              className="px-3 py-1 rounded-xl bg-[#13131C] text-white text-[11px] font-black shadow-xs active:scale-95"
                             >
                               Pawn #{tIdx + 1}
                             </button>
@@ -3105,7 +3105,7 @@ export const LudoGame: React.FC = () => {
                             setActiveRoom(null);
                             fetchRoomsList();
                           }}
-                          className="px-6 py-2.5 rounded-full bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-black text-xs shadow-sm"
+                          className="px-6 py-2.5 rounded-full bg-gradient-to-r from-[#13131C] to-[#21173D] text-white font-black text-xs shadow-sm"
                         >
                           Back to Friends Rooms
                         </button>
@@ -3113,7 +3113,7 @@ export const LudoGame: React.FC = () => {
                     )}
 
                     {activeRoom.status === 'playing' && (
-                      <div className="bg-white border border-slate-200 rounded-2xl p-3.5 flex items-center justify-between gap-3 shadow-xs">
+                      <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-3.5 flex items-center justify-between gap-3 shadow-xs">
                         <div className="flex items-center gap-3">
                           <RealisticDiceCube
                             value={roomDice ?? activeRoom.lastRoll ?? null}
@@ -3127,10 +3127,10 @@ export const LudoGame: React.FC = () => {
                             onTap={handleRoomDiceRoll}
                           />
                           <div>
-                            <div className="text-xs font-black text-slate-900">
+                            <div className="text-xs font-black text-zinc-100">
                               Turn: {activeRoom.players[activeRoom.currentTurnIdx]?.name}
                             </div>
-                            <div className="text-[10px] text-slate-500">
+                            <div className="text-[10px] text-zinc-400">
                               {activeRoom.players[activeRoom.currentTurnIdx]?.userId === user.id
                                 ? roomAwaitingMove
                                   ? 'Tap glowing pawn to move'
@@ -3148,7 +3148,7 @@ export const LudoGame: React.FC = () => {
                             activeRoom.players[activeRoom.currentTurnIdx]?.userId !== user.id
                           }
                           onClick={handleRoomDiceRoll}
-                          className="px-5 py-3 rounded-2xl bg-gradient-to-r from-[#0891B2] to-[#0D9488] disabled:bg-slate-200 disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-500 text-white font-black text-xs"
+                          className="px-5 py-3 rounded-2xl bg-gradient-to-r from-[#13131C] to-[#21173D] disabled:bg-[#16161F] disabled:from-[#16161F] disabled:to-[#16161F] disabled:text-zinc-500 text-white font-black text-xs"
                         >
                           {roomDiceRolling ? 'Rolling...' : 'ROLL DICE'}
                         </button>
@@ -3181,17 +3181,17 @@ export const LudoGame: React.FC = () => {
                 {/* Create Private Password Room */}
                 <form
                   onSubmit={handleCreatePrivateRoom}
-                  className="bg-white border border-slate-200 rounded-3xl p-4 shadow-xs space-y-3.5"
+                  className="bg-[#0D0D12] border border-white/[0.09] rounded-3xl p-4 shadow-xs space-y-3.5"
                 >
                   <div className="flex items-center justify-between">
-                    <h2 className="text-sm font-black text-slate-900 flex items-center gap-1.5">
-                      <Plus className="w-4 h-4 text-[#0891B2]" />
+                    <h2 className="text-sm font-black text-zinc-100 flex items-center gap-1.5">
+                      <Plus className="w-4 h-4 text-violet-300" />
                       <span>Create Friends Password Room</span>
                     </h2>
                     <button
                       type="button"
                       onClick={() => setJoinModalOpen(true)}
-                      className="px-3 py-1.5 rounded-xl bg-cyan-50 border border-cyan-200 text-[#0891B2] text-[11px] font-black flex items-center gap-1"
+                      className="px-3 py-1.5 rounded-xl bg-violet-500/12 border border-violet-500/28 text-violet-300 text-[11px] font-black flex items-center gap-1"
                     >
                       <KeyRound className="w-3.5 h-3.5" />
                       <span>Join Room</span>
@@ -3225,19 +3225,19 @@ export const LudoGame: React.FC = () => {
                         onClick={() => setRoomModeDraft(opt.id)}
                         className={`p-3 rounded-2xl border text-left transition-all ${
                           roomModeDraft === opt.id
-                            ? 'bg-cyan-50 border-[#0891B2] ring-2 ring-cyan-500/20'
-                            : 'bg-slate-50 border-slate-200'
+                            ? 'bg-violet-500/12 border-[#13131C] ring-2 ring-cyan-500/20'
+                            : 'bg-[#111117] border-white/[0.09]'
                         }`}
                       >
-                        <div className="text-xs font-black text-slate-900">{opt.title}</div>
-                        <div className="text-[11px] font-bold text-[#0891B2] mt-0.5">{opt.desc}</div>
+                        <div className="text-xs font-black text-zinc-100">{opt.title}</div>
+                        <div className="text-[11px] font-bold text-violet-300 mt-0.5">{opt.desc}</div>
                       </button>
                     ))}
                   </div>
 
                   <div className="grid grid-cols-2 gap-2.5">
                     <div>
-                      <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                      <label className="text-[11px] font-bold text-zinc-400 block mb-1">
                         Stake (৳20 – ৳50,000)
                       </label>
                       <input
@@ -3247,11 +3247,11 @@ export const LudoGame: React.FC = () => {
                         required
                         value={roomStakeDraft}
                         onChange={(e) => setRoomStakeDraft(e.target.value)}
-                        className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono font-black text-xs text-slate-900"
+                        className="w-full px-3 py-2.5 rounded-xl bg-[#111117] border border-white/[0.09] font-mono font-black text-xs text-zinc-100"
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                      <label className="text-[11px] font-bold text-zinc-400 block mb-1">
                         Room Password
                       </label>
                       <input
@@ -3260,7 +3260,7 @@ export const LudoGame: React.FC = () => {
                         value={roomPassDraft}
                         onChange={(e) => setRoomPassDraft(e.target.value)}
                         placeholder="e.g. 7788"
-                        className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono font-bold text-xs text-slate-900"
+                        className="w-full px-3 py-2.5 rounded-xl bg-[#111117] border border-white/[0.09] font-mono font-bold text-xs text-zinc-100"
                       />
                     </div>
                   </div>
@@ -3268,7 +3268,7 @@ export const LudoGame: React.FC = () => {
                   <button
                     type="submit"
                     disabled={isCreatingRoom}
-                    className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs shadow-md disabled:opacity-60"
+                    className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-xs shadow-md disabled:opacity-60"
                   >
                     {isCreatingRoom
                       ? 'Creating Room...'
@@ -3277,15 +3277,15 @@ export const LudoGame: React.FC = () => {
                 </form>
 
                 {/* Open Friends Rooms */}
-                <div className="bg-white border border-slate-200 rounded-3xl p-4 space-y-2.5">
+                <div className="bg-[#0D0D12] border border-white/[0.09] rounded-3xl p-4 space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-xs font-black text-slate-700 uppercase tracking-wider">
+                    <h3 className="text-xs font-black text-zinc-300 uppercase tracking-wider">
                       Active Friend Rooms ({roomsList.length})
                     </h3>
                     <button
                       type="button"
                       onClick={fetchRoomsList}
-                      className="text-xs font-bold text-[#0891B2] flex items-center gap-1"
+                      className="text-xs font-bold text-violet-300 flex items-center gap-1"
                     >
                       <RefreshCw className="w-3.5 h-3.5" />
                       <span>Refresh</span>
@@ -3293,7 +3293,7 @@ export const LudoGame: React.FC = () => {
                   </div>
 
                   {roomsList.length === 0 ? (
-                    <div className="py-6 text-center text-xs text-slate-500">
+                    <div className="py-6 text-center text-xs text-zinc-400">
                       No open rooms right now. Create one and invite your friends!
                     </div>
                   ) : (
@@ -3301,16 +3301,16 @@ export const LudoGame: React.FC = () => {
                       {roomsList.slice(0, 12).map((rm) => (
                         <div
                           key={rm.id}
-                          className="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2"
+                          className="p-3 rounded-2xl bg-[#111117] border border-white/[0.09] flex items-center justify-between gap-2"
                         >
                           <div className="min-w-0">
-                            <div className="text-xs font-black text-slate-900 flex items-center gap-1.5">
+                            <div className="text-xs font-black text-zinc-100 flex items-center gap-1.5">
                               <span>{rm.hostName}</span>
-                              <span className="px-1.5 py-0.5 rounded bg-cyan-100 text-[#0891B2] font-mono text-[10px]">
+                              <span className="px-1.5 py-0.5 rounded bg-violet-500/20 text-violet-300 font-mono text-[10px]">
                                 #{rm.code}
                               </span>
                             </div>
-                            <div className="text-[10px] text-slate-500 mt-0.5">
+                            <div className="text-[10px] text-zinc-400 mt-0.5">
                               {rm.mode.replace('_', ' ')} • Stake ৳{rm.stake} • {rm.players.length}/{rm.maxPlayers}{' '}
                               Joined
                             </div>
@@ -3329,7 +3329,7 @@ export const LudoGame: React.FC = () => {
                               setJoinPassDraft('');
                               setJoinModalOpen(true);
                             }}
-                            className="px-3 py-1.5 rounded-xl bg-[#0891B2] text-white text-[11px] font-black flex items-center gap-1 flex-shrink-0"
+                            className="px-3 py-1.5 rounded-xl bg-[#13131C] text-white text-[11px] font-black flex items-center gap-1 flex-shrink-0"
                           >
                             <Lock className="w-3 h-3" />
                             <span>{rm.players?.some((p) => p.userId === user.id) ? 'Resume' : 'Enter'}</span>
@@ -3346,28 +3346,28 @@ export const LudoGame: React.FC = () => {
 
         {/* Recent Deshi Ludo Matches (hidden while in active board/room) */}
         {!onlineMatch && !activeRoom && ludoBets.length > 0 && (
-          <div className="bg-white border border-slate-200 rounded-3xl p-4 space-y-2.5">
-            <div className="flex items-center gap-1.5 text-xs font-black text-slate-700 uppercase">
-              <Crown className="w-4 h-4 text-[#0891B2]" />
+          <div className="bg-[#0D0D12] border border-white/[0.09] rounded-3xl p-4 space-y-2.5">
+            <div className="flex items-center gap-1.5 text-xs font-black text-zinc-300 uppercase">
+              <Crown className="w-4 h-4 text-violet-300" />
               <span>My Recent Ludo History</span>
             </div>
             <div className="space-y-1.5">
               {ludoBets.slice(0, 8).map((b) => (
                 <div
                   key={b.id}
-                  className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs"
+                  className="px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] flex items-center justify-between text-xs"
                 >
                   <div>
-                    <div className="font-black text-slate-800 uppercase">{b.mode.replace('_', ' ')}</div>
-                    <div className="text-[10px] font-mono text-slate-500">
+                    <div className="font-black text-zinc-100 uppercase">{b.mode.replace('_', ' ')}</div>
+                    <div className="text-[10px] font-mono text-zinc-400">
                       Stake ৳{b.stake} • {b.time}
                     </div>
                   </div>
                   <span
                     className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
                       b.status === 'won'
-                        ? 'bg-emerald-100 text-emerald-700'
-                        : 'bg-rose-100 text-rose-700'
+                        ? 'bg-emerald-500/20 text-emerald-400'
+                        : 'bg-rose-500/20 text-rose-400'
                     }`}
                   >
                     {b.status === 'won' ? `+৳${b.winAmount.toFixed(2)}` : 'Lost'}
@@ -3384,17 +3384,17 @@ export const LudoGame: React.FC = () => {
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <form
             onSubmit={handleJoinPrivateRoom}
-            className="w-full max-w-sm bg-white border border-slate-200 rounded-3xl p-5 space-y-4 shadow-2xl"
+            className="w-full max-w-sm bg-[#0D0D12] border border-white/[0.09] rounded-3xl p-5 space-y-4 shadow-2xl"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-black text-slate-900 flex items-center gap-1.5">
-                <Link2 className="w-4 h-4 text-[#0891B2]" />
+              <h3 className="text-sm font-black text-zinc-100 flex items-center gap-1.5">
+                <Link2 className="w-4 h-4 text-violet-300" />
                 <span>Enter Ludo Friend Room</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setJoinModalOpen(false)}
-                className="p-1.5 rounded-full bg-slate-100 text-slate-500"
+                className="p-1.5 rounded-full bg-[#16161F] text-zinc-400"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -3402,44 +3402,44 @@ export const LudoGame: React.FC = () => {
 
             <div className="space-y-3 text-xs">
               {joinPreviewRoom && (
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                <div className="p-2.5 rounded-xl bg-[#111117] border border-white/[0.09] flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="font-black text-slate-900 truncate">
+                    <div className="font-black text-zinc-100 truncate">
                       Host: {joinPreviewRoom.hostName}
                     </div>
-                    <div className="text-[10px] text-slate-500">
+                    <div className="text-[10px] text-zinc-400">
                       {joinPreviewRoom.mode.replace('_', ' ').toUpperCase()} • {joinPreviewRoom.players.length}/
                       {joinPreviewRoom.maxPlayers} Joined
                     </div>
                   </div>
-                  <span className="px-2.5 py-1 rounded-lg bg-cyan-100 text-[#0891B2] font-mono font-black flex-shrink-0">
+                  <span className="px-2.5 py-1 rounded-lg bg-violet-500/20 text-violet-300 font-mono font-black flex-shrink-0">
                     ৳{joinPreviewRoom.stake}
                   </span>
                 </div>
               )}
               <div>
-                <label className="text-[11px] font-bold text-slate-600 block mb-1">Room Code</label>
+                <label className="text-[11px] font-bold text-zinc-400 block mb-1">Room Code</label>
                 <input
                   type="text"
                   required
                   value={joinCodeDraft}
                   onChange={(e) => setJoinCodeDraft(e.target.value.toUpperCase())}
                   placeholder="LUDO123456"
-                  className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono font-black text-slate-900 uppercase"
+                  className="w-full px-3 py-2.5 rounded-xl bg-[#111117] border border-white/[0.09] font-mono font-black text-zinc-100 uppercase"
                 />
               </div>
               <div>
-                <label className="text-[11px] font-bold text-slate-600 block mb-1">Room Password</label>
+                <label className="text-[11px] font-bold text-zinc-400 block mb-1">Room Password</label>
                 <input
                   type="password"
                   required
                   value={joinPassDraft}
                   onChange={(e) => setJoinPassDraft(e.target.value)}
                   placeholder="Enter shared password"
-                  className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono font-bold text-slate-900"
+                  className="w-full px-3 py-2.5 rounded-xl bg-[#111117] border border-white/[0.09] font-mono font-bold text-zinc-100"
                 />
               </div>
-              <div className="p-2.5 rounded-xl bg-cyan-50 border border-cyan-200 text-[11px] text-[#0891B2] font-semibold flex items-center gap-1.5">
+              <div className="p-2.5 rounded-xl bg-violet-500/12 border border-violet-500/28 text-[11px] text-violet-300 font-semibold flex items-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 flex-shrink-0" />
                 <span>Entry stake is automatically matched to the room upon entering.</span>
               </div>
@@ -3448,7 +3448,7 @@ export const LudoGame: React.FC = () => {
             <button
               type="submit"
               disabled={isJoiningRoom}
-              className="w-full py-3 rounded-full bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-black text-xs shadow-md disabled:opacity-60"
+              className="w-full py-3 rounded-full bg-gradient-to-r from-[#13131C] to-[#21173D] text-white font-black text-xs shadow-md disabled:opacity-60"
             >
               {isJoiningRoom ? 'Entering Room...' : 'VERIFY PASSWORD & ENTER ROOM'}
             </button>
@@ -3459,24 +3459,24 @@ export const LudoGame: React.FC = () => {
       {/* Realistic Online Matchmaking Overlay */}
       {onlineSearching && (
         <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="w-full max-w-sm bg-white border border-cyan-100 rounded-3xl p-6 space-y-5 shadow-2xl text-center">
-            <div className="w-14 h-14 rounded-2xl bg-cyan-50 border border-cyan-200 flex items-center justify-center mx-auto">
-              <RefreshCw className="w-7 h-7 text-[#0891B2] animate-spin" />
+          <div className="w-full max-w-sm bg-[#0D0D12] border border-violet-500/20 rounded-3xl p-6 space-y-5 shadow-2xl text-center">
+            <div className="w-14 h-14 rounded-2xl bg-violet-500/12 border border-violet-500/28 flex items-center justify-center mx-auto">
+              <RefreshCw className="w-7 h-7 text-violet-300 animate-spin" />
             </div>
             <div className="space-y-1">
-              <h3 className="text-base font-black text-slate-900">
+              <h3 className="text-base font-black text-zinc-100">
                 {onlineSearching.step === 0
                   ? 'Searching for Online Players...'
                   : onlineSearching.step === 1
                   ? 'Connecting Opponent Table...'
                   : 'Match Found! Starting Board...'}
               </h3>
-              <p className="text-xs text-slate-500 font-medium">
+              <p className="text-xs text-zinc-400 font-medium">
                 {onlineSearching.mode === 'online_2p' ? '1v1 Battle' : '4-Player Classic'} • Stake ৳{onlineSearching.stake}
               </p>
             </div>
             <div className="space-y-2 text-left">
-              <div className="px-3.5 py-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-xs font-black text-emerald-800">
+              <div className="px-3.5 py-2.5 rounded-2xl bg-emerald-500/12 border border-emerald-500/30 flex items-center justify-between text-xs font-black text-emerald-400">
                 <span>1. {user.nickname || 'You'}</span>
                 <span className="text-[10px] uppercase">Ready</span>
               </div>
@@ -3487,8 +3487,8 @@ export const LudoGame: React.FC = () => {
                     key={oppName}
                     className={`px-3.5 py-2.5 rounded-2xl border flex items-center justify-between text-xs font-bold transition-all ${
                       joined
-                        ? 'bg-cyan-50 border-cyan-200 text-cyan-900'
-                        : 'bg-slate-50 border-slate-200 text-slate-400'
+                        ? 'bg-violet-500/12 border-violet-500/28 text-violet-400'
+                        : 'bg-[#111117] border-white/[0.09] text-slate-400'
                     }`}
                   >
                     <span>

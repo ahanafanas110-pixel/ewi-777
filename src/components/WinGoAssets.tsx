@@ -97,20 +97,30 @@ interface CountdownOverlayProps {
 
 export const WinGoCountdownOverlay: React.FC<CountdownOverlayProps> = ({ seconds }) => {
   if (seconds > 5 || seconds <= 0) return null;
-  const tens = '0';
-  const ones = String(seconds);
 
   return (
-    <div className="absolute inset-0 z-20 rounded-3xl bg-black/50 backdrop-blur-[1.5px] flex items-center justify-center gap-4 px-6 select-none animate-fade-in">
-      <div className="w-[104px] h-[142px] sm:w-[116px] sm:h-[154px] rounded-[22px] bg-[#ECFEFF] shadow-[0_14px_35px_rgba(0,0,0,0.38)] flex items-center justify-center border border-cyan-200">
-        <span className="text-[76px] sm:text-[84px] font-black leading-none text-[#0891B2] tabular-nums">
-          {tens}
-        </span>
-      </div>
-      <div className="w-[104px] h-[142px] sm:w-[116px] sm:h-[154px] rounded-[22px] bg-[#ECFEFF] shadow-[0_14px_35px_rgba(0,0,0,0.38)] flex items-center justify-center border border-cyan-200">
-        <span className="text-[76px] sm:text-[84px] font-black leading-none text-[#0891B2] tabular-nums">
-          {ones}
-        </span>
+    <div
+      className="absolute inset-0 z-20 rounded-2xl bg-[#050507]/76 backdrop-blur-[5px] flex flex-col items-center justify-center px-6 select-none"
+      role="status"
+      aria-live="polite"
+    >
+      <span
+        key={seconds}
+        className="text-[76px] sm:text-[88px] font-bold leading-none text-violet-400 tabular-nums drop-shadow-[0_0_28px_rgba(139,92,246,0.55)] animate-settle-digit"
+      >
+        {seconds}
+      </span>
+      <div className="mt-4 w-32 h-1 rounded-full bg-white/10 overflow-hidden">
+        <svg viewBox="0 0 100 4" preserveAspectRatio="none" className="w-full h-full block">
+          <rect
+            x="0"
+            y="0"
+            width={Math.max(12, Math.min(100, (seconds / 5) * 100))}
+            height="4"
+            rx="2"
+            fill="#A855F7"
+          />
+        </svg>
       </div>
     </div>
   );
@@ -177,86 +187,82 @@ export const WinGoResultPopupModal: React.FC<ResultPopupModalProps> = ({ popup, 
           className="absolute top-0 left-1/2 -translate-x-1/2 z-20 pointer-events-none select-none"
           style={{
             textShadow: isWin
-              ? '0 0 28px rgba(6, 182, 212, 0.85), 0 4px 12px rgba(0, 0, 0, 0.45)'
-              : '0 0 28px rgba(239, 68, 68, 0.85), 0 4px 12px rgba(0, 0, 0, 0.45)'
+              ? '0 0 28px rgba(216, 190, 139, 0.55), 0 4px 12px rgba(0, 0, 0, 0.7)'
+              : '0 0 28px rgba(239, 68, 68, 0.65), 0 4px 12px rgba(0, 0, 0, 0.7)'
           }}
         >
           <span
-            className={`text-[46px] font-black italic tracking-wider uppercase leading-none bg-clip-text text-transparent ${
+            className={`text-[44px] font-black font-display italic tracking-wider uppercase leading-none bg-clip-text text-transparent ${
               isWin
-                ? 'bg-gradient-to-b from-[#22D3EE] via-[#06B6D4] to-[#0D9488]'
-                : 'bg-gradient-to-b from-[#FF8C8C] via-[#F04444] to-[#C81E1E]'
+                ? 'bg-gradient-to-b from-[#FFF3D1] via-[#E5C88B] to-[#B98F47]'
+                : 'bg-gradient-to-b from-[#FFB4B4] via-[#F43F5E] to-[#9F1239]'
             }`}
           >
             {isWin ? 'WIN' : 'LOSE'}
           </span>
         </div>
 
-        {/* Frosted Metallic Card */}
+        {/* Smoked Obsidian Glass Result Card */}
         <div
-          className={`w-full rounded-[28px] px-6 pt-8 pb-6 shadow-[0_24px_60px_rgba(0,0,0,0.55)] border ${
-            isWin ? 'border-[#E69D9D]' : 'border-[#8DA7FF]'
+          className={`w-full rounded-2xl px-6 pt-8 pb-6 dw-glass-accent text-center ${
+            isWin ? 'border-[#E5C88B]/45' : 'border-rose-500/45'
           }`}
-          style={{
-            background:
-              'linear-gradient(180deg, rgba(232,229,229,0.96) 0%, rgba(214,210,210,0.95) 55%, rgba(193,189,189,0.95) 100%)'
-          }}
         >
           {/* Winning / Lost amount */}
           <div
-            className={`text-[15px] font-semibold tracking-tight mb-0.5 ${
-              isWin ? 'text-[#E11D48]' : 'text-[#3B82F6]'
+            className={`text-xs font-semibold uppercase tracking-[0.14em] mb-1 ${
+              isWin ? 'text-[#E5C88B]' : 'text-rose-400'
             }`}
           >
             {isWin ? 'Winning amount' : 'Lost amount'}
           </div>
           <div
-            className={`text-[40px] font-black tracking-tight tabular-nums leading-none ${
-              isWin ? 'text-[#E02424]' : 'text-[#3B82F6]'
+            className={`text-[40px] font-bold font-display tracking-tight tabular-nums leading-none ${
+              isWin ? 'dw-champagne-text' : 'text-rose-400'
             }`}
           >
-            {popup.amount.toFixed(2)}
+            ৳{popup.amount.toFixed(2)}
           </div>
 
           {/* Game Name */}
-          <div className="text-[17px] font-extrabold text-slate-900 mt-5 mb-3">
+          <div className="text-[15px] font-bold font-display text-white mt-4 mb-3">
             {displayTitle}
           </div>
 
-          <div className="border-t border-black/15 my-3" />
+          <div className="dw-hairline-gradient my-3" />
 
           {/* Period & Result Rows */}
-          <div className="space-y-3 text-xs">
+          <div className="space-y-2.5 text-xs text-left">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-slate-600 font-medium text-[13px]">Period</span>
-              <span className="font-mono font-bold text-slate-900 text-[12px] tracking-tight">
+              <span className="text-zinc-400 font-medium">Period</span>
+              <span className="font-mono font-semibold text-zinc-100 tabular-nums tracking-tight">
                 {popup.periodNumber}
               </span>
             </div>
 
             <div className="flex items-center justify-between gap-2">
-              <span className="text-slate-600 font-medium text-[13px]">Result</span>
+              <span className="text-zinc-400 font-medium">Result</span>
               <div className="flex items-center gap-1.5 flex-wrap justify-end">
                 {Array.isArray(popup.badges) && popup.badges.length > 0 ? (
                   popup.badges.map((badge, idx) => {
                     const toneCls =
                       badge.tone === 'green'
-                        ? 'bg-[#109B4B]'
+                        ? 'bg-emerald-600/90 border border-emerald-400/35'
                         : badge.tone === 'red'
-                        ? 'bg-[#EA3838]'
+                        ? 'bg-rose-600/90 border border-rose-400/35'
                         : badge.tone === 'violet'
-                        ? 'bg-[#9333EA]'
+                        ? 'bg-violet-600/90 border border-violet-400/35'
                         : badge.tone === 'orange'
-                        ? 'bg-[#FFA74F]'
+                        ? 'bg-amber-700/90 border border-amber-400/35'
                         : badge.tone === 'blue'
-                        ? 'bg-[#6BA6FF]'
+                        ? 'bg-indigo-700/90 border border-indigo-400/35'
                         : badge.tone === 'amber'
-                        ? 'bg-[#0891B2]'
-                        : 'bg-slate-600';
+                        ? 'bg-[#2B2316] border border-[#E5C88B]/35 text-[#E5C88B]'
+                        : 'bg-zinc-700/90 border border-white/15';
                     return (
                       <span
                         key={`${badge.label}-${idx}`}
-                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold text-white shadow-2xs ${toneCls}`}
+                        className={`px-2 py-0.5 rounded-md text-[10.5px] font-bold text-white ${toneCls}`}
                       >
                         {badge.label}
                       </span>
@@ -265,26 +271,30 @@ export const WinGoResultPopupModal: React.FC<ResultPopupModalProps> = ({ popup, 
                 ) : (
                   <>
                     <span
-                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold text-white shadow-2xs ${
-                        isSmall ? 'bg-[#6BA6FF]' : 'bg-[#FFA74F]'
+                      className={`px-2 py-0.5 rounded-md text-[10.5px] font-bold text-white border ${
+                        isSmall
+                          ? 'bg-indigo-700/90 border-indigo-400/35'
+                          : 'bg-amber-700/90 border-amber-400/35'
                       }`}
                     >
                       {isSmall ? 'Small' : 'Big'}
                     </span>
                     <span
-                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold text-white shadow-2xs ${
-                        hasGreen ? 'bg-[#109B4B]' : 'bg-[#EA3838]'
+                      className={`px-2 py-0.5 rounded-md text-[10.5px] font-bold text-white border ${
+                        hasGreen
+                          ? 'bg-emerald-600/90 border-emerald-400/35'
+                          : 'bg-rose-600/90 border-rose-400/35'
                       }`}
                     >
                       {hasGreen ? 'Green' : 'Red'}
                     </span>
                     {hasViolet && (
-                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold text-white bg-[#9333EA] shadow-2xs">
+                      <span className="px-2 py-0.5 rounded-md text-[10.5px] font-bold text-white bg-violet-600/90 border border-violet-400/35">
                         Violet
                       </span>
                     )}
                     <span
-                      className={`w-6 h-6 rounded-full border-2 border-white shadow-xs flex items-center justify-center text-[11px] font-black text-white ${ballBadgeColor}`}
+                      className={`w-6 h-6 rounded-full border border-white/60 flex items-center justify-center text-[11px] font-black text-white ${ballBadgeColor}`}
                     >
                       {num}
                     </span>
@@ -294,13 +304,13 @@ export const WinGoResultPopupModal: React.FC<ResultPopupModalProps> = ({ popup, 
             </div>
           </div>
 
-          {/* Bottom "I Know" Button */}
+          {/* Bottom "Confirm" Button */}
           <button
             type="button"
             onClick={onClose}
-            className="mt-6 w-full py-3 rounded-full bg-gradient-to-b from-[#EF2B2B] to-[#D91616] text-white font-extrabold text-[15px] shadow-[0_4px_0_#991B1B] active:translate-y-0.5 transition-all hover:brightness-105"
+            className="mt-6 w-full py-3 rounded-xl dw-btn-primary text-white font-bold text-sm"
           >
-            I Know
+            Got it
           </button>
         </div>
       </div>

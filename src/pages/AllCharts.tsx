@@ -310,13 +310,13 @@ export const AllCharts: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-28">
+    <div className="min-h-screen bg-[#050507] text-zinc-100 pb-28">
       {/* Header */}
-      <div className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 py-2.5 flex items-center justify-between shadow-2xs">
+      <div className="sticky top-0 z-30 bg-[#0C0C11]/95 backdrop-blur-md border-b border-white/[0.09] px-4 py-2.5 flex items-center justify-between shadow-2xs">
         <button
           type="button"
           onClick={() => goBack('home')}
-          className="relative z-20 p-2 -ml-1.5 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-slate-700 hover:bg-slate-100 active:scale-95 transition-all cursor-pointer"
+          className="relative z-20 p-2 -ml-1.5 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-zinc-300 hover:bg-white/[0.09] active:scale-95 transition-all cursor-pointer"
           aria-label="Back"
         >
           <ArrowLeft className="w-5 h-5 stroke-[2.5]" />
@@ -324,13 +324,13 @@ export const AllCharts: React.FC = () => {
 
         <div className="flex items-center gap-2">
           <Ewi777Logo height={34} logoUrl={adminSettings.appLogoUrl} />
-          <span className="text-sm font-black text-slate-900 tracking-tight">ALL BONUS CHARTS</span>
+          <span className="text-sm font-black text-zinc-100 tracking-tight">ALL BONUS CHARTS</span>
         </div>
 
         <button
           type="button"
           onClick={goCustomerCare}
-          className="px-2.5 py-1.5 rounded-full bg-cyan-50 border border-cyan-200 text-cyan-700 font-black text-[11px] flex items-center gap-1 whitespace-nowrap"
+          className="px-2.5 py-1.5 rounded-full bg-violet-500/12 border border-violet-500/28 text-violet-400 font-black text-[11px] flex items-center gap-1 whitespace-nowrap"
         >
           <Headphones className="w-3.5 h-3.5" />
           <span>Support</span>
@@ -338,7 +338,7 @@ export const AllCharts: React.FC = () => {
       </div>
 
       {/* 6-Tab Horizontal Chart Switcher */}
-      <div className="bg-white border-b border-slate-200 px-3 py-2.5 sticky top-[55px] z-20">
+      <div className="bg-[#0D0D12] border-b border-white/[0.09] px-3 py-2.5 sticky top-[55px] z-20">
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           {CHART_TABS.map((t) => (
             <button
@@ -347,8 +347,8 @@ export const AllCharts: React.FC = () => {
               onClick={() => setActiveChart(t.id)}
               className={`px-3.5 py-2 rounded-xl text-xs font-black whitespace-nowrap flex-shrink-0 transition-all ${
                 activeChart === t.id
-                  ? 'bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white shadow-sm'
-                  : 'bg-slate-100 text-slate-700 border border-slate-200'
+                  ? 'bg-gradient-to-r from-[#13131C] to-[#21173D] text-white shadow-sm'
+                  : 'bg-[#16161F] text-zinc-300 border border-white/[0.09]'
               }`}
             >
               {t.label}
@@ -361,40 +361,40 @@ export const AllCharts: React.FC = () => {
         {/* 1. WEEKLY DEPOSIT BONUS */}
         {activeChart === 'weekly_deposit' && (
           <div className="space-y-3.5">
-            <div className="bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] rounded-3xl p-4 text-white shadow-md">
-              <div className="text-[10px] font-black uppercase tracking-widest text-cyan-200">
+            <div className="bg-gradient-to-r from-[#08080C] via-[#101018] to-[#13131C] rounded-3xl p-4 text-white shadow-md">
+              <div className="text-[10px] font-black uppercase tracking-widest text-violet-300">
                 DESHI WIN WEEKLY REWARD
               </div>
               <h2 className="text-lg font-black mt-0.5">Weekly Deposit Bonus Chart</h2>
-              <p className="text-xs text-cyan-100 mt-1 leading-relaxed">
+              <p className="text-xs text-zinc-300 mt-1 leading-relaxed">
                 Meet weekly deposit milestones to unlock massive bonuses. Weekly deposit rewards are verified manually via Customer Care.
               </p>
             </div>
 
-            <div className="bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-xs">
-              <div className="bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white grid grid-cols-2 text-center py-3 px-4 text-xs font-black uppercase tracking-wider">
+            <div className="bg-[#0D0D12] rounded-3xl overflow-hidden border border-white/[0.09] shadow-xs">
+              <div className="bg-gradient-to-r from-[#13131C] to-[#21173D] text-white grid grid-cols-2 text-center py-3 px-4 text-xs font-black uppercase tracking-wider">
                 <div>WEEKLY DEPOSIT</div>
                 <div>CASH BONUS</div>
               </div>
-              <div className="divide-y divide-slate-100 tabular-nums">
+              <div className="divide-y divide-white/[0.06] tabular-nums">
                 {WEEKLY_DEPOSIT_ROWS.map((r, i) => (
                   <div
                     key={r.deposit}
                     className={`grid grid-cols-2 text-center py-3.5 px-4 text-sm font-bold ${
-                      i % 2 === 1 ? 'bg-slate-50/70' : 'bg-white'
+                      i % 2 === 1 ? 'bg-[#111117]/70' : 'bg-[#0D0D12]'
                     }`}
                   >
-                    <div className="text-slate-800">৳{r.deposit.toLocaleString()}</div>
-                    <div className="font-black text-cyan-700">+৳{r.bonus.toLocaleString()}</div>
+                    <div className="text-zinc-100">৳{r.deposit.toLocaleString()}</div>
+                    <div className="font-black text-violet-400">+৳{r.bonus.toLocaleString()}</div>
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="bg-white rounded-3xl p-4 border border-slate-200 space-y-3 shadow-xs">
+            <div className="bg-[#0D0D12] rounded-3xl p-4 border border-white/[0.09] space-y-3 shadow-xs">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-slate-600">Your Total Deposited</span>
-                <span className="font-mono font-black text-slate-900 tabular-nums">
+                <span className="font-bold text-zinc-400">Your Total Deposited</span>
+                <span className="font-mono font-black text-zinc-100 tabular-nums">
                   ৳{(user.totalDeposited || 0).toLocaleString()}
                 </span>
               </div>
@@ -403,8 +403,8 @@ export const AllCharts: React.FC = () => {
                 onClick={handleApplyWeeklyDeposit}
                 className={`w-full py-3.5 rounded-full font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all ${
                   qualifiedWeeklyTier
-                    ? 'bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white shadow-md active:scale-98'
-                    : 'bg-slate-200 text-slate-500 opacity-50 blur-[0.5px]'
+                    ? 'bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white shadow-md active:scale-98'
+                    : 'bg-[#1E1E28] text-zinc-400 opacity-50 blur-[0.5px]'
                 }`}
               >
                 <Headphones className="w-4 h-4" />
@@ -421,12 +421,12 @@ export const AllCharts: React.FC = () => {
         {/* 2. RECHARGE BONUS */}
         {activeChart === 'recharge_bonus' && (
           <div className="space-y-3.5">
-            <div className="bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] rounded-3xl p-4 text-white shadow-md">
-              <div className="text-[10px] font-black uppercase tracking-widest text-cyan-200">
+            <div className="bg-gradient-to-r from-[#08080C] via-[#101018] to-[#13131C] rounded-3xl p-4 text-white shadow-md">
+              <div className="text-[10px] font-black uppercase tracking-widest text-violet-300">
                 AUTO-CREDIT • 1X TURNOVER
               </div>
               <h2 className="text-lg font-black mt-0.5">Invitation Recharge Bonus</h2>
-              <p className="text-xs text-cyan-100 mt-1 leading-relaxed">
+              <p className="text-xs text-zinc-300 mt-1 leading-relaxed">
                 Credits automatically to your wallet whenever an invited member completes their 1st, 2nd, or 3rd deposit (e.g. ৳200 deposit → ৳38 bonus with ৳38 turnover).
               </p>
             </div>
@@ -436,22 +436,22 @@ export const AllCharts: React.FC = () => {
               { title: '2nd Downline Deposit', rows: RECHARGE_SECOND_ROWS },
               { title: '3rd Downline Deposit', rows: RECHARGE_THIRD_ROWS }
             ].map((group) => (
-              <div key={group.title} className="bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-xs">
-                <div className="bg-gradient-to-r from-[#0B2235] to-[#0E314A] text-white px-4 py-2.5 text-xs font-black uppercase tracking-wider flex items-center justify-between">
+              <div key={group.title} className="bg-[#0D0D12] rounded-3xl overflow-hidden border border-white/[0.09] shadow-xs">
+                <div className="bg-gradient-to-r from-[#08080C] to-[#101018] text-white px-4 py-2.5 text-xs font-black uppercase tracking-wider flex items-center justify-between">
                   <span>{group.title}</span>
-                  <span className="text-[10px] text-cyan-300">Auto-Added ✓</span>
+                  <span className="text-[10px] text-violet-300">Auto-Added ✓</span>
                 </div>
-                <div className="grid grid-cols-3 text-center py-2 px-3 bg-slate-50 text-[10px] font-black text-slate-600 uppercase border-b border-slate-200">
+                <div className="grid grid-cols-3 text-center py-2 px-3 bg-[#111117] text-[10px] font-black text-zinc-400 uppercase border-b border-white/[0.09]">
                   <div>Deposit</div>
                   <div>Bonus</div>
                   <div>Turnover</div>
                 </div>
-                <div className="divide-y divide-slate-100 tabular-nums">
+                <div className="divide-y divide-white/[0.06] tabular-nums">
                   {group.rows.map((r) => (
                     <div key={`${group.title}-${r.dep}`} className="grid grid-cols-3 text-center py-2.5 px-3 text-xs font-bold">
-                      <div className="text-slate-800">৳{r.dep.toLocaleString()}</div>
-                      <div className="font-black text-emerald-700">+৳{r.bonus.toLocaleString()}</div>
-                      <div className="text-slate-500">৳{r.turnover.toLocaleString()}</div>
+                      <div className="text-zinc-100">৳{r.dep.toLocaleString()}</div>
+                      <div className="font-black text-emerald-400">+৳{r.bonus.toLocaleString()}</div>
+                      <div className="text-zinc-400">৳{r.turnover.toLocaleString()}</div>
                     </div>
                   ))}
                 </div>
@@ -463,27 +463,27 @@ export const AllCharts: React.FC = () => {
         {/* 3. WINGO WINSTREAK BONUS */}
         {activeChart === 'wingo_streak' && (
           <div className="space-y-3.5">
-            <div className="bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] rounded-3xl p-4 text-white shadow-md flex items-center justify-between gap-3">
+            <div className="bg-gradient-to-r from-[#08080C] via-[#101018] to-[#13131C] rounded-3xl p-4 text-white shadow-md flex items-center justify-between gap-3">
               <div>
-                <div className="text-[10px] font-black uppercase tracking-widest text-cyan-200">
+                <div className="text-[10px] font-black uppercase tracking-widest text-violet-300">
                   3X TURNOVER • RESETS 12:00 AM
                 </div>
                 <h2 className="text-lg font-black mt-0.5">WinGo Win Streak Bonus</h2>
-                <div className="text-xs text-cyan-100 mt-1 font-bold flex items-center gap-1.5">
-                  <Flame className="w-4 h-4 text-cyan-300" />
+                <div className="text-xs text-zinc-300 mt-1 font-bold flex items-center gap-1.5">
+                  <Flame className="w-4 h-4 text-violet-300" />
                   <span>Today&apos;s Streak: {todayStreak} Consecutive Wins</span>
                 </div>
               </div>
               <div className="bg-black/25 px-3 py-1.5 rounded-xl border border-white/20 text-right flex-shrink-0">
-                <div className="text-[9px] uppercase font-bold text-cyan-200">Reset In</div>
+                <div className="text-[9px] uppercase font-bold text-violet-300">Reset In</div>
                 <div className="text-xs font-mono font-black tabular-nums">{midnightCountdown}</div>
               </div>
             </div>
 
-            <div className="bg-white rounded-3xl p-4 border border-slate-200 shadow-xs flex items-center justify-between gap-3">
+            <div className="bg-[#0D0D12] rounded-3xl p-4 border border-white/[0.09] shadow-xs flex items-center justify-between gap-3">
               <div>
-                <div className="text-xs font-black text-slate-900">Claim Eligible Daily Streak</div>
-                <div className="text-[11px] text-slate-500">
+                <div className="text-xs font-black text-zinc-100">Claim Eligible Daily Streak</div>
+                <div className="text-[11px] text-zinc-400">
                   {streakAlreadyClaimed
                     ? 'Today’s WinGo Streak Bonus claimed ✓'
                     : 'Reach 3+ wins (৳100+ bet) or 5+ wins (৳10-৳99)'}
@@ -494,41 +494,41 @@ export const AllCharts: React.FC = () => {
                 onClick={handleStreakClaim}
                 className={`px-4 py-2.5 rounded-full text-xs font-black whitespace-nowrap transition-all ${
                   streakAlreadyClaimed
-                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-not-allowed opacity-70'
+                    ? 'bg-emerald-500/12 text-emerald-400 border border-emerald-500/30 cursor-not-allowed opacity-70'
                     : isStreakEligible
-                    ? 'bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white shadow-sm active:scale-95'
-                    : 'bg-slate-200 text-slate-500 opacity-50 blur-[0.5px]'
+                    ? 'bg-gradient-to-r from-[#13131C] to-[#21173D] text-white shadow-sm active:scale-95'
+                    : 'bg-[#1E1E28] text-zinc-400 opacity-50 blur-[0.5px]'
                 }`}
               >
                 {streakAlreadyClaimed ? 'Claimed ✓' : isStreakEligible ? 'Claim Streak' : 'Locked'}
               </button>
             </div>
 
-            <div className="bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-xs">
-              <div className="bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white px-4 py-2.5 text-xs font-black uppercase">
+            <div className="bg-[#0D0D12] rounded-3xl overflow-hidden border border-white/[0.09] shadow-xs">
+              <div className="bg-gradient-to-r from-[#13131C] to-[#21173D] text-white px-4 py-2.5 text-xs font-black uppercase">
                 Bet Amount ৳100 &amp; Above
               </div>
-              <div className="divide-y divide-slate-100 tabular-nums">
+              <div className="divide-y divide-white/[0.06] tabular-nums">
                 {WINGO_STREAK_HIGH.map((r) => (
                   <div key={r.wins} className="grid grid-cols-3 text-center py-3 px-3 text-xs font-bold">
-                    <div className="text-slate-900 font-black">{r.wins}</div>
-                    <div className="text-slate-500">{r.minBet}</div>
-                    <div className="text-cyan-700 font-black">+৳{r.bonus.toLocaleString()}</div>
+                    <div className="text-zinc-100 font-black">{r.wins}</div>
+                    <div className="text-zinc-400">{r.minBet}</div>
+                    <div className="text-violet-400 font-black">+৳{r.bonus.toLocaleString()}</div>
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-xs">
+            <div className="bg-[#0D0D12] rounded-3xl overflow-hidden border border-white/[0.09] shadow-xs">
               <div className="bg-slate-800 text-white px-4 py-2.5 text-xs font-black uppercase">
                 Bet Amount ৳10 – ৳99
               </div>
-              <div className="divide-y divide-slate-100 tabular-nums">
+              <div className="divide-y divide-white/[0.06] tabular-nums">
                 {WINGO_STREAK_LOW.map((r) => (
                   <div key={r.wins} className="grid grid-cols-3 text-center py-3 px-3 text-xs font-bold">
-                    <div className="text-slate-900 font-black">{r.wins}</div>
-                    <div className="text-slate-500">{r.minBet}</div>
-                    <div className="text-cyan-700 font-black">+৳{r.bonus.toLocaleString()}</div>
+                    <div className="text-zinc-100 font-black">{r.wins}</div>
+                    <div className="text-zinc-400">{r.minBet}</div>
+                    <div className="text-violet-400 font-black">+৳{r.bonus.toLocaleString()}</div>
                   </div>
                 ))}
               </div>
@@ -539,51 +539,51 @@ export const AllCharts: React.FC = () => {
         {/* 4. AGENT WEEKLY SALARY */}
         {activeChart === 'agent_weekly' && (
           <div className="space-y-3.5">
-            <div className="bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] rounded-3xl p-4 text-white shadow-md">
-              <div className="text-[10px] font-black uppercase tracking-widest text-cyan-200">
+            <div className="bg-gradient-to-r from-[#08080C] via-[#101018] to-[#13131C] rounded-3xl p-4 text-white shadow-md">
+              <div className="text-[10px] font-black uppercase tracking-widest text-violet-300">
                 7-DAY INVITE PERFORMANCE
               </div>
               <h2 className="text-lg font-black mt-0.5">Agent Weekly Salary Chart</h2>
-              <p className="text-xs text-cyan-100 mt-1 leading-relaxed">
+              <p className="text-xs text-zinc-300 mt-1 leading-relaxed">
                 Grow your active team over 7 days and apply with Deshi Win Customer Care every Monday for weekly agent salary payout.
               </p>
             </div>
 
-            <div className="bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-xs">
-              <div className="bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white grid grid-cols-2 text-center py-3 px-4 text-xs font-black uppercase">
+            <div className="bg-[#0D0D12] rounded-3xl overflow-hidden border border-white/[0.09] shadow-xs">
+              <div className="bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white grid grid-cols-2 text-center py-3 px-4 text-xs font-black uppercase">
                 <div>7-DAY ACTIVE INVITES</div>
                 <div>WEEKLY SALARY</div>
               </div>
-              <div className="divide-y divide-slate-100 tabular-nums">
+              <div className="divide-y divide-white/[0.06] tabular-nums">
                 {AGENT_WEEKLY_SALARY_ROWS.map((r, i) => (
                   <div
                     key={r.invites}
                     className={`grid grid-cols-2 text-center py-3.5 px-4 text-sm font-bold ${
-                      i % 2 === 1 ? 'bg-slate-50/70' : 'bg-white'
+                      i % 2 === 1 ? 'bg-[#111117]/70' : 'bg-[#0D0D12]'
                     }`}
                   >
-                    <div className="text-slate-800">{r.invites} Invites</div>
-                    <div className="font-black text-cyan-700">৳{r.salary.toLocaleString()}</div>
+                    <div className="text-zinc-100">{r.invites} Invites</div>
+                    <div className="font-black text-violet-400">৳{r.salary.toLocaleString()}</div>
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="bg-white rounded-3xl p-4 border border-slate-200 space-y-3 shadow-xs">
+            <div className="bg-[#0D0D12] rounded-3xl p-4 border border-white/[0.09] space-y-3 shadow-xs">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-slate-600 flex items-center gap-1.5">
-                  <Users className="w-4 h-4 text-cyan-600" />
+                <span className="font-bold text-zinc-400 flex items-center gap-1.5">
+                  <Users className="w-4 h-4 text-violet-400" />
                   <span>Your Total Team Members</span>
                 </span>
-                <span className="font-mono font-black text-slate-900 tabular-nums">{userReferrals.length}</span>
+                <span className="font-mono font-black text-zinc-100 tabular-nums">{userReferrals.length}</span>
               </div>
               <button
                 type="button"
                 onClick={handleApplyAgentWeekly}
                 className={`w-full py-3.5 rounded-full font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all ${
                   qualifiedAgentTier
-                    ? 'bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white shadow-md active:scale-98'
-                    : 'bg-slate-200 text-slate-500 opacity-50 blur-[0.5px]'
+                    ? 'bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white shadow-md active:scale-98'
+                    : 'bg-[#1E1E28] text-zinc-400 opacity-50 blur-[0.5px]'
                 }`}
               >
                 <Headphones className="w-4 h-4" />
@@ -600,41 +600,41 @@ export const AllCharts: React.FC = () => {
         {/* 5. DAILY REFER BONUS */}
         {activeChart === 'daily_refer' && (
           <div className="space-y-3.5">
-            <div className="bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] rounded-3xl p-4 text-white shadow-md">
-              <div className="text-[10px] font-black uppercase tracking-widest text-cyan-200">
+            <div className="bg-gradient-to-r from-[#08080C] via-[#101018] to-[#13131C] rounded-3xl p-4 text-white shadow-md">
+              <div className="text-[10px] font-black uppercase tracking-widest text-violet-300">
                 AUTO-ADDED • MIN ৳500 DEPOSIT
               </div>
               <h2 className="text-lg font-black mt-0.5">Daily Refer Milestone Bonus</h2>
-              <p className="text-xs text-cyan-100 mt-1 leading-relaxed">
+              <p className="text-xs text-zinc-300 mt-1 leading-relaxed">
                 Each invited friend who recharges at least ৳500 today advances your milestone. Bonuses credit automatically as each tier unlocks!
               </p>
             </div>
 
-            <div className="bg-white rounded-3xl p-4 border border-slate-200 shadow-xs flex items-center justify-between text-xs">
+            <div className="bg-[#0D0D12] rounded-3xl p-4 border border-white/[0.09] shadow-xs flex items-center justify-between text-xs">
               <div>
-                <div className="text-slate-500 font-semibold flex items-center gap-1">
-                  <Calendar className="w-3.5 h-3.5 text-cyan-600" />
+                <div className="text-zinc-400 font-semibold flex items-center gap-1">
+                  <Calendar className="w-3.5 h-3.5 text-violet-400" />
                   <span>Qualified Invites (৳500+ Deposit)</span>
                 </div>
-                <div className="text-lg font-black text-slate-900 mt-0.5 tabular-nums">
+                <div className="text-lg font-black text-zinc-100 mt-0.5 tabular-nums">
                   {qualifiedDailyRefers} Members
                 </div>
               </div>
               <div className="text-right">
-                <div className="text-[10px] font-bold text-emerald-700 uppercase">Status</div>
-                <div className="text-xs font-black text-emerald-700 flex items-center gap-1">
+                <div className="text-[10px] font-bold text-emerald-400 uppercase">Status</div>
+                <div className="text-xs font-black text-emerald-400 flex items-center gap-1">
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>Auto-Credited</span>
                 </div>
               </div>
             </div>
 
-            <div className="bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-xs">
-              <div className="bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white grid grid-cols-2 text-center py-3 px-4 text-xs font-black uppercase">
+            <div className="bg-[#0D0D12] rounded-3xl overflow-hidden border border-white/[0.09] shadow-xs">
+              <div className="bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white grid grid-cols-2 text-center py-3 px-4 text-xs font-black uppercase">
                 <div>QUALIFIED REFERS</div>
                 <div>AUTO BONUS</div>
               </div>
-              <div className="divide-y divide-slate-100 tabular-nums">
+              <div className="divide-y divide-white/[0.06] tabular-nums">
                 {DAILY_REFER_ROWS.map((r, i) => {
                   const unlocked = qualifiedDailyRefers >= r.members;
                   return (
@@ -642,14 +642,14 @@ export const AllCharts: React.FC = () => {
                       key={r.members}
                       className={`grid grid-cols-2 text-center py-3 px-4 text-sm font-bold ${
                         unlocked
-                          ? 'bg-cyan-50 text-cyan-800'
+                          ? 'bg-violet-500/12 text-violet-400'
                           : i % 2 === 1
-                          ? 'bg-slate-50/70 text-slate-800'
-                          : 'bg-white text-slate-800'
+                          ? 'bg-[#111117]/70 text-zinc-100'
+                          : 'bg-[#0D0D12] text-zinc-100'
                       }`}
                     >
                       <div>{r.members} Members</div>
-                      <div className="font-black text-cyan-700">+৳{r.bonus.toLocaleString()}</div>
+                      <div className="font-black text-violet-400">+৳{r.bonus.toLocaleString()}</div>
                     </div>
                   );
                 })}
@@ -660,8 +660,8 @@ export const AllCharts: React.FC = () => {
               onClick={handleApplyDailyRefer}
               className={`w-full py-3.5 rounded-full font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all ${
                 qualifiedDailyTier
-                  ? 'bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white shadow-md active:scale-98'
-                  : 'bg-slate-200 text-slate-500 opacity-50 blur-[0.5px]'
+                  ? 'bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white shadow-md active:scale-98'
+                  : 'bg-[#1E1E28] text-zinc-400 opacity-50 blur-[0.5px]'
               }`}
             >
               <CheckCircle2 className="w-4 h-4" />
@@ -677,21 +677,21 @@ export const AllCharts: React.FC = () => {
         {/* 6. DESHI WINGO 6-STEP 3X LOSS 100% REFUND MATRIX */}
         {activeChart === 'wingo_refund' && (
           <div className="space-y-3.5">
-            <div className="bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] rounded-3xl p-4 text-white shadow-md">
-              <div className="text-[10px] font-black uppercase tracking-widest text-cyan-200">
+            <div className="bg-gradient-to-r from-[#08080C] via-[#101018] to-[#13131C] rounded-3xl p-4 text-white shadow-md">
+              <div className="text-[10px] font-black uppercase tracking-widest text-violet-300">
                 WIN GO 100% CAPITAL PROTECTION
               </div>
               <h2 className="text-lg font-black mt-0.5">Deshi WinGo 6-Step 3X Loss Refund</h2>
-              <p className="text-xs text-cyan-100 mt-1 leading-relaxed">
+              <p className="text-xs text-zinc-300 mt-1 leading-relaxed">
                 Follow the official 6-Step 3× martingale table strictly on WinGo. If all 6 consecutive steps lose, claim 100% of your capital back immediately!
               </p>
             </div>
 
-            <div className="bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-xs">
+            <div className="bg-[#0D0D12] rounded-3xl overflow-hidden border border-white/[0.09] shadow-xs">
               <div className="overflow-x-auto">
                 <table className="w-full text-center text-[11px] tabular-nums">
                   <thead>
-                    <tr className="bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black uppercase">
+                    <tr className="bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black uppercase">
                       <th className="py-2.5 px-2 text-left">Start From</th>
                       {SIX_STEP_STARTS.map((s) => (
                         <th key={s} className="py-2.5 px-2">
@@ -700,10 +700,10 @@ export const AllCharts: React.FC = () => {
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 font-bold text-slate-800">
+                  <tbody className="divide-y divide-white/[0.06] font-bold text-zinc-100">
                     {SIX_STEP_MATRIX.map((row, idx) => (
-                      <tr key={row.level} className={idx % 2 === 1 ? 'bg-slate-50/70' : 'bg-white'}>
-                        <td className="py-2.5 px-2 text-left font-black text-cyan-700 whitespace-nowrap">
+                      <tr key={row.level} className={idx % 2 === 1 ? 'bg-[#111117]/70' : 'bg-[#0D0D12]'}>
+                        <td className="py-2.5 px-2 text-left font-black text-violet-400 whitespace-nowrap">
                           {row.level}
                         </td>
                         {row.values.map((v, cIdx) => (
@@ -713,7 +713,7 @@ export const AllCharts: React.FC = () => {
                         ))}
                       </tr>
                     ))}
-                    <tr className="bg-cyan-50 font-black text-cyan-800 border-t-2 border-cyan-300">
+                    <tr className="bg-violet-500/12 font-black text-violet-400 border-t-2 border-cyan-300">
                       <td className="py-3 px-2 text-left uppercase whitespace-nowrap">Total Refund</td>
                       {SIX_STEP_TOTALS.map((tot, idx) => (
                         <td key={`tot-${idx}`} className="py-3 px-2">
@@ -726,24 +726,24 @@ export const AllCharts: React.FC = () => {
               </div>
             </div>
 
-            <div className="bg-white rounded-3xl p-4 border border-slate-200 space-y-3.5 shadow-xs">
-              <div className="flex items-start gap-2 text-xs text-slate-600 leading-relaxed">
-                <RotateCcw className="w-4 h-4 text-cyan-600 flex-shrink-0 mt-0.5" />
+            <div className="bg-[#0D0D12] rounded-3xl p-4 border border-white/[0.09] space-y-3.5 shadow-xs">
+              <div className="flex items-start gap-2 text-xs text-zinc-400 leading-relaxed">
+                <RotateCcw className="w-4 h-4 text-violet-400 flex-shrink-0 mt-0.5" />
                 <span>
                   To claim the 6-Step Refund, you must apply manually and upload a screenshot proving your 6-step loss for Customer Care verification.
                 </span>
               </div>
 
-              <div className="bg-slate-50 rounded-2xl px-3 py-2.5 border border-slate-200 flex items-center justify-between text-xs tabular-nums">
-                <span className="font-bold text-slate-600">Recent Sequential Losses</span>
-                <span className={`font-black ${isRefundEligible ? 'text-emerald-700' : 'text-slate-800'}`}>
+              <div className="bg-[#111117] rounded-2xl px-3 py-2.5 border border-white/[0.09] flex items-center justify-between text-xs tabular-nums">
+                <span className="font-bold text-zinc-400">Recent Sequential Losses</span>
+                <span className={`font-black ${isRefundEligible ? 'text-emerald-400' : 'text-zinc-100'}`}>
                   {latestSixEwi.filter((b) => b.status === 'lost').length} / 6 Rounds
                 </span>
               </div>
 
               {/* Required Loss Screenshot Upload */}
               <div className="space-y-2">
-                <label className="block text-[11px] font-black uppercase tracking-wider text-slate-700">
+                <label className="block text-[11px] font-black uppercase tracking-wider text-zinc-300">
                   Loss Proof Screenshot (Required) *
                 </label>
                 <input
@@ -754,11 +754,11 @@ export const AllCharts: React.FC = () => {
                   className="hidden"
                 />
                 {refundProofImage ? (
-                  <div className="relative rounded-2xl overflow-hidden border border-cyan-200 bg-slate-50 p-2">
+                  <div className="relative rounded-2xl overflow-hidden border border-violet-500/28 bg-[#111117] p-2">
                     <img
                       src={refundProofImage}
                       alt="6-Step loss proof screenshot"
-                      className="w-full max-h-56 object-contain rounded-xl bg-white"
+                      className="w-full max-h-56 object-contain rounded-xl bg-[#0D0D12]"
                     />
                     <button
                       type="button"
@@ -776,11 +776,11 @@ export const AllCharts: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => refundFileInputRef.current?.click()}
-                    className="w-full py-5 px-4 rounded-2xl border-2 border-dashed border-cyan-300 bg-cyan-50/40 hover:bg-cyan-50 text-cyan-800 flex flex-col items-center justify-center gap-1.5 transition-colors"
+                    className="w-full py-5 px-4 rounded-2xl border-2 border-dashed border-cyan-300 bg-violet-500/15 hover:bg-violet-500/18 text-violet-400 flex flex-col items-center justify-center gap-1.5 transition-colors"
                   >
-                    <ImagePlus className="w-6 h-6 text-cyan-600" />
+                    <ImagePlus className="w-6 h-6 text-violet-400" />
                     <span className="text-xs font-black">Upload Loss Screenshot Photo</span>
-                    <span className="text-[11px] font-medium text-slate-500">
+                    <span className="text-[11px] font-medium text-zinc-400">
                       Attach your 6-step bet history screenshot
                     </span>
                   </button>
@@ -792,19 +792,19 @@ export const AllCharts: React.FC = () => {
                 value={refundNote}
                 onChange={(e) => setRefundNote(e.target.value)}
                 placeholder="Optional: Period number or loss amount note"
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500"
+                className="w-full bg-[#111117] border border-white/[0.09] rounded-xl px-3.5 py-2.5 text-xs font-semibold text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-cyan-500"
               />
 
               {refundSubmitted ? (
                 <div className="space-y-2">
-                  <div className="w-full py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 font-black text-xs flex items-center justify-center gap-1.5">
+                  <div className="w-full py-3 rounded-xl bg-emerald-500/12 border border-emerald-500/30 text-emerald-400 font-black text-xs flex items-center justify-center gap-1.5">
                     <CheckCircle2 className="w-4 h-4" />
                     <span>Submitted with Proof Photo ✓</span>
                   </div>
                   <button
                     type="button"
                     onClick={goCustomerCare}
-                    className="w-full py-3 rounded-full bg-slate-900 text-cyan-300 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 min-h-[44px]"
+                    className="w-full py-3 rounded-full bg-slate-900 text-violet-300 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 min-h-[44px]"
                   >
                     <Headphones className="w-4 h-4" />
                     <span>View in Customer Care Chat →</span>
@@ -817,8 +817,8 @@ export const AllCharts: React.FC = () => {
                   disabled={refundSubmitting || !refundProofImage}
                   className={`w-full py-3.5 rounded-full font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all min-h-[44px] ${
                     refundProofImage && !refundSubmitting
-                      ? 'bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white shadow-md active:scale-98'
-                      : 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                      ? 'bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white shadow-md active:scale-98'
+                      : 'bg-[#1E1E28] text-zinc-400 cursor-not-allowed'
                   }`}
                 >
                   <Gift className="w-4 h-4" />

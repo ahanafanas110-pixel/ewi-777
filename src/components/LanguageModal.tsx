@@ -23,18 +23,18 @@ export const LanguageModal: React.FC<LanguageModalProps> = ({ isOpen, onClose })
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#F8FAFC] flex flex-col max-w-md mx-auto animate-fade-in">
+    <div className="fixed inset-0 z-50 bg-[#050507] flex flex-col max-w-md mx-auto animate-fade-in">
       {/* Top Header */}
-      <div className="bg-white px-4 py-3 border-b border-cyan-100 flex items-center justify-between shadow-xs">
+      <div className="bg-[#0D0D12] px-4 py-3 border-b border-violet-500/20 flex items-center justify-between shadow-xs">
         <button
           type="button"
           onClick={onClose}
           aria-label="Back"
-          className="relative z-20 p-2 -ml-1.5 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-slate-700 hover:bg-slate-100 hover:text-cyan-600 active:scale-95 transition-all cursor-pointer"
+          className="relative z-20 p-2 -ml-1.5 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-zinc-300 hover:bg-white/[0.09] hover:text-violet-300 active:scale-95 transition-all cursor-pointer"
         >
           <ArrowLeft className="w-5 h-5 stroke-[2.5]" />
         </button>
-        <h2 className="text-base font-bold text-slate-800">
+        <h2 className="text-base font-bold text-zinc-100">
           {getTranslation(language, 'language')}
         </h2>
         <div className="w-6" />
@@ -47,24 +47,24 @@ export const LanguageModal: React.FC<LanguageModalProps> = ({ isOpen, onClose })
               key={opt.code}
               type="button"
               onClick={() => handleSelect(opt.code)}
-              className={`w-full bg-white rounded-2xl px-4 py-3.5 flex items-center justify-between border shadow-xs active:scale-98 transition-all ${
+              className={`w-full bg-[#0D0D12] rounded-2xl px-4 py-3.5 flex items-center justify-between border shadow-xs active:scale-98 transition-all ${
                 language === opt.code
-                  ? 'border-cyan-500 bg-cyan-50/40'
-                  : 'border-slate-200 hover:bg-slate-50'
+                  ? 'border-cyan-500 bg-violet-500/15'
+                  : 'border-white/[0.09] hover:bg-white/[0.06]'
               }`}
             >
               <div className="flex items-center gap-3.5 min-w-0">
                 <LanguageFlagBadge code={opt.code} size="md" />
                 <div className="text-left min-w-0">
-                  <div className="font-bold text-slate-800 text-sm truncate">{opt.nativeName}</div>
-                  <div className="text-[11px] text-slate-500 truncate">{opt.subtitle}</div>
+                  <div className="font-bold text-zinc-100 text-sm truncate">{opt.nativeName}</div>
+                  <div className="text-[11px] text-zinc-400 truncate">{opt.subtitle}</div>
                 </div>
               </div>
               <div
                 className={`w-6 h-6 rounded-full flex items-center justify-center border transition-all flex-shrink-0 ${
                   language === opt.code
                     ? 'bg-cyan-600 border-cyan-600 text-white'
-                    : 'border-slate-300'
+                    : 'border-white/[0.14]'
                 }`}
               >
                 {language === opt.code && <Check className="w-4 h-4 stroke-[3]" />}

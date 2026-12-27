@@ -86,25 +86,25 @@ export const ActivityAward: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-24">
+    <div className="min-h-screen bg-[#050507] text-zinc-100 pb-24">
       {/* Header */}
-      <div className="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between">
+      <div className="sticky top-0 z-30 bg-[#0D0D12] border-b border-white/[0.09] px-4 py-3 flex items-center justify-between">
         <button
           onClick={() => {
             setActiveTab('activity');
             window.location.hash = '#/activity';
           }}
-          className="p-1.5 -ml-1 rounded-full text-slate-700 hover:bg-slate-100 active:scale-95"
+          className="p-1.5 -ml-1 rounded-full text-zinc-300 hover:bg-white/[0.09] active:scale-95"
           aria-label="Back"
         >
           <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
         </button>
 
-        <h1 className="text-sm font-black text-slate-900">Activity Award</h1>
+        <h1 className="text-sm font-black text-zinc-100">Activity Award</h1>
 
         <button
           onClick={() => setShowRecords(true)}
-          className="flex items-center gap-1 text-[11px] font-bold text-slate-600 hover:text-cyan-700"
+          className="flex items-center gap-1 text-[11px] font-bold text-zinc-400 hover:text-violet-300"
         >
           <History className="w-4 h-4" />
           <span>Collection record</span>
@@ -112,20 +112,20 @@ export const ActivityAward: React.FC = () => {
       </div>
 
       {/* Hero Banner */}
-      <div className="bg-gradient-to-br from-[#0B2235] via-[#0E314A] to-[#0891B2] px-4 py-5 text-white relative overflow-hidden">
+      <div className="bg-gradient-to-br from-[#08080C] via-[#101018] to-[#13131C] px-4 py-5 text-white relative overflow-hidden">
         <div className="flex items-center justify-between gap-3 relative z-10">
           <div className="space-y-1.5 flex-1">
             <h2 className="text-xl font-black tracking-tight">Activity Award</h2>
             <p className="text-[11px] text-cyan-50 leading-relaxed font-medium">
               Complete weekly/daily tasks to receive rich rewards
             </p>
-            <p className="text-[10px] text-cyan-100/90 leading-relaxed">
+            <p className="text-[10px] text-zinc-300/90 leading-relaxed">
               Weekly rewards cannot be accumulated to the next week, and daily rewards cannot be accumulated to the next day.
             </p>
           </div>
 
           {/* 3D Mystery Cube Illustration */}
-          <div className="w-24 h-24 flex-shrink-0 flex items-center justify-center rounded-2xl overflow-hidden bg-cyan-50/15 border border-cyan-200/35 shadow-sm">
+          <div className="w-24 h-24 flex-shrink-0 flex items-center justify-center rounded-2xl overflow-hidden bg-violet-500/15 border border-violet-500/25 shadow-sm">
             <img
               src="/assets/media/activity_mystery_cube.jpg"
               alt="Activity Award Mystery Cube"
@@ -143,8 +143,8 @@ export const ActivityAward: React.FC = () => {
             onClick={() => setTab('daily')}
             className={`px-5 py-2 rounded-xl text-xs font-black transition-all ${
               tab === 'daily'
-                ? 'bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white shadow-sm'
-                : 'bg-white text-slate-600 border border-slate-200'
+                ? 'bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white shadow-sm'
+                : 'bg-[#0D0D12] text-zinc-400 border border-white/[0.09]'
             }`}
           >
             Daily mission
@@ -153,8 +153,8 @@ export const ActivityAward: React.FC = () => {
             onClick={() => setTab('weekly')}
             className={`px-5 py-2 rounded-xl text-xs font-bold transition-all ${
               tab === 'weekly'
-                ? 'bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white shadow-sm'
-                : 'bg-white text-slate-600 border border-slate-200'
+                ? 'bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white shadow-sm'
+                : 'bg-[#0D0D12] text-zinc-400 border border-white/[0.09]'
             }`}
           >
             Weekly tasks
@@ -174,19 +174,19 @@ export const ActivityAward: React.FC = () => {
             return (
               <div
                 key={mission.key}
-                className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden"
+                className="bg-[#0D0D12] rounded-2xl border border-white/[0.09] shadow-xs overflow-hidden"
               >
                 {/* Top Banner Tag + Status */}
-                <div className="flex items-center justify-between pr-4 border-b border-slate-100">
+                <div className="flex items-center justify-between pr-4 border-b border-white/[0.06]">
                   <div className="bg-emerald-600 text-white text-xs font-black px-4 py-2 rounded-br-2xl">
                     {tab === 'daily' ? 'Daily mission' : 'Weekly task'}
                   </div>
                   <span
                     className={`text-xs font-bold ${
                       claimed
-                        ? 'text-emerald-600'
+                        ? 'text-emerald-400'
                         : completed
-                        ? 'text-cyan-700'
+                        ? 'text-violet-400'
                         : 'text-slate-400'
                     }`}
                   >
@@ -198,41 +198,41 @@ export const ActivityAward: React.FC = () => {
                 <div className="p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-7 h-7 rounded-full bg-cyan-50 border border-cyan-200 text-cyan-700 flex items-center justify-center font-black text-[11px]">
+                      <div className="w-7 h-7 rounded-full bg-violet-500/12 border border-violet-500/28 text-violet-400 flex items-center justify-center font-black text-[11px]">
                         ৳
                       </div>
-                      <span className="text-xs font-bold text-slate-700">
+                      <span className="text-xs font-bold text-zinc-300">
                         {tab === 'daily' ? 'Daily betting bonus' : 'Weekly betting bonus'}
                       </span>
-                      <span className="text-xs font-black text-cyan-700 tabular-nums">
+                      <span className="text-xs font-black text-violet-400 tabular-nums">
                         {progress.toLocaleString()}/{mission.target.toLocaleString()}
                       </span>
                     </div>
                   </div>
 
                   {/* Progress Strip */}
-                  <div className="bg-slate-50 rounded-xl px-3 py-2 space-y-1.5 border border-slate-200">
-                    <div className="flex items-center justify-between text-[11px] font-medium text-slate-500">
+                  <div className="bg-[#111117] rounded-xl px-3 py-2 space-y-1.5 border border-white/[0.09]">
+                    <div className="flex items-center justify-between text-[11px] font-medium text-zinc-400">
                       <span>
                         {tab === 'daily'
                           ? `Bet ৳${mission.target.toLocaleString()} today`
                           : `Bet ৳${mission.target.toLocaleString()} this week`}
                       </span>
-                      <span className="font-bold text-slate-700">{pct}%</span>
+                      <span className="font-bold text-zinc-300">{pct}%</span>
                     </div>
-                    <div className="w-full h-1.5 rounded-full bg-cyan-100 overflow-hidden">
+                    <div className="w-full h-1.5 rounded-full bg-violet-500/20 overflow-hidden">
                       <div
-                        className="h-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] rounded-full transition-all"
+                        className="h-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] rounded-full transition-all"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
                   </div>
 
                   {/* Award Amount Row */}
-                  <div className="flex items-center justify-between pt-1 border-t border-slate-100">
-                    <span className="text-xs font-semibold text-slate-500">Award amount</span>
-                    <div className="flex items-center gap-1.5 text-cyan-700 font-black text-sm tabular-nums">
-                      <Wallet className="w-4 h-4 text-cyan-600" />
+                  <div className="flex items-center justify-between pt-1 border-t border-white/[0.06]">
+                    <span className="text-xs font-semibold text-zinc-400">Award amount</span>
+                    <div className="flex items-center gap-1.5 text-violet-400 font-black text-sm tabular-nums">
+                      <Wallet className="w-4 h-4 text-violet-400" />
                       <span>৳{mission.reward.toFixed(2)}</span>
                     </div>
                   </div>
@@ -243,10 +243,10 @@ export const ActivityAward: React.FC = () => {
                     disabled={claimed}
                     className={`w-full py-2.5 rounded-xl font-black text-xs transition-all active:scale-98 flex items-center justify-center gap-1.5 ${
                       claimed
-                        ? 'bg-emerald-50 text-emerald-600 border border-emerald-200 cursor-not-allowed'
+                        ? 'bg-emerald-500/12 text-emerald-400 border border-emerald-500/30 cursor-not-allowed'
                         : completed
-                        ? 'bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white shadow-sm'
-                        : 'bg-white border border-cyan-600 text-cyan-700 hover:bg-cyan-50'
+                        ? 'bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white shadow-sm'
+                        : 'bg-[#0D0D12] border border-cyan-600 text-violet-400 hover:bg-violet-500/18'
                     }`}
                   >
                     {claimed ? (
@@ -270,12 +270,12 @@ export const ActivityAward: React.FC = () => {
       {/* Collection Record Modal */}
       {showRecords && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl border border-slate-200 max-h-[80vh] flex flex-col">
-            <div className="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between">
-              <span className="font-black text-sm text-slate-900">Collection record</span>
+          <div className="bg-[#0D0D12] rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl border border-white/[0.09] max-h-[80vh] flex flex-col">
+            <div className="px-4 py-3.5 border-b border-white/[0.09] flex items-center justify-between">
+              <span className="font-black text-sm text-zinc-100">Collection record</span>
               <button
                 onClick={() => setShowRecords(false)}
-                className="p-1 rounded-full hover:bg-slate-100 text-slate-500"
+                className="p-1 rounded-full hover:bg-white/[0.09] text-zinc-400"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -289,13 +289,13 @@ export const ActivityAward: React.FC = () => {
                 records.map((r) => (
                   <div
                     key={r.id}
-                    className="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs"
+                    className="p-3 rounded-2xl bg-[#111117] border border-white/[0.09] flex items-center justify-between text-xs"
                   >
                     <div>
-                      <div className="font-bold text-slate-900">{r.title}</div>
+                      <div className="font-bold text-zinc-100">{r.title}</div>
                       <div className="text-[10px] text-slate-400 mt-0.5">{r.time}</div>
                     </div>
-                    <span className="text-emerald-600 font-black font-mono tabular-nums">
+                    <span className="text-emerald-400 font-black font-mono tabular-nums">
                       +৳{r.amount.toFixed(2)}
                     </span>
                   </div>

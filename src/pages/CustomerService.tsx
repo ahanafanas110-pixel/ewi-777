@@ -126,19 +126,19 @@ export const CustomerService: React.FC = () => {
 
   if (!user.isLoggedIn) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-12">
-        <div className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-cyan-100 px-4 py-3 flex items-center justify-between shadow-2xs">
+      <div className="min-h-screen bg-[#050507] text-zinc-100 pb-12">
+        <div className="sticky top-0 z-30 bg-[#0C0C11]/95 backdrop-blur-md border-b border-violet-500/20 px-4 py-3 flex items-center justify-between shadow-2xs">
           <button
             type="button"
             onClick={() => goBack('home')}
-            className="p-2 -ml-1.5 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-slate-700 hover:bg-cyan-50"
+            className="p-2 -ml-1.5 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-zinc-300 hover:bg-violet-500/18"
             aria-label="Back"
           >
             <ArrowLeft className="w-5 h-5 stroke-[2.5]" />
           </button>
           <div className="flex items-center gap-2">
             <CustomerServiceLogo size={26} />
-            <h1 className="text-sm font-black tracking-tight text-slate-900">
+            <h1 className="text-sm font-black tracking-tight text-zinc-100">
               Deshi Win Customer Service
             </h1>
           </div>
@@ -146,13 +146,13 @@ export const CustomerService: React.FC = () => {
         </div>
 
         <div className="max-w-md mx-auto p-6 mt-10">
-          <div className="bg-white rounded-3xl p-6 border border-cyan-100 shadow-sm text-center space-y-4">
-            <div className="w-16 h-16 rounded-2xl bg-cyan-50 border border-cyan-100 flex items-center justify-center mx-auto">
-              <Lock className="w-8 h-8 text-cyan-700" />
+          <div className="bg-[#0D0D12] rounded-3xl p-6 border border-violet-500/20 shadow-sm text-center space-y-4">
+            <div className="w-16 h-16 rounded-2xl bg-violet-500/12 border border-violet-500/20 flex items-center justify-center mx-auto">
+              <Lock className="w-8 h-8 text-violet-400" />
             </div>
             <div className="space-y-1.5">
-              <h2 className="text-base font-black text-slate-900">Login Required</h2>
-              <p className="text-xs text-slate-500 font-medium leading-relaxed">
+              <h2 className="text-base font-black text-zinc-100">Login Required</h2>
+              <p className="text-xs text-zinc-400 font-medium leading-relaxed">
                 Please log in to your Deshi Win account first to contact Customer Service, submit Deposit/Withdrawal tickets, or open Live Chat with your UID.
               </p>
             </div>
@@ -160,7 +160,7 @@ export const CustomerService: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveTab('login', '#/login')}
-                className="w-full py-3 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs shadow-md flex items-center justify-center gap-2"
+                className="w-full py-3 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-xs shadow-md flex items-center justify-center gap-2"
               >
                 <LogIn className="w-4 h-4" />
                 <span>Log In to Continue</span>
@@ -168,7 +168,7 @@ export const CustomerService: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveTab('register', '#/register')}
-                className="w-full py-2.5 rounded-full bg-slate-100 text-slate-700 font-bold text-xs hover:bg-slate-200"
+                className="w-full py-2.5 rounded-full bg-[#16161F] text-zinc-300 font-bold text-xs hover:bg-white/[0.12]"
               >
                 Create New Account
               </button>
@@ -359,13 +359,13 @@ export const CustomerService: React.FC = () => {
   const activeTopicMeta = supportItems.find((s) => s.id === selectedTopic);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-12">
+    <div className="min-h-screen bg-[#050507] text-zinc-100 pb-12">
       {/* Top Navbar */}
-      <div className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-cyan-100 px-4 py-3 flex items-center justify-between shadow-2xs">
+      <div className="sticky top-0 z-30 bg-[#0C0C11]/95 backdrop-blur-md border-b border-violet-500/20 px-4 py-3 flex items-center justify-between shadow-2xs">
         <button
           type="button"
           onClick={() => goBack('account')}
-          className="relative z-20 p-2 -ml-1.5 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-slate-700 hover:bg-cyan-50 active:scale-95 transition-all cursor-pointer"
+          className="relative z-20 p-2 -ml-1.5 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-zinc-300 hover:bg-violet-500/18 active:scale-95 transition-all cursor-pointer"
           aria-label="Back"
         >
           <ArrowLeft className="w-5 h-5 stroke-[2.5]" />
@@ -373,18 +373,18 @@ export const CustomerService: React.FC = () => {
 
         <div className="flex items-center gap-2">
           <CustomerServiceLogo size={28} />
-          <h1 className="text-base font-black tracking-tight text-slate-900">
+          <h1 className="text-base font-black tracking-tight text-zinc-100">
             Deshi Win Customer Service
           </h1>
         </div>
 
-        <span className="text-[11px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full whitespace-nowrap">
+        <span className="text-[11px] font-extrabold text-emerald-400 bg-emerald-500/12 border border-emerald-500/30 px-2.5 py-1 rounded-full whitespace-nowrap">
           UID {user.uid}
         </span>
       </div>
 
       <div className="p-4 space-y-4">
-        <div className="bg-white rounded-3xl shadow-xs border border-slate-200 divide-y divide-slate-100 overflow-hidden">
+        <div className="bg-[#0D0D12] rounded-3xl shadow-xs border border-white/[0.09] divide-y divide-white/[0.06] overflow-hidden">
           {supportItems.map((item) => (
             <button
               key={item.id}
@@ -395,17 +395,17 @@ export const CustomerService: React.FC = () => {
                 }
                 setSelectedTopic(item.id);
               }}
-              className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-cyan-50/40 active:bg-cyan-50 transition-colors"
+              className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-violet-500/15 active:bg-cyan-50 transition-colors"
             >
               <div className="flex items-center gap-3.5 min-w-0">
                 <div className="w-9 h-9 rounded-full bg-gradient-to-br from-cyan-500 to-teal-600 text-white flex items-center justify-center flex-shrink-0 shadow-xs">
                   {item.icon}
                 </div>
                 <div className="min-w-0">
-                  <div className="text-sm font-bold text-slate-900 truncate">
+                  <div className="text-sm font-bold text-zinc-100 truncate">
                     {item.title}
                   </div>
-                  <div className="text-[11px] text-slate-500 truncate">
+                  <div className="text-[11px] text-zinc-400 truncate">
                     {item.subtitle}
                   </div>
                 </div>
@@ -418,17 +418,17 @@ export const CustomerService: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowGuideModal(true)}
-            className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-cyan-50/40 active:bg-cyan-50 transition-colors"
+            className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-violet-500/15 active:bg-cyan-50 transition-colors"
           >
             <div className="flex items-center gap-3.5 min-w-0">
               <div className="w-9 h-9 rounded-full bg-gradient-to-br from-slate-700 to-slate-900 text-white flex items-center justify-center flex-shrink-0 shadow-xs">
                 <BookOpen className="w-4 h-4 stroke-[2.3]" />
               </div>
               <div className="min-w-0">
-                <div className="text-sm font-bold text-slate-900 truncate">
+                <div className="text-sm font-bold text-zinc-100 truncate">
                   Beginner&apos;s Guide &amp; Rules
                 </div>
-                <div className="text-[11px] text-slate-500 truncate">
+                <div className="text-[11px] text-zinc-400 truncate">
                   Registration, betting, recharge, withdraw &amp; rules
                 </div>
               </div>
@@ -442,17 +442,17 @@ export const CustomerService: React.FC = () => {
             onClick={() => {
               setActiveTab('privacy-&-risk', '#/privacy-&-risk');
             }}
-            className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-cyan-50/40 active:bg-cyan-50 transition-colors"
+            className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-violet-500/15 active:bg-cyan-50 transition-colors"
           >
             <div className="flex items-center gap-3.5 min-w-0">
-              <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#0891B2] to-[#0D9488] text-white flex items-center justify-center flex-shrink-0 shadow-xs">
+              <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#13131C] to-[#21173D] text-white flex items-center justify-center flex-shrink-0 shadow-xs">
                 <ShieldAlert className="w-4 h-4 stroke-[2.3]" />
               </div>
               <div className="min-w-0">
-                <div className="text-sm font-bold text-slate-900 truncate">
+                <div className="text-sm font-bold text-zinc-100 truncate">
                   Privacy &amp; Risk Disclosure
                 </div>
-                <div className="text-[11px] text-slate-500 truncate">
+                <div className="text-[11px] text-zinc-400 truncate">
                   Official privacy terms &amp; financial risk policy
                 </div>
               </div>
@@ -465,7 +465,7 @@ export const CustomerService: React.FC = () => {
         <button
           type="button"
           onClick={openLiveChatHub}
-          className="w-full py-4 px-5 rounded-3xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white shadow-lg flex items-center justify-between active:scale-[0.99] transition-transform"
+          className="w-full py-4 px-5 rounded-3xl bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white shadow-lg flex items-center justify-between active:scale-[0.99] transition-transform"
         >
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center flex-shrink-0">
@@ -487,32 +487,32 @@ export const CustomerService: React.FC = () => {
         </button>
 
         {/* Quick Account Diagnostics Card */}
-        <div className="bg-white rounded-3xl p-4 border border-cyan-100 shadow-xs space-y-2">
+        <div className="bg-[#0D0D12] rounded-3xl p-4 border border-violet-500/20 shadow-xs space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-black text-slate-800 flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-cyan-600" />
+            <span className="text-xs font-black text-zinc-100 flex items-center gap-1.5">
+              <ShieldCheck className="w-4 h-4 text-violet-400" />
               <span>Quick Account Status</span>
             </span>
-            <span className="text-[11px] font-mono font-bold text-slate-500">
+            <span className="text-[11px] font-mono font-bold text-zinc-400">
               UID {user.uid}
             </span>
           </div>
           <div className="grid grid-cols-3 gap-2 pt-1 text-center tabular-nums">
-            <div className="bg-slate-50 rounded-2xl p-2 border border-slate-200">
-              <div className="text-[10px] text-slate-500 font-semibold">Pending Dep</div>
-              <div className="text-sm font-black text-slate-900">
+            <div className="bg-[#111117] rounded-2xl p-2 border border-white/[0.09]">
+              <div className="text-[10px] text-zinc-400 font-semibold">Pending Dep</div>
+              <div className="text-sm font-black text-zinc-100">
                 {myDeposits.filter((d) => d.status === 'pending' || d.status === 'processing').length}
               </div>
             </div>
-            <div className="bg-slate-50 rounded-2xl p-2 border border-slate-200">
-              <div className="text-[10px] text-slate-500 font-semibold">Pending WD</div>
-              <div className="text-sm font-black text-slate-900">
+            <div className="bg-[#111117] rounded-2xl p-2 border border-white/[0.09]">
+              <div className="text-[10px] text-zinc-400 font-semibold">Pending WD</div>
+              <div className="text-sm font-black text-zinc-100">
                 {myWithdraws.filter((w) => w.status === 'pending' || w.status === 'processing').length}
               </div>
             </div>
-            <div className="bg-slate-50 rounded-2xl p-2 border border-slate-200">
-              <div className="text-[10px] text-slate-500 font-semibold">Turnover Left</div>
-              <div className="text-sm font-black text-cyan-700">
+            <div className="bg-[#111117] rounded-2xl p-2 border border-white/[0.09]">
+              <div className="text-[10px] text-zinc-400 font-semibold">Turnover Left</div>
+              <div className="text-sm font-black text-violet-400">
                 ৳{remainingTurnover.toFixed(0)}
               </div>
             </div>
@@ -521,46 +521,46 @@ export const CustomerService: React.FC = () => {
 
         {/* My Submitted Support Tickets */}
         {myTickets.length > 0 && (
-          <div className="bg-white rounded-3xl p-4 border border-slate-200 shadow-xs space-y-2.5">
+          <div className="bg-[#0D0D12] rounded-3xl p-4 border border-white/[0.09] shadow-xs space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-black text-slate-900 flex items-center gap-1.5">
-                <TicketCheck className="w-4 h-4 text-cyan-700" />
+              <span className="text-xs font-black text-zinc-100 flex items-center gap-1.5">
+                <TicketCheck className="w-4 h-4 text-violet-400" />
                 <span>My Submitted Tickets ({myTickets.length})</span>
               </span>
-              <span className="text-[10px] font-mono text-slate-500">UID {user.uid}</span>
+              <span className="text-[10px] font-mono text-zinc-400">UID {user.uid}</span>
             </div>
             <div className="space-y-2">
               {myTickets.slice(0, 6).map((t) => (
                 <div
                   key={t.id}
-                  className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs"
+                  className="p-3 rounded-2xl bg-[#111117] border border-white/[0.09] space-y-1.5 text-xs"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-black text-slate-900 uppercase text-[11px]">
+                    <span className="font-black text-zinc-100 uppercase text-[11px]">
                       {t.topic.replace(/_/g, ' ')}
                     </span>
                     <span
                       className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase ${
                         t.status === 'resolved'
-                          ? 'bg-emerald-100 text-emerald-700'
+                          ? 'bg-emerald-500/20 text-emerald-400'
                           : t.status === 'processing'
-                          ? 'bg-sky-100 text-sky-700'
-                          : 'bg-amber-100 text-amber-800'
+                          ? 'bg-violet-500/20 text-violet-400'
+                          : 'bg-amber-500/20 text-amber-400'
                       }`}
                     >
                       {t.status.replace('_', ' ')}
                     </span>
                   </div>
                   {(t.trxId || t.amount) && (
-                    <div className="text-[10px] font-mono text-slate-600">
+                    <div className="text-[10px] font-mono text-zinc-400">
                       {t.trxId ? `TRX/Order: ${t.trxId}` : ''}
                       {t.trxId && t.amount ? ' • ' : ''}
                       {t.amount ? `Amount: ৳${t.amount}` : ''}
                     </div>
                   )}
-                  <div className="text-slate-700 font-medium break-words">{t.message}</div>
+                  <div className="text-zinc-300 font-medium break-words">{t.message}</div>
                   {t.adminReply && (
-                    <div className="p-2 rounded-xl bg-cyan-50 border border-cyan-200 text-cyan-900 font-semibold text-[11px]">
+                    <div className="p-2 rounded-xl bg-violet-500/12 border border-violet-500/28 text-violet-400 font-semibold text-[11px]">
                       Admin Reply: {t.adminReply}
                     </div>
                   )}
@@ -575,20 +575,20 @@ export const CustomerService: React.FC = () => {
       {/* Problem Resolution Drawer */}
       {selectedTopic && activeTopicMeta && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4">
-          <div className="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border border-cyan-100 max-h-[88vh] flex flex-col overflow-hidden text-slate-900">
-            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+          <div className="bg-[#0D0D12] w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border border-violet-500/20 max-h-[88vh] flex flex-col overflow-hidden text-zinc-100">
+            <div className="px-5 py-4 border-b border-white/[0.06] flex items-center justify-between bg-[#111117]">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-full bg-gradient-to-br from-cyan-500 to-teal-600 text-white flex items-center justify-center">
                   {activeTopicMeta.icon}
                 </div>
                 <div>
-                  <h3 className="font-black text-sm text-slate-900">{activeTopicMeta.title}</h3>
-                  <p className="text-[11px] text-slate-500">UID {user.uid} • Support Submission</p>
+                  <h3 className="font-black text-sm text-zinc-100">{activeTopicMeta.title}</h3>
+                  <p className="text-[11px] text-zinc-400">UID {user.uid} • Support Submission</p>
                 </div>
               </div>
               <button
                 onClick={() => setSelectedTopic(null)}
-                className="p-1.5 rounded-full hover:bg-slate-200/70 text-slate-500"
+                className="p-1.5 rounded-full hover:bg-white/[0.14] text-zinc-400"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -599,8 +599,8 @@ export const CustomerService: React.FC = () => {
                 <>
                   {depositViewStep === 'list' ? (
                     <div className="space-y-3.5">
-                      <div className="p-3.5 rounded-2xl bg-cyan-50 border border-cyan-200 space-y-1 text-slate-700 leading-relaxed">
-                        <div className="font-black text-cyan-900">Incomplete Deposits</div>
+                      <div className="p-3.5 rounded-2xl bg-violet-500/12 border border-violet-500/28 space-y-1 text-zinc-300 leading-relaxed">
+                        <div className="font-black text-violet-400">Incomplete Deposits</div>
                         <p>
                           Tap an incomplete deposit below to pre-fill your voucher, or tap <strong>Submit Deposit Voucher</strong> to upload your receipt directly.
                         </p>
@@ -608,7 +608,7 @@ export const CustomerService: React.FC = () => {
 
                       {incompleteDeposits.length > 0 ? (
                         <div className="space-y-2">
-                          <div className="font-extrabold text-slate-700">
+                          <div className="font-extrabold text-zinc-300">
                             Incomplete Deposit Orders ({incompleteDeposits.length}):
                           </div>
                           {incompleteDeposits.slice(0, 8).map((d) => (
@@ -621,13 +621,13 @@ export const CustomerService: React.FC = () => {
                                 setIssueAmount(String(d.amount || ''));
                                 setDepositViewStep('voucher');
                               }}
-                              className="w-full p-3 rounded-2xl bg-slate-50 hover:bg-cyan-50 border border-slate-200 flex items-center justify-between text-left transition-colors"
+                              className="w-full p-3 rounded-2xl bg-[#111117] hover:bg-violet-500/18 border border-white/[0.09] flex items-center justify-between text-left transition-colors"
                             >
                               <div className="min-w-0">
-                                <div className="font-black text-slate-900">
+                                <div className="font-black text-zinc-100">
                                   {d.method} · ৳{d.amount}
                                 </div>
-                                <div className="text-[10px] font-mono text-slate-500 truncate">
+                                <div className="text-[10px] font-mono text-zinc-400 truncate">
                                   Order: {d.id} • TRX: {d.trxId || 'N/A'}
                                 </div>
                                 <div className="text-[10px] text-slate-400">{d.time}</div>
@@ -635,8 +635,8 @@ export const CustomerService: React.FC = () => {
                               <span
                                 className={`px-2 py-0.5 rounded-full font-black uppercase text-[10px] flex-shrink-0 ${
                                   d.status === 'rejected'
-                                    ? 'bg-rose-100 text-rose-700'
-                                    : 'bg-amber-100 text-amber-800'
+                                    ? 'bg-rose-500/20 text-rose-400'
+                                    : 'bg-amber-500/20 text-amber-400'
                                 }`}
                               >
                                 {d.status}
@@ -645,9 +645,9 @@ export const CustomerService: React.FC = () => {
                           ))}
                         </div>
                       ) : (
-                        <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 text-center space-y-1">
-                          <div className="font-black text-slate-700">No Incomplete Deposits</div>
-                          <p className="text-[11px] text-slate-500">
+                        <div className="p-5 rounded-2xl bg-[#111117] border border-white/[0.09] text-center space-y-1">
+                          <div className="font-black text-zinc-300">No Incomplete Deposits</div>
+                          <p className="text-[11px] text-zinc-400">
                             If you sent money and it does not appear here, submit your Deposit Voucher below.
                           </p>
                         </div>
@@ -656,7 +656,7 @@ export const CustomerService: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setDepositViewStep('voucher')}
-                        className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs shadow-md active:scale-98"
+                        className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-xs shadow-md active:scale-98"
                       >
                         Submit Deposit Voucher
                       </button>
@@ -666,14 +666,14 @@ export const CustomerService: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setDepositViewStep('list')}
-                        className="inline-flex items-center gap-1 text-[11px] font-black text-cyan-700 hover:underline"
+                        className="inline-flex items-center gap-1 text-[11px] font-black text-violet-400 hover:underline"
                       >
                         <ArrowLeft className="w-3.5 h-3.5" />
                         <span>Back to Incomplete Deposits</span>
                       </button>
 
                       <div>
-                        <label className="block font-black text-slate-800 mb-1">
+                        <label className="block font-black text-zinc-100 mb-1">
                           Transaction ID / TRX ID<span className="text-rose-500">*</span>
                         </label>
                         <input
@@ -681,12 +681,12 @@ export const CustomerService: React.FC = () => {
                           value={issueTrxId}
                           onChange={(e) => setIssueTrxId(e.target.value)}
                           placeholder="Enter TRX ID (e.g. BGD92A81X)"
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold uppercase text-slate-800 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                          className="w-full bg-[#111117] border border-white/[0.09] rounded-xl px-3.5 py-2.5 text-xs font-bold uppercase text-zinc-100 focus:outline-none focus:ring-2 focus:ring-violet-500"
                         />
                       </div>
 
                       <div>
-                        <label className="block font-black text-slate-800 mb-1">
+                        <label className="block font-black text-zinc-100 mb-1">
                           Order Number<span className="text-rose-500">*</span>
                         </label>
                         <input
@@ -694,12 +694,12 @@ export const CustomerService: React.FC = () => {
                           value={issueOrderNo}
                           onChange={(e) => setIssueOrderNo(e.target.value)}
                           placeholder="Enter Order Number"
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                          className="w-full bg-[#111117] border border-white/[0.09] rounded-xl px-3.5 py-2.5 text-xs font-bold text-zinc-100 focus:outline-none focus:ring-2 focus:ring-violet-500"
                         />
                       </div>
 
                       <div>
-                        <label className="block font-black text-slate-800 mb-1">
+                        <label className="block font-black text-zinc-100 mb-1">
                           Order Amount<span className="text-rose-500">*</span>
                         </label>
                         <input
@@ -707,30 +707,30 @@ export const CustomerService: React.FC = () => {
                           value={issueAmount}
                           onChange={(e) => setIssueAmount(e.target.value)}
                           placeholder="Enter Deposit Amount (৳)"
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                          className="w-full bg-[#111117] border border-white/[0.09] rounded-xl px-3.5 py-2.5 text-xs font-bold text-zinc-100 focus:outline-none focus:ring-2 focus:ring-violet-500"
                         />
                       </div>
 
                       <div>
-                        <label className="block font-black text-slate-800 mb-1">
+                        <label className="block font-black text-zinc-100 mb-1">
                           Deposit proof receipt detail<span className="text-rose-500">*</span>
                         </label>
-                        <label className="flex flex-col items-center justify-center gap-2 p-4 rounded-2xl bg-slate-50 border-2 border-dashed border-cyan-300 cursor-pointer hover:bg-cyan-50/40 text-center">
+                        <label className="flex flex-col items-center justify-center gap-2 p-4 rounded-2xl bg-[#111117] border-2 border-dashed border-cyan-300 cursor-pointer hover:bg-violet-500/15 text-center">
                           {depositReceiptImg ? (
                             <div className="space-y-2 w-full">
                               <img
                                 src={depositReceiptImg}
                                 alt="Deposit proof"
-                                className="max-h-40 mx-auto rounded-xl object-contain border border-slate-200"
+                                className="max-h-40 mx-auto rounded-xl object-contain border border-white/[0.09]"
                               />
-                              <span className="inline-block text-[11px] font-bold text-cyan-700">
+                              <span className="inline-block text-[11px] font-bold text-violet-400">
                                 Receipt uploaded ✓ (Tap to change)
                               </span>
                             </div>
                           ) : (
                             <>
-                              <Upload className="w-6 h-6 text-cyan-600" />
-                              <span className="text-xs font-bold text-slate-600">
+                              <Upload className="w-6 h-6 text-violet-400" />
+                              <span className="text-xs font-bold text-zinc-400">
                                 Upload Deposit Proof Receipt Photo
                               </span>
                             </>
@@ -754,8 +754,8 @@ export const CustomerService: React.FC = () => {
                         </label>
                       </div>
 
-                      <div className="p-3 rounded-2xl bg-cyan-50/70 border border-cyan-200 space-y-1 text-[11px] text-slate-600">
-                        <div className="font-black text-cyan-900">Image Upload Guidelines</div>
+                      <div className="p-3 rounded-2xl bg-violet-500/15 border border-violet-500/28 space-y-1 text-[11px] text-zinc-400">
+                        <div className="font-black text-violet-400">Image Upload Guidelines</div>
                         <p>• Upload a clear, full-screen screenshot of your payment receipt.</p>
                         <p>• Transaction ID, Order Number, and Amount must be clearly readable.</p>
                         <p>• Uncropped JPG/PNG screenshots speed up Admin approval.</p>
@@ -766,7 +766,7 @@ export const CustomerService: React.FC = () => {
                         value={issueNote}
                         onChange={(e) => setIssueNote(e.target.value)}
                         placeholder="Optional note about your deposit..."
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-medium text-slate-800"
+                        className="w-full bg-[#111117] border border-white/[0.09] rounded-xl px-3.5 py-2 text-xs font-medium text-zinc-100"
                       />
 
                       <button
@@ -783,7 +783,7 @@ export const CustomerService: React.FC = () => {
                           }
                           handleSubmitUrgentTicket('deposit_not_received', 'Deposit Not Received');
                         }}
-                        className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs shadow-md disabled:opacity-60"
+                        className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-xs shadow-md disabled:opacity-60"
                       >
                         {isSubmittingTicket ? 'Confirming...' : 'Confirm'}
                       </button>
@@ -794,23 +794,23 @@ export const CustomerService: React.FC = () => {
 
               {selectedTopic === 'withdrawal_problem' && (
                 <>
-                  <div className="p-3.5 rounded-2xl bg-sky-50 border border-sky-200 space-y-1.5 text-slate-700 leading-relaxed">
-                    <div className="font-black text-sky-900">Why Withdrawal might be delayed or blocked:</div>
-                    <p>1. <strong>Turnover Requirement:</strong> Your remaining turnover must be ৳0. Current remaining: <strong className="text-cyan-700">৳{remainingTurnover.toFixed(2)}</strong>.</p>
+                  <div className="p-3.5 rounded-2xl bg-violet-500/12 border border-violet-500/28 space-y-1.5 text-zinc-300 leading-relaxed">
+                    <div className="font-black text-violet-400">Why Withdrawal might be delayed or blocked:</div>
+                    <p>1. <strong>Turnover Requirement:</strong> Your remaining turnover must be ৳0. Current remaining: <strong className="text-violet-400">৳{remainingTurnover.toFixed(2)}</strong>.</p>
                     <p>2. <strong>Wallet Mismatch:</strong> Ensure your bound bKash/Nagad number is active for Cash-In / Personal.</p>
                     <p>3. <strong>Processing Window:</strong> Payouts settle in 5–15 minutes once verified.</p>
                   </div>
 
                   {myWithdraws.length > 0 && (
                     <div className="space-y-1.5">
-                      <div className="font-extrabold text-slate-700">Your Recent Withdrawals:</div>
+                      <div className="font-extrabold text-zinc-300">Your Recent Withdrawals:</div>
                       {myWithdraws.slice(0, 3).map((w) => (
-                        <div key={w.id} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                        <div key={w.id} className="p-2.5 rounded-xl bg-[#111117] border border-white/[0.09] flex items-center justify-between">
                           <div>
-                            <div className="font-bold text-slate-800">{w.method} · ৳{w.amount}</div>
-                            <div className="text-[10px] font-mono text-slate-500">{w.number}</div>
+                            <div className="font-bold text-zinc-100">{w.method} · ৳{w.amount}</div>
+                            <div className="text-[10px] font-mono text-zinc-400">{w.number}</div>
                           </div>
-                          <span className="font-black uppercase text-[10px] text-cyan-700">{w.status}</span>
+                          <span className="font-black uppercase text-[10px] text-violet-400">{w.status}</span>
                         </div>
                       ))}
                     </div>
@@ -821,27 +821,27 @@ export const CustomerService: React.FC = () => {
                     value={issueTrxId}
                     onChange={(e) => setIssueTrxId(e.target.value)}
                     placeholder="Withdrawal Order ID (Optional)"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold uppercase text-slate-800"
+                    className="w-full bg-[#111117] border border-white/[0.09] rounded-xl px-3.5 py-2.5 text-xs font-bold uppercase text-zinc-100"
                   />
                   <input
                     type="number"
                     value={issueAmount}
                     onChange={(e) => setIssueAmount(e.target.value)}
                     placeholder="Withdrawal Amount (৳ Optional)"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-800"
+                    className="w-full bg-[#111117] border border-white/[0.09] rounded-xl px-3.5 py-2.5 text-xs font-bold text-zinc-100"
                   />
                   <textarea
                     rows={2}
                     value={issueNote}
                     onChange={(e) => setIssueNote(e.target.value)}
                     placeholder="Describe withdrawal issue or order number..."
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium text-slate-800"
+                    className="w-full bg-[#111117] border border-white/[0.09] rounded-xl px-3.5 py-2.5 text-xs font-medium text-zinc-100"
                   />
                   <button
                     type="button"
                     disabled={isSubmittingTicket}
                     onClick={() => handleSubmitUrgentTicket('withdrawal_problem', 'Withdrawal Problem')}
-                    className="w-full py-3 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs shadow-md disabled:opacity-60"
+                    className="w-full py-3 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-xs shadow-md disabled:opacity-60"
                   >
                     {isSubmittingTicket ? 'Submitting...' : 'Submit Withdrawal Problem to Admin'}
                   </button>
@@ -850,8 +850,8 @@ export const CustomerService: React.FC = () => {
 
               {selectedTopic === 'salary_inquiry' && (
                 <>
-                  <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-1.5 text-slate-700 leading-relaxed">
-                    <div className="font-black text-emerald-900">Daily Agent Salary Eligibility (৳300+):</div>
+                  <div className="p-3.5 rounded-2xl bg-emerald-500/12 border border-emerald-500/30 space-y-1.5 text-zinc-300 leading-relaxed">
+                    <div className="font-black text-emerald-400">Daily Agent Salary Eligibility (৳300+):</div>
                     <p>1. Minimum <strong>5 active deposit members</strong> across Levels 1–3 with ৳3,000+ total team deposit.</p>
                     <p>2. Each downline level requires at least <strong>25% deposit balance</strong>.</p>
                     <p>3. <strong>1 Account per IP, No VPN:</strong> Multiple IDs on one IP or VPN accounts disqualify daily salary.</p>
@@ -877,20 +877,20 @@ export const CustomerService: React.FC = () => {
                     Instant Salary Check via Live Chat →
                   </button>
 
-                  <div className="pt-2 border-t border-slate-100 space-y-2.5">
-                    <div className="text-[11px] font-black text-slate-600 uppercase">Or Submit Formal Salary Ticket:</div>
+                  <div className="pt-2 border-t border-white/[0.06] space-y-2.5">
+                    <div className="text-[11px] font-black text-zinc-400 uppercase">Or Submit Formal Salary Ticket:</div>
                     <textarea
                       rows={2}
                       value={issueNote}
                       onChange={(e) => setIssueNote(e.target.value)}
                       placeholder="Write your team details or salary request..."
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium text-slate-800"
+                      className="w-full bg-[#111117] border border-white/[0.09] rounded-xl px-3.5 py-2.5 text-xs font-medium text-zinc-100"
                     />
                     <button
                       type="button"
                       disabled={isSubmittingTicket}
                       onClick={() => handleSubmitUrgentTicket('salary_inquiry', 'Daily Agent Salary Inquiry')}
-                      className="w-full py-2.5 rounded-full bg-slate-900 text-cyan-300 font-black text-xs disabled:opacity-60"
+                      className="w-full py-2.5 rounded-full bg-slate-900 text-violet-300 font-black text-xs disabled:opacity-60"
                     >
                       {isSubmittingTicket ? 'Submitting...' : 'Submit Salary Ticket to Admin'}
                     </button>
@@ -900,10 +900,10 @@ export const CustomerService: React.FC = () => {
 
               {selectedTopic === 'change_login_password' && (
                 <>
-                  <div className="p-3.5 rounded-2xl bg-cyan-50 border border-cyan-200 flex items-center justify-between gap-2">
+                  <div className="p-3.5 rounded-2xl bg-violet-500/12 border border-violet-500/28 flex items-center justify-between gap-2">
                     <div>
-                      <div className="font-black text-slate-900">Know your current password?</div>
-                      <div className="text-[11px] text-slate-500">Update it instantly inside security settings</div>
+                      <div className="font-black text-zinc-100">Know your current password?</div>
+                      <div className="text-[11px] text-zinc-400">Update it instantly inside security settings</div>
                     </div>
                     <button
                       onClick={() => {
@@ -916,12 +916,12 @@ export const CustomerService: React.FC = () => {
                     </button>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-                    <div className="font-black text-slate-900 flex items-center gap-1.5">
-                      <Lock className="w-4 h-4 text-cyan-600" />
+                  <div className="p-4 rounded-2xl bg-[#111117] border border-white/[0.09] space-y-3">
+                    <div className="font-black text-zinc-100 flex items-center gap-1.5">
+                      <Lock className="w-4 h-4 text-violet-400" />
                       <span>Password Reset / Recovery</span>
                     </div>
-                    <p className="text-xs font-semibold text-slate-600 leading-relaxed">
+                    <p className="text-xs font-semibold text-zinc-400 leading-relaxed">
                       Need help resetting your password? Open Live Chat to message our support desk with your UID ({user.uid}).
                     </p>
                     <button
@@ -938,7 +938,7 @@ export const CustomerService: React.FC = () => {
                         });
                           openLiveChatHub();
                       }}
-                      className="w-full py-3 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs shadow-md active:scale-98"
+                      className="w-full py-3 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-xs shadow-md active:scale-98"
                     >
                       Open Live Chat Support →
                     </button>
@@ -948,16 +948,16 @@ export const CustomerService: React.FC = () => {
 
               {selectedTopic === 'ewallet_info' && (
                 <div className="space-y-3.5">
-                  <div className="p-3 rounded-2xl bg-cyan-50 border border-cyan-200 space-y-1 text-slate-700 leading-relaxed">
-                    <div className="font-black text-cyan-900">Modify E-Wallet Information</div>
+                  <div className="p-3 rounded-2xl bg-violet-500/12 border border-violet-500/28 space-y-1 text-zinc-300 leading-relaxed">
+                    <div className="font-black text-violet-400">Modify E-Wallet Information</div>
                     <p className="text-[11px]">
                       Submit your OLD &amp; NEW wallet details along with verification photos. Admin approval immediately replaces your bound withdraw wallet (max 2 wallets per ID).
                     </p>
                   </div>
 
                   {((user.boundWallets && user.boundWallets.length > 0) || user.boundBkash || user.boundNagad) && (
-                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-                      <div className="text-[10px] font-black text-slate-500 uppercase">
+                    <div className="p-2.5 rounded-xl bg-[#111117] border border-white/[0.09] space-y-1.5">
+                      <div className="text-[10px] font-black text-zinc-400 uppercase">
                         Tap Current Bound Wallet to Auto-Fill OLD Wallet:
                       </div>
                       <div className="flex flex-wrap gap-1.5">
@@ -976,7 +976,7 @@ export const CustomerService: React.FC = () => {
                               setOldWalletNo(bw.number);
                               if (bw.accountName) setOldBeneficiaryName(bw.accountName);
                             }}
-                            className="px-2.5 py-1 rounded-lg bg-white border border-cyan-300 text-[11px] font-mono font-bold text-cyan-800 hover:bg-cyan-50"
+                            className="px-2.5 py-1 rounded-lg bg-[#0D0D12] border border-cyan-300 text-[11px] font-mono font-bold text-violet-400 hover:bg-violet-500/18"
                           >
                             {bw.type}: {bw.number}
                           </button>
@@ -987,28 +987,28 @@ export const CustomerService: React.FC = () => {
 
                   {myEwalletMods.length > 0 && (
                     <div className="space-y-1.5">
-                      <div className="font-extrabold text-slate-700">Your E-Wallet Requests:</div>
+                      <div className="font-extrabold text-zinc-300">Your E-Wallet Requests:</div>
                       {myEwalletMods.slice(0, 3).map((req) => (
-                        <div key={req.id} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                        <div key={req.id} className="p-2.5 rounded-xl bg-[#111117] border border-white/[0.09] space-y-1">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-bold text-slate-800 truncate">{req.modificationCategory}</span>
+                            <span className="font-bold text-zinc-100 truncate">{req.modificationCategory}</span>
                             <span
                               className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase ${
                                 req.status === 'approved'
-                                  ? 'bg-emerald-100 text-emerald-700'
+                                  ? 'bg-emerald-500/20 text-emerald-400'
                                   : req.status === 'rejected'
-                                  ? 'bg-rose-100 text-rose-700'
-                                  : 'bg-amber-100 text-amber-800'
+                                  ? 'bg-rose-500/20 text-rose-400'
+                                  : 'bg-amber-500/20 text-amber-400'
                               }`}
                             >
                               {req.status}
                             </span>
                           </div>
-                          <div className="text-[10px] font-mono text-slate-500">
+                          <div className="text-[10px] font-mono text-zinc-400">
                             {req.oldWalletType} ({req.oldWalletNo}) → {req.newWalletType} ({req.newWalletNo})
                           </div>
                           {req.status === 'rejected' && req.rejectionReason && (
-                            <div className="text-[11px] font-semibold text-rose-600">
+                            <div className="text-[11px] font-semibold text-rose-400">
                               Reason: {req.rejectionReason}
                             </div>
                           )}
@@ -1071,15 +1071,15 @@ export const CustomerService: React.FC = () => {
                     className="space-y-3"
                   >
                     <div>
-                      <label className="block font-black text-slate-800 mb-1">
+                      <label className="block font-black text-zinc-100 mb-1">
                         Select modification :<span className="text-rose-500">*</span>
                       </label>
                       <button
                         type="button"
                         onClick={() => setShowEwalletCategorySheet(true)}
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-left flex items-center justify-between text-slate-800"
+                        className="w-full bg-[#111117] border border-white/[0.09] rounded-xl px-3.5 py-2.5 text-xs font-bold text-left flex items-center justify-between text-zinc-100"
                       >
-                        <span className={ewalletModCategory ? 'text-slate-900' : 'text-slate-400'}>
+                        <span className={ewalletModCategory ? 'text-zinc-100' : 'text-slate-400'}>
                           {ewalletModCategory || 'Choose modification category'}
                         </span>
                         <ChevronDown className="w-4 h-4 text-slate-400" />
@@ -1087,13 +1087,13 @@ export const CustomerService: React.FC = () => {
                     </div>
 
                     <div>
-                      <label className="block font-black text-slate-800 mb-1">
+                      <label className="block font-black text-zinc-100 mb-1">
                         OLD E-Wallet ( NAGAD, BKASH, ROCKET or UPAY )<span className="text-rose-500">*</span>
                       </label>
                       <select
                         value={oldWalletType}
                         onChange={(e) => setOldWalletType(e.target.value)}
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-900"
+                        className="w-full bg-[#111117] border border-white/[0.09] rounded-xl px-3.5 py-2.5 text-xs font-bold text-zinc-100"
                       >
                         <option value="bKash">bKash</option>
                         <option value="Nagad">Nagad</option>
@@ -1104,7 +1104,7 @@ export const CustomerService: React.FC = () => {
 
                     <div>
                       <div className="flex items-center justify-between mb-1">
-                        <label className="font-black text-slate-800">
+                        <label className="font-black text-zinc-100">
                           OLD Beneficiary Name <span className="text-rose-500">*</span>
                         </label>
                         <span className="text-[10px] font-mono text-slate-400">
@@ -1117,13 +1117,13 @@ export const CustomerService: React.FC = () => {
                         value={oldBeneficiaryName}
                         onChange={(e) => setOldBeneficiaryName(e.target.value)}
                         placeholder="Enter OLD Beneficiary Full Name"
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-900"
+                        className="w-full bg-[#111117] border border-white/[0.09] rounded-xl px-3.5 py-2 text-xs font-bold text-zinc-100"
                         required
                       />
                     </div>
 
                     <div>
-                      <label className="block font-black text-slate-800 mb-1">
+                      <label className="block font-black text-zinc-100 mb-1">
                         OLD E-Wallet No<span className="text-rose-500">*</span>
                       </label>
                       <input
@@ -1131,19 +1131,19 @@ export const CustomerService: React.FC = () => {
                         value={oldWalletNo}
                         onChange={(e) => setOldWalletNo(e.target.value)}
                         placeholder="01XXXXXXXXX"
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-mono font-bold text-slate-900"
+                        className="w-full bg-[#111117] border border-white/[0.09] rounded-xl px-3.5 py-2.5 text-xs font-mono font-bold text-zinc-100"
                         required
                       />
                     </div>
 
                     <div>
-                      <label className="block font-black text-slate-800 mb-1">
+                      <label className="block font-black text-zinc-100 mb-1">
                         NEW E-Wallet ( NAGAD, BKASH, ROCKET or UPAY )<span className="text-rose-500">*</span>
                       </label>
                       <select
                         value={newWalletType}
                         onChange={(e) => setNewWalletType(e.target.value)}
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-900"
+                        className="w-full bg-[#111117] border border-white/[0.09] rounded-xl px-3.5 py-2.5 text-xs font-bold text-zinc-100"
                       >
                         <option value="bKash">bKash</option>
                         <option value="Nagad">Nagad</option>
@@ -1154,7 +1154,7 @@ export const CustomerService: React.FC = () => {
 
                     <div>
                       <div className="flex items-center justify-between mb-1">
-                        <label className="font-black text-slate-800">
+                        <label className="font-black text-zinc-100">
                           NEW Beneficiary Name<span className="text-rose-500">*</span>
                         </label>
                         <span className="text-[10px] font-mono text-slate-400">
@@ -1167,13 +1167,13 @@ export const CustomerService: React.FC = () => {
                         value={newBeneficiaryName}
                         onChange={(e) => setNewBeneficiaryName(e.target.value)}
                         placeholder="Enter NEW Beneficiary Full Name"
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-900"
+                        className="w-full bg-[#111117] border border-white/[0.09] rounded-xl px-3.5 py-2 text-xs font-bold text-zinc-100"
                         required
                       />
                     </div>
 
                     <div>
-                      <label className="block font-black text-slate-800 mb-1">
+                      <label className="block font-black text-zinc-100 mb-1">
                         NEW E-Wallet No<span className="text-rose-500">*</span>
                       </label>
                       <input
@@ -1181,7 +1181,7 @@ export const CustomerService: React.FC = () => {
                         value={newWalletNo}
                         onChange={(e) => setNewWalletNo(e.target.value)}
                         placeholder="01XXXXXXXXX"
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-mono font-bold text-slate-900"
+                        className="w-full bg-[#111117] border border-white/[0.09] rounded-xl px-3.5 py-2.5 text-xs font-mono font-bold text-zinc-100"
                         required
                       />
                     </div>
@@ -1195,18 +1195,18 @@ export const CustomerService: React.FC = () => {
                       ].map((slot) => (
                         <label
                           key={slot.label}
-                          className="p-2.5 rounded-2xl bg-slate-50 border border-dashed border-cyan-300 cursor-pointer hover:bg-cyan-50/40 flex flex-col items-center justify-center gap-1.5 text-center min-h-[86px]"
+                          className="p-2.5 rounded-2xl bg-[#111117] border border-dashed border-cyan-300 cursor-pointer hover:bg-violet-500/15 flex flex-col items-center justify-center gap-1.5 text-center min-h-[86px]"
                         >
                           {slot.value ? (
                             <img
                               src={slot.value}
                               alt={slot.label}
-                              className="w-12 h-12 rounded-lg object-cover border border-slate-200"
+                              className="w-12 h-12 rounded-lg object-cover border border-white/[0.09]"
                             />
                           ) : (
-                            <FileImage className="w-5 h-5 text-cyan-600" />
+                            <FileImage className="w-5 h-5 text-violet-400" />
                           )}
-                          <span className="text-[10px] font-black text-slate-700 leading-tight">
+                          <span className="text-[10px] font-black text-zinc-300 leading-tight">
                             {slot.label}
                           </span>
                           <input
@@ -1232,7 +1232,7 @@ export const CustomerService: React.FC = () => {
                     <button
                       type="submit"
                       disabled={isSubmittingEwallet}
-                      className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs shadow-md disabled:opacity-60"
+                      className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-xs shadow-md disabled:opacity-60"
                     >
                       {isSubmittingEwallet ? 'Submitting...' : 'Confirm'}
                     </button>
@@ -1242,8 +1242,8 @@ export const CustomerService: React.FC = () => {
 
               {selectedTopic === 'add_usdt' && (
                 <div className="space-y-3.5">
-                  <div className="p-3 rounded-2xl bg-cyan-50 border border-cyan-200 text-slate-700 leading-relaxed space-y-1">
-                    <div className="font-black text-cyan-900">ADD USDT ADDRESS Verification</div>
+                  <div className="p-3 rounded-2xl bg-violet-500/12 border border-violet-500/28 text-zinc-300 leading-relaxed space-y-1">
+                    <div className="font-black text-violet-400">ADD USDT ADDRESS Verification</div>
                     <p>
                       Complete all 5 fields below. Admin will review your documents before binding your USDT withdrawal address.
                     </p>
@@ -1251,30 +1251,30 @@ export const CustomerService: React.FC = () => {
 
                   {myUsdtBinds.length > 0 && (
                     <div className="space-y-1.5">
-                      <div className="font-extrabold text-slate-700">Your USDT Verification Status:</div>
+                      <div className="font-extrabold text-zinc-300">Your USDT Verification Status:</div>
                       {myUsdtBinds.slice(0, 3).map((req) => (
                         <div
                           key={req.id}
-                          className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1"
+                          className="p-2.5 rounded-xl bg-[#111117] border border-white/[0.09] space-y-1"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono font-bold text-slate-900 truncate">
+                            <span className="font-mono font-bold text-zinc-100 truncate">
                               {req.usdtAddress}
                             </span>
                             <span
                               className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase ${
                                 req.status === 'approved'
-                                  ? 'bg-emerald-100 text-emerald-700'
+                                  ? 'bg-emerald-500/20 text-emerald-400'
                                   : req.status === 'rejected'
-                                  ? 'bg-rose-100 text-rose-700'
-                                  : 'bg-amber-100 text-amber-800'
+                                  ? 'bg-rose-500/20 text-rose-400'
+                                  : 'bg-amber-500/20 text-amber-400'
                               }`}
                             >
                               {req.status}
                             </span>
                           </div>
                           {req.status === 'rejected' && req.rejectionReason && (
-                            <div className="text-[11px] font-semibold text-rose-600">
+                            <div className="text-[11px] font-semibold text-rose-400">
                               Reason: {req.rejectionReason}
                             </div>
                           )}
@@ -1318,25 +1318,25 @@ export const CustomerService: React.FC = () => {
                     className="space-y-3"
                   >
                     <div>
-                      <label className="block font-black text-slate-800 mb-1">DESHI WIN Game Id</label>
+                      <label className="block font-black text-zinc-100 mb-1">DESHI WIN Game Id</label>
                       <input
                         type="text"
                         value={usdtGameId}
                         onChange={(e) => setUsdtGameId(e.target.value)}
                         placeholder="Enter your DESHI WIN Game Id / UID"
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                        className="w-full bg-[#111117] border border-white/[0.09] rounded-xl px-3.5 py-2.5 text-xs font-mono font-bold text-zinc-100 focus:outline-none focus:ring-2 focus:ring-violet-500"
                         required
                       />
                     </div>
 
                     <div>
-                      <label className="block font-black text-slate-800 mb-1">USDT ADDRESS</label>
+                      <label className="block font-black text-zinc-100 mb-1">USDT ADDRESS</label>
                       <input
                         type="text"
                         value={usdtAddressDraft}
                         onChange={(e) => setUsdtAddressDraft(e.target.value.trim())}
                         placeholder="Paste your personal USDT (TRC20) address"
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                        className="w-full bg-[#111117] border border-white/[0.09] rounded-xl px-3.5 py-2.5 text-xs font-mono font-bold text-zinc-100 focus:outline-none focus:ring-2 focus:ring-violet-500"
                         required
                       />
                     </div>
@@ -1359,17 +1359,17 @@ export const CustomerService: React.FC = () => {
                       }
                     ].map((doc) => (
                       <div key={doc.label}>
-                        <label className="block font-black text-slate-800 mb-1">{doc.label}</label>
-                        <label className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-dashed border-cyan-300 cursor-pointer hover:bg-cyan-50/40">
-                          <span className="inline-flex items-center gap-2 text-xs font-bold text-slate-600">
-                            <Upload className="w-4 h-4 text-cyan-700" />
+                        <label className="block font-black text-zinc-100 mb-1">{doc.label}</label>
+                        <label className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#111117] border border-dashed border-cyan-300 cursor-pointer hover:bg-violet-500/15">
+                          <span className="inline-flex items-center gap-2 text-xs font-bold text-zinc-400">
+                            <Upload className="w-4 h-4 text-violet-400" />
                             <span>{doc.value ? 'Image attached ✓ (Tap to change)' : `Upload ${doc.label}`}</span>
                           </span>
                           {doc.value && (
                             <img
                               src={doc.value}
                               alt={doc.label}
-                              className="w-10 h-10 rounded-lg object-cover border border-slate-200 flex-shrink-0"
+                              className="w-10 h-10 rounded-lg object-cover border border-white/[0.09] flex-shrink-0"
                             />
                           )}
                           <input
@@ -1395,7 +1395,7 @@ export const CustomerService: React.FC = () => {
                     <button
                       type="submit"
                       disabled={isSubmittingUsdt}
-                      className="w-full py-3 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs shadow-md disabled:opacity-60"
+                      className="w-full py-3 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-xs shadow-md disabled:opacity-60"
                     >
                       {isSubmittingUsdt ? 'Submitting Verification...' : 'Submit ADD USDT ADDRESS'}
                     </button>
@@ -1405,8 +1405,8 @@ export const CustomerService: React.FC = () => {
 
               {selectedTopic === 'agent_consultation' && (
                 <>
-                  <div className="p-3.5 rounded-2xl bg-cyan-50 border border-cyan-200 space-y-1.5 text-slate-700 leading-relaxed">
-                    <div className="font-black text-cyan-900">Deshi Win Official 3 Level Salary Consultation:</div>
+                  <div className="p-3.5 rounded-2xl bg-violet-500/12 border border-violet-500/28 space-y-1.5 text-zinc-300 leading-relaxed">
+                    <div className="font-black text-violet-400">Deshi Win Official 3 Level Salary Consultation:</div>
                     <p>• Earn <strong>3 Level Salary</strong> from <strong>৳300</strong> (5 recharge members / ৳3,000+ team deposit) up to <strong>৳100,000</strong> (1,000 members).</p>
                     <p>• Minimum <strong>25% deposit</strong> under your team &amp; own deposit is strictly required.</p>
                   </div>
@@ -1416,7 +1416,7 @@ export const CustomerService: React.FC = () => {
                         setSelectedTopic(null);
                         setActiveTab('salary', '#/salary');
                       }}
-                      className="py-3 rounded-full bg-slate-900 text-cyan-300 font-black text-xs"
+                      className="py-3 rounded-full bg-slate-900 text-violet-300 font-black text-xs"
                     >
                       Open Agent Salary →
                     </button>
@@ -1433,7 +1433,7 @@ export const CustomerService: React.FC = () => {
                         });
                         openLiveChatHub();
                         }}
-                        className="py-3 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs"
+                        className="py-3 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-xs"
                       >
                         Ask Teacher Live
                       </button>
@@ -1443,8 +1443,8 @@ export const CustomerService: React.FC = () => {
 
                 {selectedTopic === 'telegram_cs' && (
                   <>
-                    <div className="p-3.5 rounded-2xl bg-sky-50 border border-sky-200 space-y-1.5 text-slate-700 leading-relaxed">
-                      <div className="font-black text-sky-900">Official Telegram Customer Service:</div>
+                    <div className="p-3.5 rounded-2xl bg-violet-500/12 border border-violet-500/28 space-y-1.5 text-zinc-300 leading-relaxed">
+                      <div className="font-black text-violet-400">Official Telegram Customer Service:</div>
                       <p>• Your UID: <strong className="font-mono">{user.uid}</strong></p>
                       {adminSettings.supportPhone && (
                         <p>• Support Line: <strong className="font-mono">{adminSettings.supportPhone}</strong></p>
@@ -1457,7 +1457,7 @@ export const CustomerService: React.FC = () => {
                           setSelectedTopic(null);
                           openLiveChatHub();
                         }}
-                        className="py-3 rounded-full bg-slate-100 text-slate-800 font-black text-xs flex items-center justify-center gap-1"
+                        className="py-3 rounded-full bg-[#16161F] text-zinc-100 font-black text-xs flex items-center justify-center gap-1"
                       >
                         <span>Open Live Chat</span>
                       </button>
@@ -1476,8 +1476,8 @@ export const CustomerService: React.FC = () => {
 
               {selectedTopic === 'apply_50_bonus' && (
                 <>
-                  <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 space-y-1.5 text-slate-700 leading-relaxed">
-                    <div className="font-black text-amber-900">৳50 Deposit Bonus Temporarily Paused</div>
+                  <div className="p-3.5 rounded-2xl bg-amber-500/12 border border-amber-500/30 space-y-1.5 text-zinc-300 leading-relaxed">
+                    <div className="font-black text-amber-400">৳50 Deposit Bonus Temporarily Paused</div>
                     <p>
                       The ৳50 Deposit Welcome Bonus event is currently paused. You can still redeem active Gift Codes or claim your Extra First Deposit tier box!
                     </p>
@@ -1488,7 +1488,7 @@ export const CustomerService: React.FC = () => {
                       setSelectedTopic(null);
                       setActiveTab('gifts', '#/gifts');
                     }}
-                    className="w-full py-3 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs shadow-md"
+                    className="w-full py-3 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-xs shadow-md"
                   >
                     Open Gift Codes →
                   </button>
@@ -1497,15 +1497,15 @@ export const CustomerService: React.FC = () => {
 
               {selectedTopic === 'join_telegram_channel' && (
                 <>
-                  <div className="p-3.5 rounded-2xl bg-sky-50 border border-sky-200 space-y-1.5 text-slate-700 leading-relaxed">
-                    <div className="font-black text-sky-900">Deshi Win Official Telegram Channel:</div>
+                  <div className="p-3.5 rounded-2xl bg-violet-500/12 border border-violet-500/28 space-y-1.5 text-zinc-300 leading-relaxed">
+                    <div className="font-black text-violet-400">Deshi Win Official Telegram Channel:</div>
                     <p>• Receive daily WinGo signal alerts &amp; Aviator streak highlights</p>
                     <p>• Get instant drops of limited-claim Gift Codes every day</p>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       onClick={() => copyText(telegramChannelLink, 'Channel link copied!')}
-                      className="py-3 rounded-full bg-slate-100 text-slate-800 font-black text-xs flex items-center justify-center gap-1"
+                      className="py-3 rounded-full bg-[#16161F] text-zinc-100 font-black text-xs flex items-center justify-center gap-1"
                     >
                       <Copy className="w-3.5 h-3.5" />
                       <span>Copy Link</span>
@@ -1543,14 +1543,14 @@ export const CustomerService: React.FC = () => {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 border border-cyan-100 shadow-2xl space-y-3"
+            className="w-full max-w-md bg-[#0D0D12] rounded-t-3xl sm:rounded-3xl p-5 border border-violet-500/20 shadow-2xl space-y-3"
           >
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <h4 className="text-sm font-black text-slate-900">Category Selection</h4>
+            <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
+              <h4 className="text-sm font-black text-zinc-100">Category Selection</h4>
               <button
                 type="button"
                 onClick={() => setShowEwalletCategorySheet(false)}
-                className="p-1.5 rounded-full hover:bg-slate-100 text-slate-400"
+                className="p-1.5 rounded-full hover:bg-white/[0.09] text-slate-400"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1573,12 +1573,12 @@ export const CustomerService: React.FC = () => {
                   }}
                   className={`w-full px-4 py-3 rounded-2xl border text-left text-xs font-extrabold flex items-center justify-between transition-all ${
                     ewalletModCategory === catOption
-                      ? 'bg-cyan-50 border-cyan-400 text-cyan-800'
-                      : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-cyan-50/40'
+                      ? 'bg-violet-500/12 border-cyan-400 text-violet-400'
+                      : 'bg-[#111117] border-white/[0.09] text-zinc-300 hover:bg-violet-500/15'
                   }`}
                 >
                   <span>{catOption}</span>
-                  {ewalletModCategory === catOption && <CheckCircle2 className="w-4 h-4 text-cyan-600" />}
+                  {ewalletModCategory === catOption && <CheckCircle2 className="w-4 h-4 text-violet-400" />}
                 </button>
               ))}
             </div>

@@ -12,7 +12,14 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({ onOpenLanguage }
   const { language, setActiveTab, adminSettings } = useApp();
   const langBadge = getLanguageBadge(language);
   const legacyPrefix = `/assets/${['ai', 'studio'].join('')}/`;
-  const heroArtSrc = ((adminSettings.welcomeImageUrl || '').trim() || '/assets/media/image_6ac45c67.png').split(legacyPrefix).join('/assets/media/');
+  const rawWelcomeUrl = (adminSettings.welcomeImageUrl || '').trim();
+  const isLegacyWhiteBg =
+    !rawWelcomeUrl ||
+    rawWelcomeUrl.includes('image_6ac45c67') ||
+    rawWelcomeUrl.includes('image_724c9898');
+  const heroArtSrc = isLegacyWhiteBg
+    ? '/assets/brand/welcome-hero-transparent.png'
+    : rawWelcomeUrl.split(legacyPrefix).join('/assets/media/');
 
   const goTab = (tab: string, hash: string) => {
     setActiveTab(tab);
@@ -20,19 +27,19 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({ onOpenLanguage }
   };
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 flex flex-col justify-between pb-8">
+    <div className="min-h-screen bg-[#0D0D12] text-zinc-100 flex flex-col justify-between pb-8">
       {/* Top Bar */}
-      <header className="px-4 pt-3.5 pb-2 flex items-center justify-between gap-2 bg-white">
+      <header className="px-4 pt-3.5 pb-2 flex items-center justify-between gap-2 bg-[#0D0D12]">
         <div className="w-16" />
 
-        <div className="bg-white flex items-center justify-center">
+        <div className="bg-[#0D0D12] flex items-center justify-center">
           <Ewi777Logo height={48} logoUrl={adminSettings.appLogoUrl} />
         </div>
 
         <button
           type="button"
           onClick={onOpenLanguage}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200 shadow-xs text-xs font-bold text-slate-700 active:scale-95 transition-transform"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0D0D12] border border-white/[0.09] shadow-xs text-xs font-bold text-zinc-300 active:scale-95 transition-transform"
         >
           <LanguageFlagBadge code={language} size="sm" />
           <span>{langBadge.short}</span>
@@ -40,8 +47,8 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({ onOpenLanguage }
       </header>
 
       {/* Main Content */}
-      <main className="px-4 flex-1 flex flex-col items-center justify-center py-2 space-y-4 max-w-md mx-auto w-full bg-white">
-        <div className="w-full max-w-[320px] sm:max-w-[350px] mx-auto bg-white select-none pointer-events-none flex flex-col items-center">
+      <main className="px-4 flex-1 flex flex-col items-center justify-center py-2 space-y-4 max-w-md mx-auto w-full bg-[#0D0D12]">
+        <div className="w-full max-w-[320px] sm:max-w-[350px] mx-auto bg-[#0D0D12] select-none pointer-events-none flex flex-col items-center">
           <img
             src={heroArtSrc}
             alt="Deshi Win Official"
@@ -52,14 +59,14 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({ onOpenLanguage }
         </div>
 
         <div className="text-center space-y-2 px-2">
-          <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-cyan-50/90 border border-cyan-200 text-[11px] font-black text-cyan-800 uppercase tracking-wider shadow-2xs">
-            <ShieldCheck className="w-3.5 h-3.5 text-cyan-600" />
+          <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-violet-500/15 border border-violet-500/28 text-[11px] font-black text-violet-400 uppercase tracking-wider shadow-2xs">
+            <ShieldCheck className="w-3.5 h-3.5 text-violet-400" />
             <span>{getTranslation(language, 'welcomePortalTag')}</span>
           </div>
-          <h1 className="text-[26px] leading-tight font-black tracking-tight text-slate-900">
+          <h1 className="text-[26px] leading-tight font-black tracking-tight text-zinc-100">
             {getTranslation(language, 'welcomeTitle')}
           </h1>
-          <p className="text-xs font-medium text-slate-600 leading-relaxed max-w-xs mx-auto">
+          <p className="text-xs font-medium text-zinc-400 leading-relaxed max-w-xs mx-auto">
             {getTranslation(language, 'welcomeSubtitle')}
           </p>
         </div>
@@ -69,7 +76,7 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({ onOpenLanguage }
           <button
             type="button"
             onClick={() => goTab('login', '#/login')}
-            className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#0E7490] via-[#0891B2] to-[#06B6D4] text-white font-black text-sm tracking-wide shadow-[0_10px_24px_rgba(8,145,178,0.28)] active:scale-98 transition-all flex items-center justify-center gap-2"
+            className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#14141D] via-[#13131C] to-[#1E1638] text-white font-black text-sm tracking-wide shadow-[0_10px_24px_rgba(28, 36, 62,0.28)] active:scale-98 transition-all flex items-center justify-center gap-2"
           >
             <LogIn className="w-4 h-4 stroke-[2.5]" />
             <span>{getTranslation(language, 'welcomeLoginBtn')}</span>
@@ -78,7 +85,7 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({ onOpenLanguage }
           <button
             type="button"
             onClick={() => goTab('register', '#/register')}
-            className="w-full py-3.5 rounded-full bg-white border-2 border-cyan-600 text-cyan-800 font-black text-sm tracking-wide shadow-xs hover:bg-cyan-50 active:scale-98 transition-all flex items-center justify-center gap-2"
+            className="w-full py-3.5 rounded-full bg-[#0D0D12] border-2 border-cyan-600 text-violet-400 font-black text-sm tracking-wide shadow-xs hover:bg-violet-500/18 active:scale-98 transition-all flex items-center justify-center gap-2"
           >
             <UserPlus className="w-4 h-4 stroke-[2.5]" />
             <span>{getTranslation(language, 'welcomeRegisterBtn')}</span>

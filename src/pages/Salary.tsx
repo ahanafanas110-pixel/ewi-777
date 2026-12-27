@@ -299,18 +299,18 @@ export const Salary: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-24">
+    <div className="min-h-screen bg-[#050507] text-zinc-100 pb-24">
       {/* Top Navbar */}
-      <div className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 py-3 flex items-center justify-between shadow-2xs">
+      <div className="sticky top-0 z-30 bg-[#0C0C11]/95 backdrop-blur-md border-b border-white/[0.09] px-4 py-3 flex items-center justify-between shadow-2xs">
         <button
           type="button"
           onClick={() => goBack('promotion')}
-          className="relative z-20 p-2 -ml-1 rounded-full text-slate-700 hover:bg-slate-100 active:scale-95 min-w-[44px] min-h-[44px] flex items-center justify-center transition-all cursor-pointer"
+          className="relative z-20 p-2 -ml-1 rounded-full text-zinc-300 hover:bg-white/[0.09] active:scale-95 min-w-[44px] min-h-[44px] flex items-center justify-center transition-all cursor-pointer"
           aria-label="Back"
         >
           <ArrowLeft className="w-5 h-5 stroke-[2.5]" />
         </button>
-        <h1 className="text-base font-black tracking-tight text-slate-900">
+        <h1 className="text-base font-black tracking-tight text-zinc-100">
           {getTranslation(language, 'threeLevelSalary')}
         </h1>
         <button
@@ -318,7 +318,7 @@ export const Salary: React.FC = () => {
             setActiveTab('promotion');
             window.location.hash = '#/promotion';
           }}
-          className="text-[11px] font-black text-cyan-700 bg-cyan-50 px-3 py-2 rounded-lg border border-cyan-200 hover:bg-cyan-100 whitespace-nowrap"
+          className="text-[11px] font-black text-violet-400 bg-violet-500/12 px-3 py-2 rounded-lg border border-violet-500/28 hover:bg-violet-500/25 whitespace-nowrap"
         >
           {getTranslation(language, 'inviteTeam')}
         </button>
@@ -326,9 +326,9 @@ export const Salary: React.FC = () => {
 
       <div className="p-4 space-y-4">
         {/* Manual Apply Banner (No Auto-Collect) */}
-        <div className="bg-gradient-to-br from-[#0B2235] via-[#0E314A] to-[#0891B2] rounded-2xl p-4 text-white shadow-sm flex items-center justify-between gap-3">
+        <div className="bg-gradient-to-br from-[#08080C] via-[#101018] to-[#13131C] rounded-2xl p-4 text-white shadow-sm flex items-center justify-between gap-3">
           <div>
-            <div className="text-[10px] font-black uppercase tracking-wider text-cyan-200">
+            <div className="text-[10px] font-black uppercase tracking-wider text-violet-300">
               {getTranslation(language, 'threeLevelSalaryShort')} • APPLY ONLY
             </div>
             <div className="text-xs font-extrabold mt-0.5">
@@ -338,7 +338,7 @@ export const Salary: React.FC = () => {
             </div>
           </div>
           <div className="text-right flex-shrink-0 bg-white/10 px-3 py-1.5 rounded-xl border border-white/20">
-            <div className="text-[9px] uppercase font-bold text-cyan-100">
+            <div className="text-[9px] uppercase font-bold text-zinc-300">
               {getTranslation(language, 'resetIn')}
             </div>
             <div className="text-sm font-mono font-black tabular-nums">{midnightCountdown}</div>
@@ -352,34 +352,34 @@ export const Salary: React.FC = () => {
             setActiveTab('all-chart');
             window.location.hash = '#/all-chart';
           }}
-          className="w-full py-3.5 px-4 rounded-2xl bg-white border border-slate-200 text-slate-900 font-black text-xs uppercase tracking-wider shadow-xs hover:bg-slate-50 active:scale-98 transition-all flex items-center justify-between"
+          className="w-full py-3.5 px-4 rounded-2xl bg-[#0D0D12] border border-white/[0.09] text-zinc-100 font-black text-xs uppercase tracking-wider shadow-xs hover:bg-white/[0.06] active:scale-98 transition-all flex items-center justify-between"
         >
           <span className="flex items-center gap-2">
-            <Award className="w-4 h-4 text-cyan-600" />
+            <Award className="w-4 h-4 text-violet-400" />
             <span>{getTranslation(language, 'viewAllChart')}</span>
           </span>
-          <span className="px-2.5 py-1 rounded-lg bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white text-[10px] whitespace-nowrap">
+          <span className="px-2.5 py-1 rounded-lg bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white text-[10px] whitespace-nowrap">
             {getTranslation(language, 'allChartBtn')}
           </span>
         </button>
 
         {/* Dedicated 3 Level Salary Card */}
-        <div className="bg-white rounded-2xl p-4 border border-cyan-200 shadow-xs space-y-3">
+        <div className="bg-[#0D0D12] rounded-2xl p-4 border border-violet-500/28 shadow-xs space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-cyan-50 border border-cyan-200 flex items-center justify-center text-cyan-700">
+              <div className="w-8 h-8 rounded-xl bg-violet-500/12 border border-violet-500/28 flex items-center justify-center text-violet-400">
                 <GitBranch className="w-4 h-4" />
               </div>
               <div>
-                <h2 className="text-sm font-black text-slate-900 leading-tight">
+                <h2 className="text-sm font-black text-zinc-100 leading-tight">
                   {getTranslation(language, 'threeLevelSalaryShort')}
                 </h2>
-                <p className="text-[11px] font-semibold text-slate-500">
+                <p className="text-[11px] font-semibold text-zinc-400">
                   {getTranslation(language, 'min25DepositRequired')}
                 </p>
               </div>
             </div>
-            <span className="text-[10px] font-black text-cyan-800 bg-cyan-50 px-2.5 py-1 rounded-md border border-cyan-200 tabular-nums whitespace-nowrap">
+            <span className="text-[10px] font-black text-violet-400 bg-violet-500/12 px-2.5 py-1 rounded-md border border-violet-500/28 tabular-nums whitespace-nowrap">
               ৳{threeLevelTotalDeposit.toLocaleString()} {getTranslation(language, 'totalLabel')}
             </span>
           </div>
@@ -393,18 +393,18 @@ export const Salary: React.FC = () => {
               <div
                 key={lvl.label}
                 className={`rounded-xl p-2.5 border ${
-                  lvl.met ? 'bg-emerald-50/70 border-emerald-200' : 'bg-slate-50 border-slate-200'
+                  lvl.met ? 'bg-emerald-500/15 border-emerald-500/30' : 'bg-[#111117] border-white/[0.09]'
                 }`}
               >
-                <div className="text-[10px] font-black uppercase tracking-wide text-slate-500">
+                <div className="text-[10px] font-black uppercase tracking-wide text-zinc-400">
                   {lvl.label} ({lvl.members})
                 </div>
-                <div className="text-sm font-black text-slate-900 mt-0.5">
+                <div className="text-sm font-black text-zinc-100 mt-0.5">
                   ৳{lvl.dep.toLocaleString()}
                 </div>
                 <div
                   className={`text-[10px] font-bold mt-0.5 ${
-                    lvl.met ? 'text-emerald-700' : 'text-amber-700'
+                    lvl.met ? 'text-emerald-400' : 'text-amber-400'
                   }`}
                 >
                   {lvl.met ? getTranslation(language, 'met25') : getTranslation(language, 'need25')}
@@ -413,16 +413,16 @@ export const Salary: React.FC = () => {
             ))}
           </div>
 
-          <div className="flex items-center justify-between text-[11px] font-bold bg-slate-50 rounded-xl px-3 py-2 border border-slate-200 tabular-nums">
-            <span className="text-slate-600">{getTranslation(language, 'ownDepositMin25')}</span>
-            <span className={ownHas25 ? 'text-emerald-700 font-black' : 'text-amber-700 font-black'}>
+          <div className="flex items-center justify-between text-[11px] font-bold bg-[#111117] rounded-xl px-3 py-2 border border-white/[0.09] tabular-nums">
+            <span className="text-zinc-400">{getTranslation(language, 'ownDepositMin25')}</span>
+            <span className={ownHas25 ? 'text-emerald-400 font-black' : 'text-amber-400 font-black'}>
               ৳{yourDeposit.toLocaleString()} {threeLevelTotalDeposit > 0 ? `/ ৳${Math.ceil(min25Threshold).toLocaleString()} (25%)` : ''} {ownHas25 ? '✓' : `· ${getTranslation(language, 'need25')}`}
             </span>
           </div>
 
-          <div className="flex items-center justify-between text-[11px] font-bold bg-cyan-50/60 rounded-xl px-3 py-2 border border-cyan-200/80 tabular-nums">
-            <span className="text-cyan-900">{getTranslation(language, 'eligibleSalaryRate')}</span>
-            <span className="text-cyan-800 font-black">
+          <div className="flex items-center justify-between text-[11px] font-bold bg-violet-500/15 rounded-xl px-3 py-2 border border-violet-500/25 tabular-nums">
+            <span className="text-violet-400">{getTranslation(language, 'eligibleSalaryRate')}</span>
+            <span className="text-violet-400 font-black">
               {unlockedThreeLevelSalary > 0
                 ? `৳${unlockedThreeLevelSalary.toLocaleString()}`
                 : `${getTranslation(language, 'locked')} (${getTranslation(language, 'need25')})`}
@@ -435,10 +435,10 @@ export const Salary: React.FC = () => {
             disabled={threeLevelAppliedToday || !hasMin25All || !hasPlacedBetToday}
             className={`w-full py-3 rounded-xl font-black text-xs transition-all flex items-center justify-center gap-2 min-h-[44px] ${
               threeLevelAppliedToday
-                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-not-allowed'
+                ? 'bg-emerald-500/12 text-emerald-400 border border-emerald-500/30 cursor-not-allowed'
                 : hasMin25All && hasPlacedBetToday
-                ? 'bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white shadow-sm hover:brightness-105 active:scale-98'
-                : 'bg-slate-100 text-slate-500 border border-slate-200 cursor-not-allowed'
+                ? 'bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white shadow-sm hover:brightness-105 active:scale-98'
+                : 'bg-[#16161F] text-zinc-400 border border-white/[0.09] cursor-not-allowed'
             }`}
           >
             {threeLevelAppliedToday ? (
@@ -461,45 +461,45 @@ export const Salary: React.FC = () => {
         </div>
 
         {/* Today's Progress Summary Card */}
-        <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-3">
+        <div className="bg-[#0D0D12] rounded-2xl p-4 border border-white/[0.09] shadow-xs space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-black text-cyan-700 tracking-wide">
+            <h2 className="text-sm font-black text-violet-400 tracking-wide">
               {getTranslation(language, 'todaysProgress')}
             </h2>
-            <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md tabular-nums">
+            <span className="text-[10px] font-bold text-zinc-400 bg-[#16161F] px-2 py-0.5 rounded-md tabular-nums">
               {today}
             </span>
           </div>
 
           <div className="grid grid-cols-2 gap-y-2.5 gap-x-3 text-xs pt-1 tabular-nums">
-            <div className="bg-slate-50 rounded-xl px-3 py-2 border border-slate-200 text-slate-600">
-              <div className="text-[10px] font-semibold text-slate-500">
+            <div className="bg-[#111117] rounded-xl px-3 py-2 border border-white/[0.09] text-zinc-400">
+              <div className="text-[10px] font-semibold text-zinc-400">
                 {getTranslation(language, 'rechargeMembers')}
               </div>
-              <strong className="text-sm text-slate-900 font-black">{rechargeMembersCount}</strong>
+              <strong className="text-sm text-zinc-100 font-black">{rechargeMembersCount}</strong>
             </div>
-            <div className="bg-slate-50 rounded-xl px-3 py-2 border border-slate-200 text-slate-600">
-              <div className="text-[10px] font-semibold text-slate-500">
+            <div className="bg-[#111117] rounded-xl px-3 py-2 border border-white/[0.09] text-zinc-400">
+              <div className="text-[10px] font-semibold text-zinc-400">
                 {getTranslation(language, 'threeLevelTeamRecharge')}
               </div>
-              <strong className="text-sm text-slate-900 font-black">৳{teamRechargeTotal.toLocaleString()}</strong>
+              <strong className="text-sm text-zinc-100 font-black">৳{teamRechargeTotal.toLocaleString()}</strong>
             </div>
-            <div className="bg-slate-50 rounded-xl px-3 py-2 border border-slate-200 text-slate-600">
-              <div className="text-[10px] font-semibold text-slate-500">
+            <div className="bg-[#111117] rounded-xl px-3 py-2 border border-white/[0.09] text-zinc-400">
+              <div className="text-[10px] font-semibold text-zinc-400">
                 {getTranslation(language, 'teamBets')}
               </div>
-              <strong className="text-sm text-slate-900 font-black">৳{teamBetsTotal.toLocaleString()}</strong>
+              <strong className="text-sm text-zinc-100 font-black">৳{teamBetsTotal.toLocaleString()}</strong>
             </div>
-            <div className="bg-slate-50 rounded-xl px-3 py-2 border border-slate-200 text-slate-600">
-              <div className="text-[10px] font-semibold text-slate-500">
+            <div className="bg-[#111117] rounded-xl px-3 py-2 border border-white/[0.09] text-zinc-400">
+              <div className="text-[10px] font-semibold text-zinc-400">
                 {getTranslation(language, 'yourDeposit')}
               </div>
-              <strong className="text-sm text-slate-900 font-black">৳{yourDeposit.toLocaleString()}</strong>
+              <strong className="text-sm text-zinc-100 font-black">৳{yourDeposit.toLocaleString()}</strong>
             </div>
           </div>
 
-          <div className="pt-2 space-y-2 border-t border-slate-100">
-            <p className="text-xs font-bold text-slate-800">
+          <div className="pt-2 space-y-2 border-t border-white/[0.06]">
+            <p className="text-xs font-bold text-zinc-100">
               {matchedFullTier
                 ? `Unlocked ৳${matchedFullTier.salary.toLocaleString()} Tier Salary — Ready to Apply!`
                 : hasMin25All && hasPlacedBetToday
@@ -509,12 +509,12 @@ export const Salary: React.FC = () => {
                 : 'Maximum 1,000+ recharge member tier unlocked!'}
             </p>
             {hasPlacedBetToday ? (
-              <p className="text-xs font-bold text-emerald-600 flex items-center gap-1.5">
+              <p className="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 <span>{getTranslation(language, 'activeToday')}</span>
               </p>
             ) : (
-              <p className="text-xs font-bold text-cyan-700">
+              <p className="text-xs font-bold text-violet-400">
                 {getTranslation(language, 'noBetToday')}
               </p>
             )}
@@ -526,10 +526,10 @@ export const Salary: React.FC = () => {
             disabled={alreadyAppliedToday || !matchedFullTier}
             className={`w-full mt-2 py-3 rounded-xl font-black text-xs transition-all flex items-center justify-center gap-1.5 min-h-[44px] ${
               alreadyAppliedToday
-                ? 'bg-emerald-50 text-emerald-600 border border-emerald-200 cursor-not-allowed'
+                ? 'bg-emerald-500/12 text-emerald-400 border border-emerald-500/30 cursor-not-allowed'
                 : matchedFullTier
-                ? 'bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white shadow-sm hover:brightness-105 active:scale-98'
-                : 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
+                ? 'bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white shadow-sm hover:brightness-105 active:scale-98'
+                : 'bg-[#16161F] text-slate-400 border border-white/[0.09] cursor-not-allowed'
             }`}
           >
             {alreadyAppliedToday ? (
@@ -552,12 +552,12 @@ export const Salary: React.FC = () => {
         </div>
 
         {/* Agent Salary Tier Table */}
-        <div className="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-xs">
-          <div className="bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] text-white grid grid-cols-2 text-center py-3 px-4 text-xs font-black tracking-wide uppercase">
+        <div className="bg-[#0D0D12] rounded-2xl overflow-hidden border border-white/[0.09] shadow-xs">
+          <div className="bg-gradient-to-r from-[#08080C] via-[#101018] to-[#13131C] text-white grid grid-cols-2 text-center py-3 px-4 text-xs font-black tracking-wide uppercase">
             <div>{getTranslation(language, 'rechargeMemberCol')}</div>
             <div>{getTranslation(language, 'threeLevelSalaryCol')}</div>
           </div>
-          <div className="divide-y divide-slate-100 tabular-nums">
+          <div className="divide-y divide-white/[0.06] tabular-nums">
             {SALARY_TIERS.map((row, index) => {
               const reached = rechargeMembersCount >= row.members && hasMin25All;
               return (
@@ -565,14 +565,14 @@ export const Salary: React.FC = () => {
                   key={row.members}
                   className={`grid grid-cols-2 text-center py-3 px-4 text-sm font-semibold transition-colors ${
                     reached
-                      ? 'bg-cyan-50 text-cyan-800'
+                      ? 'bg-violet-500/12 text-violet-400'
                       : index % 2 === 1
-                      ? 'bg-slate-50 text-slate-700'
-                      : 'bg-white text-slate-700'
+                      ? 'bg-[#111117] text-zinc-300'
+                      : 'bg-[#0D0D12] text-zinc-300'
                   }`}
                 >
                   <div>{row.members.toLocaleString()}</div>
-                  <div className="font-black text-slate-900">৳{row.salary.toLocaleString()}</div>
+                  <div className="font-black text-zinc-100">৳{row.salary.toLocaleString()}</div>
                 </div>
               );
             })}
@@ -580,15 +580,15 @@ export const Salary: React.FC = () => {
         </div>
 
         {/* Terms and Conditions */}
-        <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-3">
-          <h3 className="text-sm font-black text-cyan-700 tracking-wide flex items-center gap-2">
+        <div className="bg-[#0D0D12] rounded-2xl p-4 border border-white/[0.09] shadow-xs space-y-3">
+          <h3 className="text-sm font-black text-violet-400 tracking-wide flex items-center gap-2">
             <Users className="w-4 h-4" />
             <span>{getTranslation(language, 'termsAndConditions')}</span>
           </h3>
           <div className="space-y-2.5">
             {SALARY_TERMS.map((term, idx) => (
-              <div key={idx} className="flex items-start gap-2.5 text-xs text-slate-600 leading-relaxed">
-                <span className="w-5 h-5 rounded-md bg-cyan-50 border border-cyan-200 text-cyan-700 font-black text-[10px] flex items-center justify-center flex-shrink-0 mt-0.5 tabular-nums">
+              <div key={idx} className="flex items-start gap-2.5 text-xs text-zinc-400 leading-relaxed">
+                <span className="w-5 h-5 rounded-md bg-violet-500/12 border border-violet-500/28 text-violet-400 font-black text-[10px] flex items-center justify-center flex-shrink-0 mt-0.5 tabular-nums">
                   {idx + 1}
                 </span>
                 <span>{term}</span>
@@ -598,8 +598,8 @@ export const Salary: React.FC = () => {
         </div>
 
         {/* Salary History */}
-        <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-3">
-          <h3 className="text-sm font-black text-cyan-700 tracking-wide flex items-center gap-2">
+        <div className="bg-[#0D0D12] rounded-2xl p-4 border border-white/[0.09] shadow-xs space-y-3">
+          <h3 className="text-sm font-black text-violet-400 tracking-wide flex items-center gap-2">
             <Clock className="w-4 h-4" />
             <span>{getTranslation(language, 'salaryHistory')}</span>
           </h3>
@@ -613,13 +613,13 @@ export const Salary: React.FC = () => {
               {salaryHistory.map((item) => (
                 <div
                   key={item.id}
-                  className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs"
+                  className="p-3 rounded-xl bg-[#111117] border border-white/[0.09] flex items-center justify-between text-xs"
                 >
                   <div>
-                    <div className="font-bold text-slate-800">{item.title}</div>
+                    <div className="font-bold text-zinc-100">{item.title}</div>
                     <div className="text-[11px] text-slate-400">{item.time}</div>
                   </div>
-                  <div className="text-emerald-600 font-black font-mono tabular-nums">
+                  <div className="text-emerald-400 font-black font-mono tabular-nums">
                     +৳{item.amount.toLocaleString()}
                   </div>
                 </div>

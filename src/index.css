@@ -1,6 +1,77 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Deshi Win: Obsidian Glass, Royal Amethyst & Brushed Champagne System */
+@theme {
+  --color-cyan-50: #181326;
+  --color-cyan-100: #211938;
+  --color-cyan-200: #312352;
+  --color-cyan-300: #A78BFA;
+  --color-cyan-400: #A855F7;
+  --color-cyan-500: #8B5CF6;
+  --color-cyan-600: #7C3AED;
+  --color-cyan-700: #6D28D9;
+  --color-cyan-800: #5B21B6;
+  --color-cyan-900: #2E1065;
+  --color-cyan-950: #16082E;
+
+  --color-teal-50: #15121E;
+  --color-teal-100: #1F192E;
+  --color-teal-200: #2E2445;
+  --color-teal-300: #9E82D6;
+  --color-teal-400: #9333EA;
+  --color-teal-500: #7E22CE;
+  --color-teal-600: #6B21A8;
+  --color-teal-700: #581C87;
+  --color-teal-800: #3B0764;
+  --color-teal-900: #1F0B33;
+  --color-teal-950: #0F061A;
+
+  --color-sky-50: #161321;
+  --color-sky-100: #201A33;
+  --color-sky-200: #31264D;
+  --color-sky-300: #C4B5FD;
+  --color-sky-400: #A78BFA;
+  --color-sky-500: #8B5CF6;
+  --color-sky-600: #7C3AED;
+  --color-sky-700: #6D28D9;
+  --color-sky-800: #4C1D95;
+  --color-sky-900: #241042;
+  --color-sky-950: #100720;
+
+  --color-gold-50: #1A1610;
+  --color-gold-100: #292217;
+  --color-gold-200: #3E3320;
+  --color-gold-300: #E5C88B;
+  --color-gold-400: #D4AE6A;
+  --color-gold-500: #C49A4E;
+  --color-gold-600: #A37B35;
+  --color-gold-700: #7E5E27;
+  --color-gold-800: #5A421A;
+  --color-gold-900: #38280F;
+
+  --font-display: 'Outfit', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  color-scheme: dark;
+  --dw-canvas: #040406;
+  --dw-surface: #0C0B12;
+  --dw-elevated: #14121F;
+  --dw-obsidian: #040406;
+  --dw-purple: #8B5CF6;
+  --dw-purple-bright: #A855F7;
+  --dw-purple-deep: #6D28D9;
+  --dw-champagne: #D8BE8B;
+  --dw-purple-soft: rgba(139, 92, 246, 0.14);
+  --dw-border: rgba(255, 255, 255, 0.08);
+  --dw-border-accent: rgba(167, 139, 250, 0.34);
+  --dw-text: #F6F6FA;
+  --dw-muted: #9897AB;
+}
+
 @layer base {
   * {
     -webkit-tap-highlight-color: transparent;
@@ -10,24 +81,216 @@
 
   input, textarea, select {
     user-select: text;
+    color-scheme: dark;
   }
 
-  body {
-    background-color: #f8fafc;
-    color: #0f172a;
-    font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  /* Remove native up/down spinner arrows from all number inputs */
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    appearance: none;
+    margin: 0;
+  }
+
+  input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+
+  html, body {
+    background-color: #030305;
+    color: #F6F6FA;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     margin: 0;
     padding: 0;
     overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   .dark body {
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: #030305;
+    color: #F6F6FA;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: 'Outfit', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   }
 }
 
-/* Custom scrollbars in crisp EWI cyan accent */
+/* Luxury Obsidian Ambient Canvas */
+.dw-ambient-canvas {
+  background-color: #040407;
+  background-image:
+    radial-gradient(ellipse 80% 42% at 50% -6%, rgba(124, 58, 237, 0.18), transparent 65%),
+    radial-gradient(ellipse 65% 35% at 100% 24%, rgba(88, 28, 135, 0.11), transparent 60%),
+    radial-gradient(ellipse 55% 30% at 0% 60%, rgba(109, 40, 217, 0.08), transparent 65%);
+}
+
+/* Machined Obsidian Glass Card with specular top bevel */
+.dw-glass-card {
+  background: linear-gradient(180deg, rgba(22, 20, 32, 0.92) 0%, rgba(11, 10, 16, 0.98) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 12px 32px -12px rgba(0, 0, 0, 0.72);
+}
+
+/* Elevated Royal Amethyst Glass Card */
+.dw-glass-accent {
+  background:
+    radial-gradient(ellipse 90% 80% at 100% 0%, rgba(139, 92, 246, 0.22), transparent 62%),
+    linear-gradient(155deg, rgba(26, 20, 44, 0.96) 0%, rgba(12, 10, 19, 0.98) 65%, rgba(9, 8, 14, 1) 100%);
+  border: 1px solid rgba(167, 139, 250, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(216, 196, 255, 0.18),
+    0 18px 40px -16px rgba(91, 33, 182, 0.42);
+}
+
+/* Luxury Hero Surface */
+.dw-hero-vault {
+  background:
+    radial-gradient(ellipse 90% 75% at 88% 8%, rgba(147, 51, 234, 0.28), transparent 58%),
+    radial-gradient(ellipse 70% 60% at 8% 100%, rgba(76, 29, 149, 0.2), transparent 62%),
+    linear-gradient(180deg, #0D0A18 0%, #07060C 100%);
+  border-bottom: 1px solid rgba(167, 139, 250, 0.2);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+}
+
+/* Sculpted Electric Violet Primary CTA (matching video palette) */
+.dw-btn-primary {
+  background: linear-gradient(135deg, #C026D3 0%, #9333EA 48%, #6366F1 100%);
+  border: 1px solid rgba(232, 121, 249, 0.35);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    0 8px 24px -6px rgba(147, 51, 234, 0.65);
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), filter 150ms ease, box-shadow 150ms ease;
+}
+
+.dw-btn-primary:hover {
+  filter: brightness(1.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 10px 28px -6px rgba(192, 38, 211, 0.72);
+}
+
+.dw-btn-primary:active {
+  transform: scale(0.98);
+}
+
+/* Brushed Smoked Titanium Secondary Button */
+.dw-btn-obsidian {
+  background: linear-gradient(180deg, rgba(31, 28, 44, 0.96) 0%, rgba(18, 17, 26, 0.98) 100%);
+  border: 1px solid rgba(167, 139, 250, 0.26);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), border-color 150ms ease, background 150ms ease;
+}
+
+.dw-btn-obsidian:hover {
+  border-color: rgba(196, 181, 253, 0.45);
+}
+
+.dw-btn-obsidian:active {
+  transform: scale(0.98);
+}
+
+/* Champagne Prestige Accent Text */
+.dw-champagne-text {
+  background: linear-gradient(135deg, #F6E4BE 0%, #D9B876 52%, #B98F47 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Subtle metallic divider line */
+.dw-hairline-gradient {
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, rgba(167, 139, 250, 0.32) 50%, transparent 100%);
+}
+
+/* Home 4-card luxury animations */
+@keyframes dwKenBurns {
+  0%, 100% {
+    transform: scale(1.02) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.09) translate3d(-1.5%, -1.5%, 0);
+  }
+}
+
+@keyframes dwSheenSweep {
+  0% {
+    transform: translateX(-140%) skewX(-20deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.38;
+  }
+  42% {
+    transform: translateX(220%) skewX(-20deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(220%) skewX(-20deg);
+    opacity: 0;
+  }
+}
+
+@keyframes dwBorderGlow {
+  0%, 100% {
+    border-color: rgba(168, 85, 247, 0.24);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.1),
+      0 14px 30px -14px rgba(0, 0, 0, 0.9),
+      0 0 0 rgba(147, 51, 234, 0);
+  }
+  50% {
+    border-color: rgba(217, 70, 239, 0.52);
+    box-shadow:
+      inset 0 1px 0 rgba(232, 121, 249, 0.22),
+      0 16px 34px -12px rgba(88, 28, 135, 0.55),
+      0 0 18px -4px rgba(192, 38, 211, 0.32);
+  }
+}
+
+.dw-cat-card-animated {
+  position: relative;
+  animation: dwBorderGlow 4.5s ease-in-out infinite;
+  transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1), border-color 240ms ease;
+}
+
+.dw-cat-card-animated:hover {
+  transform: translateY(-2px) scale(1.015);
+}
+
+.dw-cat-card-animated:active {
+  transform: scale(0.97);
+}
+
+.dw-cat-art-motion {
+  animation: dwKenBurns 11s ease-in-out infinite;
+  will-change: transform;
+}
+
+.dw-cat-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(232, 121, 249, 0.22) 50%, transparent 100%);
+  animation: dwSheenSweep 5.5s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dw-cat-card-animated,
+  .dw-cat-art-motion,
+  .dw-cat-sheen::after {
+    animation: none;
+  }
+}
+
+/* Custom sleek dark scrollbars */
 ::-webkit-scrollbar {
   width: 4px;
   height: 4px;
@@ -36,11 +299,27 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(8, 145, 178, 0.35);
+  background: rgba(255, 255, 255, 0.14);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(8, 145, 178, 0.65);
+  background: rgba(139, 92, 246, 0.72);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.scrollbar-hide::-webkit-scrollbar,
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+.scrollbar-hide,
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 /* Ticker Marquee Animation */
@@ -52,28 +331,44 @@
 .animate-marquee {
   display: inline-block;
   white-space: nowrap;
-  animation: marquee 20s linear infinite;
+  animation: marquee 24s linear infinite;
 }
 
 .animate-marquee:hover {
   animation-play-state: paused;
 }
 
-/* Cyan pulse glow for highlights */
+/* Subtle architectural amethyst accent pulse */
 @keyframes goldPulseGlow {
   0%, 100% {
-    box-shadow: 0 0 14px rgba(8, 145, 178, 0.35);
+    box-shadow: 0 0 14px rgba(139, 92, 246, 0.25);
   }
   50% {
-    box-shadow: 0 0 24px rgba(6, 182, 212, 0.65);
+    box-shadow: 0 0 26px rgba(139, 92, 246, 0.48);
   }
 }
 
 .gold-pulse-glow {
-  animation: goldPulseGlow 2.5s infinite;
+  animation: goldPulseGlow 2.8s ease-in-out infinite;
 }
 
-/* Skeleton Loading Shimmer */
+/* Countdown digit crisp pop */
+@keyframes settleDigitPop {
+  0% {
+    opacity: 0.4;
+    transform: scale(0.88);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-settle-digit {
+  animation: settleDigitPop 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Dark Carbon Skeleton Shimmer */
 @keyframes shimmer {
   0% {
     background-position: -200% 0;
@@ -84,12 +379,12 @@
 }
 
 .skeleton-shimmer {
-  background: linear-gradient(90deg, #e2e8f0 25%, #f8fafc 50%, #e2e8f0 75%);
+  background: linear-gradient(90deg, #0E0D15 25%, #1D1A2B 50%, #0E0D15 75%);
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
 }
 
-/* Sheen effect for banners */
+/* Restrained violet sheen for premium cards */
 @keyframes sheen {
   0% { transform: translateX(-100%) rotate(25deg); }
   100% { transform: translateX(200%) rotate(25deg); }
@@ -104,63 +399,27 @@
   height: 200%;
   background: linear-gradient(
     60deg,
-    rgba(255, 255, 255, 0) 20%,
-    rgba(255, 255, 255, 0.25) 50%,
-    rgba(255, 255, 255, 0) 80%
+    rgba(255, 255, 255, 0) 24%,
+    rgba(167, 139, 250, 0.14) 50%,
+    rgba(255, 255, 255, 0) 76%
   );
   transform: translateX(-100%) rotate(25deg);
-  animation: sheen 4s infinite;
+  animation: sheen 5.5s infinite;
   pointer-events: none;
 }
 
-/* Deshi Win Luxury Emblem Subtle Float */
-@keyframes crestFloat {
-  0%, 100% {
-    transform: translate3d(0, 0, 0);
-  }
-  50% {
-    transform: translate3d(0, -1px, 0);
-  }
-}
-
-.deshi-crest-float {
-  animation: crestFloat 4s ease-in-out infinite;
-  will-change: transform;
-}
-
-@keyframes ludoBoardFloat {
-  0%, 100% {
-    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
-  }
-  50% {
-    transform: translate3d(0, -3px, 0) rotate(3deg) scale(1.04);
-  }
-}
-
-.ludo-board-float {
-  animation: ludoBoardFloat 3.2s ease-in-out infinite;
-  will-change: transform;
-}
-
-@keyframes arrowNudge {
-  0%, 100% {
-    transform: translate3d(0, 0, 0);
-  }
-  50% {
-    transform: translate3d(3px, 0, 0);
-  }
-}
-
-.arrow-nudge {
-  display: inline-block;
-  animation: arrowNudge 1.4s ease-in-out infinite;
-  will-change: transform;
+/* Keep legacy helper class names static & crisp (no cartoony floating bounce) */
+.deshi-crest-float,
+.ludo-board-float,
+.arrow-nudge,
+.waterdrop-float {
+  animation: none;
 }
 
 @keyframes chatBubbleIn {
   0% {
     opacity: 0;
-    transform: translate3d(0, 10px, 0) scale(0.97);
+    transform: translate3d(0, 8px, 0) scale(0.985);
   }
   100% {
     opacity: 1;
@@ -169,18 +428,18 @@
 }
 
 .chat-bubble-in {
-  animation: chatBubbleIn 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: chatBubbleIn 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
   will-change: transform, opacity;
 }
 
 @keyframes typingDotWave {
   0%, 60%, 100% {
-    opacity: 0.38;
-    transform: translate3d(0, 0, 0) scale(0.9);
+    opacity: 0.35;
+    transform: translate3d(0, 0, 0);
   }
   30% {
     opacity: 1;
-    transform: translate3d(0, -4px, 0) scale(1.1);
+    transform: translate3d(0, -3px, 0);
   }
 }
 
@@ -197,24 +456,10 @@
   animation-delay: 320ms;
 }
 
-@keyframes waterdropFloat {
-  0%, 100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(0, -6px, 0) scale(1.03);
-  }
-}
-
-.waterdrop-float {
-  animation: waterdropFloat 4.2s ease-in-out infinite;
-  will-change: transform;
-}
-
 @keyframes sheetSlideUp {
   0% {
     opacity: 0;
-    transform: translate3d(0, 26px, 0) scale(0.985);
+    transform: translate3d(0, 22px, 0) scale(0.99);
   }
   100% {
     opacity: 1;
@@ -223,28 +468,29 @@
 }
 
 .animate-sheet-up {
-  animation: sheetSlideUp 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: sheetSlideUp 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
   will-change: transform, opacity;
 }
 
 .classy-card-hover {
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, border-color 220ms ease;
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms ease, box-shadow 180ms ease;
 }
 
 .classy-card-hover:hover {
-  transform: translate3d(0, -2px, 0);
-  box-shadow: 0 12px 28px rgba(8, 145, 178, 0.12);
+  transform: translate3d(0, -1px, 0);
+  border-color: rgba(167, 139, 250, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 14px 32px -12px rgba(109, 40, 217, 0.35);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .deshi-crest-float,
-  .ludo-board-float,
-  .arrow-nudge,
   .chat-bubble-in,
   .typing-dot,
-  .waterdrop-float,
   .animate-sheet-up,
-  .sheen-effect::after {
+  .animate-settle-digit,
+  .sheen-effect::after,
+  .gold-pulse-glow {
     animation: none !important;
   }
   .classy-card-hover:hover {

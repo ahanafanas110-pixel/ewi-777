@@ -3,7 +3,6 @@ import catCrash3dImg from '../assets/images/binary_trading_logo_1796890350772.jp
 import catSlots3dImg from '../assets/images/slots_premium_icon_1797006215761.jpg';
 import catWingo3dImg from '../assets/images/gold_trading_logo_1796890351450.jpg';
 import heroBgCleanImg from '../assets/images/welcome_hero_studio_1796035978863.jpg';
-import wingoSoftImg from '../assets/images/wingo_premium_icon_1797006212694.jpg';
 import tileEwiWingoImg from '../assets/images/deshi_wingo_premium_icon_1797006214100.jpg';
 import tileEwiK3Img from '../assets/images/deshi_k3_premium_icon_1797006212992.jpg';
 import tileEwi5DImg from '../assets/images/deshi_5d_premium_icon_1797006214944.jpg';
@@ -19,7 +18,7 @@ import superAcePosterImg from '../assets/images/super_ace_poster_1796207544916.j
 import pubg1minPosterImg from '../assets/images/pubg_1min_poster_1796207546171.jpg';
 import chickenRoad2PosterImg from '../assets/images/chicken_road_2_poster_1796207546548.jpg';
 
-const tileWingoImg = wingoSoftImg;
+const tileWingoImg = '/assets/aistudio/image_55ec9cb1.png';
 const ludoBoardTileImg = '/assets/aistudio/image_0de7fd21.png';
 const coinFlipTileImg = '/assets/aistudio/image_117e1039.png';
 
@@ -73,7 +72,7 @@ const PremiumTileImage: React.FC<{
           height={size}
           referrerPolicy="no-referrer"
           onError={() => setFailed(true)}
-          className="w-full h-full object-cover scale-[1.09] block"
+          className="w-full h-full object-cover object-center scale-[1.02] block"
           draggable={false}
         />
       )}
@@ -289,13 +288,13 @@ export const PopularFlameEmblem: React.FC<IconProps> = ({ className = '', size =
   >
     <defs>
       <linearGradient id="dwFlameRing" x1="8" y1="8" x2="40" y2="42" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#0EA5E9" />
-        <stop offset="100%" stopColor="#0D9488" />
+        <stop offset="0%" stopColor="#2C375D" />
+        <stop offset="100%" stopColor="#21173D" />
       </linearGradient>
       <linearGradient id="dwFlameOuter" x1="24" y1="6" x2="24" y2="40" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#22D3EE" />
-        <stop offset="55%" stopColor="#0891B2" />
-        <stop offset="100%" stopColor="#0F766E" />
+        <stop offset="0%" stopColor="#6D28D9" />
+        <stop offset="55%" stopColor="#13131C" />
+        <stop offset="100%" stopColor="#1E253D" />
       </linearGradient>
       <linearGradient id="dwFlameCore" x1="24" y1="18" x2="24" y2="38" gradientUnits="userSpaceOnUse">
         <stop offset="0%" stopColor="#FEF08A" />
@@ -306,7 +305,7 @@ export const PopularFlameEmblem: React.FC<IconProps> = ({ className = '', size =
     {/* Shield crest ring */}
     <path
       d="M11 22C9.5 29 13.5 37.5 24 42.5C34.5 37.5 38.5 29 37 22C36 16.5 32.5 12 24 10.5C15.5 12 12 16.5 11 22Z"
-      fill="#E0F2FE"
+      fill="#E8EBF5"
       stroke="url(#dwFlameRing)"
       strokeWidth="2.2"
     />
@@ -322,7 +321,7 @@ export const PopularFlameEmblem: React.FC<IconProps> = ({ className = '', size =
     />
     <ellipse cx="24" cy="32.5" rx="3.5" ry="3.2" fill="#FFFBEB" />
     {/* Floating ember sparks */}
-    <circle cx="33" cy="10" r="1.4" fill="#06B6D4" />
+    <circle cx="33" cy="10" r="1.4" fill="#1E1638" />
     <circle cx="15" cy="12" r="1.2" fill="#F59E0B" />
   </svg>
 );

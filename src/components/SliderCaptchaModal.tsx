@@ -59,14 +59,14 @@ export const SliderCaptchaModal: React.FC<SliderCaptchaModalProps> = ({
 
     // Pure Light Cyan Studio Background
     const bg = ctx.createLinearGradient(0, 0, CANVAS_W, CANVAS_H);
-    bg.addColorStop(0, '#ECFEFF');
+    bg.addColorStop(0, '#F4F5FA');
     bg.addColorStop(0.5, '#F8FAFC');
-    bg.addColorStop(1, '#E0F2FE');
+    bg.addColorStop(1, '#E8EBF5');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 
     // Subtle security wave grid lines
-    const palette = ['#0891B2', '#06B6D4', '#0D9488', '#0284C7', '#0F766E'];
+    const palette = ['#13131C', '#1E1638', '#21173D', '#2B3B6B', '#1E253D'];
     for (let i = 0; i < 6; i++) {
       ctx.beginPath();
       ctx.strokeStyle = palette[i % palette.length];
@@ -119,8 +119,8 @@ export const SliderCaptchaModal: React.FC<SliderCaptchaModalProps> = ({
       ctx.font = fonts[i % fonts.length];
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = ['#0F172A', '#0E7490', '#0369A1', '#0F766E'][i % 4];
-      ctx.shadowColor = 'rgba(8, 145, 178, 0.25)';
+      ctx.fillStyle = ['#0F172A', '#14141D', '#1F2847', '#1E253D'][i % 4];
+      ctx.shadowColor = 'rgba(28, 36, 62, 0.25)';
       ctx.shadowBlur = 2;
       ctx.fillText(ch, 0, 0);
       ctx.restore();
@@ -152,9 +152,9 @@ export const SliderCaptchaModal: React.FC<SliderCaptchaModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm animate-fade-in">
-      <div className="bg-white rounded-3xl w-full max-w-[356px] shadow-2xl border border-cyan-200 overflow-hidden">
+      <div className="bg-[#0D0D12] rounded-3xl w-full max-w-[356px] shadow-2xl border border-violet-500/28 overflow-hidden">
         {/* Header */}
-        <div className="px-5 py-3.5 bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white flex items-center justify-between">
+        <div className="px-5 py-3.5 bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white flex items-center justify-between">
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4" />
             <span className="font-extrabold text-sm">Security Captcha Verification</span>
@@ -171,19 +171,19 @@ export const SliderCaptchaModal: React.FC<SliderCaptchaModalProps> = ({
 
         {/* Captcha Body */}
         <form onSubmit={handleVerify} className="p-5 space-y-4">
-          <div className="flex items-center justify-between text-xs font-bold text-slate-600">
+          <div className="flex items-center justify-between text-xs font-bold text-zinc-400">
             <span>Enter the 6-character code shown below</span>
             <button
               type="button"
               onClick={generateNewChallenge}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-cyan-50 border border-cyan-200 text-cyan-800 font-black text-[11px] hover:bg-cyan-100 active:scale-95"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-violet-500/12 border border-violet-500/28 text-violet-400 font-black text-[11px] hover:bg-violet-500/25 active:scale-95"
             >
               <RefreshCw className="w-3 h-3" />
               <span>Refresh</span>
             </button>
           </div>
 
-          <div className="relative rounded-2xl overflow-hidden border-2 border-cyan-200 bg-[#ECFEFF] shadow-inner flex items-center justify-center p-2">
+          <div className="relative rounded-2xl overflow-hidden border-2 border-violet-500/28 bg-[#0B0B10] shadow-inner flex items-center justify-center p-2">
             <canvas
               ref={canvasRef}
               width={CANVAS_W}
@@ -214,17 +214,17 @@ export const SliderCaptchaModal: React.FC<SliderCaptchaModalProps> = ({
               }}
               placeholder="Type 6-character code"
               autoComplete="off"
-              className="w-full bg-slate-50 border-2 border-slate-200 focus:border-cyan-500 rounded-2xl px-4 py-3 text-center text-lg font-mono font-black tracking-[0.35em] text-slate-900 placeholder:tracking-normal placeholder:text-xs placeholder:font-sans placeholder:font-semibold focus:outline-none uppercase"
+              className="w-full bg-[#111117] border-2 border-white/[0.09] focus:border-cyan-500 rounded-2xl px-4 py-3 text-center text-lg font-mono font-black tracking-[0.35em] text-zinc-100 placeholder:tracking-normal placeholder:text-xs placeholder:font-sans placeholder:font-semibold focus:outline-none uppercase"
             />
             {errorMsg && (
-              <p className="text-[11px] font-bold text-rose-600 text-center">{errorMsg}</p>
+              <p className="text-[11px] font-bold text-rose-400 text-center">{errorMsg}</p>
             )}
           </div>
 
           <button
             type="submit"
             disabled={verified}
-            className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-sm shadow-md active:scale-98 disabled:opacity-60 transition-all flex items-center justify-center gap-2"
+            className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-sm shadow-md active:scale-98 disabled:opacity-60 transition-all flex items-center justify-center gap-2"
           >
             <span>{verified ? 'Verified ✓' : 'Verify & Continue'}</span>
             {!verified && <ArrowRight className="w-4 h-4 stroke-[2.5]" />}

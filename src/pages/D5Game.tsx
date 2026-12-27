@@ -314,8 +314,8 @@ export const D5Game: React.FC = () => {
   const chartRows = history.slice(0, 12);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-24">
-      <div className="bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] px-4 pt-3 pb-8 text-white rounded-b-[2rem] shadow-md">
+    <div className="min-h-screen bg-[#050507] text-zinc-100 pb-24">
+      <div className="bg-gradient-to-r from-[#08080C] via-[#101018] to-[#13131C] px-4 pt-3 pb-8 text-white rounded-b-[2rem] shadow-md">
         <div className="relative flex items-center justify-between min-h-[62px] mb-4">
           <button
             type="button"
@@ -341,7 +341,7 @@ export const D5Game: React.FC = () => {
             >
               <Bell className="w-5 h-5" />
               {unreadNotificationsCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-1 rounded-full bg-cyan-300 text-[#0B2235] text-[9px] font-black flex items-center justify-center">
+                <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-1 rounded-full bg-cyan-300 text-white text-[9px] font-black flex items-center justify-center">
                   {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
                 </span>
               )}
@@ -352,7 +352,7 @@ export const D5Game: React.FC = () => {
                 window.location.hash = '#/customer-service';
               }}
               aria-label="Customer Service"
-              className="w-7 h-7 rounded-full bg-white flex items-center justify-center shadow-xs"
+              className="w-7 h-7 rounded-full bg-[#0D0D12] flex items-center justify-center shadow-xs"
             >
               <CustomerServiceLogo size={24} />
             </button>
@@ -362,28 +362,28 @@ export const D5Game: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-white rounded-3xl p-5 text-slate-800 shadow-md border border-slate-200">
+        <div className="bg-[#0D0D12] rounded-3xl p-5 text-zinc-100 shadow-md border border-white/[0.09]">
           <div className="flex items-center justify-center gap-2 mb-1">
-            <span className="text-3xl font-black tracking-tight text-slate-900 tabular-nums">
+            <span className="text-3xl font-black tracking-tight text-zinc-100 tabular-nums">
               ৳{Math.max(0, (user.balance || 0) - (user.lockedBalance || 0)).toFixed(2)}
             </span>
             <button
               onClick={() => {
                 syncServerDataNow();
               }}
-              className="text-slate-400 hover:text-[#0891B2] active:rotate-180 transition-transform"
+              className="text-slate-400 hover:text-violet-300 active:rotate-180 transition-transform"
             >
               <RefreshCw className="w-4 h-4" />
             </button>
           </div>
-          <div className="text-center text-xs font-semibold text-slate-500 mb-3">Playable balance</div>
+          <div className="text-center text-xs font-semibold text-zinc-400 mb-3">Playable balance</div>
           <div className="grid grid-cols-2 gap-3">
             <button
               onClick={() => {
                 setActiveTab('wallet');
                 window.location.hash = '#/wallet';
               }}
-              className="py-3 rounded-full bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-extrabold text-sm shadow-xs active:scale-98"
+              className="py-3 rounded-full bg-gradient-to-r from-[#13131C] to-[#21173D] text-white font-extrabold text-sm shadow-xs active:scale-98"
             >
               Withdraw
             </button>
@@ -401,15 +401,15 @@ export const D5Game: React.FC = () => {
       </div>
 
       <div className="px-4 -mt-3 space-y-4">
-        <div className="bg-white rounded-2xl p-1.5 shadow-xs border border-slate-200 grid grid-cols-4 gap-1.5">
+        <div className="bg-[#0D0D12] rounded-2xl p-1.5 shadow-xs border border-white/[0.09] grid grid-cols-4 gap-1.5">
           {(['1m', '3m', '5m', '10m'] as D5Mode[]).map((m) => (
             <button
               key={m}
               onClick={() => setMode(m)}
               className={`py-2 px-1 rounded-xl text-xs font-black text-center transition-all ${
                 mode === m
-                  ? 'bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white shadow-xs'
-                  : 'text-slate-600 hover:bg-cyan-50'
+                  ? 'bg-gradient-to-r from-[#13131C] to-[#21173D] text-white shadow-xs'
+                  : 'text-zinc-400 hover:bg-violet-500/18'
               }`}
             >
               Deshi 5D {m === '1m' ? '1Min' : m === '3m' ? '3Min' : m === '5m' ? '5Min' : '10Min'}
@@ -417,23 +417,23 @@ export const D5Game: React.FC = () => {
           ))}
         </div>
 
-        <div className="bg-white rounded-3xl p-4 shadow-xs border border-slate-200 space-y-3 relative overflow-hidden">
-          <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
-            <span className="text-[11px] font-bold text-slate-500 flex items-center gap-1">
+        <div className="bg-[#0D0D12] rounded-3xl p-4 shadow-xs border border-white/[0.09] space-y-3 relative overflow-hidden">
+          <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/[0.06]">
+            <span className="text-[11px] font-bold text-zinc-400 flex items-center gap-1">
               <span>Lottery results</span>
             </span>
             <div className="flex items-center gap-1.5">
               {(['A', 'B', 'C', 'D', 'E'] as const).map((letter, idx) => (
                 <div key={letter} className="flex flex-col items-center">
-                  <span className="w-7 h-7 rounded-full bg-slate-100 border border-slate-200 text-slate-800 font-black text-xs flex items-center justify-center tabular-nums">
+                  <span className="w-7 h-7 rounded-full bg-[#16161F] border border-white/[0.09] text-zinc-100 font-black text-xs flex items-center justify-center tabular-nums">
                     {latestDigits[idx]}
                   </span>
-                  <span className="text-[9px] font-bold text-slate-500 mt-0.5">{letter}</span>
+                  <span className="text-[9px] font-bold text-zinc-400 mt-0.5">{letter}</span>
                 </div>
               ))}
               <span className="text-xs font-black text-slate-400 mb-3">=</span>
               <div className="flex flex-col items-center">
-                <span className="w-7 h-7 rounded-full bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-black text-xs flex items-center justify-center shadow-xs tabular-nums">
+                <span className="w-7 h-7 rounded-full bg-gradient-to-r from-[#13131C] to-[#21173D] text-white font-black text-xs flex items-center justify-center shadow-xs tabular-nums">
                   {latestSum}
                 </span>
                 <span className="text-[9px] font-bold text-transparent mt-0.5">S</span>
@@ -444,23 +444,23 @@ export const D5Game: React.FC = () => {
           <div className="flex items-center justify-between">
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-slate-500">Period</span>
+                <span className="text-xs font-semibold text-zinc-400">Period</span>
                 <button
                   onClick={() => setShowRulesModal(true)}
-                  className="px-2.5 py-0.5 rounded-full border border-cyan-300 text-[#0891B2] text-[10px] font-bold flex items-center gap-1 hover:bg-cyan-50 active:scale-95"
+                  className="px-2.5 py-0.5 rounded-full border border-cyan-300 text-violet-300 text-[10px] font-bold flex items-center gap-1 hover:bg-violet-500/18 active:scale-95"
                 >
                   <HelpCircle className="w-3 h-3" />
                   <span>How to play</span>
                 </button>
               </div>
-              <div className="text-lg font-black text-slate-900 tabular-nums tracking-tight mt-0.5">
+              <div className="text-lg font-black text-zinc-100 tabular-nums tracking-tight mt-0.5">
                 {currentDisplayPeriod}
               </div>
             </div>
 
             <div className="text-right">
-              <div className="text-[11px] font-semibold text-slate-500 mb-1 flex items-center justify-end gap-1">
-                <Clock className="w-3 h-3 text-[#0891B2]" />
+              <div className="text-[11px] font-semibold text-zinc-400 mb-1 flex items-center justify-end gap-1">
+                <Clock className="w-3 h-3 text-violet-300" />
                 <span>Time remaining</span>
               </div>
               <div className="flex items-center gap-1">
@@ -470,7 +470,7 @@ export const D5Game: React.FC = () => {
                   ) : (
                     <span
                       key={i}
-                      className={`w-6 h-7 rounded-md bg-slate-100 border border-slate-200 font-mono font-black text-base flex items-center justify-center tabular-nums ${
+                      className={`w-6 h-7 rounded-md bg-[#16161F] border border-white/[0.09] font-mono font-black text-base flex items-center justify-center tabular-nums ${
                         isLocked ? 'text-[#F95959] animate-pulse' : 'text-[#F95959]'
                       }`}
                     >
@@ -503,12 +503,12 @@ export const D5Game: React.FC = () => {
               {latestDigits.map((d, idx) => (
                 <div
                   key={idx}
-                  className="h-20 rounded-[10px] bg-gradient-to-b from-[#64748B] via-[#F1F5F9] to-[#64748B] flex items-center justify-center shadow-[inset_0_5px_9px_rgba(0,0,0,0.32),inset_0_-5px_9px_rgba(0,0,0,0.3)]"
+                  className="h-20 rounded-[10px] bg-gradient-to-b from-[#64748B] via-[#0D0D14] to-[#64748B] flex items-center justify-center shadow-[inset_0_5px_9px_rgba(0,0,0,0.32),inset_0_-5px_9px_rgba(0,0,0,0.3)]"
                 >
                   <div
                     className={`w-10 h-10 rounded-full flex items-center justify-center font-black text-xl shadow-xs tabular-nums transition-transform ${
                       isRolling ? 'animate-pulse scale-105' : ''
-                    } ${idx === 0 ? 'bg-emerald-500 text-white' : 'bg-slate-200 text-slate-700'}`}
+                    } ${idx === 0 ? 'bg-emerald-500 text-white' : 'bg-[#1E1E28] text-zinc-300'}`}
                   >
                     {d}
                   </div>
@@ -518,33 +518,33 @@ export const D5Game: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-white rounded-3xl p-4 shadow-xs border border-slate-200 relative overflow-hidden space-y-4">
+        <div className="bg-[#0D0D12] rounded-3xl p-4 shadow-xs border border-white/[0.09] relative overflow-hidden space-y-4">
           {isLocked && (
             <div className="absolute inset-0 z-20 bg-black/55 backdrop-blur-[1.5px] flex flex-col items-center justify-center gap-2">
               <div className="flex items-center gap-3">
-                <div className="w-20 h-28 rounded-2xl bg-white shadow-xl flex items-center justify-center text-6xl font-black text-[#0891B2]">
+                <div className="w-20 h-28 rounded-2xl bg-[#0D0D12] shadow-xl flex items-center justify-center text-6xl font-black text-violet-300">
                   0
                 </div>
-                <div className="w-20 h-28 rounded-2xl bg-white shadow-xl flex items-center justify-center text-6xl font-black text-[#0891B2]">
+                <div className="w-20 h-28 rounded-2xl bg-[#0D0D12] shadow-xl flex items-center justify-center text-6xl font-black text-violet-300">
                   {periodInfo.rem}
                 </div>
               </div>
-              <div className="px-3 py-1 rounded-full bg-black/60 text-cyan-200 text-[11px] font-black flex items-center gap-1">
+              <div className="px-3 py-1 rounded-full bg-black/60 text-violet-300 text-[11px] font-black flex items-center gap-1">
                 <Lock className="w-3 h-3" />
                 <span>Drawing result...</span>
               </div>
             </div>
           )}
 
-          <div className="grid grid-cols-6 gap-1.5 border-b border-slate-100 pb-2.5">
+          <div className="grid grid-cols-6 gap-1.5 border-b border-white/[0.06] pb-2.5">
             {(['A', 'B', 'C', 'D', 'E', 'SUM'] as const).map((pos) => (
               <button
                 key={pos}
                 onClick={() => setSelectedPos(pos)}
                 className={`py-2 rounded-t-xl font-black text-xs transition-all ${
                   selectedPos === pos
-                    ? 'bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-600'
+                    ? 'bg-gradient-to-r from-[#13131C] to-[#21173D] text-white shadow-xs'
+                    : 'bg-[#16161F] text-zinc-400'
                 }`}
               >
                 {pos}
@@ -587,17 +587,17 @@ export const D5Game: React.FC = () => {
                   onClick={() => openSlip('digit', String(d), `Number ${d}`, 9)}
                   className="flex flex-col items-center gap-0.5 active:scale-90 transition-transform"
                 >
-                  <div className="w-11 h-11 rounded-full border-2 border-cyan-200 bg-cyan-50/50 text-slate-800 font-black text-base flex items-center justify-center hover:border-[#0891B2] hover:text-[#0891B2]">
+                  <div className="w-11 h-11 rounded-full border-2 border-violet-500/28 bg-violet-500/15 text-zinc-100 font-black text-base flex items-center justify-center hover:border-[#13131C] hover:text-violet-300">
                     {d}
                   </div>
-                  <span className="text-[10px] font-bold text-slate-500">9X</span>
+                  <span className="text-[10px] font-bold text-zinc-400">9X</span>
                 </button>
               ))}
             </div>
           )}
         </div>
 
-        <div className="bg-white rounded-3xl p-4 shadow-xs border border-slate-200">
+        <div className="bg-[#0D0D12] rounded-3xl p-4 shadow-xs border border-white/[0.09]">
           <div className="grid grid-cols-3 gap-2 mb-3">
             {(
               [
@@ -611,8 +611,8 @@ export const D5Game: React.FC = () => {
                 onClick={() => setActiveRecordTab(t.id)}
                 className={`py-2 rounded-xl text-xs font-extrabold transition-all ${
                   activeRecordTab === t.id
-                    ? 'bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-600'
+                    ? 'bg-gradient-to-r from-[#13131C] to-[#21173D] text-white shadow-xs'
+                    : 'bg-[#16161F] text-zinc-400'
                 }`}
               >
                 {t.label}
@@ -624,16 +624,16 @@ export const D5Game: React.FC = () => {
             <div className="space-y-3">
               <table className="w-full text-xs text-left">
                 <thead>
-                  <tr className="bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white">
+                  <tr className="bg-gradient-to-r from-[#13131C] to-[#21173D] text-white">
                     <th className="py-2 px-2 rounded-l-xl font-bold">Period</th>
                     <th className="py-2 px-1 text-center font-bold">Result</th>
                     <th className="py-2 px-2 rounded-r-xl text-right font-bold">Total</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-white/[0.06]">
                   {pagedHistory.map((row) => (
-                    <tr key={row.periodNumber} className="hover:bg-cyan-50/40">
-                      <td className="py-2.5 px-2 font-mono text-[11px] font-bold text-slate-700">
+                    <tr key={row.periodNumber} className="hover:bg-violet-500/15">
+                      <td className="py-2.5 px-2 font-mono text-[11px] font-bold text-zinc-300">
                         {row.periodNumber}
                       </td>
                       <td className="py-2.5 px-1">
@@ -641,7 +641,7 @@ export const D5Game: React.FC = () => {
                           {row.digits.map((d, i) => (
                             <span
                               key={i}
-                              className="w-5 h-5 rounded-full border border-slate-200 bg-white text-[10px] font-black text-slate-700 flex items-center justify-center"
+                              className="w-5 h-5 rounded-full border border-white/[0.09] bg-[#0D0D12] text-[10px] font-black text-zinc-300 flex items-center justify-center"
                             >
                               {d}
                             </span>
@@ -649,7 +649,7 @@ export const D5Game: React.FC = () => {
                         </div>
                       </td>
                       <td className="py-2.5 px-2 text-right">
-                        <span className="inline-flex w-6 h-6 rounded-full bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white text-[11px] font-black items-center justify-center">
+                        <span className="inline-flex w-6 h-6 rounded-full bg-gradient-to-r from-[#13131C] to-[#21173D] text-white text-[11px] font-black items-center justify-center">
                           {row.sum}
                         </span>
                       </td>
@@ -662,17 +662,17 @@ export const D5Game: React.FC = () => {
                 <button
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                   disabled={page === 1}
-                  className="p-1.5 rounded-lg bg-cyan-50 text-[#0891B2] disabled:opacity-40"
+                  className="p-1.5 rounded-lg bg-violet-500/12 text-violet-300 disabled:opacity-40"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
-                <span className="text-xs font-extrabold text-slate-600">
+                <span className="text-xs font-extrabold text-zinc-400">
                   {page}/{totalPages}
                 </span>
                 <button
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                   disabled={page === totalPages}
-                  className="p-1.5 rounded-lg bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white disabled:opacity-40"
+                  className="p-1.5 rounded-lg bg-gradient-to-r from-[#13131C] to-[#21173D] text-white disabled:opacity-40"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -688,7 +688,7 @@ export const D5Game: React.FC = () => {
                     key={p}
                     onClick={() => setChartPos(p)}
                     className={`w-8 h-8 rounded-t-xl font-black text-xs ${
-                      chartPos === p ? 'bg-[#0891B2] text-white' : 'bg-slate-100 text-slate-600'
+                      chartPos === p ? 'bg-[#13131C] text-white' : 'bg-[#16161F] text-zinc-400'
                     }`}
                   >
                     {p}
@@ -696,8 +696,8 @@ export const D5Game: React.FC = () => {
                 ))}
               </div>
 
-              <div className="text-[10px] space-y-1.5 bg-slate-50 p-2.5 rounded-2xl border border-slate-200 overflow-x-auto">
-                <div className="font-bold text-slate-700 mb-1">Statistic (last {history.length} Periods)</div>
+              <div className="text-[10px] space-y-1.5 bg-[#111117] p-2.5 rounded-2xl border border-white/[0.09] overflow-x-auto">
+                <div className="font-bold text-zinc-300 mb-1">Statistic (last {history.length} Periods)</div>
                 {[
                   { label: 'Missing', key: 'missing' as const },
                   { label: 'Avg missing', key: 'avgMissing' as const },
@@ -705,9 +705,9 @@ export const D5Game: React.FC = () => {
                   { label: 'Max consec', key: 'maxConsec' as const }
                 ].map((metric) => (
                   <div key={metric.key} className="grid grid-cols-[68px_repeat(10,1fr)] items-center gap-0.5 text-center">
-                    <span className="text-left font-bold text-slate-500">{metric.label}</span>
+                    <span className="text-left font-bold text-zinc-400">{metric.label}</span>
                     {chartStats.map((st) => (
-                      <span key={st.digit} className="font-mono font-bold text-slate-700">
+                      <span key={st.digit} className="font-mono font-bold text-zinc-300">
                         {st[metric.key]}
                       </span>
                     ))}
@@ -724,7 +724,7 @@ export const D5Game: React.FC = () => {
                   {chartRows.length > 1 && (
                     <polyline
                       fill="none"
-                      stroke="#0891B2"
+                      stroke="#13131C"
                       strokeWidth="1.8"
                       points={chartRows
                         .map((r, rIdx) => {
@@ -739,20 +739,20 @@ export const D5Game: React.FC = () => {
 
                 <table className="w-full text-[10px] relative z-10">
                   <thead>
-                    <tr className="bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white">
+                    <tr className="bg-gradient-to-r from-[#13131C] to-[#21173D] text-white">
                       <th className="py-1.5 px-1.5 text-left rounded-l-lg">Period</th>
                       <th className="py-1.5 px-1 text-center">Number</th>
                       <th className="py-1.5 px-1.5 text-right rounded-r-lg">B/S O/E</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-white/[0.06]">
                     {chartRows.map((row) => {
                       const val = row.digits[cIdx];
                       const isBig = val >= 5;
                       const isOdd = val % 2 !== 0;
                       return (
                         <tr key={row.periodNumber} className="h-8">
-                          <td className="px-1.5 font-mono font-bold text-slate-700">
+                          <td className="px-1.5 font-mono font-bold text-zinc-300">
                             {row.periodNumber.slice(-7)}
                           </td>
                           <td className="px-1">
@@ -762,7 +762,7 @@ export const D5Game: React.FC = () => {
                                   key={n}
                                   className={`w-4 h-4 mx-auto rounded-full flex items-center justify-center font-black text-[9px] ${
                                     val === n
-                                      ? 'bg-[#0891B2] text-white shadow-xs'
+                                      ? 'bg-[#13131C] text-white shadow-xs'
                                       : 'text-slate-400'
                                   }`}
                                 >
@@ -801,7 +801,7 @@ export const D5Game: React.FC = () => {
           {activeRecordTab === 'my' && (
             <div className="space-y-2.5">
               {myModeBets.length === 0 ? (
-                <div className="py-10 text-center text-xs text-slate-500">No Deshi 5D bets placed yet.</div>
+                <div className="py-10 text-center text-xs text-zinc-400">No Deshi 5D bets placed yet.</div>
               ) : (
                 myModeBets.slice(0, 30).map((b) => {
                   const matchedRow = history.find((r) => r.periodNumber === b.periodNumber);
@@ -872,16 +872,16 @@ export const D5Game: React.FC = () => {
           ? 'from-[#FFA852] to-[#FF9B3D]'
           : isSmallSlip
           ? 'from-[#6BA6FF] to-[#5694F8]'
-          : 'from-[#0B2235] via-[#0E314A] to-[#0891B2]';
-        const activeBg = isBigSlip ? 'bg-[#FFA74F]' : isSmallSlip ? 'bg-[#6BA6FF]' : 'bg-[#0891B2]';
+          : 'from-[#08080C] via-[#101018] to-[#13131C]';
+        const activeBg = isBigSlip ? 'bg-[#FFA74F]' : isSmallSlip ? 'bg-[#6BA6FF]' : 'bg-[#13131C]';
         const btnGrad = isBigSlip
           ? 'from-[#FFA852] to-[#FF9B3D]'
           : isSmallSlip
           ? 'from-[#6BA6FF] to-[#5694F8]'
-          : 'from-[#0891B2] to-[#0D9488]';
+          : 'from-[#13131C] to-[#21173D]';
         return (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-xs">
-          <div className="w-full max-w-md bg-white border-t border-slate-200 rounded-t-3xl p-5 space-y-4 shadow-2xl animate-fade-in">
+          <div className="w-full max-w-md bg-[#0D0D12] border-t border-white/[0.09] rounded-t-3xl p-5 space-y-4 shadow-2xl animate-fade-in">
             <div className={`bg-gradient-to-r ${headerGrad} -mx-5 -mt-5 px-5 py-3.5 rounded-t-3xl text-white flex items-center justify-between`}>
               <div>
                 <div className="text-xs font-bold text-white/85">Deshi 5D {mode.toUpperCase()} • Pos {selectedPos}</div>
@@ -892,7 +892,7 @@ export const D5Game: React.FC = () => {
               </button>
             </div>
 
-            <div className="flex items-center justify-between text-xs font-bold text-slate-700">
+            <div className="flex items-center justify-between text-xs font-bold text-zinc-300">
               <span>Balance Unit</span>
               <div className="flex gap-1.5">
                 {[1, 10, 100, 1000].map((v) => (
@@ -900,7 +900,7 @@ export const D5Game: React.FC = () => {
                     key={v}
                     onClick={() => setBetBaseAmount(v)}
                     className={`px-3 py-1.5 rounded-xl font-black ${
-                      betBaseAmount === v ? `${activeBg} text-white` : 'bg-slate-100 text-slate-700'
+                      betBaseAmount === v ? `${activeBg} text-white` : 'bg-[#16161F] text-zinc-300'
                     }`}
                   >
                     ৳{v}
@@ -909,13 +909,13 @@ export const D5Game: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex items-center justify-between text-xs font-bold text-slate-700">
+            <div className="flex items-center justify-between text-xs font-bold text-zinc-300">
               <span>Quantity</span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setBetMultiplier((m) => Math.max(1, m - 1))}
-                  className="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 font-black text-base"
+                  className="w-8 h-8 rounded-xl bg-[#16161F] text-zinc-300 font-black text-base"
                 >
                   -
                 </button>
@@ -928,7 +928,7 @@ export const D5Game: React.FC = () => {
                     const val = parseInt(e.target.value, 10);
                     setBetMultiplier(isNaN(val) ? 1 : Math.min(9999, Math.max(1, val)));
                   }}
-                  className="w-16 h-8 rounded-xl border border-slate-200 bg-white text-center font-black text-sm text-slate-900 tabular-nums focus:outline-none focus:border-[#0891B2]"
+                  className="w-16 h-8 rounded-xl border border-white/[0.09] bg-[#0D0D12] text-center font-black text-sm text-zinc-100 tabular-nums focus:outline-none focus:border-[#13131C]"
                 />
                 <button
                   type="button"
@@ -946,7 +946,7 @@ export const D5Game: React.FC = () => {
                   key={q}
                   onClick={() => setBetMultiplier(q)}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-black ${
-                    betMultiplier === q ? `${activeBg} text-white` : 'bg-slate-100 text-slate-600'
+                    betMultiplier === q ? `${activeBg} text-white` : 'bg-[#16161F] text-zinc-400'
                   }`}
                 >
                   X{q}
@@ -957,7 +957,7 @@ export const D5Game: React.FC = () => {
             <div className="grid grid-cols-3 gap-2 pt-1">
               <button
                 onClick={() => setBetSlip(null)}
-                className="py-3 rounded-full bg-slate-100 text-slate-600 font-bold text-xs"
+                className="py-3 rounded-full bg-[#16161F] text-zinc-400 font-bold text-xs"
               >
                 Cancel
               </button>
@@ -975,11 +975,11 @@ export const D5Game: React.FC = () => {
 
       {showRulesModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="w-full max-w-xs bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-2xl">
-            <div className="bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] p-4 text-white text-center font-black text-sm">
+          <div className="w-full max-w-xs bg-[#0D0D12] border border-white/[0.09] rounded-3xl overflow-hidden shadow-2xl">
+            <div className="bg-gradient-to-r from-[#08080C] via-[#101018] to-[#13131C] p-4 text-white text-center font-black text-sm">
               Deshi 5D Rules
             </div>
-            <div className="p-4 text-xs text-slate-600 space-y-2 leading-relaxed">
+            <div className="p-4 text-xs text-zinc-400 space-y-2 leading-relaxed">
               <p>Each round draws 5 numbers (A, B, C, D, E) from 0 to 9 plus their total SUM.</p>
               <p><strong>Positions A-E:</strong> Bet Big (5-9), Small (0-4), Odd, Even at 2X, or exact digit 0-9 at 9X.</p>
               <p><strong>SUM:</strong> Bet Big (&gt;=23), Small (&lt;=22), Odd, or Even on the combined total at 2X.</p>
@@ -987,7 +987,7 @@ export const D5Game: React.FC = () => {
             <div className="p-4 pt-0">
               <button
                 onClick={() => setShowRulesModal(false)}
-                className="w-full py-2.5 rounded-full bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-black text-xs"
+                className="w-full py-2.5 rounded-full bg-gradient-to-r from-[#13131C] to-[#21173D] text-white font-black text-xs"
               >
                 Close
               </button>

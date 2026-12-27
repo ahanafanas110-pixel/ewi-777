@@ -115,10 +115,10 @@ export const ImageInputField: React.FC<ImageInputFieldProps> = ({
   return (
     <div className="space-y-2">
       {label && (
-        <label className="text-[10px] font-bold text-slate-500 uppercase block">{label}</label>
+        <label className="text-[10px] font-bold text-zinc-400 uppercase block">{label}</label>
       )}
       {resolvedPreview && previewAspect === 'banner' && (
-        <div className="h-28 rounded-xl overflow-hidden bg-slate-50 border border-slate-200">
+        <div className="h-28 rounded-xl overflow-hidden bg-[#111117] border border-white/[0.09]">
           <img
             src={resolvedPreview}
             alt="Preview"
@@ -129,7 +129,7 @@ export const ImageInputField: React.FC<ImageInputFieldProps> = ({
       )}
       <div className="flex flex-wrap items-center gap-2">
         {resolvedPreview && previewAspect === 'square' && (
-          <div className="w-11 h-11 rounded-xl border border-slate-200 bg-white flex items-center justify-center overflow-hidden flex-shrink-0">
+          <div className="w-11 h-11 rounded-xl border border-white/[0.09] bg-[#0D0D12] flex items-center justify-center overflow-hidden flex-shrink-0">
             <img
               src={resolvedPreview}
               alt="Preview"
@@ -144,7 +144,7 @@ export const ImageInputField: React.FC<ImageInputFieldProps> = ({
           onChange={(e) => onChange(e.target.value)}
           onPaste={handleInputPaste}
           placeholder={placeholder}
-          className="flex-1 min-w-[160px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-xs outline-none focus:border-cyan-500"
+          className="flex-1 min-w-[160px] px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-zinc-100 text-xs outline-none focus:border-cyan-500"
         />
         <label
           className={`px-2.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-black text-[11px] cursor-pointer flex items-center gap-1 whitespace-nowrap ${
@@ -167,7 +167,7 @@ export const ImageInputField: React.FC<ImageInputFieldProps> = ({
         <button
           type="button"
           onClick={handlePasteButton}
-          className="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-[11px] flex items-center gap-1 whitespace-nowrap"
+          className="px-2.5 py-2 rounded-xl bg-[#16161F] hover:bg-white/[0.12] text-zinc-300 font-black text-[11px] flex items-center gap-1 whitespace-nowrap"
           title="Paste copied image or URL"
         >
           <ClipboardPaste className="w-3.5 h-3.5" />
@@ -177,7 +177,7 @@ export const ImageInputField: React.FC<ImageInputFieldProps> = ({
           <button
             type="button"
             onClick={() => onChange('')}
-            className="p-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600"
+            className="p-2 rounded-xl bg-rose-500/12 hover:bg-rose-100 text-rose-400"
             title="Clear image"
           >
             <X className="w-3.5 h-3.5" />
@@ -187,7 +187,7 @@ export const ImageInputField: React.FC<ImageInputFieldProps> = ({
           <button
             type="button"
             onClick={onReset}
-            className="px-2.5 py-2 rounded-xl bg-cyan-50 border border-cyan-200 text-cyan-800 font-black text-[11px] hover:bg-cyan-100 flex items-center gap-1 whitespace-nowrap"
+            className="px-2.5 py-2 rounded-xl bg-violet-500/12 border border-violet-500/28 text-violet-400 font-black text-[11px] hover:bg-violet-500/25 flex items-center gap-1 whitespace-nowrap"
           >
             <RotateCcw className="w-3 h-3" />
             <span>{resetLabel}</span>

@@ -10,8 +10,12 @@ import { AnnouncementModal } from './components/AnnouncementModal';
 import { Ewi777Logo } from './components/BrandLogos';
 import { Home } from './pages/Home';
 import { Login } from './pages/Login';
+import { ForgotPassword } from './pages/ForgotPassword';
 import { LiveChat } from './pages/LiveChat';
 import { WelcomeLanding } from './components/WelcomeLanding';
+import { TopNotificationBanner } from './components/TopNotificationBanner';
+import { WithdrawalReturnedModal } from './components/WithdrawalStatusModals';
+import { WithdrawRequest } from './types';
 
 const CHUNK_ERR_RE =
   /Loading chunk|Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i;
@@ -70,6 +74,7 @@ const Vip = lazyWithRetry(() => import('./pages/Vip').then((m) => ({ default: m.
 const TransactionHistory = lazyWithRetry(() => import('./pages/TransactionHistory').then((m) => ({ default: m.TransactionHistory })));
 const CustomerService = lazyWithRetry(() => import('./pages/CustomerService').then((m) => ({ default: m.CustomerService })));
 const UsdtCheckout = lazyWithRetry(() => import('./pages/UsdtCheckout').then((m) => ({ default: m.UsdtCheckout })));
+const MobilePayCheckout = lazyWithRetry(() => import('./pages/MobilePayCheckout').then((m) => ({ default: m.MobilePayCheckout })));
 const Admin = lazyWithRetry(() => import('./pages/Admin').then((m) => ({ default: m.Admin })));
 const BinaryMarket = lazyWithRetry(() => import('./pages/BinaryMarket').then((m) => ({ default: m.BinaryMarket })));
 const AviatorPlane = lazyWithRetry(() => import('./pages/AviatorPlane').then((m) => ({ default: m.AviatorPlane })));
@@ -89,6 +94,7 @@ const FirstGift = lazyWithRetry(() => import('./pages/FirstGift').then((m) => ({
 const K3Game = lazyWithRetry(() => import('./pages/K3Game').then((m) => ({ default: m.K3Game })));
 const D5Game = lazyWithRetry(() => import('./pages/D5Game').then((m) => ({ default: m.D5Game })));
 const GameStatistics = lazyWithRetry(() => import('./pages/GameStatistics').then((m) => ({ default: m.GameStatistics })));
+const GameHistory = lazyWithRetry(() => import('./pages/GameHistory').then((m) => ({ default: m.GameHistory })));
 const EwiWinGo = lazyWithRetry(() => import('./pages/EwiWinGo').then((m) => ({ default: m.EwiWinGo })));
 const AllCharts = lazyWithRetry(() => import('./pages/AllCharts').then((m) => ({ default: m.AllCharts })));
 const PlaneGame = lazyWithRetry(() => import('./pages/PlaneGame').then((m) => ({ default: m.PlaneGame })));
@@ -153,10 +159,102 @@ const MainApp: React.FC = () => {
     clearWingoResultPopup,
     setFirstDepositModalOpen,
     visitorIpInfo,
-    refreshUserLockStatus
+    refreshUserLockStatus,
+    withdrawRequests
   } = useApp();
   const [showLanguageModal, setShowLanguageModal] = useState(false);
+  const [returnedWithdrawPopup, setReturnedWithdrawPopup] = useState<WithdrawRequest | null>(null);
   const lastMainTabRef = useRef<string>('');
+  const prevWithdrawStatusRef = useRef<Map<string, string>>(new Map());
+  const seenReturnedUserRef = useRef<string>('');
+
+  // Detect returned/rejected withdrawals once per order and display WithdrawalReturnedModal
+  useEffect(() => {
+    if (!user.isLoggedIn || !user.id) {
+      seenReturnedUserRef.current = '';
+      prevWithdrawStatusRef.current.clear();
+      setReturnedWithdrawPopup(null);
+      return;
+    }
+
+    const storageKey = `ewi777_seen_returned_wd_${user.id}`;
+    const readSeenSet = (): Set<string> => {
+      try {
+        const raw = localStorage.getItem(storageKey);
+        if (raw) {
+          const arr = JSON.parse(raw);
+          if (Array.isArray(arr)) return new Set(arr.filter((x) => typeof x === 'string'));
+        }
+      } catch {}
+      return new Set<string>();
+    };
+
+    const userWds = withdrawRequests.filter((w) => w.userId === user.id);
+    const seenSet = readSeenSet();
+
+    // First mount for this user: avoid flooding very old historical rejections,
+    // only pop the latest recent rejection (within 24h) if unseen
+    if (seenReturnedUserRef.current !== user.id) {
+      seenReturnedUserRef.current = user.id;
+      const cutoffMs = Date.now() - 24 * 60 * 60 * 1000;
+      const rejectedWds = userWds.filter((w) => w.status === 'rejected');
+      let candidateToShow: WithdrawRequest | null = null;
+      rejectedWds.forEach((w) => {
+        const wdTs = Number(w.rejectedAtMs || w.createdAtMs || 0);
+        const isRecent = wdTs >= cutoffMs;
+        if (!seenSet.has(w.id)) {
+          if (isRecent && !candidateToShow) {
+            candidateToShow = w;
+          } else {
+            seenSet.add(w.id);
+          }
+        }
+      });
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(Array.from(seenSet).slice(-100)));
+      } catch {}
+      const nextMap = new Map<string, string>();
+      userWds.forEach((w) => nextMap.set(w.id, w.status));
+      prevWithdrawStatusRef.current = nextMap;
+      if (candidateToShow) {
+        setReturnedWithdrawPopup(candidateToShow);
+      }
+      return;
+    }
+
+    // Live updates while logged in: detect transition to rejected or newly received unseen rejection
+    let newlyReturned: WithdrawRequest | null = null;
+    const nextMap = new Map<string, string>();
+    for (const w of userWds) {
+      const prevSt = prevWithdrawStatusRef.current.get(w.id);
+      nextMap.set(w.id, w.status);
+      if (w.status === 'rejected' && !seenSet.has(w.id)) {
+        const transitionedLive = prevSt === 'pending' || prevSt === 'processing';
+        const recentRej = Number(w.rejectedAtMs || w.createdAtMs || 0) >= Date.now() - 24 * 60 * 60 * 1000;
+        if ((transitionedLive || recentRej) && !newlyReturned) {
+          newlyReturned = w;
+        }
+      }
+    }
+    prevWithdrawStatusRef.current = nextMap;
+    if (newlyReturned) {
+      setReturnedWithdrawPopup(newlyReturned);
+    }
+  }, [withdrawRequests, user.isLoggedIn, user.id]);
+
+  const acknowledgeReturnedWithdraw = (wd: WithdrawRequest | null) => {
+    if (wd && user.id) {
+      const storageKey = `ewi777_seen_returned_wd_${user.id}`;
+      try {
+        const raw = localStorage.getItem(storageKey);
+        const arr = raw ? JSON.parse(raw) : [];
+        const set = new Set<string>(Array.isArray(arr) ? arr : []);
+        set.add(wd.id);
+        localStorage.setItem(storageKey, JSON.stringify(Array.from(set).slice(-100)));
+      } catch {}
+    }
+    setReturnedWithdrawPopup(null);
+  };
 
   // Draggable Customer Service Floating Icon state
   const [csPos, setCsPos] = useState<{ x: number; y: number }>(() => ({
@@ -346,6 +444,8 @@ const MainApp: React.FC = () => {
       case 'register':
       case 'registration':
         return <Register onOpenLanguage={() => setShowLanguageModal(true)} />;
+      case 'forgot-password':
+        return <ForgotPassword onOpenLanguage={() => setShowLanguageModal(true)} />;
       case 'wingo':
         return <WinGo />;
       case 'deposit':
@@ -362,6 +462,8 @@ const MainApp: React.FC = () => {
         return <LiveChat />;
       case 'usdt-checkout':
         return <UsdtCheckout />;
+      case 'pay-checkout':
+        return <MobilePayCheckout />;
       case 'admin':
         return isAuthorizedAdminRoute() ? (
           <Admin />
@@ -425,6 +527,8 @@ const MainApp: React.FC = () => {
         return <AllCharts />;
       case 'game-statistics':
         return <GameStatistics />;
+      case 'game-history':
+        return <GameHistory />;
       default:
         return <Home onOpenLanguage={() => setShowLanguageModal(true)} />;
     }
@@ -432,7 +536,7 @@ const MainApp: React.FC = () => {
 
   if (activeTab === 'admin' && isAuthorizedAdminRoute()) {
     return (
-      <div className="min-h-screen w-full bg-[#F8FAFC] text-slate-900 selection:bg-cyan-500 selection:text-white">
+      <div className="min-h-screen w-full bg-[#050507] text-zinc-100 selection:bg-cyan-500 selection:text-white">
         {isNavigating ? (
           <PageSkeleton />
         ) : (
@@ -447,7 +551,7 @@ const MainApp: React.FC = () => {
 
   if (activeTab === 'mentor' || isAuthorizedMentorRoute()) {
     return (
-      <div className="min-h-screen w-full bg-[#F8FAFC] text-slate-900 selection:bg-cyan-500 selection:text-white">
+      <div className="min-h-screen w-full bg-[#050507] text-zinc-100 selection:bg-cyan-500 selection:text-white">
         {isNavigating ? (
           <PageSkeleton />
         ) : (
@@ -483,15 +587,15 @@ const MainApp: React.FC = () => {
 
   if (isIpBanned) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-6 text-center text-slate-900">
+      <div className="min-h-screen bg-[#050507] flex flex-col items-center justify-center p-6 text-center text-zinc-100">
         <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-rose-600 to-red-700 text-white flex items-center justify-center shadow-lg mb-5">
           <Ban className="w-10 h-10" />
         </div>
-        <h1 className="text-xl font-black text-slate-900 mb-2">Access Restricted (IP Blocked)</h1>
-        <p className="text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-xl mb-3">
+        <h1 className="text-xl font-black text-zinc-100 mb-2">Access Restricted (IP Blocked)</h1>
+        <p className="text-xs font-semibold text-rose-400 bg-rose-500/12 border border-rose-500/30 px-3 py-1.5 rounded-xl mb-3">
           IP: {visitorIpInfo.ip || 'Detected'}
         </p>
-        <p className="text-xs text-slate-600 max-w-xs leading-relaxed">
+        <p className="text-xs text-zinc-400 max-w-xs leading-relaxed">
           Your network IP has been restricted from accessing Deshi Win by the platform security administrator.
         </p>
       </div>
@@ -499,21 +603,21 @@ const MainApp: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen flex justify-center bg-slate-200 selection:bg-cyan-500 selection:text-white">
-      {/* Mobile Frame Container (Locked Light Mode) */}
-      <div className="w-full max-w-md min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col relative shadow-2xl overflow-x-hidden">
+    <div className="min-h-screen flex justify-center bg-[#000000] selection:bg-violet-600 selection:text-white">
+      {/* Mobile Frame Container (Pure Stealth Black & Royal Amethyst) */}
+      <div className="w-full max-w-md min-h-screen bg-[#050507] text-zinc-100 flex flex-col relative border-x border-white/[0.06] overflow-x-hidden">
         {isSiteOff ? (
-          <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-[#F8FAFC] to-cyan-50">
+          <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-[#050507] to-[#110C1E]">
             <div className="mb-5 drop-shadow-md">
               <Ewi777Logo height={56} logoUrl={adminSettings.appLogoUrl} />
             </div>
             <div className="w-16 h-16 rounded-3xl bg-gradient-to-br from-cyan-600 to-teal-500 text-white flex items-center justify-center shadow-lg mb-4">
               <PowerOff className="w-8 h-8" />
             </div>
-            <h1 className="text-xl font-black text-slate-900 tracking-wide uppercase mb-2">
+            <h1 className="text-xl font-black text-zinc-100 tracking-wide uppercase mb-2">
               SITE IS NOT COMING
             </h1>
-            <p className="text-xs text-slate-600 leading-relaxed max-w-xs mb-6">
+            <p className="text-xs text-zinc-400 leading-relaxed max-w-xs mb-6">
               {adminSettings.appName || 'Deshi Win'} platform access is currently paused by the administrator. Please check back later.
             </p>
             <button
@@ -524,44 +628,44 @@ const MainApp: React.FC = () => {
             </button>
           </div>
         ) : isGlobalMaintenance ? (
-          <div className="min-h-screen flex flex-col items-center justify-center p-5 bg-gradient-to-b from-[#F8FAFC] via-[#ECFEFF]/60 to-cyan-50">
+          <div className="min-h-screen flex flex-col items-center justify-center p-5 bg-gradient-to-b from-[#050507] via-[#0A0A10]/60 to-[#110C1E]">
             <div className="mb-5 drop-shadow-md">
               <Ewi777Logo height={56} logoUrl={adminSettings.appLogoUrl} />
             </div>
-            <div className="w-full max-w-sm bg-white rounded-3xl border border-cyan-100 shadow-xl overflow-hidden text-left">
-              <div className="bg-gradient-to-br from-[#ECFEFF] via-white to-[#CCFBF1] px-5 pt-5 pb-4 border-b border-cyan-100 flex items-center gap-3.5">
+            <div className="w-full max-w-sm bg-[#0D0D12] rounded-3xl border border-violet-500/20 shadow-xl overflow-hidden text-left">
+              <div className="bg-gradient-to-br from-[#0C0C12] via-[#0C0C11] to-[#110E1C] px-5 pt-5 pb-4 border-b border-violet-500/20 flex items-center gap-3.5">
                 <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-600 to-teal-500 text-white flex items-center justify-center shadow-md flex-shrink-0">
                   <Wrench className="w-7 h-7" />
                 </div>
                 <div>
-                  <div className="text-[10.5px] font-black uppercase tracking-wider text-cyan-800">
+                  <div className="text-[10.5px] font-black uppercase tracking-wider text-violet-400">
                     Scheduled Upgrade
                   </div>
-                  <h1 className="text-lg font-black text-slate-900 leading-tight">
+                  <h1 className="text-lg font-black text-zinc-100 leading-tight">
                     {adminSettings.appName || 'Deshi Win'} Maintenance
                   </h1>
                 </div>
               </div>
 
               <div className="p-5 space-y-4">
-                <p className="text-xs text-slate-600 font-medium leading-relaxed">
+                <p className="text-xs text-zinc-400 font-medium leading-relaxed">
                   We are upgrading our game servers and wallet pipelines to give you faster settlements and smoother play. Access will resume shortly.
                 </p>
 
-                <div className="rounded-2xl bg-[#F8FAFC] border border-slate-200/80 divide-y divide-slate-200/70">
+                <div className="rounded-2xl bg-[#050507] border border-white/[0.09] divide-y divide-white/[0.08]">
                   <div className="px-3.5 py-2.5 flex items-center justify-between text-xs">
-                    <span className="font-bold text-slate-600 flex items-center gap-1.5">
-                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                    <span className="font-bold text-zinc-400 flex items-center gap-1.5">
+                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
                       <span>System Status</span>
                     </span>
-                    <span className="font-black text-amber-700">Server Upgrade</span>
+                    <span className="font-black text-amber-400">Server Upgrade</span>
                   </div>
                   <div className="px-3.5 py-2.5 flex items-center justify-between text-xs">
-                    <span className="font-bold text-slate-600 flex items-center gap-1.5">
-                      <LockKeyhole className="w-3.5 h-3.5 text-emerald-600" />
+                    <span className="font-bold text-zinc-400 flex items-center gap-1.5">
+                      <LockKeyhole className="w-3.5 h-3.5 text-emerald-400" />
                       <span>Funds &amp; Deposits</span>
                     </span>
-                    <span className="font-black text-emerald-700">100% Safe</span>
+                    <span className="font-black text-emerald-400">100% Safe</span>
                   </div>
                 </div>
 
@@ -569,7 +673,7 @@ const MainApp: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => window.location.reload()}
-                    className="flex-1 min-h-[44px] px-4 py-2.5 rounded-2xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-transform"
+                    className="flex-1 min-h-[44px] px-4 py-2.5 rounded-2xl bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-transform"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                     <span>Check Status</span>
@@ -580,7 +684,7 @@ const MainApp: React.FC = () => {
                       setActiveTab('customer-service');
                       window.location.hash = '#/customer-service';
                     }}
-                    className="min-h-[44px] px-4 py-2.5 rounded-2xl bg-cyan-50 border border-cyan-200 text-cyan-800 font-black text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
+                    className="min-h-[44px] px-4 py-2.5 rounded-2xl bg-violet-500/12 border border-violet-500/28 text-violet-400 font-black text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
                   >
                     <Headphones className="w-3.5 h-3.5" />
                     <span>Support</span>
@@ -590,24 +694,24 @@ const MainApp: React.FC = () => {
             </div>
           </div>
         ) : isUserBanned ? (
-          <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-[#F8FAFC] to-rose-50">
+          <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-[#050507] to-[#1A0D14]">
             <div className="mb-5 drop-shadow-md">
               <Ewi777Logo height={52} logoUrl={adminSettings.appLogoUrl} />
             </div>
             <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-rose-600 to-red-700 text-white flex items-center justify-center shadow-lg mb-5">
               <Ban className="w-10 h-10" />
             </div>
-            <h1 className="text-xl font-black text-slate-900 mb-1.5">Account Suspended</h1>
-            <p className="text-xs font-bold text-rose-700 bg-rose-100 border border-rose-200 px-3 py-1.5 rounded-xl mb-4 max-w-xs">
+            <h1 className="text-xl font-black text-zinc-100 mb-1.5">Account Suspended</h1>
+            <p className="text-xs font-bold text-rose-400 bg-rose-500/20 border border-rose-500/30 px-3 py-1.5 rounded-xl mb-4 max-w-xs">
               Reason: {user.banReason || 'Restricted by Administrator'}
             </p>
-            <p className="text-xs text-slate-600 leading-relaxed max-w-xs mb-6">
+            <p className="text-xs text-zinc-400 leading-relaxed max-w-xs mb-6">
               Your account access is currently restricted by the platform administrator.
             </p>
             <div className="flex flex-col gap-2.5 w-full max-w-xs">
               <button
                 onClick={() => logout()}
-                className="w-full py-2.5 rounded-full bg-white border border-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center gap-1.5"
+                className="w-full py-2.5 rounded-full bg-[#0D0D12] border border-white/[0.09] text-zinc-300 font-bold text-xs flex items-center justify-center gap-1.5"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Sign Out</span>
@@ -615,32 +719,32 @@ const MainApp: React.FC = () => {
             </div>
           </div>
         ) : isUserLocked && activeTab !== 'customer-service' ? (
-          <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-[#F8FAFC] via-[#ECFEFF]/45 to-amber-50/70">
+          <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-[#050507] via-[#0A0A10]/45 to-amber-50/70">
             <div className="mb-5 drop-shadow-md">
               <Ewi777Logo height={52} logoUrl={adminSettings.appLogoUrl} />
             </div>
-            <div className="w-full max-w-sm bg-white rounded-3xl border border-amber-200 shadow-xl overflow-hidden text-left">
-              <div className="bg-gradient-to-br from-amber-50 via-white to-rose-50 px-5 pt-5 pb-4 border-b border-amber-100 flex items-center gap-3.5">
+            <div className="w-full max-w-sm bg-[#0D0D12] rounded-3xl border border-amber-500/30 shadow-xl overflow-hidden text-left">
+              <div className="bg-gradient-to-br from-[#1A140B] via-[#0C0C11] to-[#1A0D14] px-5 pt-5 pb-4 border-b border-amber-500/20 flex items-center gap-3.5">
                 <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-500 to-rose-600 text-white flex items-center justify-center shadow-md flex-shrink-0">
                   <LockKeyhole className="w-7 h-7" />
                 </div>
                 <div>
-                  <div className="text-[10.5px] font-black uppercase tracking-wider text-rose-700">
+                  <div className="text-[10.5px] font-black uppercase tracking-wider text-rose-400">
                     Multi-Device Protection
                   </div>
-                  <h1 className="text-lg font-black text-slate-900 leading-tight">
+                  <h1 className="text-lg font-black text-zinc-100 leading-tight">
                     Account Security Locked
                   </h1>
                 </div>
               </div>
 
               <div className="p-5 space-y-4">
-                <p className="text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 px-3.5 py-2.5 rounded-2xl leading-relaxed">
+                <p className="text-xs font-bold text-rose-400 bg-rose-500/12 border border-rose-500/30 px-3.5 py-2.5 rounded-2xl leading-relaxed">
                   {user.lockReason ||
                     'Locked automatically because this ID logged in or played on two mobile devices simultaneously.'}
                 </p>
 
-                <p className="text-xs text-slate-600 font-medium leading-relaxed">
+                <p className="text-xs text-zinc-400 font-medium leading-relaxed">
                   Your funds remain safe. For security verification, please contact Customer Support or ask the Administrator to unlock your ID from the Admin Panel.
                 </p>
 
@@ -650,7 +754,7 @@ const MainApp: React.FC = () => {
                     onClick={() => {
                       refreshUserLockStatus();
                     }}
-                    className="flex-1 min-h-[44px] px-3 py-2.5 rounded-2xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-transform"
+                    className="flex-1 min-h-[44px] px-3 py-2.5 rounded-2xl bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-transform"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                     <span>Refresh Status</span>
@@ -661,7 +765,7 @@ const MainApp: React.FC = () => {
                       setActiveTab('customer-service');
                       window.location.hash = '#/customer-service';
                     }}
-                    className="min-h-[44px] px-4 py-2.5 rounded-2xl bg-cyan-50 border border-cyan-200 text-cyan-800 font-black text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
+                    className="min-h-[44px] px-4 py-2.5 rounded-2xl bg-violet-500/12 border border-violet-500/28 text-violet-400 font-black text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
                   >
                     <Headphones className="w-3.5 h-3.5" />
                     <span>Support</span>
@@ -671,7 +775,7 @@ const MainApp: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => logout()}
-                  className="w-full py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-slate-100 active:scale-98"
+                  className="w-full py-2.5 rounded-2xl bg-[#111117] border border-white/[0.09] text-zinc-300 font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-white/[0.09] active:scale-98"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   <span>Sign Out</span>
@@ -694,10 +798,12 @@ const MainApp: React.FC = () => {
               activeTab !== 'live-chat' &&
               activeTab !== 'agent-line-customer-service' &&
               activeTab !== 'usdt-checkout' &&
+              activeTab !== 'pay-checkout' &&
               activeTab !== 'privacy-&-risk' &&
               activeTab !== 'login' &&
               activeTab !== 'register' &&
-              activeTab !== 'registration' && (
+              activeTab !== 'registration' &&
+              activeTab !== 'forgot-password' && (
                 <button
                   type="button"
                   onPointerDown={handleCsPointerDown}
@@ -714,12 +820,25 @@ const MainApp: React.FC = () => {
           </>
         )}
 
+        <TopNotificationBanner />
         <Toast />
         <NotificationModal />
         <AnnouncementModal />
         <AddToDesktopModal />
         <ExtraFirstDepositModal />
         <WinGoResultPopupModal popup={wingoResultPopup} onClose={clearWingoResultPopup} />
+        <WithdrawalReturnedModal
+          withdraw={returnedWithdrawPopup}
+          onViewWallet={() => {
+            acknowledgeReturnedWithdraw(returnedWithdrawPopup);
+            setActiveTab('wallet', '#/wallet');
+          }}
+          onWithdrawAgain={() => {
+            acknowledgeReturnedWithdraw(returnedWithdrawPopup);
+            setActiveTab('withdraw', '#/withdraw');
+          }}
+          onDismiss={() => acknowledgeReturnedWithdraw(returnedWithdrawPopup)}
+        />
         <LanguageModal
           isOpen={showLanguageModal}
           onClose={() => setShowLanguageModal(false)}
@@ -775,15 +894,15 @@ class AppErrorBoundary extends React.Component<
 
   render() {
     if (this.state.hasError && this.state.recoveryAttempts < 2) {
-      return <div className="min-h-screen bg-[#F8FAFC]" />;
+      return <div className="min-h-screen bg-[#050507]" />;
     }
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-6 text-center text-slate-900 gap-3">
+        <div className="min-h-screen bg-[#050507] flex flex-col items-center justify-center p-6 text-center text-zinc-100 gap-3">
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="px-6 py-2.5 rounded-full bg-gradient-to-r from-[#0E7490] to-[#06B6D4] text-white font-black text-xs shadow-md active:scale-95"
+            className="px-6 py-2.5 rounded-full bg-gradient-to-r from-[#14141D] to-[#1E1638] text-white font-black text-xs shadow-md active:scale-95"
           >
             Reload App
           </button>
@@ -793,7 +912,7 @@ class AppErrorBoundary extends React.Component<
               this.setState({ hasError: false, recoveryAttempts: 0 });
               window.location.hash = '#/';
             }}
-            className="px-6 py-2 rounded-full bg-white border border-slate-200 text-slate-700 font-bold text-xs active:scale-95"
+            className="px-6 py-2 rounded-full bg-[#0D0D12] border border-white/[0.09] text-zinc-300 font-bold text-xs active:scale-95"
           >
             Return to Home
           </button>

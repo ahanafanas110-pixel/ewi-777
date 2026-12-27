@@ -24,53 +24,53 @@ export const FirstGift: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-24">
+    <div className="min-h-screen bg-[#050507] text-zinc-100 pb-24">
       {/* Header */}
-      <div className="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between">
+      <div className="sticky top-0 z-30 bg-[#0D0D12] border-b border-white/[0.09] px-4 py-3 flex items-center justify-between">
         <button
           type="button"
           onClick={() => {
             setActiveTab('activity');
             window.location.hash = '#/activity';
           }}
-          className="p-1.5 -ml-1 rounded-full text-slate-700 hover:bg-slate-100 active:scale-95"
+          className="p-1.5 -ml-1 rounded-full text-zinc-300 hover:bg-white/[0.09] active:scale-95"
           aria-label="Back"
         >
           <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
         </button>
-        <h1 className="text-sm font-black text-slate-900">Activity details</h1>
+        <h1 className="text-sm font-black text-zinc-100">Activity details</h1>
         <div className="w-7" />
       </div>
 
       {/* Deep Teal-Cyan Hero Banner */}
-      <div className="bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] px-4 py-5 text-white relative overflow-hidden">
+      <div className="bg-gradient-to-r from-[#08080C] via-[#101018] to-[#13131C] px-4 py-5 text-white relative overflow-hidden">
         <div className="flex items-center justify-between gap-2 relative z-10">
           <div className="space-y-2 flex-1">
             <h2 className="text-xl font-black tracking-tight">First gift</h2>
-            <p className="text-[11px] font-medium text-cyan-100">
+            <p className="text-[11px] font-medium text-zinc-300">
               Extra First Deposit tier rewards are available upon deposit approval:
             </p>
             <div className="space-y-1 text-[10.5px] text-white/95 font-medium">
               <div className="flex items-center gap-1.5">
-                <span className="w-4 h-4 rounded-full bg-white text-[#0891B2] font-black text-[10px] flex items-center justify-center flex-shrink-0">
+                <span className="w-4 h-4 rounded-full bg-[#0D0D12] text-violet-300 font-black text-[10px] flex items-center justify-center flex-shrink-0">
                   1
                 </span>
                 <span>৳50 welcome gift event is temporarily paused</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="w-4 h-4 rounded-full bg-white text-[#0891B2] font-black text-[10px] flex items-center justify-center flex-shrink-0">
+                <span className="w-4 h-4 rounded-full bg-[#0D0D12] text-violet-300 font-black text-[10px] flex items-center justify-center flex-shrink-0">
                   2
                 </span>
                 <span>Extra First Deposit reward boxes unlock strictly by first deposit tier</span>
               </div>
             </div>
-            <div className="inline-block mt-1 px-3 py-1 rounded-full border border-cyan-200/70 text-[10px] font-bold text-cyan-50">
+            <div className="inline-block mt-1 px-3 py-1 rounded-full border border-violet-500/25 text-[10px] font-bold text-cyan-50">
               Activity details
             </div>
           </div>
 
           {/* Gift Box + Coins Illustration */}
-          <div className="w-32 h-24 flex-shrink-0 flex items-center justify-center rounded-2xl overflow-hidden bg-cyan-50/15 border border-cyan-200/35 shadow-sm">
+          <div className="w-32 h-24 flex-shrink-0 flex items-center justify-center rounded-2xl overflow-hidden bg-violet-500/15 border border-violet-500/25 shadow-sm">
             <img
               src="/assets/media/first_gift_hero.jpg"
               alt="First Gift Treasure Chest"
@@ -83,33 +83,33 @@ export const FirstGift: React.FC = () => {
 
       <div className="p-4 space-y-4">
         {/* Paused Notice Card */}
-        <div className="bg-white rounded-2xl border border-amber-200 shadow-2xs overflow-hidden text-center pb-5">
+        <div className="bg-[#0D0D12] rounded-2xl border border-amber-500/30 shadow-2xs overflow-hidden text-center pb-5">
           <div className="inline-block bg-amber-500 text-white font-black text-xs px-8 py-2 rounded-b-2xl shadow-2xs">
             ৳50 First Gift Temporarily Paused
           </div>
           <div className="mt-4 px-4 space-y-2">
-            <div className="text-base font-black text-slate-900">
+            <div className="text-base font-black text-zinc-100">
               Temporarily Paused
             </div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-zinc-400">
               The fixed ৳50 First Deposit Gift event is currently paused. Extra First Deposit reward boxes remain active for eligible deposits!
             </p>
           </div>
         </div>
 
         {/* 3-Column Conditions / Compensation / Bonus Limit Table */}
-        <div className="bg-white rounded-2xl overflow-hidden border border-cyan-200 shadow-2xs">
-          <div className="bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] text-white grid grid-cols-3 text-center py-3 px-2 text-[11px] font-black leading-tight items-center">
+        <div className="bg-[#0D0D12] rounded-2xl overflow-hidden border border-violet-500/28 shadow-2xs">
+          <div className="bg-gradient-to-r from-[#08080C] via-[#101018] to-[#13131C] text-white grid grid-cols-3 text-center py-3 px-2 text-[11px] font-black leading-tight items-center">
             <div>Conditions of participation</div>
             <div>Reward Type</div>
             <div>Bonus amount</div>
           </div>
-          <div className="divide-y divide-slate-100 text-xs text-center">
+          <div className="divide-y divide-white/[0.06] text-xs text-center">
             {compensationRows.map((row) => (
               <div key={row.condition} className="grid grid-cols-3 py-3.5 px-2 items-center gap-1">
-                <div className="font-bold text-slate-800">{row.condition}</div>
-                <div className="text-slate-600 text-[11px] leading-snug">{row.rate}</div>
-                <div className="font-black text-cyan-700 tabular-nums">{row.limit}</div>
+                <div className="font-bold text-zinc-100">{row.condition}</div>
+                <div className="text-zinc-400 text-[11px] leading-snug">{row.rate}</div>
+                <div className="font-black text-violet-400 tabular-nums">{row.limit}</div>
               </div>
             ))}
           </div>
@@ -118,7 +118,7 @@ export const FirstGift: React.FC = () => {
         <button
           type="button"
           disabled
-          className="w-full py-3.5 rounded-full font-black text-xs bg-slate-200 text-slate-500 cursor-not-allowed"
+          className="w-full py-3.5 rounded-full font-black text-xs bg-[#1E1E28] text-zinc-400 cursor-not-allowed"
         >
           ৳50 First Gift Temporarily Paused
         </button>

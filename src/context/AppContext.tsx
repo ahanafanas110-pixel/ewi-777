@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
+import { getDepositBonusForBdt, getDepositBonusTurnover, BONUS_TURNOVER_MULTIPLIER } from '../utils/depositBonus';
 import {
   User,
   ReferralMember,
@@ -124,6 +125,11 @@ import {
   apiUrl,
   isValidBdFullPhone
 } from '../utils/phoneAndApi';
+import {
+  ENERGY_RANK_BONUS_PCT,
+  computeLocalEnergyPanel,
+  computeUserRoundEnergy
+} from '../utils/energyBoost';
 
 export const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
 export const PASSWORD_RULE_MSG = 'The password must be at least 8 digits and must contain letters + numbers';
@@ -396,6 +402,12 @@ interface AppContextType {
   claimAttendanceReward: (day: number) => { success: boolean; message: string };
   claimVipReward: (level: number, type: 'levelUp' | 'monthly', amount: number) => { success: boolean; message: string };
   placeBet: (mode: WinGoMode, type: 'color' | 'number' | 'size', value: string | number, amount: number, multiplier: number) => { success: boolean; message: string };
+  placeEnergyBoostBatch: (
+    mode: WinGoMode,
+    numbers: number[],
+    unit: number,
+    quantity: number
+  ) => { success: boolean; message: string; placedCount: number };
   placeBinaryTrade: (asset: string, direction: 'UP' | 'DOWN', amount: number, durationSeconds: number, entryPriceOverride?: number) => { success: boolean; message: string };
   placeAviatorBet: (roundId: string, amount: number, autoCashout?: number) => { success: boolean; message: string; betId?: string };
   cashOutAviatorBet: (betId: string, multiplier: number) => { success: boolean; winAmount: number };
@@ -444,6 +456,7 @@ interface AppContextType {
       skipAutoRefund?: boolean;
     }
   ) => void;
+  urgeWithdrawOrder: (id: string) => Promise<{ success: boolean; message: string }>;
   adjustRejectedWithdrawBalance: (
     id: string,
     action: 'add' | 'deduct'
@@ -672,8 +685,8 @@ export const DEFAULT_GAMES: GameItem[] = [
     title: 'Coin Flip',
     imageUrl: '/assets/aistudio/image_117e1039.png',
     category: 'Slots',
-    badge: '1.89X',
-    price: '1.89X',
+    badge: 'LIVE',
+    price: 'GOLD/SILVER',
     sortOrder: 11,
     active: true,
     featured: true,
@@ -701,7 +714,7 @@ export const DEFAULT_GAMES: GameItem[] = [
     imageUrl: '',
     category: 'Lottery',
     badge: '15S+',
-    price: '1.89X',
+    price: 'LIVE',
     sortOrder: 4.5,
     active: true,
     featured: true,
@@ -1129,8 +1142,10 @@ export const PUBLIC_UNAUTH_TABS = new Set([
   'login',
   'register',
   'registration',
+  'forgot-password',
   'privacy-&-risk',
   'live-chat',
+  'pay-checkout',
   'admin',
   'mentor'
 ]);
@@ -1276,6 +1291,20 @@ export const parseUsdtCheckoutRoute = (): UsdtCheckoutRouteParams | null => {
   }
 };
 
+export const parsePayCheckoutRoute = (): { orderId: string } | null => {
+  if (typeof window === 'undefined') return null;
+  try {
+    const rawHash = (window.location.hash || '').replace(/^#+/, '').replace(/^\/+/, '').split('?')[0].replace(/\/+$/, '');
+    const rawPath = (window.location.pathname || '').replace(/^\/+/, '').replace(/\/+$/, '');
+    const rawTarget = window.location.hash?.startsWith('#') ? rawHash : rawPath;
+    const match = rawTarget.match(/^pay\/([A-Za-z0-9_-]{6,64})$/i);
+    if (!match) return null;
+    return { orderId: String(match[1]).trim() };
+  } catch {
+    return null;
+  }
+};
+
 export interface ClientIpIntelPayload {
   publicIp?: string;
   isp?: string;
@@ -1415,6 +1444,8 @@ export const resolveCurrentRoute = (isLoggedIn = true): string => {
 
     if (parseUsdtCheckoutRoute()) {
       resolved = 'usdt-checkout';
+    } else if (parsePayCheckoutRoute()) {
+      resolved = 'pay-checkout';
     } else if (!target || target === 'home') resolved = 'home';
     else if (target === 'wallet') resolved = 'wallet';
     else if (target === 'withdraw') resolved = 'withdraw';
@@ -1439,6 +1470,7 @@ export const resolveCurrentRoute = (isLoggedIn = true): string => {
     else if (target === 'account') resolved = 'account';
     else if (target === 'login') resolved = 'login';
     else if (target === 'register' || target === 'registration') resolved = 'register';
+    else if (target === 'forgot-password' || target === 'forgotpassword') resolved = 'forgot-password';
     else if (target === 'transaction-history' || target === 'deposit-history' || target === 'withdraw-history') resolved = 'transaction-history';
     else if (target === 'privacy-&-risk' || target === 'privacy-risk' || target === 'privacy-and-risk') resolved = 'privacy-&-risk';
     else if (target === 'live-chat') resolved = 'live-chat';
@@ -1453,6 +1485,7 @@ export const resolveCurrentRoute = (isLoggedIn = true): string => {
     else if (target === 'k3') resolved = 'k3';
     else if (target === '5d') resolved = '5d';
     else if (target === 'game-statistics') resolved = 'game-statistics';
+    else if (target === 'game-history') resolved = 'game-history';
     else if (target === 'ewi-wingo' || target === 'ewiwingo') resolved = 'ewi-wingo';
     else if (target === 'all-chart' || target === 'allchart' || target === 'all-charts') resolved = 'all-chart';
     else if (target === 'activity-award') resolved = 'activity-award';
@@ -1779,7 +1812,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           if (g.id === 'game_aviator') return { ...g, category: 'Slots' as const, badge: '10000X', price: '10000X' };
           if (g.id === 'game_luckyjet') return { ...g, category: 'Slots' as const, badge: '10000X', price: '10000X' };
           if (g.id === 'game_mines') return { ...g, imageUrl: '/assets/aistudio/image_9134a507.png', category: 'Slots' as const };
-          if (g.id === 'game_coinflip') return { ...g, category: 'Slots' as const, badge: '1.89X', price: '1.89X' };
+          if (g.id === 'game_coinflip') return { ...g, category: 'Slots' as const, badge: 'LIVE', price: 'GOLD/SILVER' };
           if (g.id === 'game_plane') return { ...g, title: 'PLANE', category: 'Casino' as const, targetTab: 'plane', badge: '20000X', price: '20000X' };
           if (g.id === 'game_ludo') return { ...g, title: 'Deshi Ludo', category: 'Casino' as const, targetTab: 'ludo' };
           if (g.id === 'game_k3') return { ...g, title: 'Deshi K3' };
@@ -2807,7 +2840,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         tab === 'wallet' ||
         tab === 'withdraw' ||
         tab === 'account' ||
-        tab === 'usdt-checkout';
+        tab === 'usdt-checkout' ||
+        tab === 'pay-checkout';
 
       const minGap = isPrivileged
         ? 4500
@@ -3043,6 +3077,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                     ...cur,
                     ...sw,
                     ...winner,
+                    rejectedAtMs: winner.rejectedAtMs || sw.rejectedAtMs || cur.rejectedAtMs,
+                    urgedAtMs: Math.max(Number(sw.urgedAtMs || 0), Number(cur.urgedAtMs || 0)) || undefined,
+                    urgeCount: Math.max(Number(sw.urgeCount || 0), Number(cur.urgeCount || 0)) || undefined,
                     ewiPayWithdrawId: winner.ewiPayWithdrawId || sw.ewiPayWithdrawId || cur.ewiPayWithdrawId,
                     payoutTrxId: winner.payoutTrxId || sw.payoutTrxId || cur.payoutTrxId,
                     userMessage: winner.userMessage || sw.userMessage || cur.userMessage,
@@ -3051,6 +3088,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                   };
                   if (
                     cur.status !== merged.status ||
+                    cur.rejectedAtMs !== merged.rejectedAtMs ||
+                    cur.urgedAtMs !== merged.urgedAtMs ||
+                    cur.urgeCount !== merged.urgeCount ||
                     cur.ewiPayWithdrawId !== merged.ewiPayWithdrawId ||
                     cur.payoutTrxId !== merged.payoutTrxId ||
                     cur.userMessage !== merged.userMessage ||
@@ -3783,7 +3823,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               if (g.id === 'game_aviator') return { ...g, category: 'Slots' as const, badge: '10000X', price: '10000X' };
               if (g.id === 'game_luckyjet') return { ...g, category: 'Slots' as const, badge: '10000X', price: '10000X' };
               if (g.id === 'game_mines') return { ...g, imageUrl: '/assets/aistudio/image_9134a507.png', category: 'Slots' as const };
-              if (g.id === 'game_coinflip') return { ...g, category: 'Slots' as const, badge: '1.89X', price: '1.89X' };
+              if (g.id === 'game_coinflip') return { ...g, category: 'Slots' as const, badge: 'LIVE', price: 'GOLD/SILVER' };
               if (g.id === 'game_plane') return { ...g, title: 'PLANE', category: 'Casino' as const, targetTab: 'plane', badge: '20000X', price: '20000X' };
               if (g.id === 'game_ludo') return { ...g, title: 'Deshi Ludo', category: 'Casino' as const, targetTab: 'ludo' };
               if (g.id === 'game_k3') return { ...g, title: 'Deshi K3' };
@@ -4489,6 +4529,37 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     if (userRoundBets.length > 0 && userRef.current.id) {
+      // Check Energy Boost Top-3 Winning Bonus
+      let energyBonus = 0;
+      let energyRankHit = 0;
+      let energyBonusPct = 0;
+      const winningNumBets = userRoundBets.filter(
+        (ub) => ub.type === 'number' && Number(ub.value) === safeNum
+      );
+      if (winningNumBets.length > 0) {
+        const roundEnergy = computeUserRoundEnergy(userRoundBets, mode, resolvingPeriod);
+        if (roundEnergy > 0) {
+          const panelAtLock = computeLocalEnergyPanel({
+            mode,
+            periodNumber: resolvingPeriod,
+            timeRemaining: 0,
+            userBets: userRoundBets
+          });
+          const rankEntry = panelAtLock.digits.find((d) => d.digit === safeNum);
+          if (rankEntry && rankEntry.rank >= 1 && rankEntry.rank <= 3) {
+            energyRankHit = rankEntry.rank;
+            energyBonusPct = ENERGY_RANK_BONUS_PCT[rankEntry.rank] || 0;
+            const winNumStake = winningNumBets.reduce(
+              (sum, b) => sum + Math.max(0, Number(b.totalAmount) || 0),
+              0
+            );
+            // Fee deducted (2% platform fee)
+            energyBonus = +(winNumStake * (energyBonusPct / 100) * 0.98).toFixed(2);
+          }
+        }
+      }
+
+      const combinedWinCredit = +(userWinTotal + energyBonus).toFixed(2);
       const tzOffset =
         typeof adminSettingsRef.current.timezoneOffsetMinutes === 'number'
           ? adminSettingsRef.current.timezoneOffsetMinutes
@@ -4497,8 +4568,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const prevStreak = userRef.current.lastWinGoStreakDate === todayKey ? Number(userRef.current.winGoStreakCount || 0) : 0;
       const nextStreak = userWinTotal > 0 ? prevStreak + 1 : 0;
 
-      const nextBal = userWinTotal > 0 ? +(Number(userRef.current.balance || 0) + userWinTotal).toFixed(2) : Number(userRef.current.balance || 0);
-      const nextTurnoverComp = (userRef.current.turnoverCompleted || 0) + (userWinTotal > 0 ? userWinTotal : 0);
+      const nextBal =
+        combinedWinCredit > 0
+          ? +(Number(userRef.current.balance || 0) + combinedWinCredit).toFixed(2)
+          : Number(userRef.current.balance || 0);
+      const nextTurnoverComp =
+        (userRef.current.turnoverCompleted || 0) + (combinedWinCredit > 0 ? combinedWinCredit : 0);
 
       const atomicUser = syncUserEverywhere({
         ...userRef.current,
@@ -4518,7 +4593,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           title: `WinGo ${mode} Prize Won!`,
           detail: `Period ${resolvingPeriod.slice(-5)} Result: ${safeNum} (${color.toUpperCase()})`,
           amount: userWinTotal,
-          balanceAfter: nextBal,
+          balanceAfter: +(nextBal - energyBonus).toFixed(2),
           time: new Date().toLocaleString(),
           status: 'success'
         };
@@ -4527,11 +4602,40 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         confetti({ particleCount: 75, spread: 65 });
       }
 
+      if (energyBonus > 0 && energyRankHit > 0) {
+        const eNow = Date.now();
+        const energyTx: Transaction = {
+          id: `tx_${eNow}_energy_${mode}`,
+          userId: atomicUser.id,
+          type: 'lottery_win',
+          title: `Energy Boost #${energyRankHit} Bonus (+${energyBonusPct}%)`,
+          detail: `WinGo ${mode} #${resolvingPeriod.slice(-5)} • Winning #${safeNum} (fee deducted)`,
+          amount: energyBonus,
+          balanceAfter: nextBal,
+          time: new Date(eNow).toLocaleString(),
+          status: 'success'
+        };
+        setTransactions((txs) => [energyTx, ...txs]);
+        saveTransactionToFirebase(energyTx).catch(() => {});
+        const eNotif: AppNotification = {
+          id: `notif_energy_${resolvingPeriod}_${mode}`,
+          userId: atomicUser.id,
+          title: `Energy Boost #${energyRankHit} Bonus!`,
+          message: `You won +৳${energyBonus.toFixed(2)} (+${energyBonusPct}%) Energy Boost bonus on number ${safeNum}!`,
+          type: 'bonus',
+          read: false,
+          createdAtMs: eNow,
+          time: new Date(eNow).toLocaleString()
+        };
+        setNotifications((prev) => [eNotif, ...prev.filter((n) => n.id !== eNotif.id)].slice(0, 50));
+        saveNotificationToFirebase(eNotif).catch(() => {});
+      }
+
       setWingoResultPopup({
         periodNumber: resolvingPeriod,
         mode,
-        status: userWinTotal > 0 ? 'won' : 'lost',
-        amount: userWinTotal > 0 ? userWinTotal : userWagerTotal,
+        status: combinedWinCredit > 0 ? 'won' : 'lost',
+        amount: combinedWinCredit > 0 ? combinedWinCredit : userWagerTotal,
         resultNumber: safeNum,
         resultColor: color,
         resultSize: size
@@ -4804,6 +4908,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ? window.location.hash
         : undefined;
 
+    const existingPayHash =
+      targetTab === 'pay-checkout' &&
+      !customHash &&
+      window.location.hash &&
+      window.location.hash.toLowerCase().startsWith('#/pay/')
+        ? window.location.hash
+        : undefined;
+
     const targetHash =
       customHash && targetTab === tab
         ? customHash.startsWith('#')
@@ -4811,6 +4923,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           : `#${customHash.startsWith('/') ? customHash : `/${customHash}`}`
         : existingUsdtHash
         ? existingUsdtHash
+        : existingPayHash
+        ? existingPayHash
         : targetTab === 'home'
         ? '#/'
         : targetTab === 'admin'
@@ -7048,18 +7162,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     lastDepositsMutationAtRef.current = Date.now();
     lastUsersMutationAtRef.current = Date.now();
 
-    const approvedReq: DepositRequest = { ...req, status: 'approved' };
+    const depositAmt = req.amount;
+    const isUsdtDeposit = String(req.method || '').toUpperCase() === 'USDT';
+    const autoDepositBonus = getDepositBonusForBdt(depositAmt);
+    const autoBonusTurnover = getDepositBonusTurnover(autoDepositBonus);
+    const depositTurnover = depositAmt * 1;
+    const totalTurnoverAdded = +(depositTurnover + autoBonusTurnover).toFixed(2);
+    const totalCredit = +(depositAmt + autoDepositBonus).toFixed(2);
+
+    const approvedReq: DepositRequest = {
+      ...req,
+      status: 'approved',
+      bonusAmount: autoDepositBonus,
+      bonusTurnover: autoBonusTurnover
+    };
     setDepositRequests((prev) =>
       prev.map((r) => (r.id === requestId ? approvedReq : r))
     );
-    updateDepositInFirebase(requestId, { status: 'approved' }, approvedReq).catch(() => {});
-
-    const depositAmt = req.amount;
-    const isUsdtDeposit = String(req.method || '').toUpperCase() === 'USDT';
-    const usdtBonusCredit = isUsdtDeposit ? +(depositAmt * 0.05).toFixed(2) : 0;
-    const depositTurnover = depositAmt * 1;
-    const totalTurnoverAdded = depositTurnover;
-    const totalCredit = +(depositAmt + usdtBonusCredit).toFixed(2);
+    updateDepositInFirebase(
+      requestId,
+      { status: 'approved', bonusAmount: autoDepositBonus, bonusTurnover: autoBonusTurnover },
+      approvedReq
+    ).catch(() => {});
 
     const tzOffset =
       typeof adminSettingsRef.current.timezoneOffsetMinutes === 'number'
@@ -7346,25 +7470,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const timeNow = new Date().toLocaleString();
     const extraGiftTxs: Transaction[] = [];
-    if (isUsdtDeposit && usdtBonusCredit > 0) {
-      const usdtBonusTx: Transaction = {
-        id: `tx_${Date.now()}_usdt5`,
+    if (autoDepositBonus > 0) {
+      const autoBonusTx: Transaction = {
+        id: `tx_${Date.now()}_depbonus`,
         userId: req.userId,
         type: 'deposit_bonus',
-        title: '+5% Binance / USDT Deposit Bonus',
-        detail: `5% Auto Bonus on ৳${depositAmt.toFixed(0)} USDT deposit`,
-        amount: usdtBonusCredit,
+        title: isUsdtDeposit ? 'TRC20 Deposit Auto Bonus (+10x Turnover)' : 'Deposit Auto Bonus (+10x Turnover)',
+        detail: `Auto-collected +৳${autoDepositBonus.toFixed(2)} bonus on ৳${depositAmt.toFixed(0)} deposit • Turnover +৳${autoBonusTurnover.toFixed(2)} (${BONUS_TURNOVER_MULTIPLIER}x)`,
+        amount: autoDepositBonus,
         balanceAfter: +((preMatchedUser?.balance ?? userRef.current.balance) + totalCredit).toFixed(2),
         time: timeNow,
         status: 'success'
       };
-      extraGiftTxs.push(usdtBonusTx);
-      saveTransactionToFirebase(usdtBonusTx).catch(() => {});
+      extraGiftTxs.push(autoBonusTx);
+      saveTransactionToFirebase(autoBonusTx).catch(() => {});
       vipNotifs.push({
-        id: `notif_${Date.now()}_usdt5`,
+        id: `notif_${Date.now()}_depbonus`,
         userId: req.userId,
-        title: '+5% USDT Bonus Credited!',
-        message: `You received +৳${usdtBonusCredit.toFixed(2)} automatic 5% bonus for your Binance / USDT deposit.`,
+        title: `Deposit Bonus +৳${autoDepositBonus.toFixed(2)} Collected!`,
+        message: `Auto-credited +৳${autoDepositBonus.toFixed(2)} bonus with 10x turnover (+৳${autoBonusTurnover.toFixed(2)}).`,
         time: timeNow,
         read: false,
         type: 'bonus'
@@ -7425,8 +7549,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     confetti({ particleCount: 70, spread: 60 });
     showToast(
-      isUsdtDeposit && usdtBonusCredit > 0
-        ? `USDT Deposit ৳${depositAmt} + ৳${usdtBonusCredit.toFixed(2)} (+5% Bonus) credited!`
+      autoDepositBonus > 0
+        ? `Deposit ৳${depositAmt} + ৳${autoDepositBonus.toFixed(2)} bonus auto-credited (10x bonus turnover)!`
         : giftBonusCredit > 0
         ? `Deposit ৳${depositAmt} complete! +৳${giftBonusCredit.toFixed(0)} (${giftBonusPct}% Gift Bonus) credited!`
         : vipCreditedTotal > 0
@@ -7726,12 +7850,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setTransactions((prev) => [newTx, ...prev]);
     saveTransactionToFirebase(newTx).catch(() => {});
+
     if (!isDemoUser) {
-      showToast(
-        isUsdt
-          ? `USDT withdrawal (${computedUsd} USDT / ৳${amount}) submitted!`
-          : `Withdrawal of ৳${amount} submitted! Status: Pending`
-      );
+      const applyNotif: AppNotification = {
+        id: `notif_wd_req_${wdOrderId}`,
+        userId: user.id,
+        title: 'Apply for withdrawal',
+        message: 'Your withdrawal request has been sent',
+        type: 'system',
+        read: false,
+        createdAtMs: nowMs,
+        time: new Date(nowMs).toLocaleString()
+      };
+      setNotifications((prev) => [applyNotif, ...prev.filter((n) => n.id !== applyNotif.id)].slice(0, 50));
+      saveNotificationToFirebase(applyNotif).catch(() => {});
     }
     return { success: true, message: isDemoUser ? 'Completed Instantly' : 'Success' };
   };
@@ -8252,6 +8384,123 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setTransactions((prev) => [...txs, ...prev]);
     txs.forEach((tx) => saveTransactionToFirebase(tx).catch(() => {}));
     return { success: true, message: 'Success' };
+  };
+
+  const placeEnergyBoostBatch = (
+    mode: WinGoMode,
+    numbers: number[],
+    unit: number,
+    quantity: number
+  ): { success: boolean; message: string; placedCount: number } => {
+    const curUser = userRef.current;
+    if (!curUser.isLoggedIn || !curUser.id) {
+      showToast('Please login first to place WinGo bets');
+      return { success: false, message: 'Login required', placedCount: 0 };
+    }
+    if (curUser.isBanned) {
+      showToast('Your account is banned by Administrator! Betting is disabled.');
+      return { success: false, message: 'Account is banned', placedCount: 0 };
+    }
+    if (curUser.isLocked) {
+      showToast('Account is security locked! Please contact Support.');
+      return { success: false, message: curUser.lockReason || 'Account is locked', placedCount: 0 };
+    }
+    const cleanNums = Array.from(
+      new Set(numbers.map((n) => Math.round(Number(n))).filter((n) => Number.isInteger(n) && n >= 0 && n <= 9))
+    );
+    if (cleanNums.length === 0) {
+      return { success: false, message: 'Select at least 1 number', placedCount: 0 };
+    }
+    const liveWingoMarket = wingoMarkets[mode];
+    if (liveWingoMarket && liveWingoMarket.timeRemaining <= 5) {
+      showToast('Ranking & betting closed for final 5 seconds!');
+      return { success: false, message: 'Locked for final 5 seconds', placedCount: 0 };
+    }
+    const perNumberCost = +(Math.max(1, unit) * Math.max(1, quantity)).toFixed(2);
+    const totalCost = +(perNumberCost * cleanNums.length).toFixed(2);
+    const playableBal = Math.max(
+      0,
+      +(Number(curUser.balance || 0) - Math.max(0, Number(curUser.lockedBalance || 0))).toFixed(2)
+    );
+    if (playableBal < totalCost) {
+      const msg =
+        Number(curUser.lockedBalance || 0) > 0
+          ? 'Holding balance cannot be wagered until released!'
+          : 'Insufficient balance';
+      showToast(msg);
+      return { success: false, message: msg, placedCount: 0 };
+    }
+
+    void reportPlaySession(`wingo_${mode}`);
+    const currentPeriodNum = liveWingoMarket.period;
+    const nowMs = Date.now();
+    const tzOffset =
+      typeof adminSettingsRef.current.timezoneOffsetMinutes === 'number'
+        ? adminSettingsRef.current.timezoneOffsetMinutes
+        : 360;
+
+    const newBal = +(curUser.balance - totalCost).toFixed(2);
+    const updatedUser = syncUserEverywhere({
+      ...curUser,
+      balance: newBal,
+      exp: curUser.exp + totalCost,
+      turnoverCompleted: (curUser.turnoverCompleted || 0) + totalCost
+    });
+    userRef.current = updatedUser;
+    setUser(updatedUser);
+
+    const createdBets: WinGoBet[] = cleanNums.map((num, idx) => {
+      const betId = `bet_${nowMs + idx}_${Math.random().toString(36).slice(2, 6)}`;
+      return {
+        id: betId,
+        orderNumber: buildLotteryOrderNumber('WG', betId, nowMs + idx),
+        userId: curUser.id,
+        nickname: curUser.nickname || 'Player',
+        userPhone: curUser.phone || curUser.email || '',
+        periodNumber: currentPeriodNum,
+        mode,
+        type: 'number',
+        value: num,
+        amount: Math.max(1, unit),
+        multiplier: Math.max(1, quantity),
+        totalAmount: perNumberCost,
+        status: 'pending',
+        time: new Date().toLocaleTimeString('en-US', { hour12: false }),
+        orderTime: formatFullOrderTimestamp(nowMs, tzOffset)
+      };
+    });
+
+    betsRef.current = [...createdBets, ...betsRef.current];
+    setBets((prev) => [...createdBets, ...prev]);
+    setGlobalWingoBets((prev) => [...createdBets, ...prev].slice(0, 250));
+    createdBets.forEach((b) => {
+      saveWingoBetToFirebase(b).catch(() => {});
+      fetch(apiUrl('/api/wingo/bet'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...b, timeRemaining: liveWingoMarket?.timeRemaining })
+      }).catch(() => {});
+    });
+
+    const tx: Transaction = {
+      id: `tx_${nowMs}_eb`,
+      userId: curUser.id,
+      type: 'lottery_bet',
+      title: `Energy Boost WinGo ${mode} (${cleanNums.join(', ')})`,
+      detail: `Period ${currentPeriodNum} • ${cleanNums.length} numbers × ৳${perNumberCost.toFixed(2)}`,
+      amount: -totalCost,
+      balanceAfter: newBal,
+      time: new Date(nowMs).toLocaleString(),
+      status: 'success'
+    };
+    setTransactions((prev) => [tx, ...prev]);
+    saveTransactionToFirebase(tx).catch(() => {});
+
+    return {
+      success: true,
+      message: 'Energy Boost bets placed!',
+      placedCount: cleanNums.length
+    };
   };
 
   const recordMarketPoolBet = (
@@ -9042,8 +9291,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           {
             label: `${resultSide} Deshi Win`,
             tone: resultSide === 'GOLD' ? 'amber' : 'slate'
-          },
-          { label: '1.89X', tone: totalWin > 0 ? 'green' : 'red' }
+          }
         ]
       });
     }
@@ -10863,6 +11111,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const updatedWd: WithdrawRequest = {
       ...target,
       status,
+      ...(status === 'rejected' && prevStatus !== 'rejected' ? { rejectedAtMs: mutationTs } : {}),
       ...(resolvedEwiId ? { ewiPayWithdrawId: resolvedEwiId } : {}),
       ...(resolvedPayoutTrxId ? { payoutTrxId: resolvedPayoutTrxId } : {}),
       ...(resolvedNote ? { adminNote: resolvedNote } : {}),
@@ -10877,6 +11126,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       id,
       {
         status,
+        ...(status === 'rejected' && prevStatus !== 'rejected' ? { rejectedAtMs: mutationTs } : {}),
         ...(resolvedEwiId ? { ewiPayWithdrawId: resolvedEwiId } : {}),
         ...(resolvedPayoutTrxId ? { payoutTrxId: resolvedPayoutTrxId } : {}),
         ...(resolvedNote ? { adminNote: resolvedNote } : {}),
@@ -10997,6 +11247,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             : t
         )
       );
+      const appNotif: AppNotification = {
+        id: `notif_wd_app_${target.id}`,
+        userId: target.userId,
+        title: 'Notification of cash withdrawal',
+        message:
+          'Your withdrawal has been approved and the funds have been transferred. Please check this. The arrival of funds will be delayed on public holidays',
+        type: 'system',
+        read: false,
+        createdAtMs: mutationTs,
+        time: new Date(mutationTs).toLocaleString()
+      };
+      setNotifications((prev) => [appNotif, ...prev.filter((n) => n.id !== appNotif.id)].slice(0, 50));
+      saveNotificationToFirebase(appNotif).catch(() => {});
     } else if (status === 'rejected' && prevStatus !== 'rejected' && prevStatus !== 'completed') {
       let balanceAfterAction = target.amount;
       const penaltyAmt = Math.max(0, Number(turnoverPenalty || 0));
@@ -11059,21 +11322,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             : t
         )
       ]);
+      const orderRef = target.orderId || target.id;
+      const methodLabel = target.method === 'USDT' ? 'USDT' : 'E-Wallet';
       const rejNotif: AppNotification = {
-        id: `notif_${Date.now()}_wdr`,
+        id: `notif_wd_ret_${target.id}`,
         userId: target.userId,
-        title: skipAutoRefund
-          ? `Withdrawal ৳${target.amount} Rejected`
-          : `Withdrawal ৳${target.amount} Rejected & Refunded`,
-        message: skipAutoRefund
-          ? `Your withdrawal request of ৳${target.amount.toFixed(2)} was rejected.${penaltyAmt > 0 ? ` +৳${penaltyAmt} turnover applied.` : ''}`
-          : `৳${target.amount.toFixed(2)} has been refunded to your wallet.${penaltyAmt > 0 ? ` +৳${penaltyAmt} turnover applied.` : ''}`,
+        title: 'Withdrawal returned',
+        message: `Your ${methodLabel} withdrawal order ${orderRef} (amount ৳${target.amount.toFixed(2)}) has been returned.${
+          skipAutoRefund ? '' : ' The funds are back in your wallet balance.'
+        }${penaltyAmt > 0 ? ` (+৳${penaltyAmt} turnover applied.)` : ''}`,
         reason: resolvedUserMessage || resolvedNote,
         type: 'system',
         read: false,
-        time: new Date().toLocaleString()
+        createdAtMs: mutationTs,
+        time: new Date(mutationTs).toLocaleString()
       };
-      setNotifications((prev) => [rejNotif, ...prev].slice(0, 50));
+      setNotifications((prev) => [rejNotif, ...prev.filter((n) => n.id !== rejNotif.id)].slice(0, 50));
       saveNotificationToFirebase(rejNotif).catch(() => {});
     }
 
@@ -11101,6 +11365,59 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
   };
   updateWithdrawStatusRef.current = updateWithdrawStatus;
+
+  const urgeWithdrawOrder = async (
+    id: string
+  ): Promise<{ success: boolean; message: string }> => {
+    const target = withdrawRequestsRef.current.find((w) => w.id === id || w.orderId === id);
+    if (!target) {
+      return { success: false, message: 'Withdrawal order not found' };
+    }
+    if (target.status !== 'pending' && target.status !== 'processing') {
+      return { success: false, message: 'Order is already finalized' };
+    }
+    const nowMs = Date.now();
+    const cooldownMs = 10 * 60 * 1000;
+    const prevUrged = Number(target.urgedAtMs || 0);
+    if (prevUrged > 0 && nowMs - prevUrged < cooldownMs) {
+      const waitMin = Math.max(1, Math.ceil((cooldownMs - (nowMs - prevUrged)) / 60000));
+      const msg = `Priority reminder already sent. Please wait ${waitMin} min.`;
+      showToast(msg);
+      return { success: false, message: msg };
+    }
+
+    const nextCount = Math.max(0, Number(target.urgeCount || 0)) + 1;
+    const updatedWd: WithdrawRequest = {
+      ...target,
+      urgedAtMs: nowMs,
+      urgeCount: nextCount
+    };
+    lastWithdrawsMutationAtRef.current = nowMs;
+    setWithdrawRequests((prev) => prev.map((w) => (w.id === target.id ? updatedWd : w)));
+    updateWithdrawInFirebase(
+      target.id,
+      { urgedAtMs: nowMs, urgeCount: nextCount },
+      updatedWd
+    ).catch(() => {});
+
+    try {
+      const resp = await fetch(apiUrl('/api/withdraws/urge'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: target.id })
+      });
+      const ct = resp.headers.get('content-type') || '';
+      const data = ct.includes('application/json') ? await resp.json().catch(() => null) : null;
+      if (data && data.cooldown) {
+        showToast(data.message || 'Priority reminder already sent.');
+        return { success: false, message: data.message || 'Priority reminder already sent.' };
+      }
+    } catch {}
+
+    const okMsg = 'Priority review sent! Our finance team will expedite your order.';
+    showToast(okMsg);
+    return { success: true, message: okMsg };
+  };
 
   const adjustRejectedWithdrawBalance = async (
     id: string,
@@ -12363,6 +12680,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         claimGiftCode,
         claimAttendanceReward,
         placeBet,
+        placeEnergyBoostBatch,
         placeBinaryTrade,
         placeAviatorBet,
         cashOutAviatorBet,
@@ -12399,6 +12717,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         adminDeleteUser,
         adminSendUserNotice,
         updateWithdrawStatus,
+        urgeWithdrawOrder,
         adjustRejectedWithdrawBalance,
         sendBroadcastNotice,
         deleteBroadcastNotice,

@@ -1392,8 +1392,25 @@ async function startServer() {
     if (autoCompletedFlag) dep.autoCompleted = true;
     const isUsdtDeposit = String(dep.method || '').toUpperCase() === 'USDT';
     const depAmt = Number(dep.amount || 0);
-    const usdtAutoBonus = isUsdtDeposit ? +(depAmt * 0.05).toFixed(2) : 0;
-    if (usdtAutoBonus > 0) dep.usdtBonus = usdtAutoBonus;
+    const presetBonusTable: Record<number, number> = {
+      100: 2,
+      500: 50,
+      1000: 100,
+      2000: 100,
+      5000: 500,
+      10000: 1000,
+      20000: 1000,
+      50000: 5000
+    };
+    const autoDepositBonus =
+      depAmt >= 100
+        ? presetBonusTable[Math.round(depAmt)] ?? +(depAmt * 0.02).toFixed(2)
+        : 0;
+    const autoBonusTurnover = +(autoDepositBonus * 10).toFixed(2);
+    const usdtAutoBonus = autoDepositBonus;
+    if (autoDepositBonus > 0) dep.usdtBonus = autoDepositBonus;
+    dep.bonusAmount = autoDepositBonus;
+    dep.bonusTurnover = autoBonusTurnover;
 
     const uIdx = store.users.findIndex(
       (u) => u.id === dep.userId || u.uid === dep.userId || (dep.userPhone && normalizePhoneServer(u.phone || '') === normalizePhoneServer(dep.userPhone))
@@ -1455,7 +1472,7 @@ async function startServer() {
         }
       }
 
-      targetUser.balance = +(Number(targetUser.balance || 0) + depAmt + usdtAutoBonus + giftBonusCredit).toFixed(2);
+      targetUser.balance = +(Number(targetUser.balance || 0) + depAmt + autoDepositBonus + giftBonusCredit).toFixed(2);
       targetUser.exp = Number(targetUser.exp || 0) + depAmt;
       targetUser.totalDeposited = +(Number(targetUser.totalDeposited || 0) + depAmt).toFixed(2);
       const depTimeMs = Number(dep.createdAtMs || Date.now());
@@ -1469,7 +1486,7 @@ async function startServer() {
       if (targetUser.isDemo === true) {
         dep.isDemo = true;
       } else {
-        targetUser.turnoverRequired = +(Number(targetUser.turnoverRequired || 0) + depAmt + giftBonusTurnover).toFixed(2);
+        targetUser.turnoverRequired = +(Number(targetUser.turnoverRequired || 0) + depAmt + autoBonusTurnover + giftBonusTurnover).toFixed(2);
       }
       targetUser.updatedAt = Date.now();
       updatedUser = targetUser;
@@ -1616,6 +1633,210 @@ async function startServer() {
       return res.json({ success: true, deposit: dep });
     }
     res.status(400).json({ success: false, message: 'Invalid deposit status' });
+  });
+
+  // 1b. Unique-Link Mobile Wallet Checkout Sessions (Nagad & bKash Send Money)
+  const DEFAULT_MANUAL_PAY_NUMBER = '01874467510';
+  const PAY_SESSION_TTL_MS = 10 * 60 * 1000;
+  const SERVER_DEPOSIT_BONUS_MAP: Record<number, number> = {
+    100: 2,
+    500: 50,
+    1000: 100,
+    2000: 100,
+    5000: 500,
+    10000: 1000,
+    20000: 1000,
+    50000: 5000
+  };
+  const computeServerDepositBonus = (amt: number): number => {
+    const clean = Math.round(Number(amt) || 0);
+    if (clean < 100) return 0;
+    if (SERVER_DEPOSIT_BONUS_MAP[clean] !== undefined) return SERVER_DEPOSIT_BONUS_MAP[clean];
+    return +(clean * 0.02).toFixed(2);
+  };
+  const resolveManualPayNumberServer = (method: 'Nagad' | 'bKash', gatewayId?: string): string => {
+    const gateways: any[] = Array.isArray(store.settings?.paymentGateways) ? store.settings.paymentGateways : [];
+    const targetType = method === 'Nagad' ? 'nagad' : 'bkash';
+    const gw =
+      (gatewayId ? gateways.find((g: any) => g && g.id === gatewayId) : null) ||
+      gateways.find((g: any) => g && g.active && g.type === targetType && String(g.accountNumber || '').trim());
+    const gwNum = String(gw?.accountNumber || '').trim();
+    if (gwNum) return gwNum;
+    const settingNum = String(
+      method === 'Nagad' ? store.settings?.nagadNumber || '' : store.settings?.bkashNumber || ''
+    ).trim();
+    return settingNum || DEFAULT_MANUAL_PAY_NUMBER;
+  };
+  const sanitizePaySession = (dep: any) => {
+    const nowMs = Date.now();
+    const createdAtMs = Number(dep.createdAtMs) || nowMs;
+    const expiresAtMs = Number(dep.expiresAtMs) || createdAtMs + PAY_SESSION_TTL_MS;
+    const trxSubmitted = Boolean(dep.trxSubmitted || (dep.trxId && dep.trxId !== dep.orderId && dep.status !== 'pending'));
+    const bAmt = typeof dep.bonusAmount === 'number' ? dep.bonusAmount : computeServerDepositBonus(Number(dep.amount || 0));
+    const bTurn = typeof dep.bonusTurnover === 'number' ? dep.bonusTurnover : +(bAmt * 10).toFixed(2);
+    return {
+      orderId: String(dep.orderId || dep.id),
+      method: dep.method === 'bKash' ? 'bKash' : 'Nagad',
+      channel: String(dep.channel || dep.method || 'Nagad'),
+      amount: Number(dep.amount || 0),
+      bonusAmount: bAmt,
+      bonusTurnover: bTurn,
+      payNumber: String(dep.payNumber || resolveManualPayNumberServer(dep.method === 'bKash' ? 'bKash' : 'Nagad', dep.gatewayId)),
+      status: (dep.status || 'pending') as 'pending' | 'processing' | 'approved' | 'rejected',
+      trxSubmitted,
+      ...(trxSubmitted && dep.trxId ? { trxId: String(dep.trxId) } : {}),
+      ...(dep.rejectionReason ? { rejectionReason: String(dep.rejectionReason) } : {}),
+      checkoutUrl: `#/pay/${encodeURIComponent(String(dep.orderId || dep.id))}`,
+      createdAtMs,
+      expiresAtMs,
+      expired: !trxSubmitted && dep.status === 'pending' && nowMs > expiresAtMs
+    };
+  };
+
+  app.post('/api/pay-session/create', (req, res) => {
+    if (store.settings.depositEnabled === false) {
+      return res.status(403).json({ success: false, message: 'Deposit system is currently paused by Administrator' });
+    }
+    const { amount, method, gatewayId, channel, userId, uid, userPhone } = req.body || {};
+    const numAmt = Number(amount);
+    if (!Number.isFinite(numAmt) || numAmt < 100 || numAmt > 100000) {
+      return res.status(400).json({ success: false, message: 'Deposit amount must be between ৳100 and ৳100,000' });
+    }
+    const methodClean: 'Nagad' | 'bKash' = String(method || '').toLowerCase() === 'bkash' ? 'bKash' : 'Nagad';
+    const cleanAmt = +numAmt.toFixed(2);
+    const nowMs = Date.now();
+    const dateStamp = new Date(nowMs).toISOString().slice(2, 10).replace(/-/g, '');
+    const uniqueSuffix = crypto.randomBytes(4).toString('hex').toUpperCase();
+    const orderId = `DW${dateStamp}${uniqueSuffix}`;
+    const payNumber = resolveManualPayNumberServer(methodClean, gatewayId ? String(gatewayId) : undefined);
+    const bonusAmount = computeServerDepositBonus(cleanAmt);
+    const bonusTurnover = +(bonusAmount * 10).toFixed(2);
+    const resolvedChannel = String(channel || `${methodClean} Send Money`).trim();
+    const targetUser = findUserServer(userId, uid, userPhone);
+    const isDemoUser = Boolean(targetUser?.isDemo);
+
+    const newDep: any = {
+      id: orderId,
+      orderId,
+      sessionId: orderId,
+      ...(gatewayId ? { gatewayId: String(gatewayId) } : {}),
+      userId: String(userId || targetUser?.id || 'guest'),
+      userPhone: String(userPhone || targetUser?.phone || uid || 'Wallet').trim(),
+      method: methodClean,
+      channel: resolvedChannel,
+      amount: cleanAmt,
+      bonusAmount,
+      bonusTurnover,
+      payNumber,
+      senderNumber: String(userPhone || targetUser?.phone || uid || 'Wallet').trim(),
+      trxId: '',
+      trxSubmitted: false,
+      status: 'pending',
+      checkoutUrl: `#/pay/${orderId}`,
+      expiresAtMs: nowMs + PAY_SESSION_TTL_MS,
+      ...(isDemoUser ? { isDemo: true } : {}),
+      createdAtMs: nowMs,
+      time: new Date(nowMs).toISOString().replace('T', ' ').slice(0, 19)
+    };
+
+    store.deposits = [
+      newDep,
+      ...(store.deposits || []).filter((d: any) => d.id !== newDep.id && d.orderId !== newDep.orderId)
+    ];
+    saveStore(store);
+    patchFirestoreDoc('deposits', String(newDep.id), newDep).catch(() => false);
+
+    return res.json({
+      success: true,
+      orderId,
+      checkoutUrl: `#/pay/${orderId}`,
+      session: sanitizePaySession(newDep),
+      deposit: newDep
+    });
+  });
+
+  app.get('/api/pay-session/:orderId', (req, res) => {
+    const rawId = String(req.params.orderId || '').trim();
+    if (!/^[A-Za-z0-9_-]{6,64}$/.test(rawId)) {
+      return res.status(400).json({ success: false, message: 'Invalid payment order ID' });
+    }
+    const dep = (store.deposits || []).find(
+      (d: any) => d && (d.orderId === rawId || d.id === rawId || d.sessionId === rawId)
+    );
+    if (!dep) {
+      return res.status(404).json({ success: false, message: 'Payment link not found or expired' });
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json({ success: true, session: sanitizePaySession(dep) });
+  });
+
+  app.post('/api/pay-session/:orderId/submit-trx', (req, res) => {
+    const rawId = String(req.params.orderId || '').trim();
+    if (!/^[A-Za-z0-9_-]{6,64}$/.test(rawId)) {
+      return res.status(400).json({ success: false, message: 'Invalid payment order ID' });
+    }
+    const cleanTrx = String(req.body?.trxId || '')
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9_-]/g, '');
+    if (cleanTrx.length < 6 || cleanTrx.length > 32) {
+      return res.status(400).json({ success: false, message: 'Enter a valid Transaction ID (6-32 characters)' });
+    }
+
+    const dep = (store.deposits || []).find(
+      (d: any) => d && (d.orderId === rawId || d.id === rawId || d.sessionId === rawId)
+    );
+    if (!dep) {
+      return res.status(404).json({ success: false, message: 'Payment order not found' });
+    }
+    if (dep.status === 'approved') {
+      return res.json({ success: true, alreadyApproved: true, session: sanitizePaySession(dep), deposit: dep });
+    }
+    if (dep.status === 'rejected') {
+      return res.status(400).json({ success: false, message: 'This payment order was already declined' });
+    }
+    const nowMs = Date.now();
+    const expiresAtMs = Number(dep.expiresAtMs || Number(dep.createdAtMs || nowMs) + PAY_SESSION_TTL_MS);
+    if (!dep.trxSubmitted && nowMs > expiresAtMs) {
+      return res.status(400).json({ success: false, message: 'Payment session expired. Please create a new order.' });
+    }
+
+    const duplicate = (store.deposits || []).find(
+      (d: any) =>
+        d &&
+        d.id !== dep.id &&
+        d.orderId !== dep.orderId &&
+        String(d.trxId || '').trim().toUpperCase() === cleanTrx &&
+        (d.status === 'approved' || d.status === 'processing')
+    );
+    if (duplicate) {
+      return res.status(409).json({
+        success: false,
+        message: 'This Transaction ID has already been submitted. Please check your TrxID.'
+      });
+    }
+
+    dep.trxId = cleanTrx;
+    dep.trxSubmitted = true;
+    dep.submittedAtMs = nowMs;
+    dep.status = 'processing';
+
+    let autoCompleted = false;
+    if (dep.isDemo) {
+      completeDepositOnServer(dep, true);
+      autoCompleted = true;
+    } else {
+      saveStore(store);
+      patchFirestoreDoc('deposits', String(dep.id), dep).catch(() => false);
+    }
+
+    console.log(`[PAY SESSION TRX] Order ${dep.orderId} (${dep.method} ৳${dep.amount}) TrxID=${cleanTrx}${autoCompleted ? ' • DEMO AUTO' : ''}`);
+    return res.json({
+      success: true,
+      autoCompleted,
+      session: sanitizePaySession(dep),
+      deposit: dep
+    });
   });
 
   // 2. Users & Strict Auth API (Centrally maintained, O(1) indexed lookup)
@@ -2842,6 +3063,16 @@ async function startServer() {
     }
     saveStore(store);
     patchFirestoreDoc('withdraws', String(newWd.id), newWd).catch(() => false);
+    if (!isDemoUser && newWd.userId && newWd.userId !== 'guest') {
+      pushUserNotificationServer({
+        id: `notif_wd_req_${newWd.id}`,
+        userId: String(newWd.userId),
+        title: 'Apply for withdrawal',
+        message: 'Your withdrawal request has been sent',
+        type: 'system',
+        createdAtMs: nowMs
+      }).catch(() => null);
+    }
     res.json({
       success: true,
       autoCompleted: isDemoUser,
@@ -2887,6 +3118,9 @@ async function startServer() {
       wd.payoutTrxId = payoutTrxId.trim();
     }
     if (status === 'rejected') {
+      if (prevStatus !== 'rejected') {
+        (wd as any).rejectedAtMs = Date.now();
+      }
       if (skipAutoRefund === true) {
         (wd as any).skipAutoRefund = true;
         if ((wd as any).manualBalanceDelta === undefined) {
@@ -2912,9 +3146,76 @@ async function startServer() {
         patchFirestoreDoc('users', String(store.users[uIdx].id), store.users[uIdx]).catch(() => false);
       }
     }
+    if (status === 'completed' && prevStatus !== 'completed' && wd.userId) {
+      pushUserNotificationServer({
+        id: `notif_wd_app_${wd.id}`,
+        userId: String(wd.userId),
+        title: 'Notification of cash withdrawal',
+        message:
+          'Your withdrawal has been approved and the funds have been transferred. Please check this. The arrival of funds will be delayed on public holidays',
+        type: 'system',
+        createdAtMs: Date.now()
+      }).catch(() => null);
+    } else if (status === 'rejected' && prevStatus !== 'rejected' && prevStatus !== 'completed' && wd.userId) {
+      const orderRef = String(wd.orderId || wd.id);
+      const methodLabel = wd.method === 'USDT' ? 'USDT' : 'E-Wallet';
+      pushUserNotificationServer({
+        id: `notif_wd_ret_${wd.id}`,
+        userId: String(wd.userId),
+        title: 'Withdrawal returned',
+        message: `Your ${methodLabel} withdrawal order ${orderRef} (amount ৳${Number(wd.amount || 0).toFixed(2)}) has been returned.${
+          skipAutoRefund === true ? '' : ' The funds are back in your wallet balance.'
+        }`,
+        reason: wd.userMessage || wd.rejectionReason || wd.adminNote,
+        type: 'system',
+        createdAtMs: Date.now()
+      }).catch(() => null);
+    }
     patchFirestoreDoc('withdraws', String(wd.id), wd).catch(() => false);
     saveStore(store);
     res.json({ success: true, withdraw: wd });
+  });
+
+  app.post('/api/withdraws/urge', async (req, res) => {
+    const { id } = req.body || {};
+    const lookup = String(id || '').trim();
+    if (!lookup) {
+      return res.status(400).json({ success: false, message: 'Withdraw ID is required' });
+    }
+    let wd: any = (store.withdraws || []).find((w) => w.id === lookup || w.orderId === lookup);
+    if (!wd) {
+      wd = await getFirestoreDoc('withdraws', lookup).catch(() => null);
+      if (wd) {
+        store.withdraws = [wd, ...(store.withdraws || []).filter((w) => w.id !== wd.id)];
+      }
+    }
+    if (!wd) {
+      return res.status(404).json({ success: false, message: 'Withdraw order not found' });
+    }
+    if (wd.status !== 'pending' && wd.status !== 'processing') {
+      return res.status(400).json({ success: false, message: 'Only pending or processing withdrawals can be urged' });
+    }
+    const nowMs = Date.now();
+    const cooldownMs = 10 * 60 * 1000;
+    const prevUrgedAt = Number(wd.urgedAtMs || 0);
+    if (prevUrgedAt > 0 && nowMs - prevUrgedAt < cooldownMs) {
+      const waitMin = Math.max(1, Math.ceil((cooldownMs - (nowMs - prevUrgedAt)) / 60000));
+      return res.json({
+        success: false,
+        cooldown: true,
+        message: `Priority review already requested. Try again in ${waitMin} min.`,
+        withdraw: wd
+      });
+    }
+    wd.urgedAtMs = nowMs;
+    wd.urgeCount = Math.max(0, Number(wd.urgeCount || 0)) + 1;
+    patchFirestoreDoc('withdraws', String(wd.id), wd).catch(() => false);
+    saveStore(store);
+    res.json({
+      success: true,
+      message: 'Priority review sent! Your withdrawal order has been marked urgent.',
+      withdraw: wd
+    });
   });
 
   app.post('/api/withdraws/adjust-balance', async (req, res) => {
@@ -2980,10 +3281,216 @@ async function startServer() {
     });
   });
 
-  // 3. Customer Service Password Recovery Requests
-  // "ar keo password vule gele customer service e kotha bole password nite parbe"
+  // 3. Customer Service Password Recovery & Self-Service Verification Code Reset
+  const forgotPasswordOtps = new Map<
+    string,
+    {
+      codeHash: string;
+      otpCodePlain: string;
+      salt: string;
+      userId: string;
+      expiresAt: number;
+      attempts: number;
+      lastSentAt: number;
+    }
+  >();
+
+  app.post('/api/auth/forgot-password/send-code', async (req, res) => {
+    const rawPhone = String(req.body?.phone || '').trim();
+    const normPhone = normalizePhoneServer(rawPhone);
+    if (!normPhone || !isValidBdPhoneServer(normPhone)) {
+      return res.status(400).json({ success: false, message: 'Please enter a valid mobile number.' });
+    }
+    if (normPhone === '0199') {
+      return res.status(403).json({ success: false, message: 'Administrator password cannot be reset from this form.' });
+    }
+
+    let target = store.users.find((u: any) => normalizePhoneServer(u.phone || '') === normPhone);
+    if (!target) {
+      const fbUsers = await listFirestoreCollection('users', 400).catch(() => []);
+      for (const item of fbUsers) {
+        const candidate = { ...item.data, id: String(item.data?.id || item.id) };
+        if (!store.users.some((u: any) => u.id === candidate.id)) {
+          store.users.push(candidate);
+        }
+      }
+      target = store.users.find((u: any) => normalizePhoneServer(u.phone || '') === normPhone);
+    }
+
+    if (!target) {
+      return res.status(404).json({
+        success: false,
+        message: 'No registered account found for this phone number.'
+      });
+    }
+    if (target.role === 'ADMIN') {
+      return res.status(403).json({ success: false, message: 'Administrator password cannot be reset from this form.' });
+    }
+    if (target.isBanned) {
+      return res.status(403).json({
+        success: false,
+        message: 'This account has been suspended. Please contact Customer Support.'
+      });
+    }
+
+    const now = Date.now();
+    const existingOtp = forgotPasswordOtps.get(normPhone);
+    if (existingOtp && now - existingOtp.lastSentAt < 45_000) {
+      const waitSec = Math.max(1, Math.ceil((45_000 - (now - existingOtp.lastSentAt)) / 1000));
+      return res.status(429).json({
+        success: false,
+        message: `Please wait ${waitSec}s before requesting another verification code.`
+      });
+    }
+
+    if (forgotPasswordOtps.size >= 10_000) {
+      for (const [k, v] of forgotPasswordOtps.entries()) {
+        if (v.expiresAt <= now) forgotPasswordOtps.delete(k);
+      }
+      if (forgotPasswordOtps.size >= 10_000) {
+        const firstKey = forgotPasswordOtps.keys().next().value;
+        if (firstKey) forgotPasswordOtps.delete(firstKey);
+      }
+    }
+
+    const codePlain = String(crypto.randomInt(100000, 1000000));
+    const salt = crypto.randomBytes(16).toString('hex');
+    const codeHash = sha256HexServer(`${salt}:${codePlain}`);
+    const expiresAt = now + 10 * 60 * 1000;
+
+    forgotPasswordOtps.set(normPhone, {
+      codeHash,
+      otpCodePlain: codePlain,
+      salt,
+      userId: String(target.id),
+      expiresAt,
+      attempts: 0,
+      lastSentAt: now
+    });
+
+    const reqId = `pw_${now}_${crypto.randomBytes(3).toString('hex')}`;
+    const ticket = {
+      id: reqId,
+      phone: normPhone,
+      note: 'Verification code requested via Forgot Password page',
+      status: 'pending',
+      time: new Date(now).toLocaleString()
+    };
+    store.passwordRequests = [
+      ticket,
+      ...store.passwordRequests.filter((r: any) => !(normalizePhoneServer(r.phone || '') === normPhone && r.status === 'pending'))
+    ].slice(0, 300);
+    saveStore(store);
+
+    return res.json({
+      success: true,
+      cooldownSeconds: 60,
+      expiresInSeconds: 600,
+      message: 'Verification code issued! Contact 24/7 Support or Admin to receive your 6-digit code.'
+    });
+  });
+
+  app.post('/api/auth/forgot-password/reset', async (req, res) => {
+    const rawPhone = String(req.body?.phone || '').trim();
+    const normPhone = normalizePhoneServer(rawPhone);
+    const nextPassword = String(req.body?.newPassword || '').trim();
+    const cleanCode = String(req.body?.verificationCode || '').replace(/\D/g, '').trim();
+
+    if (!normPhone || !isValidBdPhoneServer(normPhone)) {
+      return res.status(400).json({ success: false, message: 'Please enter a valid mobile number.' });
+    }
+    if (normPhone === '0199') {
+      return res.status(403).json({ success: false, message: 'Administrator password cannot be reset from this form.' });
+    }
+    if (!/^(?=.*[A-Za-z])(?=.*\d).{8,64}$/.test(nextPassword)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must be at least 8 characters and include both letters and numbers.'
+      });
+    }
+    if (!/^\d{6}$/.test(cleanCode)) {
+      return res.status(400).json({ success: false, message: 'Please enter a valid 6-digit verification code.' });
+    }
+
+    const otpRec = forgotPasswordOtps.get(normPhone);
+    const now = Date.now();
+    if (!otpRec || otpRec.expiresAt <= now) {
+      if (otpRec) forgotPasswordOtps.delete(normPhone);
+      return res.status(400).json({
+        success: false,
+        message: 'Verification code has expired or was not requested. Please tap Send first.'
+      });
+    }
+
+    otpRec.attempts += 1;
+    if (otpRec.attempts > 5) {
+      forgotPasswordOtps.delete(normPhone);
+      return res.status(429).json({
+        success: false,
+        message: 'Too many invalid attempts. Please request a new verification code.'
+      });
+    }
+
+    const candidateHash = sha256HexServer(`${otpRec.salt}:${cleanCode}`);
+    const match =
+      candidateHash.length === otpRec.codeHash.length &&
+      crypto.timingSafeEqual(Buffer.from(candidateHash, 'utf8'), Buffer.from(otpRec.codeHash, 'utf8'));
+
+    if (!match) {
+      const remaining = Math.max(0, 5 - otpRec.attempts);
+      return res.status(400).json({
+        success: false,
+        message: remaining > 0 ? `Invalid verification code (${remaining} attempts remaining).` : 'Invalid verification code.'
+      });
+    }
+
+    forgotPasswordOtps.delete(normPhone);
+
+    const target = findUserServer(otpRec.userId, undefined, normPhone);
+    if (!target || target.role === 'ADMIN') {
+      return res.status(404).json({ success: false, message: 'Account not found.' });
+    }
+    if (target.isBanned) {
+      return res.status(403).json({ success: false, message: 'This account has been suspended.' });
+    }
+
+    target.loginPassword = nextPassword;
+    target.loginPasswordHash = sha256HexServer(nextPassword);
+    target.updatedAt = now;
+
+    store.passwordRequests = store.passwordRequests.map((r: any) =>
+      normalizePhoneServer(r.phone || '') === normPhone && r.status === 'pending'
+        ? { ...r, status: 'resolved', note: 'Reset completed via verification code' }
+        : r
+    );
+
+    saveStore(store);
+    patchFirestoreDoc('users', String(target.id), target).catch(() => false);
+
+    return res.json({
+      success: true,
+      message: 'Password reset successfully! You can now log in with your new password.'
+    });
+  });
+
   app.get('/api/password-requests', (req, res) => {
-    res.json({ success: true, requests: store.passwordRequests });
+    if (!isAuthorizedAdminRequest(req, store.settings)) {
+      return res.status(403).json({ success: false, message: 'Admin authorization required' });
+    }
+    const now = Date.now();
+    const enriched = (store.passwordRequests || []).map((r: any) => {
+      const normP = normalizePhoneServer(String(r?.phone || ''));
+      const activeOtp = normP ? forgotPasswordOtps.get(normP) : undefined;
+      if (r?.status === 'pending' && activeOtp && activeOtp.expiresAt > now) {
+        return {
+          ...r,
+          otpCode: activeOtp.otpCodePlain,
+          otpExpiresAtMs: activeOtp.expiresAt
+        };
+      }
+      return r;
+    });
+    res.json({ success: true, requests: enriched });
   });
 
   app.post('/api/password-requests', (req, res) => {
@@ -3001,7 +3508,7 @@ async function startServer() {
       time: new Date().toLocaleString()
     };
 
-    store.passwordRequests = [newReq, ...store.passwordRequests];
+    store.passwordRequests = [newReq, ...store.passwordRequests].slice(0, 300);
     saveStore(store);
 
     res.json({
@@ -3023,10 +3530,16 @@ async function startServer() {
 
     reqItem.status = 'resolved';
     if (tempPassword) {
-      reqItem.tempPassword = tempPassword;
-      const user = store.users.find((u) => u.phone === reqItem.phone);
-      if (user) {
-        user.loginPassword = tempPassword;
+      const nextPass = String(tempPassword).trim();
+      reqItem.tempPassword = nextPass;
+      const normReqPhone = normalizePhoneServer(reqItem.phone || '');
+      const user = store.users.find((u) => normalizePhoneServer(u.phone || '') === normReqPhone || u.phone === reqItem.phone);
+      if (user && user.role !== 'ADMIN') {
+        user.loginPassword = nextPass;
+        user.loginPasswordHash = sha256HexServer(nextPass);
+        user.updatedAt = Date.now();
+        forgotPasswordOtps.delete(normReqPhone);
+        patchFirestoreDoc('users', String(user.id), user).catch(() => false);
       }
     }
 
@@ -3300,6 +3813,258 @@ async function startServer() {
     store.wingoBets = [sanitizedBet, ...store.wingoBets.filter((x) => x.id !== sanitizedBet.id)].slice(0, 500);
     saveStore(store);
     res.json({ success: true, bet: sanitizedBet });
+  });
+
+  // 5C. Energy Boost Panel API (mirrors GetPanel structure synced with live WinGo rounds & pool)
+  app.get('/api/energy/panel', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const gameCodeRaw = String(req.query.gameCode || '').trim();
+    const modeRaw = String(req.query.mode || '').trim().toLowerCase();
+    const codeToMode: Record<string, '30s' | '1m' | '3m' | '5m'> = {
+      WinGo_30S: '30s',
+      WinGo_1M: '1m',
+      WinGo_3M: '3m',
+      WinGo_5M: '5m'
+    };
+    const modeToCode: Record<string, string> = {
+      '30s': 'WinGo_30S',
+      '1m': 'WinGo_1M',
+      '3m': 'WinGo_3M',
+      '5m': 'WinGo_5M'
+    };
+    const mode: '30s' | '1m' | '3m' | '5m' =
+      codeToMode[gameCodeRaw] ||
+      (['30s', '1m', '3m', '5m'].includes(modeRaw) ? (modeRaw as any) : '30s');
+    const gameCode = modeToCode[mode];
+    const durMap: Record<string, number> = { '30s': 30, '1m': 60, '3m': 180, '5m': 300 };
+    const dur = durMap[mode] || 30;
+    const nowSec = Math.floor(Date.now() / 1000);
+    const computedRem = dur - (nowSec % dur);
+    const timeRemaining = req.query.timeRemaining !== undefined
+      ? Math.max(0, Math.min(dur, Number(req.query.timeRemaining) || computedRem))
+      : computedRem;
+
+    let periodNumber = String(req.query.period || '').trim();
+    if (!periodNumber) {
+      const d = new Date();
+      const ymd = d.toISOString().slice(0, 10).replace(/-/g, '');
+      const utcSecOfDay = d.getUTCHours() * 3600 + d.getUTCMinutes() * 60 + d.getUTCSeconds();
+      const dailyIdx = Math.floor(utcSecOfDay / dur) + 1;
+      const offset = mode === '30s' ? 50000 : mode === '1m' ? 10000 : mode === '3m' ? 20000 : 30000;
+      periodNumber = `${ymd}1000${String(offset + dailyIdx).padStart(5, '0')}`;
+    }
+
+    const userId = String(req.query.userId || '').trim();
+    const roundNumberBets = (store.wingoBets || []).filter(
+      (b: any) => b.periodNumber === periodNumber && b.mode === mode && b.type === 'number'
+    );
+    const poolByDigit = new Array(10).fill(0);
+    let userWager = 0;
+    let userNumBetCount = 0;
+
+    for (const b of roundNumberBets) {
+      const d = Number(b.value);
+      const amt = Math.max(0, Number(b.totalAmount) || 0);
+      if (Number.isInteger(d) && d >= 0 && d <= 9) {
+        poolByDigit[d] += amt;
+      }
+      if (userId && b.userId === userId) {
+        userNumBetCount += 1;
+        userWager += amt;
+      }
+    }
+
+    const isLocked = timeRemaining <= 5;
+    const isFinalBoost = timeRemaining > 5 && timeRemaining <= 8;
+    const lockSec = Math.max(0, dur - 5);
+    const effectiveElapsed = isLocked ? lockSec : Math.max(0, dur - timeRemaining);
+    const bucketSize = 5;
+    const curBucket = effectiveElapsed < 5 ? 0 : Math.floor(effectiveElapsed / bucketSize);
+    const prevBucket = curBucket <= 1 ? 0 : curBucket - 1;
+
+    const hashSeedFn = (str: string) => {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return h >>> 0;
+    };
+    const unitFn = (s: number) => {
+      const x = Math.sin(s * 0.0001 + 1.2345) * 43758.5453;
+      return x - Math.floor(x);
+    };
+
+    const snapFor = (bucket: number) => {
+      if (bucket <= 0) {
+        return [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((d, idx) => ({
+          digit: d,
+          sharePct: 10,
+          rank: idx + 1,
+          poolAmount: poolByDigit[d] || 0
+        }));
+      }
+      const weights = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => {
+        const baseAffinity = 0.65 + unitFn(hashSeedFn(`${mode}:${periodNumber}:d${d}`)) * 0.9;
+        const step = unitFn(hashSeedFn(`${mode}:${periodNumber}:b${bucket}:d${d}`));
+        const prev = unitFn(hashSeedFn(`${mode}:${periodNumber}:b${Math.max(1, bucket - 1)}:d${d}`));
+        const wave = 0.72 + (step * 0.65 + prev * 0.35) * 0.7;
+        return Math.max(12, Math.round(100 * baseAffinity * wave + (poolByDigit[d] || 0) * 0.14));
+      });
+      const sumW = weights.reduce((a, b) => a + b, 0) || 1;
+      const rawShares = weights.map((w) => (w / sumW) * 100);
+      const floors = rawShares.map((v) => Math.max(4, Math.floor(v)));
+      let rem = 100 - floors.reduce((a, b) => a + b, 0);
+      const byFrac = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].sort(
+        (a, b) => rawShares[b] - Math.floor(rawShares[b]) - (rawShares[a] - Math.floor(rawShares[a]))
+      );
+      let c = 0;
+      while (rem > 0 && c < 20) {
+        floors[byFrac[c % 10]] += 1;
+        rem -= 1;
+        c += 1;
+      }
+      while (rem < 0 && c < 20) {
+        const i = byFrac[9 - (c % 10)];
+        if (floors[i] > 4) {
+          floors[i] -= 1;
+          rem += 1;
+        }
+        c += 1;
+      }
+      const order = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].sort((a, b) => {
+        if (floors[b] !== floors[a]) return floors[b] - floors[a];
+        if (weights[b] !== weights[a]) return weights[b] - weights[a];
+        return a - b;
+      });
+      const ranks = new Array(10).fill(10);
+      order.forEach((d, idx) => {
+        ranks[d] = idx + 1;
+      });
+      return [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => ({
+        digit: d,
+        sharePct: floors[d],
+        rank: ranks[d],
+        poolAmount: poolByDigit[d] || 0
+      }));
+    };
+
+    const curSnap = snapFor(curBucket);
+    const prevSnap = snapFor(prevBucket);
+    const digits = curSnap.map((item) => ({
+      digit: item.digit,
+      sharePct: item.sharePct,
+      rank: item.rank,
+      rankDelta: curBucket === 0 ? 0 : (prevSnap[item.digit]?.rank ?? item.rank) - item.rank,
+      poolAmount: item.poolAmount
+    }));
+    const sortedRank = [...digits].sort((a, b) => a.rank - b.rank);
+    const userEnergy = userNumBetCount > 0 ? Math.min(100, Math.max(10, 10 + Math.floor(userWager / 50))) : 0;
+
+    // Collect recent big winners + fallback masked jackpot entries
+    const recentWonNumberBets = (store.wingoBets || [])
+      .filter((b: any) => b.status === 'won' && b.type === 'number' && Number(b.winAmount || 0) >= 50)
+      .slice(0, 2)
+      .map((b: any) => {
+        const nick = String(b.nickname || b.userId || 'USER').toUpperCase();
+        const masked = nick.length > 4 ? `${nick.slice(0, 4)}****${nick.slice(-3)}` : `${nick}****WIN`;
+        return { maskedUser: masked, amount: +Number(b.winAmount || 0).toFixed(2) };
+      });
+    const fallbackEntries = [
+      { maskedUser: 'YA0Q****WZU', amount: 18618 },
+      { maskedUser: 'C5AK****5I1', amount: 42132 },
+      { maskedUser: 'K3O7****QY2', amount: 28832 },
+      { maskedUser: 'QJSB****M6D', amount: 68674 }
+    ];
+
+    // Try live upstream Energy Boost GetPanel API for real-time numbers every 5s
+    let finalDigits = digits;
+    let dataSource: 'server' | 'upstream' = 'server';
+    try {
+      const randStr = String(Math.floor(100000000000 + Math.random() * 899999999999));
+      const tsNow = Math.floor(Date.now() / 1000);
+      const upstreamUrl = `https://api.ar-lottery01.com/api/Energy/GetPanel?gameCode=${encodeURIComponent(
+        gameCode
+      )}&language=en&random=${randStr}&timestamp=${tsNow}`;
+      const ctrl = new AbortController();
+      const tid = setTimeout(() => ctrl.abort(), 3200);
+      const upResp = await fetch(upstreamUrl, {
+        signal: ctrl.signal,
+        headers: {
+          Accept: 'application/json, text/plain, */*',
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36'
+        }
+      });
+      clearTimeout(tid);
+      if (upResp.ok) {
+        const upText = await upResp.text();
+        if (upText.trim().startsWith('{')) {
+          const upJson = JSON.parse(upText);
+          const upData = upJson?.data || upJson;
+          const rawList =
+            upData?.list ||
+            upData?.digits ||
+            upData?.numberList ||
+            upData?.energyList ||
+            upData?.panelList ||
+            [];
+          if (Array.isArray(rawList) && rawList.length >= 10) {
+            const parsedDigits = rawList
+              .map((entry: any, idx: number) => {
+                const digitNum = Number(
+                  entry?.number ?? entry?.digit ?? entry?.num ?? entry?.code ?? idx
+                );
+                const share = Number(
+                  entry?.sharePct ?? entry?.ratio ?? entry?.percent ?? entry?.percentage ?? entry?.energy ?? 0
+                );
+                const normalizedShare = share > 0 && share <= 1 ? Math.round(share * 100) : Math.round(share);
+                const rnk = Number(entry?.rank ?? entry?.ranking ?? idx + 1);
+                return {
+                  digit: Number.isInteger(digitNum) && digitNum >= 0 && digitNum <= 9 ? digitNum : idx,
+                  sharePct: normalizedShare > 0 ? normalizedShare : 10,
+                  rank: Number.isInteger(rnk) && rnk >= 1 && rnk <= 10 ? rnk : idx + 1,
+                  rankDelta: Number(entry?.rankDelta ?? entry?.delta ?? 0) || 0,
+                  poolAmount: poolByDigit[digitNum] || 0
+                };
+              })
+              .sort((a: any, b: any) => a.digit - b.digit);
+            if (parsedDigits.length === 10) {
+              const allSame = parsedDigits.every((d: any) => d.sharePct === parsedDigits[0].sharePct);
+              if (!allSame || curBucket === 0) {
+                finalDigits = parsedDigits;
+                dataSource = 'upstream';
+              }
+            }
+          }
+        }
+      }
+    } catch {
+      // Gracefully fall back to synced server calculation
+    }
+
+    const finalSortedRank = [...finalDigits].sort((a, b) => a.rank - b.rank);
+
+    res.json({
+      success: true,
+      data: {
+        gameCode,
+        mode,
+        periodNumber,
+        timeRemaining,
+        durationSec: dur,
+        isLocked,
+        isFinalBoost,
+        userEnergy,
+        maxEnergy: 100,
+        digits: finalDigits,
+        hot3: finalSortedRank.slice(0, 3).map((d) => d.digit),
+        cold3: finalSortedRank.slice(-3).reverse().map((d) => d.digit),
+        jackpotFeed: [...recentWonNumberBets, ...fallbackEntries].slice(0, 4),
+        source: dataSource,
+        updatedAt: Date.now()
+      }
+    });
   });
 
   app.post('/api/gift-codes/redeem', (req, res) => {
@@ -4965,25 +5730,35 @@ async function startServer() {
   };
 
   const pushUserNotificationServer = async (params: {
+    id?: string;
     userId: string;
     title: string;
     message: string;
     reason?: string;
     type?: 'turnover' | 'system' | 'bonus';
+    createdAtMs?: number;
   }) => {
     const cleanUid = String(params.userId || '').trim();
     if (!cleanUid) return null;
+    const nowMs = Number(params.createdAtMs) || Date.now();
+    const cleanId =
+      String(params.id || '').trim() ||
+      `notif_${nowMs}_${Math.random().toString(36).slice(2, 7)}`;
     const notif = {
-      id: `notif_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      id: cleanId,
       userId: cleanUid,
       title: String(params.title || 'Deshi Win Support Notice').slice(0, 260),
       message: String(params.message || '').slice(0, 3000),
       ...(params.reason ? { reason: String(params.reason).slice(0, 400) } : {}),
       type: params.type || 'system',
       read: false,
-      time: new Date().toLocaleString()
+      createdAtMs: nowMs,
+      time: new Date(nowMs).toLocaleString()
     };
-    store.notifications = [notif, ...(store.notifications || [])].slice(0, 300);
+    store.notifications = [
+      notif,
+      ...(store.notifications || []).filter((n: any) => n?.id !== cleanId)
+    ].slice(0, 300);
     saveStore(store);
     await patchFirestoreDoc('notifications', notif.id, notif).catch(() => false);
     return notif;
@@ -5429,16 +6204,18 @@ async function startServer() {
   });
 
   app.post('/api/notifications/user', async (req, res) => {
-    const { userId, title, message, reason, type } = req.body || {};
+    const { id, userId, title, message, reason, type, createdAtMs } = req.body || {};
     if (!userId || !String(message || '').trim()) {
       return res.status(400).json({ success: false, message: 'userId and message are required' });
     }
     const notif = await pushUserNotificationServer({
+      ...(id ? { id: String(id) } : {}),
       userId: String(userId),
       title: String(title || 'Deshi Win Notification'),
       message: String(message),
       reason: reason ? String(reason) : undefined,
-      type: type === 'bonus' || type === 'turnover' ? type : 'system'
+      type: type === 'bonus' || type === 'turnover' ? type : 'system',
+      ...(createdAtMs ? { createdAtMs: Number(createdAtMs) } : {})
     });
     res.json({ success: true, notification: notif });
   });
@@ -6240,7 +7017,7 @@ async function startServer() {
     if (!store.wingoHistory || typeof store.wingoHistory !== 'object') {
       store.wingoHistory = {};
     }
-    const merged = mergeWingoHistoryServer(store.wingoHistory[modeParam] || [], incomingList, 500);
+    const merged = mergeWingoHistoryServer(store.wingoHistory[modeParam] || [], incomingList, 2000);
     store.wingoHistory[modeParam] = merged;
     const head = String(merged[0]?.issueNumber || '');
     const count = merged.length;
@@ -6331,7 +7108,7 @@ async function startServer() {
 
   app.get('/api/wingo/history', async (req, res) => {
     const modeParam = String(req.query.mode || '30s').toLowerCase();
-    const limitParam = Math.min(500, Math.max(10, Number(req.query.limit) || 500));
+    const limitParam = Math.min(2000, Math.max(10, Number(req.query.limit) || 2000));
     const cacheKey = `wingo:${modeParam}`;
     const existingCache = lotteryUpstreamCache[cacheKey];
     if (existingCache && existingCache.freshUntil > Date.now() && existingCache.list.length > 0) {
@@ -6375,38 +7152,47 @@ async function startServer() {
               const parsed = JSON.parse(text);
               const list = parsed?.data?.list || parsed?.list || [];
               if (Array.isArray(list) && list.length > 0) {
-                if (list.length < 50) {
+                if (list.length < 500) {
                   try {
                     const seen = new Set(list.map((x: any) => String(x?.issueNumber || x?.issue || '')));
                     const batchSize = list.length <= 12 ? 10 : 50;
-                    const extraResults = await Promise.allSettled(
-                      [2, 3, 4, 5].map((p) =>
-                        fetch(
-                          `https://draw.ar-lottery01.com/WinGo/${segment}/GetHistoryIssuePage.json?pageNo=${p}&pageSize=${batchSize}&ts=${Date.now()}`,
-                          {
-                            headers: {
-                              Accept: 'application/json, text/plain, */*',
-                              'User-Agent':
-                                'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
-                              Referer: 'https://draw.ar-lottery01.com/'
+                    const maxPage = batchSize === 10 ? 50 : 12;
+                    const chunkSize = 10;
+                    for (let start = 2; start <= maxPage && list.length < 500; start += chunkSize) {
+                      const end = Math.min(maxPage, start + chunkSize - 1);
+                      const pages = Array.from({ length: end - start + 1 }, (_, i) => start + i);
+                      const extraResults = await Promise.allSettled(
+                        pages.map((p) =>
+                          fetch(
+                            `https://draw.ar-lottery01.com/WinGo/${segment}/GetHistoryIssuePage.json?pageNo=${p}&pageSize=${batchSize}&ts=${Date.now()}`,
+                            {
+                              headers: {
+                                Accept: 'application/json, text/plain, */*',
+                                'User-Agent':
+                                  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+                                Referer: 'https://draw.ar-lottery01.com/'
+                              }
                             }
-                          }
-                        ).then((r) => (r.ok ? r.text() : ''))
-                      )
-                    );
-                    for (const resp of extraResults) {
-                      if (resp.status !== 'fulfilled' || !resp.value || !resp.value.trim().startsWith('{')) continue;
-                      const pJson = JSON.parse(resp.value);
-                      const extra = pJson?.data?.list || pJson?.list || [];
-                      if (Array.isArray(extra)) {
-                        for (const item of extra) {
-                          const key = String(item?.issueNumber || item?.issue || '');
-                          if (key && !seen.has(key)) {
-                            seen.add(key);
-                            list.push(item);
+                          ).then((r) => (r.ok ? r.text() : ''))
+                        )
+                      );
+                      let addedInChunk = 0;
+                      for (const resp of extraResults) {
+                        if (resp.status !== 'fulfilled' || !resp.value || !resp.value.trim().startsWith('{')) continue;
+                        const pJson = JSON.parse(resp.value);
+                        const extra = pJson?.data?.list || pJson?.list || [];
+                        if (Array.isArray(extra)) {
+                          for (const item of extra) {
+                            const key = String(item?.issueNumber || item?.issue || '');
+                            if (key && !seen.has(key)) {
+                              seen.add(key);
+                              list.push(item);
+                              addedInChunk += 1;
+                            }
                           }
                         }
                       }
+                      if (addedInChunk === 0) break;
                     }
                   } catch {}
                 }
@@ -6425,7 +7211,7 @@ async function startServer() {
 
         const storedHistory = store.wingoHistory?.[modeParam];
         if (Array.isArray(storedHistory) && storedHistory.length > 0) {
-          return { list: storedHistory.slice(0, 500), source: 'cache' };
+          return { list: storedHistory.slice(0, 2000), source: 'cache' };
         }
 
         const cached = lotteryUpstreamCache[cacheKey];
@@ -8177,6 +8963,17 @@ async function startServer() {
             store.users[uIdx].updatedAt = Date.now();
             patchFirestoreDoc('users', String(store.users[uIdx].id), store.users[uIdx]).catch(() => false);
           }
+          if (wd.userId) {
+            pushUserNotificationServer({
+              id: `notif_wd_app_${wd.id}`,
+              userId: String(wd.userId),
+              title: 'Notification of cash withdrawal',
+              message:
+                'Your withdrawal has been approved and the funds have been transferred. Please check this. The arrival of funds will be delayed on public holidays',
+              type: 'system',
+              createdAtMs: Date.now()
+            }).catch(() => null);
+          }
           patchFirestoreDoc('withdraws', String(wd.id), wd).catch(() => false);
           saveStore(store);
         }
@@ -8190,27 +8987,29 @@ async function startServer() {
       ) {
         if (prevSt !== 'rejected' && prevSt !== 'completed') {
           const usrMsg = String(data?.userMessage || reason || 'Withdrawal rejected by channel — balance refunded').trim();
+          const nowMs = Date.now();
           wd.status = 'rejected';
+          wd.rejectedAtMs = nowMs;
           wd.rejectionReason = reason || 'Rejected by Payment Channel';
           wd.adminNote = wd.rejectionReason;
           wd.userMessage = usrMsg;
           const uIdx = store.users.findIndex((u: any) => u.id === wd.userId || u.uid === wd.userId);
           if (uIdx >= 0) {
             store.users[uIdx].balance = +(Number(store.users[uIdx].balance || 0) + Number(wd.amount || 0)).toFixed(2);
-            store.users[uIdx].updatedAt = Date.now();
+            store.users[uIdx].updatedAt = nowMs;
             patchFirestoreDoc('users', String(store.users[uIdx].id), store.users[uIdx]).catch(() => false);
           }
-          const notif = {
-            id: `notif_wd_${Date.now()}`,
-            userId: wd.userId,
-            title: `Withdrawal ৳${wd.amount} Rejected & Refunded`,
-            message: `৳${Number(wd.amount || 0).toFixed(2)} refunded to wallet. ${wd.rejectionReason}`,
+          const orderRef = String(wd.orderId || wd.id);
+          const methodLabel = wd.method === 'USDT' ? 'USDT' : 'E-Wallet';
+          pushUserNotificationServer({
+            id: `notif_wd_ret_${wd.id}`,
+            userId: String(wd.userId),
+            title: 'Withdrawal returned',
+            message: `Your ${methodLabel} withdrawal order ${orderRef} (amount ৳${Number(wd.amount || 0).toFixed(2)}) has been returned. The funds are back in your wallet balance.`,
+            reason: wd.userMessage || wd.rejectionReason,
             type: 'system',
-            read: false,
-            time: new Date().toLocaleString()
-          };
-          store.notifications = [notif, ...(store.notifications || [])].slice(0, 200);
-          patchFirestoreDoc('notifications', notif.id, notif).catch(() => false);
+            createdAtMs: nowMs
+          }).catch(() => null);
           patchFirestoreDoc('withdraws', String(wd.id), wd).catch(() => false);
           saveStore(store);
         }
@@ -8654,7 +9453,7 @@ async function startServer() {
     res.json({ success: true, referral: r });
   });
 
-  // 7b. 25-Stage Invitation Treasure Chests Engine (৳500+ depositing L1 referrals)
+  // 7b. 25-Stage Invitation Treasure Chests Engine (৳500+ deposit & ৳5,000+ betting L1 referrals)
   const PROMOTION_CHEST_MILESTONES: Array<{ target: number; reward: number }> = [
     { target: 1, reward: 50 },
     { target: 2, reward: 80 },
@@ -8684,6 +9483,7 @@ async function startServer() {
   ];
 
   const CHEST_MIN_DEPOSIT_BDT = 500;
+  const CHEST_MIN_BETTING_BDT = 5000;
 
   const computeUserChestTelemetry = (targetUser: any) => {
     const normCode = (v?: unknown) => String(v || '').trim().toUpperCase();
@@ -8698,7 +9498,7 @@ async function startServer() {
       if (u.inviteCode) realByKey.set(normCode(u.inviteCode), u);
     }
 
-    // Index approved deposits per member (real non-demo)
+    // Index approved deposits & recorded betting turnover per member (real non-demo)
     const depTotals = new Map<string, number>();
     for (const d of store.deposits || []) {
       if (!d || d.status !== 'approved' || d.isDemo) continue;
@@ -8707,6 +9507,26 @@ async function startServer() {
       if (d.userId) depTotals.set(normCode(d.userId), (depTotals.get(normCode(d.userId)) || 0) + amt);
       const p = normalizePhoneServer(String(d.userPhone || ''));
       if (p) depTotals.set(`P:${p}`, (depTotals.get(`P:${p}`) || 0) + amt);
+    }
+
+    const betTotals = new Map<string, number>();
+    const addBetTotal = (userKey: unknown, rawAmt: unknown) => {
+      const k = normCode(userKey);
+      const amt = Number(rawAmt || 0);
+      if (!k || amt <= 0) return;
+      betTotals.set(k, (betTotals.get(k) || 0) + amt);
+    };
+    for (const b of store.wingoBets || []) {
+      if (!b || b.isDemo) continue;
+      addBetTotal(b.userId, b.totalAmount ?? b.amount);
+    }
+    for (const b of store.lotteryBets || []) {
+      if (!b || b.isDemo) continue;
+      addBetTotal(b.userId, b.totalAmount ?? b.amount);
+    }
+    for (const b of store.sportsBets || []) {
+      if (!b || b.isDemo) continue;
+      addBetTotal(b.userId, b.stake ?? b.amount ?? b.totalAmount);
     }
 
     const getMemberTotalDeposit = (m: any): number => {
@@ -8718,6 +9538,20 @@ async function startServer() {
         p ? depTotals.get(`P:${p}`) || 0 : 0
       );
       return Math.max(Number(m.totalDeposited || 0), Number(m.depositAmount || 0), ledgerDep);
+    };
+
+    const getMemberTotalBetting = (m: any): number => {
+      if (!m || m.isDemo) return 0;
+      const ledgerBet = Math.max(
+        betTotals.get(normCode(m.id)) || 0,
+        betTotals.get(normCode(m.uid)) || 0
+      );
+      return Math.max(
+        Number(m.turnoverCompleted || 0),
+        Number(m.turnoverAmount || 0),
+        Number(m.totalBet || 0),
+        ledgerBet
+      );
     };
 
     const seenMemberIds = new Set<string>([String(targetUser.id), ...Array.from(myCodes)]);
@@ -8753,8 +9587,9 @@ async function startServer() {
     const qualifiedReferrals = new Set<string>();
     for (const m of l1Members) {
       const dep = getMemberTotalDeposit(m);
+      const bet = getMemberTotalBetting(m);
       const key = String(m.id || m.uid || '');
-      if (dep >= CHEST_MIN_DEPOSIT_BDT && key) {
+      if (dep >= CHEST_MIN_DEPOSIT_BDT && bet >= CHEST_MIN_BETTING_BDT && key) {
         qualifiedReferrals.add(key);
       }
     }
@@ -8762,6 +9597,7 @@ async function startServer() {
     return {
       validDepositingReferrals: qualifiedReferrals.size,
       minDepositRequired: CHEST_MIN_DEPOSIT_BDT,
+      minBettingRequired: CHEST_MIN_BETTING_BDT,
       milestones: PROMOTION_CHEST_MILESTONES
     };
   };
@@ -8870,6 +9706,7 @@ async function startServer() {
         success: true,
         validDepositingReferrals: chestTelemetry.validDepositingReferrals,
         minDepositRequired: chestTelemetry.minDepositRequired,
+        minBettingRequired: chestTelemetry.minBettingRequired,
         milestones: chestTelemetry.milestones,
         claimedPromotionChests: Array.isArray(target.claimedPromotionChests) ? target.claimedPromotionChests : []
       });
@@ -8907,7 +9744,7 @@ async function startServer() {
       if (validRefs < cleanTarget) {
         return res.status(400).json({
           success: false,
-          message: `Need ${cleanTarget} referrals with ৳500+ deposit (${validRefs}/${cleanTarget} unlocked)`
+          message: `Need ${cleanTarget} referrals with ৳500+ deposit & ৳5,000+ betting (${validRefs}/${cleanTarget} unlocked)`
         });
       }
 
@@ -8925,7 +9762,7 @@ async function startServer() {
         userId: String(target.id),
         type: 'chest_reward',
         title: `Invitation Chest +${cleanTarget} Reward`,
-        detail: `Unlocked & claimed treasure chest for ${cleanTarget} referrals (৳500+ deposit each)`,
+        detail: `Unlocked & claimed treasure chest for ${cleanTarget} referrals (৳500+ deposit & ৳5,000+ betting each)`,
         amount: milestone.reward,
         status: 'completed',
         time: formattedTime

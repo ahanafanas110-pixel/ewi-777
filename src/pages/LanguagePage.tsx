@@ -16,7 +16,7 @@ export const LanguagePage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-24">
+    <div className="min-h-screen bg-[#050507] text-zinc-100 pb-24">
       <Header
         title={getTranslation(language, 'language')}
         showBack
@@ -27,16 +27,16 @@ export const LanguagePage: React.FC = () => {
       />
 
       <div className="p-4 space-y-4">
-        <div className="bg-white rounded-3xl p-5 shadow-xs border border-slate-200 space-y-4">
-          <div className="flex items-center gap-3 pb-3 border-b border-slate-200">
-            <div className="w-11 h-11 rounded-2xl bg-cyan-50 border border-cyan-200 text-cyan-700 flex items-center justify-center">
+        <div className="bg-[#0D0D12] rounded-3xl p-5 shadow-xs border border-white/[0.09] space-y-4">
+          <div className="flex items-center gap-3 pb-3 border-b border-white/[0.09]">
+            <div className="w-11 h-11 rounded-2xl bg-violet-500/12 border border-violet-500/28 text-violet-400 flex items-center justify-center">
               <Globe className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-sm font-black text-slate-900">
+              <h2 className="text-sm font-black text-zinc-100">
                 {getTranslation(language, 'selectDisplayLanguage')}
               </h2>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-zinc-400">
                 {getTranslation(language, 'choosePreferredLanguage')}
               </p>
             </div>
@@ -50,8 +50,8 @@ export const LanguagePage: React.FC = () => {
                   onClick={() => handleSelect(opt.code)}
                   className={`w-full min-h-[60px] flex items-center justify-between p-4 rounded-2xl border transition-all ${
                     language === opt.code
-                      ? 'border-cyan-600 bg-cyan-50/70 text-cyan-800 shadow-xs'
-                      : 'border-slate-200 hover:bg-slate-50 text-slate-700'
+                      ? 'border-cyan-600 bg-violet-500/15 text-violet-400 shadow-xs'
+                      : 'border-white/[0.09] hover:bg-white/[0.06] text-zinc-300'
                   }`}
                 >
                   <div className="flex items-center gap-3.5 min-w-0">

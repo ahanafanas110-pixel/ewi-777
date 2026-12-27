@@ -255,8 +255,8 @@ export const EwiWinGo: React.FC = () => {
   const remSecs = periodInfo.timeRemaining % 60;
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-24">
-      <div className="sticky top-0 z-30 bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] text-white px-4 py-3 flex items-center justify-between shadow-md">
+    <div className="min-h-screen bg-[#050507] text-zinc-100 pb-24">
+      <div className="sticky top-0 z-30 bg-gradient-to-r from-[#08080C] via-[#101018] to-[#13131C] text-white px-4 py-3 flex items-center justify-between shadow-md">
         <button
           type="button"
           onClick={() => goBack('home')}
@@ -267,7 +267,7 @@ export const EwiWinGo: React.FC = () => {
         </button>
         <div className="flex flex-col items-center justify-center">
           <Ewi777Logo height={38} logoUrl={adminSettings.appLogoUrl} />
-          <div className="text-[10px] font-bold text-cyan-100 mt-0.5">
+          <div className="text-[10px] font-bold text-zinc-300 mt-0.5">
             Deshi WinGo • Min ৳10
           </div>
         </div>
@@ -284,13 +284,13 @@ export const EwiWinGo: React.FC = () => {
       </div>
 
       <div className="p-3.5 space-y-3.5">
-        <div className="bg-white rounded-2xl px-4 py-3 border border-slate-200 flex items-center justify-between shadow-xs">
+        <div className="bg-[#0D0D12] rounded-2xl px-4 py-3 border border-white/[0.09] flex items-center justify-between shadow-xs">
           <div>
-            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
               Playable Balance
             </div>
             <div className="flex items-center gap-2 flex-wrap">
-              <div className="text-xl font-black text-slate-900 tabular-nums">
+              <div className="text-xl font-black text-zinc-100 tabular-nums">
                 ৳{Math.max(0, (user.balance || 0) - (user.lockedBalance || 0)).toFixed(2)}
               </div>
             </div>
@@ -301,13 +301,13 @@ export const EwiWinGo: React.FC = () => {
               setActiveTab('deposit');
               window.location.hash = '#/deposit';
             }}
-            className="px-4 py-2 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs shadow-sm active:scale-95"
+            className="px-4 py-2 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-xs shadow-sm active:scale-95"
           >
             Deposit
           </button>
         </div>
 
-        <div className="bg-white rounded-2xl p-1.5 border border-slate-200 grid grid-cols-4 gap-1.5 shadow-2xs">
+        <div className="bg-[#0D0D12] rounded-2xl p-1.5 border border-white/[0.09] grid grid-cols-4 gap-1.5 shadow-2xs">
           {MODES.map((m) => {
             const active = mode === m.id;
             return (
@@ -317,12 +317,12 @@ export const EwiWinGo: React.FC = () => {
                 onClick={() => setMode(m.id)}
                 className={`py-2.5 rounded-xl text-center transition-all active:scale-95 ${
                   active
-                    ? 'bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white shadow-sm'
-                    : 'text-slate-600 hover:bg-cyan-50'
+                    ? 'bg-gradient-to-r from-[#13131C] to-[#21173D] text-white shadow-sm'
+                    : 'text-zinc-400 hover:bg-violet-500/18'
                 }`}
               >
                 <div className="text-xs font-black">{m.sec}</div>
-                <div className={`text-[9px] font-bold ${active ? 'text-cyan-100' : 'text-slate-500'}`}>
+                <div className={`text-[9px] font-bold ${active ? 'text-zinc-300' : 'text-zinc-400'}`}>
                   {m.label}
                 </div>
               </button>
@@ -330,14 +330,14 @@ export const EwiWinGo: React.FC = () => {
           })}
         </div>
 
-        <div className="relative overflow-hidden bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] rounded-3xl p-4 text-white shadow-md flex items-center justify-between gap-3">
+        <div className="relative overflow-hidden bg-gradient-to-r from-[#08080C] via-[#101018] to-[#13131C] rounded-3xl p-4 text-white shadow-md flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="min-w-0">
               <div className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-widest bg-white/15 px-2.5 py-0.5 rounded-full text-amber-200">
                 <Clock className="w-3 h-3" />
                 <span>Deshi WinGo {mode}</span>
               </div>
-              <div className="text-[11px] font-semibold text-cyan-100 mt-1.5 flex items-center gap-1">
+              <div className="text-[11px] font-semibold text-zinc-300 mt-1.5 flex items-center gap-1">
                 <span>Period Number</span>
               </div>
               <div className="text-sm font-mono font-black tracking-wider tabular-nums">
@@ -347,19 +347,19 @@ export const EwiWinGo: React.FC = () => {
           </div>
 
           <div className="text-right">
-            <div className="text-[10px] font-bold text-cyan-100 uppercase tracking-wider mb-1">
+            <div className="text-[10px] font-bold text-zinc-300 uppercase tracking-wider mb-1">
               {isLocked ? 'Drawing...' : 'Time Remaining'}
             </div>
             <div className="flex items-center gap-1 justify-end font-mono text-2xl font-black tabular-nums">
-              <span className="bg-white text-slate-900 px-2 py-1 rounded-xl shadow-xs">
+              <span className="bg-[#0D0D12] text-zinc-100 px-2 py-1 rounded-xl shadow-xs">
                 {String(remMins).padStart(2, '0')}
               </span>
-              <span className="text-cyan-200">:</span>
+              <span className="text-violet-300">:</span>
               <span
                 className={`px-2 py-1 rounded-xl shadow-xs ${
                   isLocked
                     ? 'bg-rose-600 text-white animate-pulse'
-                    : 'bg-white text-slate-900'
+                    : 'bg-[#0D0D12] text-zinc-100'
                 }`}
               >
                 {String(remSecs).padStart(2, '0')}
@@ -368,14 +368,11 @@ export const EwiWinGo: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-white rounded-3xl p-3.5 border border-slate-200 shadow-xs space-y-3 relative">
+        <div className="bg-[#0D0D12] rounded-3xl p-3.5 border border-white/[0.09] shadow-xs space-y-3 relative">
           {isLocked && (
             <div className="absolute inset-0 z-20 bg-slate-950/60 backdrop-blur-[2px] rounded-3xl flex flex-col items-center justify-center text-white">
-              <div className="text-4xl font-black text-cyan-300 tabular-nums animate-bounce">
+              <div className="text-4xl font-black text-violet-300 tabular-nums animate-bounce">
                 {periodInfo.timeRemaining}
-              </div>
-              <div className="text-xs font-black uppercase tracking-widest mt-1">
-                Settling Round...
               </div>
             </div>
           )}
@@ -383,28 +380,28 @@ export const EwiWinGo: React.FC = () => {
           <div className="grid grid-cols-3 gap-2">
             <button
               type="button"
-              onClick={() => openBetDrawer('color', 'green', 'Green', '1.89X')}
-              className="py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow-sm active:scale-95"
+              onClick={() => openBetDrawer('color', 'green', 'Green', '')}
+              className="py-3 rounded-xl bg-gradient-to-b from-emerald-500 to-emerald-700 hover:brightness-105 text-white font-bold text-xs shadow-sm active:scale-95"
             >
-              Green · 1.89X
+              Green
             </button>
             <button
               type="button"
               onClick={() => openBetDrawer('color', 'violet', 'Violet', '4.5X')}
-              className="py-3 rounded-2xl bg-purple-600 hover:bg-purple-500 text-white font-black text-xs shadow-sm active:scale-95"
+              className="py-3 rounded-xl bg-gradient-to-b from-fuchsia-500 via-purple-600 to-indigo-700 hover:brightness-105 text-white font-bold text-xs shadow-sm active:scale-95"
             >
               Violet · 4.5X
             </button>
             <button
               type="button"
-              onClick={() => openBetDrawer('color', 'red', 'Red', '1.89X')}
-              className="py-3 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs shadow-sm active:scale-95"
+              onClick={() => openBetDrawer('color', 'red', 'Red', '')}
+              className="py-3 rounded-xl bg-gradient-to-b from-rose-500 to-rose-700 hover:brightness-105 text-white font-bold text-xs shadow-sm active:scale-95"
             >
-              Red · 1.89X
+              Red
             </button>
           </div>
 
-          <div className="grid grid-cols-5 gap-2.5 place-items-center bg-slate-50/70 p-2.5 rounded-2xl border border-slate-200">
+          <div className="grid grid-cols-5 gap-2.5 place-items-center bg-[#111117]/70 p-2.5 rounded-2xl border border-white/[0.09]">
             {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((num) => (
               <button
                 key={num}
@@ -418,33 +415,33 @@ export const EwiWinGo: React.FC = () => {
             ))}
           </div>
 
-          <div className="flex rounded-full overflow-hidden shadow-md">
+          <div className="grid grid-cols-2 gap-2.5">
             <button
               type="button"
-              onClick={() => openBetDrawer('size', 'big', 'Big (5-9)', '1.89X')}
-              className="flex-1 py-3.5 min-h-[46px] px-3 bg-gradient-to-r from-[#FFA852] to-[#FF9B3D] text-white font-black text-sm tracking-wide whitespace-nowrap active:brightness-95 transition-all"
+              onClick={() => openBetDrawer('size', 'big', 'Big (5-9)', '')}
+              className="py-3.5 min-h-[46px] px-3 rounded-xl bg-gradient-to-r from-[#C026D3] via-[#9333EA] to-[#7C3AED] text-white font-bold text-sm tracking-wide whitespace-nowrap shadow-[0_6px_18px_rgba(147,51,234,0.3)] active:brightness-95 transition-all"
             >
-              Big · 1.89X
+              Big
             </button>
             <button
               type="button"
-              onClick={() => openBetDrawer('size', 'small', 'Small (0-4)', '1.89X')}
-              className="flex-1 py-3.5 min-h-[46px] px-3 bg-gradient-to-r from-[#6BA6FF] to-[#5694F8] text-white font-black text-sm tracking-wide whitespace-nowrap active:brightness-95 transition-all"
+              onClick={() => openBetDrawer('size', 'small', 'Small (0-4)', '')}
+              className="py-3.5 min-h-[46px] px-3 rounded-xl bg-gradient-to-r from-[#3B82F6] via-[#4F46E5] to-[#3730A3] text-white font-bold text-sm tracking-wide whitespace-nowrap shadow-[0_6px_18px_rgba(79,70,229,0.28)] active:brightness-95 transition-all"
             >
-              Small · 1.89X
+              Small
             </button>
           </div>
         </div>
 
-        <div className="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
-          <div className="grid grid-cols-2 border-b border-slate-100">
+        <div className="bg-[#0D0D12] rounded-3xl border border-white/[0.09] shadow-xs overflow-hidden">
+          <div className="grid grid-cols-2 border-b border-white/[0.06]">
             <button
               type="button"
               onClick={() => setHistoryTab('history')}
               className={`py-3 text-xs font-black transition-colors ${
                 historyTab === 'history'
-                  ? 'bg-cyan-50 text-[#0891B2] border-b-2 border-[#0891B2]'
-                  : 'text-slate-500'
+                  ? 'bg-violet-500/12 text-violet-300 border-b-2 border-[#13131C]'
+                  : 'text-zinc-400'
               }`}
             >
               Recent 10 Results
@@ -454,8 +451,8 @@ export const EwiWinGo: React.FC = () => {
               onClick={() => setHistoryTab('mybets')}
               className={`py-3 text-xs font-black transition-colors ${
                 historyTab === 'mybets'
-                  ? 'bg-cyan-50 text-[#0891B2] border-b-2 border-[#0891B2]'
-                  : 'text-slate-500'
+                  ? 'bg-violet-500/12 text-violet-300 border-b-2 border-[#13131C]'
+                  : 'text-zinc-400'
               }`}
             >
               My Bets ({myBets.length})
@@ -463,8 +460,8 @@ export const EwiWinGo: React.FC = () => {
           </div>
 
           {historyTab === 'history' ? (
-            <div className="divide-y divide-slate-100 text-xs">
-              <div className="grid grid-cols-4 px-3 py-2 bg-slate-50 text-[10px] font-black uppercase text-slate-500 text-center">
+            <div className="divide-y divide-white/[0.06] text-xs">
+              <div className="grid grid-cols-4 px-3 py-2 bg-[#111117] text-[10px] font-black uppercase text-zinc-400 text-center">
                 <div className="text-left">Period</div>
                 <div>Number</div>
                 <div>Big/Small</div>
@@ -472,7 +469,7 @@ export const EwiWinGo: React.FC = () => {
               </div>
               {historyRows.map((row) => (
                 <div key={row.periodNumber} className="grid grid-cols-4 px-3 py-2.5 items-center text-center">
-                  <div className="text-left font-mono text-[11px] font-bold text-slate-600 truncate">
+                  <div className="text-left font-mono text-[11px] font-bold text-zinc-400 truncate">
                     {row.periodNumber.slice(-7)}
                   </div>
                   <div className="flex items-center justify-center">
@@ -496,7 +493,7 @@ export const EwiWinGo: React.FC = () => {
           ) : (
             <div className="p-3 space-y-2.5">
               {myBets.length === 0 ? (
-                <div className="text-center py-6 text-xs text-slate-500 font-semibold">
+                <div className="text-center py-6 text-xs text-zinc-400 font-semibold">
                   No Deshi WinGo bets placed yet.
                 </div>
               ) : (
@@ -573,38 +570,38 @@ export const EwiWinGo: React.FC = () => {
           ? 'text-[#F97316]'
           : isSmallBet
           ? 'text-[#3B82F6]'
-          : 'text-[#0891B2]';
+          : 'text-violet-300';
         const drawerChipCls = isBigBet
           ? 'bg-[#FFA74F] text-white border-[#FFA74F]'
           : isSmallBet
           ? 'bg-[#6BA6FF] text-white border-[#6BA6FF]'
-          : 'bg-[#0891B2] text-white border-[#0891B2]';
+          : 'bg-[#13131C] text-white border-[#13131C]';
         const drawerSolidCls = isBigBet
           ? 'bg-[#FFA74F]'
           : isSmallBet
           ? 'bg-[#6BA6FF]'
-          : 'bg-[#0891B2]';
+          : 'bg-[#13131C]';
         const drawerBtnGrad = isBigBet
           ? 'from-[#FFA852] to-[#FF9B3D]'
           : isSmallBet
           ? 'from-[#6BA6FF] to-[#5694F8]'
-          : 'from-[#0891B2] via-[#06B6D4] to-[#0D9488]';
+          : 'from-[#13131C] via-[#1E1638] to-[#21173D]';
         return (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end justify-center">
-          <div className="w-full max-w-md bg-white border-t border-slate-200 rounded-t-3xl p-5 space-y-4 shadow-2xl animate-scale-up">
+          <div className="w-full max-w-md bg-[#0D0D12] border-t border-white/[0.09] rounded-t-3xl p-5 space-y-4 shadow-2xl animate-scale-up">
             <div className="flex items-center justify-between">
               <div>
                 <div className={`text-[10px] font-black uppercase tracking-wider ${drawerLabelCls}`}>
                   Deshi WinGo {mode}
                 </div>
-                <div className="text-base font-black text-slate-900">
+                <div className="text-base font-black text-zinc-100">
                   Select: {betSpec.label} ({betSpec.oddsText})
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
-                className="px-3 py-1 rounded-full bg-slate-100 text-xs font-bold text-slate-600"
+                className="px-3 py-1 rounded-full bg-[#16161F] text-xs font-bold text-zinc-400"
               >
                 Close
               </button>
@@ -612,10 +609,10 @@ export const EwiWinGo: React.FC = () => {
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-extrabold text-slate-600">
+                <span className="text-xs font-extrabold text-zinc-400">
                   Amount (Min ৳10)
                 </span>
-                <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1">
+                <div className="flex items-center gap-1 bg-[#111117] border border-white/[0.09] rounded-xl px-2.5 py-1">
                   <span className={`text-xs font-black ${drawerLabelCls}`}>৳</span>
                   <input
                     type="number"
@@ -628,7 +625,7 @@ export const EwiWinGo: React.FC = () => {
                     onBlur={() => {
                       if (!stake || stake < 10) setStake(10);
                     }}
-                    className="w-20 bg-transparent text-right font-mono font-black text-sm text-slate-900 focus:outline-none tabular-nums"
+                    className="w-20 bg-transparent text-right font-mono font-black text-sm text-zinc-100 focus:outline-none tabular-nums"
                   />
                 </div>
               </div>
@@ -641,7 +638,7 @@ export const EwiWinGo: React.FC = () => {
                     className={`py-2 rounded-xl text-xs font-black border ${
                       stake === amt
                         ? drawerChipCls
-                        : 'bg-slate-50 text-slate-700 border-slate-200'
+                        : 'bg-[#111117] text-zinc-300 border-white/[0.09]'
                     }`}
                   >
                     ৳{amt}
@@ -652,12 +649,12 @@ export const EwiWinGo: React.FC = () => {
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-extrabold text-slate-600">Multiplier</span>
+                <span className="text-xs font-extrabold text-zinc-400">Multiplier</span>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setMultiplier((m) => Math.max(1, m - 1))}
-                    className="w-8 h-8 rounded-lg bg-slate-100 text-slate-800 font-black text-base flex items-center justify-center"
+                    className="w-8 h-8 rounded-lg bg-[#16161F] text-zinc-100 font-black text-base flex items-center justify-center"
                   >
                     −
                   </button>
@@ -670,7 +667,7 @@ export const EwiWinGo: React.FC = () => {
                       const val = parseInt(e.target.value, 10);
                       setMultiplier(isNaN(val) ? 1 : Math.min(999, Math.max(1, val)));
                     }}
-                    className="w-14 h-8 rounded-lg border border-slate-200 bg-white text-center font-mono font-black text-sm text-slate-900 focus:outline-none tabular-nums"
+                    className="w-14 h-8 rounded-lg border border-white/[0.09] bg-[#0D0D12] text-center font-mono font-black text-sm text-zinc-100 focus:outline-none tabular-nums"
                   />
                   <button
                     type="button"
@@ -690,7 +687,7 @@ export const EwiWinGo: React.FC = () => {
                     className={`py-2 rounded-xl text-xs font-black border ${
                       multiplier === m
                         ? drawerChipCls
-                        : 'bg-slate-50 text-slate-700 border-slate-200'
+                        : 'bg-[#111117] text-zinc-300 border-white/[0.09]'
                     }`}
                   >
                     {m}X

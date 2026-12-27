@@ -102,7 +102,7 @@ const SIM_PILOTS = [
   'GoldenWing',
   'HighRoller'
 ];
-const PILOT_COLORS = ['#e11d48', '#f59e0b', '#10b981', '#06b6d4', '#3b82f6', '#8b5cf6'];
+const PILOT_COLORS = ['#e11d48', '#f59e0b', '#10b981', '#1E1638', '#3b82f6', '#8b5cf6'];
 
 interface SimBot {
   name: string;
@@ -1142,15 +1142,15 @@ export const PlaneGame: React.FC = () => {
 
   const pillClass = (m: number) =>
     m >= 10
-      ? 'bg-amber-100 text-amber-900 border-amber-300'
+      ? 'bg-amber-500/20 text-amber-400 border-amber-300'
       : m >= 2
-      ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
-      : 'bg-sky-100 text-sky-900 border-sky-300';
+      ? 'bg-emerald-500/20 text-emerald-400 border-emerald-300'
+      : 'bg-violet-500/20 text-violet-400 border-sky-300';
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-16">
+    <div className="min-h-screen bg-[#050507] text-zinc-100 pb-16">
       {/* Sticky Official Header */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-3.5 py-2 flex items-center justify-between gap-2 shadow-xs">
+      <header className="sticky top-0 z-30 bg-[#0C0C11]/95 backdrop-blur-md border-b border-white/[0.09] px-3.5 py-2 flex items-center justify-between gap-2 shadow-xs">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
@@ -1158,7 +1158,7 @@ export const PlaneGame: React.FC = () => {
               setActiveTab('home');
               window.location.hash = '#/';
             }}
-            className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 flex items-center justify-center text-slate-700 active:scale-95 flex-shrink-0"
+            className="w-10 h-10 rounded-xl bg-[#16161F] hover:bg-white/[0.12] border border-white/[0.09] flex items-center justify-center text-zinc-300 active:scale-95 flex-shrink-0"
             aria-label="Back"
           >
             <ArrowLeft className="w-5 h-5" />
@@ -1167,10 +1167,10 @@ export const PlaneGame: React.FC = () => {
           <div className="flex items-center gap-1.5 min-w-0">
             <PlaneGameLogo size={26} className="rounded-lg border border-amber-300/60" />
             <div className="min-w-0 hidden xs:block">
-              <div className="text-xs font-black tracking-wider uppercase text-cyan-700 leading-none">
+              <div className="text-xs font-black tracking-wider uppercase text-violet-400 leading-none">
                 PLANE
               </div>
-              <div className="text-[10px] font-bold text-slate-500 whitespace-nowrap">
+              <div className="text-[10px] font-bold text-zinc-400 whitespace-nowrap">
                 Casino · 3 Slots
               </div>
             </div>
@@ -1184,7 +1184,7 @@ export const PlaneGame: React.FC = () => {
               setActiveTab('deposit');
               window.location.hash = '#/deposit';
             }}
-            className="flex items-center gap-1.5 rounded-xl bg-cyan-50 border border-cyan-200 px-2.5 py-1.5 text-xs font-mono font-black text-cyan-800 tabular-nums active:scale-95"
+            className="flex items-center gap-1.5 rounded-xl bg-violet-500/12 border border-violet-500/28 px-2.5 py-1.5 text-xs font-mono font-black text-violet-400 tabular-nums active:scale-95"
           >
             <TakaCoinBadge size={18} />
             <span>৳{Math.max(0, (user.balance || 0) - (user.lockedBalance || 0)).toFixed(2)}</span>
@@ -1194,7 +1194,7 @@ export const PlaneGame: React.FC = () => {
           <button
             type="button"
             onClick={toggleMute}
-            className="w-9 h-9 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-700 active:scale-95"
+            className="w-9 h-9 rounded-xl bg-[#16161F] border border-white/[0.09] flex items-center justify-center text-zinc-300 active:scale-95"
             aria-label="Sound"
           >
             {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
@@ -1203,7 +1203,7 @@ export const PlaneGame: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowRulesModal(true)}
-            className="w-9 h-9 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-700 active:scale-95"
+            className="w-9 h-9 rounded-xl bg-[#16161F] border border-white/[0.09] flex items-center justify-center text-zinc-300 active:scale-95"
             aria-label="How to play"
           >
             <HelpCircle className="w-4 h-4" />
@@ -1213,9 +1213,9 @@ export const PlaneGame: React.FC = () => {
 
       <div className="p-3 space-y-3">
         {/* Recent Crash History Bar */}
-        <div className="bg-white border border-slate-200 rounded-xl p-2 shadow-xs">
+        <div className="bg-[#0D0D12] border border-white/[0.09] rounded-xl p-2 shadow-xs">
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-black uppercase tracking-wider text-cyan-700 px-1.5 whitespace-nowrap">
+            <span className="text-[10px] font-black uppercase tracking-wider text-violet-400 px-1.5 whitespace-nowrap">
               PLANE
             </span>
             <div className="flex-1 flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
@@ -1233,14 +1233,14 @@ export const PlaneGame: React.FC = () => {
             <button
               type="button"
               onClick={() => setHistoryOpen((v) => !v)}
-              className="flex-shrink-0 flex items-center gap-1 rounded-lg bg-slate-100 border border-slate-200 px-2 py-1 text-[11px] font-bold text-slate-700"
+              className="flex-shrink-0 flex items-center gap-1 rounded-lg bg-[#16161F] border border-white/[0.09] px-2 py-1 text-[11px] font-bold text-zinc-300"
             >
               <span>Rounds</span>
               <ChevronDown className={`w-3.5 h-3.5 transition-transform ${historyOpen ? 'rotate-180' : ''}`} />
             </button>
           </div>
           {historyOpen && (
-            <div className="mt-2 pt-2 border-t border-slate-100 flex flex-wrap gap-1.5">
+            <div className="mt-2 pt-2 border-t border-white/[0.06] flex flex-wrap gap-1.5">
               {crashHistory.map((m, i) => (
                 <span
                   key={`all-${m}-${i}`}
@@ -1254,13 +1254,13 @@ export const PlaneGame: React.FC = () => {
         </div>
 
         {/* Biplane Aviation Flight Stage */}
-        <div className="relative h-64 rounded-2xl overflow-hidden border border-slate-300 bg-[#0b101b] shadow-lg select-none">
+        <div className="relative h-64 rounded-2xl overflow-hidden border border-white/[0.14] bg-[#0b101b] shadow-lg select-none">
           <canvas ref={canvasRef} className="w-full h-full block" />
 
           <div className="pointer-events-none absolute top-2.5 left-3 flex items-center gap-2 rounded-lg bg-slate-950/75 backdrop-blur-md border border-white/10 px-2.5 py-1 text-[10px] font-mono font-bold text-slate-200">
             <span>#{roundId.slice(-6)}</span>
             <span className="opacity-30">|</span>
-            <span className="text-cyan-300 uppercase tracking-wider">
+            <span className="text-violet-300 uppercase tracking-wider">
               {phase === 'waiting' ? 'Runway Ready' : phase === 'flying' ? 'Airborne' : 'Flew Away'}
             </span>
           </div>
@@ -1283,7 +1283,7 @@ export const PlaneGame: React.FC = () => {
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-4 text-center">
             {phase === 'waiting' && (
               <div className="bg-slate-950/70 backdrop-blur-md border border-white/15 rounded-2xl px-6 py-3.5 shadow-xl">
-                <div className="text-[10px] font-black uppercase tracking-[0.22em] text-cyan-300">
+                <div className="text-[10px] font-black uppercase tracking-[0.22em] text-violet-300">
                   Place Your Bets
                 </div>
                 <div ref={waitCountdownElRef} className="text-4xl font-black font-mono tabular-nums text-white mt-0.5">
@@ -1332,31 +1332,31 @@ export const PlaneGame: React.FC = () => {
             return (
               <div
                 key={slotId}
-                className={`rounded-2xl p-3 border transition-colors shadow-xs bg-white ${
+                className={`rounded-2xl p-3 border transition-colors shadow-xs bg-[#0D0D12] ${
                   sl.activeBetId && phase === 'flying'
                     ? 'border-cyan-400'
                     : sl.cashedOutInfo
                     ? 'border-emerald-400'
                     : sl.activeBetId || sl.queuedForNext
                     ? 'border-rose-400'
-                    : 'border-slate-200'
+                    : 'border-white/[0.09]'
                 }`}
               >
                 {/* Head */}
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[10px] font-black uppercase text-slate-700">
+                    <span className="px-2 py-0.5 rounded-md bg-[#16161F] border border-white/[0.09] text-[10px] font-black uppercase text-zinc-300">
                       Bet {slotId}
                     </span>
                     {sl.cashedOutInfo && (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-mono font-black text-emerald-700">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-mono font-black text-emerald-400">
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         +৳{sl.cashedOutInfo.win.toFixed(2)} @{sl.cashedOutInfo.mult.toFixed(2)}x
                       </span>
                     )}
                   </div>
 
-                  <div className="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+                  <div className="inline-flex rounded-lg bg-[#16161F] p-0.5 border border-white/[0.09]">
                     {(['manual', 'auto'] as const).map((m) => (
                       <button
                         key={m}
@@ -1367,8 +1367,8 @@ export const PlaneGame: React.FC = () => {
                         }}
                         className={`px-2.5 py-1 rounded-md text-[10px] font-black uppercase transition-colors ${
                           sl.mode === m
-                            ? 'bg-[#0891B2] text-white'
-                            : 'text-slate-600'
+                            ? 'bg-[#13131C] text-white'
+                            : 'text-zinc-400'
                         }`}
                       >
                         {m}
@@ -1380,7 +1380,7 @@ export const PlaneGame: React.FC = () => {
                 {/* Body: Controls + Big Action Button */}
                 <div className="grid grid-cols-12 gap-2.5 items-stretch">
                   <div className="col-span-7 space-y-1.5">
-                    <div className="flex items-center rounded-xl bg-slate-50 border border-slate-200 px-1.5 py-1">
+                    <div className="flex items-center rounded-xl bg-[#111117] border border-white/[0.09] px-1.5 py-1">
                       <button
                         type="button"
                         disabled={locked}
@@ -1388,7 +1388,7 @@ export const PlaneGame: React.FC = () => {
                           playSound('click');
                           updateSlot(slotId, { stake: String(Math.max(10, curNum - 10)) });
                         }}
-                        className="w-8 h-8 rounded-lg bg-white border border-slate-200 font-black text-base text-slate-700 disabled:opacity-40"
+                        className="w-8 h-8 rounded-lg bg-[#0D0D12] border border-white/[0.09] font-black text-base text-zinc-300 disabled:opacity-40"
                       >
                         −
                       </button>
@@ -1400,7 +1400,7 @@ export const PlaneGame: React.FC = () => {
                           disabled={locked}
                           value={sl.stake}
                           onChange={(e) => updateSlot(slotId, { stake: e.target.value })}
-                          className="w-full bg-transparent text-center font-mono font-black text-sm text-slate-900 focus:outline-none tabular-nums disabled:opacity-55"
+                          className="w-full bg-transparent text-center font-mono font-black text-sm text-zinc-100 focus:outline-none tabular-nums disabled:opacity-55"
                         />
                       </div>
                       <button
@@ -1410,7 +1410,7 @@ export const PlaneGame: React.FC = () => {
                           playSound('click');
                           updateSlot(slotId, { stake: String(Math.min(50000, curNum + 10)) });
                         }}
-                        className="w-8 h-8 rounded-lg bg-white border border-slate-200 font-black text-base text-slate-700 disabled:opacity-40"
+                        className="w-8 h-8 rounded-lg bg-[#0D0D12] border border-white/[0.09] font-black text-base text-zinc-300 disabled:opacity-40"
                       >
                         +
                       </button>
@@ -1428,8 +1428,8 @@ export const PlaneGame: React.FC = () => {
                           }}
                           className={`py-1.5 rounded-lg border font-mono text-[10px] font-black tabular-nums disabled:opacity-40 ${
                             Number(sl.stake) === c
-                              ? 'bg-cyan-50 border-cyan-500 text-cyan-800'
-                              : 'bg-slate-50 border-slate-200 text-slate-700'
+                              ? 'bg-violet-500/12 border-cyan-500 text-violet-400'
+                              : 'bg-[#111117] border-white/[0.09] text-zinc-300'
                           }`}
                         >
                           {c}
@@ -1442,7 +1442,7 @@ export const PlaneGame: React.FC = () => {
                           playSound('click');
                           updateSlot(slotId, { stake: String(Math.max(10, Math.floor(curNum / 2))) });
                         }}
-                        className="py-1.5 rounded-lg border bg-slate-50 border-slate-200 font-mono text-[10px] font-black text-slate-700 disabled:opacity-40"
+                        className="py-1.5 rounded-lg border bg-[#111117] border-white/[0.09] font-mono text-[10px] font-black text-zinc-300 disabled:opacity-40"
                       >
                         ½
                       </button>
@@ -1453,7 +1453,7 @@ export const PlaneGame: React.FC = () => {
                           playSound('click');
                           updateSlot(slotId, { stake: String(Math.min(50000, curNum * 2)) });
                         }}
-                        className="py-1.5 rounded-lg border bg-slate-50 border-slate-200 font-mono text-[10px] font-black text-slate-700 disabled:opacity-40"
+                        className="py-1.5 rounded-lg border bg-[#111117] border-white/[0.09] font-mono text-[10px] font-black text-zinc-300 disabled:opacity-40"
                       >
                         2×
                       </button>
@@ -1466,7 +1466,7 @@ export const PlaneGame: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleCashOut(slotId)}
-                        className="w-full h-full min-h-[70px] rounded-xl bg-gradient-to-b from-[#06B6D4] to-[#0891B2] border border-cyan-300 text-white font-black flex flex-col items-center justify-center shadow-lg active:scale-98"
+                        className="w-full h-full min-h-[70px] rounded-xl bg-gradient-to-b from-[#1E1638] to-[#13131C] border border-cyan-300 text-white font-black flex flex-col items-center justify-center shadow-lg active:scale-98"
                       >
                         <span className="text-sm uppercase tracking-wider">CASH OUT</span>
                         <span
@@ -1524,7 +1524,7 @@ export const PlaneGame: React.FC = () => {
                 </div>
 
                 {/* Foot: Auto Cash Out & Auto Bet */}
-                <div className="mt-2.5 pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                <div className="mt-2.5 pt-2 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
@@ -1534,14 +1534,14 @@ export const PlaneGame: React.FC = () => {
                       }}
                       className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold border ${
                         sl.autoCashEnabled
-                          ? 'bg-cyan-50 border-cyan-400 text-cyan-800'
-                          : 'bg-slate-50 border-slate-200 text-slate-500'
+                          ? 'bg-violet-500/12 border-cyan-400 text-violet-400'
+                          : 'bg-[#111117] border-white/[0.09] text-zinc-400'
                       }`}
                     >
                       <Zap className="w-3 h-3" />
                       <span>Auto Cash Out</span>
                     </button>
-                    <div className="flex items-center rounded-lg bg-slate-50 border border-slate-200 px-2 py-1 w-20">
+                    <div className="flex items-center rounded-lg bg-[#111117] border border-white/[0.09] px-2 py-1 w-20">
                       <input
                         type="number"
                         step="0.1"
@@ -1550,7 +1550,7 @@ export const PlaneGame: React.FC = () => {
                         disabled={!sl.autoCashEnabled}
                         value={sl.target}
                         onChange={(e) => updateSlot(slotId, { target: e.target.value })}
-                        className="w-full bg-transparent text-right font-mono font-bold text-xs text-slate-900 focus:outline-none disabled:opacity-40"
+                        className="w-full bg-transparent text-right font-mono font-bold text-xs text-zinc-100 focus:outline-none disabled:opacity-40"
                       />
                       <span className="text-[11px] font-mono text-slate-400 ml-0.5">x</span>
                     </div>
@@ -1562,7 +1562,7 @@ export const PlaneGame: React.FC = () => {
                         <select
                           value={sl.selRounds}
                           onChange={(e) => updateSlot(slotId, { selRounds: Number(e.target.value) })}
-                          className="rounded-lg bg-slate-100 border border-slate-200 px-2 py-1 text-[11px] font-bold text-slate-700"
+                          className="rounded-lg bg-[#16161F] border border-white/[0.09] px-2 py-1 text-[11px] font-bold text-zinc-300"
                         >
                           <option value={5}>5x</option>
                           <option value={10}>10x</option>
@@ -1589,7 +1589,7 @@ export const PlaneGame: React.FC = () => {
                         className={`rounded-lg px-2.5 py-1 text-[11px] font-black border ${
                           sl.autoBetEnabled
                             ? 'bg-rose-600 border-rose-400 text-white'
-                            : 'bg-emerald-50 border-emerald-400 text-emerald-800'
+                            : 'bg-emerald-500/12 border-emerald-400 text-emerald-400'
                         }`}
                       >
                         {sl.autoBetEnabled
@@ -1605,8 +1605,8 @@ export const PlaneGame: React.FC = () => {
         </div>
 
         {/* Pilots / My Bets / Top Wins Feed */}
-        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
-          <div className="p-2 border-b border-slate-100 grid grid-cols-3 gap-1 bg-slate-50">
+        <div className="bg-[#0D0D12] rounded-2xl border border-white/[0.09] overflow-hidden shadow-xs">
+          <div className="p-2 border-b border-white/[0.06] grid grid-cols-3 gap-1 bg-[#111117]">
             {(
               [
                 { id: 'all', label: 'All Bets' },
@@ -1620,8 +1620,8 @@ export const PlaneGame: React.FC = () => {
                 onClick={() => setActiveFeedTab(t.id)}
                 className={`py-2 rounded-xl text-xs font-black transition-colors ${
                   activeFeedTab === t.id
-                    ? 'bg-[#0891B2] text-white shadow-xs'
-                    : 'text-slate-600'
+                    ? 'bg-[#13131C] text-white shadow-xs'
+                    : 'text-zinc-400'
                 }`}
               >
                 {t.label}
@@ -1629,22 +1629,22 @@ export const PlaneGame: React.FC = () => {
             ))}
           </div>
 
-          <div className="px-3.5 py-2 bg-slate-50/70 border-b border-slate-100 flex items-center justify-between text-[11px] text-slate-500 font-bold">
+          <div className="px-3.5 py-2 bg-[#111117]/70 border-b border-white/[0.06] flex items-center justify-between text-[11px] text-zinc-400 font-bold">
             <span>
-              Pilots: <strong className="text-slate-900 font-mono">{simBots.length + poolBets.length}</strong>
+              Pilots: <strong className="text-zinc-100 font-mono">{simBots.length + poolBets.length}</strong>
             </span>
             <span>
-              Total Pot: <strong className="text-cyan-700 font-mono">৳{totalSimPot.toLocaleString()}</strong>
+              Total Pot: <strong className="text-violet-400 font-mono">৳{totalSimPot.toLocaleString()}</strong>
             </span>
           </div>
 
-          <div className="max-h-60 overflow-y-auto divide-y divide-slate-100">
+          <div className="max-h-60 overflow-y-auto divide-y divide-white/[0.06]">
             {activeFeedTab === 'all' &&
               [
                 ...poolBets.map((pb) => ({
                   key: pb.betId || pb.id,
                   name: pb.nickname,
-                  color: '#06b6d4',
+                  color: '#1E1638',
                   stake: pb.amount,
                   cashedAt: pb.status === 'cashed_out' ? pb.cashoutMultiplier || null : null,
                   payout: pb.status === 'cashed_out' ? (pb.payoutAmount || pb.amount * (pb.cashoutMultiplier || 1)) : null
@@ -1663,7 +1663,7 @@ export const PlaneGame: React.FC = () => {
                   <div
                     key={p.key}
                     className={`grid grid-cols-12 items-center px-3.5 py-2 text-xs ${
-                      won ? 'bg-emerald-50/70' : ''
+                      won ? 'bg-emerald-500/15' : ''
                     }`}
                   >
                     <div className="col-span-5 flex items-center gap-2 min-w-0">
@@ -1673,20 +1673,20 @@ export const PlaneGame: React.FC = () => {
                       >
                         {p.name[0]}
                       </span>
-                      <span className="font-semibold text-slate-800 truncate">
+                      <span className="font-semibold text-zinc-100 truncate">
                         {p.name}
                       </span>
                     </div>
-                    <div className="col-span-3 text-right font-mono text-slate-600 tabular-nums">
+                    <div className="col-span-3 text-right font-mono text-zinc-400 tabular-nums">
                       ৳{p.stake.toFixed(0)}
                     </div>
                     <div className="col-span-4 text-right font-mono tabular-nums">
                       {won ? (
                         <div>
-                          <div className="font-black text-emerald-700">
+                          <div className="font-black text-emerald-400">
                             ৳{p.payout!.toFixed(2)}
                           </div>
-                          <div className="text-[10px] text-emerald-800">
+                          <div className="text-[10px] text-emerald-400">
                             {p.cashedAt!.toFixed(2)}x
                           </div>
                         </div>
@@ -1708,12 +1708,12 @@ export const PlaneGame: React.FC = () => {
                   <div
                     key={b.id}
                     className={`grid grid-cols-12 items-center px-3.5 py-2.5 text-xs ${
-                      b.status === 'cashed_out' ? 'bg-emerald-50/70' : ''
+                      b.status === 'cashed_out' ? 'bg-emerald-500/15' : ''
                     }`}
                   >
                     <div className="col-span-5 flex items-center gap-1.5 font-mono">
-                      <span className="text-slate-500">#{b.roundId.slice(-5)}</span>
-                      <span className="px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-black">
+                      <span className="text-zinc-400">#{b.roundId.slice(-5)}</span>
+                      <span className="px-1.5 py-0.5 rounded bg-[#16161F] text-[10px] font-black">
                         B{b.slot || 1}
                       </span>
                     </div>
@@ -1723,17 +1723,17 @@ export const PlaneGame: React.FC = () => {
                     <div className="col-span-4 text-right font-mono tabular-nums">
                       {b.status === 'cashed_out' ? (
                         <div>
-                          <div className="font-black text-emerald-700">
+                          <div className="font-black text-emerald-400">
                             +৳{(b.winAmount || 0).toFixed(2)}
                           </div>
-                          <div className="text-[10px] text-emerald-800">
+                          <div className="text-[10px] text-emerald-400">
                             @{b.cashoutMultiplier?.toFixed(2)}x
                           </div>
                         </div>
                       ) : b.status === 'lost' ? (
                         <span className="text-rose-600 font-bold text-[11px]">Flew Away</span>
                       ) : (
-                        <span className="text-cyan-700 font-bold text-[11px]">Flying</span>
+                        <span className="text-violet-400 font-bold text-[11px]">Flying</span>
                       )}
                     </div>
                   </div>
@@ -1749,10 +1749,10 @@ export const PlaneGame: React.FC = () => {
                 topCashouts.map((p, idx) => (
                   <div
                     key={`${p.name}-${idx}`}
-                    className="grid grid-cols-12 items-center px-3.5 py-2 text-xs bg-emerald-50/60"
+                    className="grid grid-cols-12 items-center px-3.5 py-2 text-xs bg-emerald-500/15"
                   >
                     <div className="col-span-5 flex items-center gap-2 min-w-0">
-                      <span className="font-mono font-black text-cyan-700">
+                      <span className="font-mono font-black text-violet-400">
                         #{idx + 1}
                       </span>
                       <span className="font-semibold truncate">{p.name}</span>
@@ -1761,10 +1761,10 @@ export const PlaneGame: React.FC = () => {
                       ৳{p.stake.toFixed(0)}
                     </div>
                     <div className="col-span-4 text-right font-mono tabular-nums">
-                      <div className="font-black text-cyan-700">
+                      <div className="font-black text-violet-400">
                         ৳{p.payout!.toFixed(2)}
                       </div>
-                      <div className="text-[10px] text-emerald-700">
+                      <div className="text-[10px] text-emerald-400">
                         {p.cashedAt!.toFixed(2)}x
                       </div>
                     </div>
@@ -1783,29 +1783,29 @@ export const PlaneGame: React.FC = () => {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm bg-white border border-slate-200 rounded-2xl p-5 space-y-3 shadow-2xl"
+            className="w-full max-w-sm bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-5 space-y-3 shadow-2xl"
           >
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <h3 className="font-black text-base uppercase tracking-wide text-slate-900">How To Play PLANE</h3>
+            <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
+              <h3 className="font-black text-base uppercase tracking-wide text-zinc-100">How To Play PLANE</h3>
               <button
                 type="button"
                 onClick={() => setShowRulesModal(false)}
-                className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center font-bold text-slate-700"
+                className="w-8 h-8 rounded-lg bg-[#16161F] flex items-center justify-center font-bold text-zinc-300"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="space-y-2.5 text-xs text-slate-600 leading-relaxed">
-              <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                <strong className="block text-slate-900">1. Place Up To 3 Simultaneous Bets</strong>
+            <div className="space-y-2.5 text-xs text-zinc-400 leading-relaxed">
+              <div className="p-2.5 rounded-xl bg-[#111117] border border-white/[0.09]">
+                <strong className="block text-zinc-100">1. Place Up To 3 Simultaneous Bets</strong>
                 Bet in Bangladeshi Taka (৳) on up to 3 independent slots before takeoff or queue bets for the next round mid-flight.
               </div>
-              <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                <strong className="block text-slate-900">2. Watch The Climb</strong>
+              <div className="p-2.5 rounded-xl bg-[#111117] border border-white/[0.09]">
+                <strong className="block text-zinc-100">2. Watch The Climb</strong>
                 The biplane launches from the runway and multiplies your stake from 1.00x upward.
               </div>
-              <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                <strong className="block text-slate-900">3. Cash Out Before Fly-Away</strong>
+              <div className="p-2.5 rounded-xl bg-[#111117] border border-white/[0.09]">
+                <strong className="block text-zinc-100">3. Cash Out Before Fly-Away</strong>
                 Press CASH OUT or enable Auto Cash Out to secure your winnings before the plane blasts off!
               </div>
             </div>

@@ -1,7 +1,17 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { normalizePhone, useApp } from '../context/AppContext';
-import { ArrowLeft, Copy, Check, FileText, ArrowDownCircle, ArrowUpCircle } from 'lucide-react';
+import {
+  ArrowLeft,
+  Copy,
+  Check,
+  FileText,
+  ArrowDownCircle,
+  ArrowUpCircle,
+  ChevronDown,
+  ChevronUp
+} from 'lucide-react';
 import { Language } from '../types';
+import { getDepositBonusForBdt, getDepositBonusTurnover } from '../utils/depositBonus';
 
 interface HistoryCardRow {
   id: string;
@@ -23,6 +33,10 @@ interface HistoryCardRow {
   rawMethod?: 'bKash' | 'Nagad' | 'USDT';
   channel?: string;
   senderNumber?: string;
+  withdrawId?: string;
+  urgedAtMs?: number;
+  bonusAmount?: number;
+  bonusTurnover?: number;
 }
 
 const HISTORY_COPY: Record<
@@ -186,6 +200,7 @@ export const TransactionHistory: React.FC = () => {
     depositRequests,
     withdrawRequests,
     initiateChannelDeposit,
+    urgeWithdrawOrder,
     setActiveTab,
     goBack,
     historyFilterTab,
@@ -199,6 +214,8 @@ export const TransactionHistory: React.FC = () => {
   const [filterDate, setFilterDate] = useState<string>('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [resumingId, setResumingId] = useState<string | null>(null);
+  const [urgingId, setUrgingId] = useState<string | null>(null);
+  const [expandedYouGetId, setExpandedYouGetId] = useState<string | null>(null);
 
   useEffect(() => {
     if (historyFilterTab) {
@@ -284,25 +301,40 @@ export const TransactionHistory: React.FC = () => {
             ? 'REJECTED'
             : 'PENDING';
         const channelStr = String(d.channel || d.gatewayName || '').trim();
-        list.push({
-          id: `dep_req_${d.id}`,
-          source: 'deposit_req',
-          type: 'deposit',
-          badgeLabel: 'DEPOSIT',
-          methodLabel: `${d.method || 'bKash'}${channelStr ? ` · ${channelStr}` : ''}`,
-          channelLabel: channelStr || undefined,
-          time: d.time,
-          sortMs: resolveSortTimeMs(d),
-          amount: Math.abs(Number(d.amount) || 0),
-          usdAmount: d.usdAmount ? Math.abs(Number(d.usdAmount)) : undefined,
-          orderNumber: String(d.orderId || d.trxId || d.sessionId || d.id),
-          status,
-          checkoutUrl: d.checkoutUrl,
-          rejectionReason: d.status === 'rejected' ? d.rejectionReason || d.adminNote : undefined,
-          rawMethod: d.method,
-          channel: channelStr || undefined,
-          senderNumber: d.senderNumber
-        });
+          const depAmtNum = Math.abs(Number(d.amount) || 0);
+          const resolvedBonus =
+            typeof d.bonusAmount === 'number'
+              ? d.bonusAmount
+              : typeof d.usdtBonus === 'number' && d.usdtBonus > 0
+              ? d.usdtBonus
+              : status === 'COMPLETED'
+              ? getDepositBonusForBdt(depAmtNum)
+              : 0;
+          const resolvedBonusTurnover =
+            typeof d.bonusTurnover === 'number'
+              ? d.bonusTurnover
+              : getDepositBonusTurnover(resolvedBonus);
+          list.push({
+            id: `dep_req_${d.id}`,
+            source: 'deposit_req',
+            type: 'deposit',
+            badgeLabel: 'DEPOSIT',
+            methodLabel: `${d.method || 'bKash'}${channelStr ? ` · ${channelStr}` : ''}`,
+            channelLabel: channelStr || undefined,
+            time: d.time,
+            sortMs: resolveSortTimeMs(d),
+            amount: depAmtNum,
+            usdAmount: d.usdAmount ? Math.abs(Number(d.usdAmount)) : undefined,
+            orderNumber: String(d.orderId || d.trxId || d.sessionId || d.id),
+            status,
+            checkoutUrl: d.checkoutUrl,
+            rejectionReason: d.status === 'rejected' ? d.rejectionReason || d.adminNote : undefined,
+            rawMethod: d.method,
+            channel: channelStr || undefined,
+            senderNumber: d.senderNumber,
+            bonusAmount: resolvedBonus,
+            bonusTurnover: resolvedBonusTurnover
+          });
       });
 
     // 2. User Withdraw Requests ONLY (strictly real submitted withdrawals)
@@ -336,6 +368,8 @@ export const TransactionHistory: React.FC = () => {
           orderNumber: String(w.orderId || w.id),
           status,
           payoutTrxId: w.payoutTrxId,
+          withdrawId: w.id,
+          urgedAtMs: w.urgedAtMs,
           rejectionReason:
             w.status === 'rejected'
               ? w.userMessage || w.rejectionReason || w.adminNote || 'কিছুক্ষণ পর আবার চেষ্টা করুন'
@@ -412,17 +446,17 @@ export const TransactionHistory: React.FC = () => {
       : copy.emptyAll;
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-24">
-      <div className="bg-white/95 backdrop-blur-md px-4 py-3 border-b border-slate-200 flex items-center justify-between sticky top-0 z-30 shadow-2xs">
+    <div className="min-h-screen bg-[#050507] text-zinc-100 pb-24">
+      <div className="bg-[#0C0C11]/95 backdrop-blur-md px-4 py-3 border-b border-white/[0.09] flex items-center justify-between sticky top-0 z-30 shadow-2xs">
         <button
           type="button"
           onClick={() => goBack('wallet')}
-          className="relative z-20 p-2 -ml-1.5 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-slate-700 hover:bg-slate-100 hover:text-cyan-700 active:scale-95 transition-all cursor-pointer"
+          className="relative z-20 p-2 -ml-1.5 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-zinc-300 hover:bg-white/[0.09] hover:text-violet-300 active:scale-95 transition-all cursor-pointer"
           aria-label="Back"
         >
           <ArrowLeft className="w-5 h-5 stroke-[2.5]" />
         </button>
-        <h2 className="text-sm font-black tracking-wider text-slate-900 uppercase">
+        <h2 className="text-sm font-black tracking-wider text-zinc-100 uppercase">
           {headingTitle}
         </h2>
         <div className="w-8" />
@@ -438,7 +472,7 @@ export const TransactionHistory: React.FC = () => {
                 setFilterType(e.target.value);
                 setHistoryFilterTab(e.target.value as any);
               }}
-              className="w-full bg-white border border-slate-200 rounded-2xl px-4 py-3 text-xs font-bold text-slate-800 shadow-2xs appearance-none focus:outline-none focus:ring-2 focus:ring-cyan-500"
+              className="w-full bg-[#0D0D12] border border-white/[0.09] rounded-2xl px-4 py-3 text-xs font-bold text-zinc-100 shadow-2xs appearance-none focus:outline-none focus:ring-2 focus:ring-violet-500"
             >
               <option value="all">{copy.allOpt}</option>
               <option value="deposit">{copy.depOpt}</option>
@@ -457,7 +491,7 @@ export const TransactionHistory: React.FC = () => {
               type="date"
               value={filterDate}
               onChange={(e) => setFilterDate(e.target.value)}
-              className="w-full bg-white border border-slate-200 rounded-2xl px-4 py-2.5 text-xs font-bold text-slate-800 shadow-2xs focus:outline-none focus:ring-2 focus:ring-cyan-500"
+              className="w-full bg-[#0D0D12] border border-white/[0.09] rounded-2xl px-4 py-2.5 text-xs font-bold text-zinc-100 shadow-2xs focus:outline-none focus:ring-2 focus:ring-violet-500"
             />
           </div>
         </div>
@@ -465,7 +499,7 @@ export const TransactionHistory: React.FC = () => {
         {/* Section Subtitle */}
         <div className="flex items-center justify-between px-1 pt-0.5">
           <div className="flex items-center gap-2">
-            <div className="w-5 h-5 rounded-full bg-cyan-500/15 text-cyan-700 flex items-center justify-center">
+            <div className="w-5 h-5 rounded-full bg-cyan-500/15 text-violet-400 flex items-center justify-center">
               {filterType === 'withdraw' ? (
                 <ArrowUpCircle className="w-3.5 h-3.5" />
               ) : filterType === 'deposit' ? (
@@ -474,7 +508,7 @@ export const TransactionHistory: React.FC = () => {
                 <FileText className="w-3 h-3" />
               )}
             </div>
-            <span className="text-xs font-black tracking-wide text-slate-700 uppercase">
+            <span className="text-xs font-black tracking-wide text-zinc-300 uppercase">
               {headingTitle}
             </span>
           </div>
@@ -488,7 +522,7 @@ export const TransactionHistory: React.FC = () => {
         {/* Records Cards */}
         <div className="space-y-3">
           {filtered.length === 0 ? (
-            <div className="text-center py-12 text-slate-400 text-xs bg-white rounded-3xl p-6 border border-slate-200 font-semibold">
+            <div className="text-center py-12 text-slate-400 text-xs bg-[#0D0D12] rounded-3xl p-6 border border-white/[0.09] font-semibold">
               {emptyMessage}
             </div>
           ) : (
@@ -497,26 +531,26 @@ export const TransactionHistory: React.FC = () => {
               const isWd = row.source === 'withdraw_req';
               const statusStyle =
                 row.status === 'COMPLETED'
-                  ? 'border-emerald-300 text-emerald-700 bg-emerald-50'
+                  ? 'border-emerald-300 text-emerald-400 bg-emerald-500/12'
                   : row.status === 'REJECTED'
-                  ? 'border-rose-300 text-rose-700 bg-rose-50'
+                  ? 'border-rose-300 text-rose-400 bg-rose-500/12'
                   : row.status === 'PROCESSING'
-                  ? 'border-sky-300 text-sky-700 bg-sky-50'
-                  : 'border-cyan-300 text-cyan-800 bg-cyan-50';
+                  ? 'border-sky-300 text-violet-400 bg-violet-500/12'
+                  : 'border-purple-400/50 text-purple-300 bg-purple-500/12';
 
               const typeBadgeStyle = isDep
-                ? 'bg-emerald-50 text-emerald-700'
+                ? 'bg-emerald-500/12 text-emerald-400'
                 : isWd
-                ? 'bg-rose-50 text-rose-700'
-                : 'bg-cyan-50 text-cyan-700';
+                ? 'bg-rose-500/12 text-rose-400'
+                : 'bg-violet-500/12 text-violet-400';
 
               return (
                 <div
                   key={row.id}
-                  className="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs space-y-3"
+                  className="bg-[#0D0D12] rounded-2xl p-4 border border-white/[0.09] shadow-2xs space-y-3"
                 >
                   {/* Card Header: Type Badge Left + Status Right */}
-                  <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
+                  <div className="flex items-center justify-between pb-2.5 border-b border-white/[0.06]">
                     <span
                       className={`px-3 py-1 rounded-md text-[11px] font-black tracking-wide uppercase ${typeBadgeStyle}`}
                     >
@@ -538,56 +572,117 @@ export const TransactionHistory: React.FC = () => {
                   {/* Key Rows */}
                   <div className="space-y-2 text-xs">
                     <div className="flex items-center justify-between">
-                      <span className="text-slate-500 font-medium">
+                      <span className="text-zinc-400 font-medium">
                         {isDep ? copy.depAmount : isWd ? copy.wdAmount : copy.amount}
                       </span>
                       <span
-                        className={`font-black font-mono tabular-nums text-sm ${
+                        className={`font-black font-mono tabular-nums text-sm flex items-center gap-1 ${
                           isDep
-                            ? 'text-cyan-700'
+                            ? 'text-purple-300'
                             : isWd
-                            ? 'text-rose-600'
+                            ? 'text-rose-400'
                             : row.amount >= 0
-                            ? 'text-emerald-600'
-                            : 'text-rose-600'
+                            ? 'text-emerald-400'
+                            : 'text-rose-400'
                         }`}
                       >
-                        {isDep && row.usdAmount
-                          ? `$${row.usdAmount} (৳${Math.abs(row.amount).toFixed(2)})`
-                          : isDep || isWd
-                          ? `৳${Math.abs(row.amount).toFixed(2)}`
-                          : `${row.amount >= 0 ? '+' : '-'}৳${Math.abs(row.amount).toFixed(2)}`}
+                        <img
+                          src="/assets/brand/gold-coin-transparent.png"
+                          alt=""
+                          aria-hidden="true"
+                          className="w-4 h-4 object-contain flex-shrink-0"
+                          draggable={false}
+                        />
+                        <span>
+                          {isDep && row.usdAmount
+                            ? `$${row.usdAmount} (৳${Math.abs(row.amount).toFixed(2)})`
+                            : isDep || isWd
+                            ? `৳${Math.abs(row.amount).toFixed(2)}`
+                            : `${row.amount >= 0 ? '+' : '-'}৳${Math.abs(row.amount).toFixed(2)}`}
+                        </span>
                       </span>
                     </div>
 
+                    {/* Expandable "You get" Bonus Breakdown for Completed Deposits */}
+                    {isDep && row.status === 'COMPLETED' && (row.bonusAmount || 0) > 0 && (() => {
+                      const bonusAmt = Number(row.bonusAmount || 0);
+                      const totalGet = +(row.amount + bonusAmt).toFixed(2);
+                      const bonusTurn = Number(row.bonusTurnover || getDepositBonusTurnover(bonusAmt));
+                      const isExpanded = expandedYouGetId === row.id;
+                      return (
+                        <div className="rounded-xl bg-[#161520] border border-purple-500/25 overflow-hidden transition-all">
+                          <button
+                            type="button"
+                            onClick={() => setExpandedYouGetId((prev) => (prev === row.id ? null : row.id))}
+                            className="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-purple-500/10 transition-colors"
+                          >
+                            <span className="text-zinc-200 font-semibold text-xs">You get</span>
+                            <span className="flex items-center gap-1.5 font-mono font-black text-emerald-400 text-[13.5px] tabular-nums">
+                              <span>৳{totalGet.toFixed(2)}</span>
+                              {isExpanded ? (
+                                <ChevronUp className="w-4 h-4 text-zinc-400" />
+                              ) : (
+                                <ChevronDown className="w-4 h-4 text-zinc-400" />
+                              )}
+                            </span>
+                          </button>
+
+                          {isExpanded && (
+                            <div className="px-3 pb-3 pt-2 border-t border-white/[0.06] space-y-2 text-[11.5px]">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-zinc-400 font-medium">You pay</span>
+                                <span className="flex-1 border-b border-dotted border-white/[0.09] mx-1" />
+                                <span className="font-mono font-semibold text-zinc-200 tabular-nums">
+                                  ৳{row.amount.toFixed(2)}
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-fuchsia-300 font-semibold">Deposit Bonus</span>
+                                <span className="flex-1 border-b border-dotted border-purple-500/25 mx-1" />
+                                <span className="font-mono font-bold text-emerald-400 tabular-nums">
+                                  +৳{bonusAmt.toFixed(2)}
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between gap-2 text-[10.5px]">
+                                <span className="text-zinc-500 font-medium">Bonus turnover (10x)</span>
+                                <span className="font-mono font-semibold text-purple-300/90 tabular-nums">
+                                  ৳{bonusTurn.toFixed(2)}
+                                </span>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
+
                     <div className="flex items-center justify-between gap-3">
-                      <span className="text-slate-500 font-medium">{copy.type}</span>
-                      <span className="font-bold text-slate-900 text-right truncate max-w-[65%]">
+                      <span className="text-zinc-400 font-medium">{copy.type}</span>
+                      <span className="font-bold text-zinc-100 text-right truncate max-w-[65%]">
                         {row.methodLabel}
                       </span>
                     </div>
 
                     <div className="flex items-center justify-between">
-                      <span className="text-slate-500 font-medium">{copy.time}</span>
-                      <span className="font-semibold text-slate-800 font-mono tabular-nums">
+                      <span className="text-zinc-400 font-medium">{copy.time}</span>
+                      <span className="font-semibold text-zinc-100 font-mono tabular-nums">
                         {row.time}
                       </span>
                     </div>
 
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-slate-500 font-medium">{copy.orderNo}</span>
+                      <span className="text-zinc-400 font-medium">{copy.orderNo}</span>
                       <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="font-mono font-bold text-slate-900 truncate max-w-[175px]">
+                        <span className="font-mono font-bold text-zinc-100 truncate max-w-[175px]">
                           {row.orderNumber}
                         </span>
                         <button
                           type="button"
                           onClick={() => handleCopy(row.id, row.orderNumber)}
-                          className="p-1 rounded hover:bg-slate-100 text-slate-400 hover:text-slate-700 flex-shrink-0"
+                          className="p-1 rounded hover:bg-white/[0.09] text-slate-400 hover:text-slate-700 flex-shrink-0"
                           aria-label="Copy Order Number"
                         >
                           {copiedId === row.id ? (
-                            <Check className="w-3.5 h-3.5 text-emerald-600" />
+                            <Check className="w-3.5 h-3.5 text-emerald-400" />
                           ) : (
                             <Copy className="w-3.5 h-3.5" />
                           )}
@@ -597,19 +692,19 @@ export const TransactionHistory: React.FC = () => {
 
                     {row.payoutTrxId && (
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-slate-500 font-medium">{copy.payoutTrx}</span>
+                        <span className="text-zinc-400 font-medium">{copy.payoutTrx}</span>
                         <div className="flex items-center gap-1.5 min-w-0">
-                          <span className="font-mono font-bold text-emerald-700 truncate max-w-[175px]">
+                          <span className="font-mono font-bold text-emerald-400 truncate max-w-[175px]">
                             {row.payoutTrxId}
                           </span>
                           <button
                             type="button"
                             onClick={() => handleCopy(`${row.id}_trx`, row.payoutTrxId!)}
-                            className="p-1 rounded hover:bg-slate-100 text-slate-400 hover:text-slate-700 flex-shrink-0"
+                            className="p-1 rounded hover:bg-white/[0.09] text-slate-400 hover:text-slate-700 flex-shrink-0"
                             aria-label="Copy Payout TrxID"
                           >
                             {copiedId === `${row.id}_trx` ? (
-                              <Check className="w-3.5 h-3.5 text-emerald-600" />
+                              <Check className="w-3.5 h-3.5 text-emerald-400" />
                             ) : (
                               <Copy className="w-3.5 h-3.5" />
                             )}
@@ -619,13 +714,13 @@ export const TransactionHistory: React.FC = () => {
                     )}
 
                     {row.rejectionReason && (
-                      <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-[11px] font-semibold text-rose-700">
+                      <div className="p-2.5 rounded-xl bg-rose-500/12 border border-rose-500/30 text-[11px] font-semibold text-rose-400">
                         {copy.note}: {row.rejectionReason}
                       </div>
                     )}
 
                     {row.detail && !isDep && !isWd && (
-                      <div className="text-[11px] text-slate-500 pt-0.5 truncate">{row.detail}</div>
+                      <div className="text-[11px] text-zinc-400 pt-0.5 truncate">{row.detail}</div>
                     )}
                   </div>
 
@@ -635,9 +730,33 @@ export const TransactionHistory: React.FC = () => {
                       type="button"
                       disabled={resumingId === row.id}
                       onClick={() => handleCompletePayment(row)}
-                      className="w-full py-3 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs tracking-wider uppercase shadow-sm hover:brightness-105 active:scale-98 transition-all disabled:opacity-60"
+                      className="w-full py-3 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-xs tracking-wider uppercase shadow-sm hover:brightness-105 active:scale-98 transition-all disabled:opacity-60"
                     >
                       {resumingId === row.id ? copy.opening : copy.completePay}
+                    </button>
+                  )}
+
+                  {/* Full-width Cyan Urge Order button on Pending/Processing Withdrawals */}
+                  {isWd && (row.status === 'PENDING' || row.status === 'PROCESSING') && row.withdrawId && (
+                    <button
+                      type="button"
+                      disabled={urgingId === row.withdrawId}
+                      onClick={async () => {
+                        if (!row.withdrawId) return;
+                        setUrgingId(row.withdrawId);
+                        try {
+                          await urgeWithdrawOrder(row.withdrawId);
+                        } finally {
+                          setUrgingId(null);
+                        }
+                      }}
+                      className="w-full min-h-[42px] py-2.5 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-xs tracking-wide shadow-sm hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-60 cursor-pointer"
+                    >
+                      {urgingId === row.withdrawId
+                        ? 'Sending Priority Request...'
+                        : row.urgedAtMs && Date.now() - row.urgedAtMs < 10 * 60 * 1000
+                        ? 'Order Urged ✓'
+                        : 'Urge Order'}
                     </button>
                   )}
                 </div>

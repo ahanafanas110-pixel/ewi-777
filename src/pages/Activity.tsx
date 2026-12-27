@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { Header } from '../components/Header';
-import { ChevronRight, X, Award, MessageCircle } from 'lucide-react';
+import { ChevronRight, X, Award, MessageCircle, CalendarCheck, Plane } from 'lucide-react';
 import { getTranslation } from '../utils/i18n';
 import { PinkGiftIllustration, PinkAttendanceIllustration } from '../components/PinkActivityIllustrations';
 import {
@@ -58,25 +58,25 @@ export const Activity: React.FC = () => {
   const lastGiftTime = user.lastGiftClaimTime || lastGiftTx?.time || '';
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-28">
+    <div className="min-h-screen dw-ambient-canvas text-white pb-28">
       <Header title={getTranslation(language, 'activity')} showBack={false} />
 
-      {/* Top Banner */}
-      <div className="bg-gradient-to-br from-[#0B2235] via-[#0E314A] to-[#0891B2] text-white px-4 pt-4 pb-12 rounded-b-[2rem] shadow-md">
+      {/* Top Bonus Ledger Hero */}
+      <div className="dw-hero-vault text-white px-4 pt-5 pb-12 rounded-b-2xl">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <div className="text-xs text-cyan-100 font-medium">
+            <div className="text-xs text-zinc-400 font-medium">
               {getTranslation(language, 'todaysBonus')}
             </div>
-            <div className="text-2xl font-black tracking-tight mt-0.5 tabular-nums">
+            <div className="text-[26px] font-bold font-display tracking-tight mt-0.5 text-white tabular-nums">
               ৳{todaysBonus.toFixed(2)}
             </div>
           </div>
           <div className="text-right">
-            <div className="text-xs text-cyan-100 font-medium">
+            <div className="text-xs text-zinc-400 font-medium">
               {getTranslation(language, 'totalBonus')}
             </div>
-            <div className="text-2xl font-black tracking-tight mt-0.5 text-cyan-200 tabular-nums">
+            <div className="text-[26px] font-bold font-display tracking-tight mt-0.5 dw-champagne-text tabular-nums">
               ৳{totalBonus.toFixed(2)}
             </div>
           </div>
@@ -89,7 +89,7 @@ export const Activity: React.FC = () => {
               setActiveTab('transaction-history');
               window.location.hash = '#/transaction-history';
             }}
-            className="py-2 px-8 rounded-full bg-white text-slate-900 font-extrabold text-xs shadow-md active:scale-95 transition-transform"
+            className="py-2.5 px-7 rounded-xl dw-btn-primary text-white font-semibold text-xs"
           >
             {getTranslation(language, 'bonusDetails')}
           </button>
@@ -98,7 +98,7 @@ export const Activity: React.FC = () => {
 
       <div className="px-4 -mt-6 space-y-4">
         {/* Quick 4 Category Buttons */}
-        <div className="bg-white rounded-3xl p-4 shadow-2xs border border-slate-200 grid grid-cols-4 gap-2 text-center">
+        <div className="dw-glass-card rounded-2xl p-3.5 grid grid-cols-4 gap-2 text-center">
           <button
             type="button"
             onClick={() => {
@@ -108,7 +108,7 @@ export const Activity: React.FC = () => {
             className="flex flex-col items-center gap-1.5 p-1 active:scale-95 transition-all"
           >
             <ActivityAwardSquircleIcon size={46} />
-            <span className="text-[11px] font-bold text-slate-700 leading-tight">
+            <span className="text-[11px] font-bold text-zinc-300 leading-tight">
               {getTranslation(language, 'activityAward')}
             </span>
           </button>
@@ -122,7 +122,7 @@ export const Activity: React.FC = () => {
             className="flex flex-col items-center gap-1.5 p-1 active:scale-95 transition-all"
           >
             <BettingRebateSquircleIcon size={46} />
-            <span className="text-[11px] font-bold text-slate-700 leading-tight">
+            <span className="text-[11px] font-bold text-zinc-300 leading-tight">
               {getTranslation(language, 'bettingRebate')}
             </span>
           </button>
@@ -136,7 +136,7 @@ export const Activity: React.FC = () => {
             className="flex flex-col items-center gap-1.5 p-1 active:scale-95 transition-all"
           >
             <SuperJackpotSquircleIcon size={46} />
-            <span className="text-[11px] font-bold text-slate-700 leading-tight">
+            <span className="text-[11px] font-bold text-zinc-300 leading-tight">
               {getTranslation(language, 'superJackpot')}
             </span>
           </button>
@@ -150,36 +150,37 @@ export const Activity: React.FC = () => {
             className="flex flex-col items-center gap-1.5 p-1 active:scale-95 transition-all"
           >
             <FirstGiftSquircleIcon size={46} />
-            <span className="text-[11px] font-bold text-slate-700 leading-tight">
+            <span className="text-[11px] font-bold text-zinc-300 leading-tight">
               {getTranslation(language, 'firstGift')}
             </span>
           </button>
         </div>
 
-        {/* Gifts & Daily Check-In Feature Cards */}
-        <div className="grid grid-cols-2 gap-3.5">
+        {/* Gifts & Daily Check-In Studio Showcase Cards */}
+        <div className="grid grid-cols-2 gap-3">
           <div
             onClick={() => {
               setActiveTab('gifts');
               window.location.hash = '#/gifts';
             }}
-            className="group bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-2xs hover:shadow-md cursor-pointer active:scale-97 transition-all flex flex-col"
+            className="group dw-glass-card rounded-2xl overflow-hidden cursor-pointer classy-card-hover active:scale-[0.98] flex flex-col"
           >
-            <div className="w-full h-28 sm:h-32 relative overflow-hidden flex items-center justify-center bg-slate-100">
+            <div className="w-full h-28 sm:h-32 relative overflow-hidden flex items-center justify-center bg-[#09080E]">
               <PinkGiftIllustration className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+              <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#0D0C14] to-transparent pointer-events-none" />
             </div>
 
-            <div className="p-3 bg-white flex flex-col justify-between flex-1">
+            <div className="p-3 flex flex-col justify-between flex-1">
               <div>
-                <h4 className="font-black text-sm text-slate-900 group-hover:text-cyan-700 transition-colors">
+                <h4 className="font-bold font-display text-sm text-white group-hover:text-violet-300 transition-colors">
                   {getTranslation(language, 'gifts')}
                 </h4>
-                <p className="text-[10px] text-slate-500 mt-0.5 line-clamp-1">
+                <p className="text-[10px] text-zinc-400 mt-0.5 line-clamp-1">
                   {lastGiftTime ? `Last claimed: ${lastGiftTime}` : 'Redeem exclusive gift codes'}
                 </p>
               </div>
-              <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-cyan-700">
-                <span className="text-[10px] font-black">Redeem Now</span>
+              <div className="mt-2 pt-2 border-t border-white/[0.06] flex items-center justify-between text-violet-300">
+                <span className="text-[10.5px] font-semibold">Redeem Now</span>
                 <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
               </div>
             </div>
@@ -190,20 +191,24 @@ export const Activity: React.FC = () => {
               setActiveTab('attendence');
               window.location.hash = '#/cheking';
             }}
-            className="group bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-2xs hover:shadow-md cursor-pointer active:scale-97 transition-all flex flex-col"
+            className="group dw-glass-card rounded-2xl overflow-hidden cursor-pointer classy-card-hover active:scale-[0.98] flex flex-col"
           >
-            <div className="w-full h-28 sm:h-32 relative overflow-hidden flex items-center justify-center bg-slate-100">
+            <div className="w-full h-28 sm:h-32 relative overflow-hidden flex items-center justify-center bg-[#09080E]">
               <PinkAttendanceIllustration className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+              <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#0D0C14] to-transparent pointer-events-none" />
             </div>
 
-            <div className="p-3 bg-white flex flex-col justify-between flex-1">
+            <div className="p-3 flex flex-col justify-between flex-1">
               <div>
-                <h4 className="font-black text-sm text-slate-900 group-hover:text-cyan-700 transition-colors">
+                <h4 className="font-bold font-display text-sm text-white group-hover:text-violet-300 transition-colors">
                   {getTranslation(language, 'dailySignInMenu')}
                 </h4>
+                <p className="text-[10px] text-zinc-400 mt-0.5 line-clamp-1">
+                  Collect daily streak bonuses
+                </p>
               </div>
-              <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-cyan-700">
-                <span className="text-[10px] font-black">{getTranslation(language, 'dailySignInMenu')}</span>
+              <div className="mt-2 pt-2 border-t border-white/[0.06] flex items-center justify-between text-violet-300">
+                <span className="text-[10.5px] font-semibold">Check In</span>
                 <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
               </div>
             </div>
@@ -217,9 +222,9 @@ export const Activity: React.FC = () => {
             setActiveTab('attendence');
             window.location.hash = '#/cheking';
           }}
-          className="w-full text-left bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-2xs hover:shadow-md active:scale-[0.99] transition-all group block"
+          className="w-full text-left dw-glass-card rounded-2xl overflow-hidden classy-card-hover active:scale-[0.99] group block"
         >
-          <div className="w-full overflow-hidden bg-cyan-50">
+          <div className="w-full overflow-hidden bg-[#0A0911]">
             <img
               src="/assets/media/daily_checkin_banner.png"
               alt="Deshi Win Members Get Rewards On Executing Daily Check-In"
@@ -227,14 +232,14 @@ export const Activity: React.FC = () => {
               draggable={false}
             />
           </div>
-          <div className="px-4 py-3 flex items-center justify-between gap-2 bg-white">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="text-lg leading-none" aria-hidden="true">💰</span>
-              <span className="font-black text-sm text-slate-900 truncate group-hover:text-cyan-700 transition-colors">
-                Recharge and Get Attendence Bonus
+          <div className="px-4 py-3 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <CalendarCheck className="w-4 h-4 text-[#E5C88B] flex-shrink-0" />
+              <span className="font-bold font-display text-sm text-white truncate group-hover:text-violet-300 transition-colors">
+                Recharge and Get Attendance Bonus
               </span>
             </div>
-            <ChevronRight className="w-4 h-4 text-cyan-700 flex-shrink-0 group-hover:translate-x-0.5 transition-transform" />
+            <ChevronRight className="w-4 h-4 text-violet-300 flex-shrink-0 group-hover:translate-x-0.5 transition-transform" />
           </div>
         </button>
 
@@ -242,27 +247,27 @@ export const Activity: React.FC = () => {
         <button
           type="button"
           onClick={() => setShowAviatorModal(true)}
-          className="w-full text-left bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-2xs hover:shadow-md active:scale-[0.99] transition-all group block"
+          className="w-full text-left dw-glass-card rounded-2xl overflow-hidden classy-card-hover active:scale-[0.99] group block"
         >
-          <div className="w-full overflow-hidden bg-cyan-50 relative">
+          <div className="w-full overflow-hidden bg-[#0A0911] relative">
             <img
               src="/assets/aistudio/image_61138612.png"
               alt="Aviator Multiplier Bonus Promo"
               className="w-full h-auto block group-hover:scale-[1.01] transition-transform duration-300"
               draggable={false}
             />
-            <span className="absolute top-2.5 right-2.5 bg-white/95 backdrop-blur-xs px-2.5 py-0.5 rounded-full text-[10px] font-black text-cyan-700 shadow-xs">
+            <span className="absolute top-2.5 right-2.5 bg-[#090810]/90 border border-[#E5C88B]/40 backdrop-blur-md px-2.5 py-0.5 rounded-lg text-[10px] font-bold dw-champagne-text">
               UP TO ৳5,000
             </span>
           </div>
-          <div className="px-4 py-3 flex items-center justify-between gap-2 bg-white">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="text-lg leading-none" aria-hidden="true">✈️</span>
-              <span className="font-black text-sm text-slate-900 truncate group-hover:text-cyan-700 transition-colors">
+          <div className="px-4 py-3 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <Plane className="w-4 h-4 text-violet-300 flex-shrink-0" />
+              <span className="font-bold font-display text-sm text-white truncate group-hover:text-violet-300 transition-colors">
                 Aviator High Multiplier Super Bonus
               </span>
             </div>
-            <ChevronRight className="w-4 h-4 text-cyan-700 flex-shrink-0 group-hover:translate-x-0.5 transition-transform" />
+            <ChevronRight className="w-4 h-4 text-violet-300 flex-shrink-0 group-hover:translate-x-0.5 transition-transform" />
           </div>
         </button>
       </div>
@@ -274,7 +279,7 @@ export const Activity: React.FC = () => {
           onClick={() => setShowAviatorModal(false)}
         >
           <div
-            className="w-full max-w-md bg-white rounded-3xl overflow-hidden shadow-2xl border border-cyan-100 max-h-[90vh] flex flex-col"
+            className="w-full max-w-md bg-[#0D0D12] rounded-3xl overflow-hidden shadow-2xl border border-violet-500/20 max-h-[90vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="relative">
@@ -296,11 +301,11 @@ export const Activity: React.FC = () => {
 
             <div className="p-4 overflow-y-auto space-y-3.5">
               <div className="flex items-center justify-between">
-                <h3 className="text-base font-black text-slate-900 flex items-center gap-1.5">
-                  <Award className="w-4 h-4 text-cyan-600" />
+                <h3 className="text-base font-black text-zinc-100 flex items-center gap-1.5">
+                  <Award className="w-4 h-4 text-violet-400" />
                   <span>Aviator Multiplier Rewards</span>
                 </h3>
-                <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-cyan-50 text-cyan-700 border border-cyan-200">
+                <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-violet-500/12 text-violet-400 border border-violet-500/28">
                   1x Daily
                 </span>
               </div>
@@ -309,19 +314,19 @@ export const Activity: React.FC = () => {
                 {aviatorRewardTiers.map((tier) => (
                   <div
                     key={tier.mult}
-                    className="rounded-2xl bg-gradient-to-br from-cyan-50 to-teal-50/70 border border-cyan-100 p-2.5 text-center"
+                    className="rounded-2xl bg-gradient-to-br from-[#161026] to-[#110C1E] border border-violet-500/20 p-2.5 text-center"
                   >
-                    <div className="text-xs font-black text-slate-700">{tier.mult}</div>
-                    <div className="text-sm font-black text-cyan-700 mt-0.5 tabular-nums">{tier.reward}</div>
+                    <div className="text-xs font-black text-zinc-300">{tier.mult}</div>
+                    <div className="text-sm font-black text-violet-400 mt-0.5 tabular-nums">{tier.reward}</div>
                   </div>
                 ))}
               </div>
 
-              <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3 space-y-1.5 text-xs text-slate-600">
-                <div className="font-black text-slate-800 text-[11px] uppercase tracking-wider">Event Rules</div>
-                <p>• Minimum single bet requirement: <span className="font-black text-slate-900">100 Tk</span> in Aviator / Plane.</p>
-                <p>• Claim limit: <span className="font-black text-slate-900">1x per day</span> per verified account.</p>
-                <p>• Submit your winning <span className="font-black text-slate-900">Screenshot + Round ID</span> to Live Customer Service to claim.</p>
+              <div className="rounded-2xl bg-[#111117] border border-white/[0.09] p-3 space-y-1.5 text-xs text-zinc-400">
+                <div className="font-black text-zinc-100 text-[11px] uppercase tracking-wider">Event Rules</div>
+                <p>• Minimum single bet requirement: <span className="font-black text-zinc-100">100 Tk</span> in Aviator / Plane.</p>
+                <p>• Claim limit: <span className="font-black text-zinc-100">1x per day</span> per verified account.</p>
+                <p>• Submit your winning <span className="font-black text-zinc-100">Screenshot + Round ID</span> to Live Customer Service to claim.</p>
               </div>
 
               <button
@@ -331,7 +336,7 @@ export const Activity: React.FC = () => {
                   setActiveTab('customer-service');
                   window.location.hash = '#/customer-service';
                 }}
-                className="w-full py-3 rounded-2xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs shadow-md active:scale-98 flex items-center justify-center gap-2"
+                className="w-full py-3 rounded-2xl bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-xs shadow-md active:scale-98 flex items-center justify-center gap-2"
               >
                 <MessageCircle className="w-4 h-4" />
                 <span>Claim via Live Customer Service</span>

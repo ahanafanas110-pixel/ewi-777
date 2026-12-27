@@ -662,16 +662,16 @@ export const AviatorPlane: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-16">
+    <div className="min-h-screen bg-[#050507] text-zinc-100 pb-16">
       {/* Header */}
-      <div className="bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 py-2.5 relative flex items-center justify-between min-h-[60px] shadow-xs sticky top-0 z-30">
+      <div className="bg-[#0C0C11]/95 backdrop-blur-md border-b border-white/[0.09] px-4 py-2.5 relative flex items-center justify-between min-h-[60px] shadow-xs sticky top-0 z-30">
         <button
           type="button"
           onClick={() => {
             setActiveTab('home');
             window.location.hash = '#/';
           }}
-          className="relative z-10 p-2 -ml-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 active:scale-95 transition-all"
+          className="relative z-10 p-2 -ml-1 rounded-xl bg-[#16161F] hover:bg-white/[0.12] text-zinc-100 active:scale-95 transition-all"
           aria-label="Back"
         >
           <ArrowLeft className="w-5 h-5 stroke-[2.5]" />
@@ -685,22 +685,22 @@ export const AviatorPlane: React.FC = () => {
           <button
             type="button"
             onClick={() => {}}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-cyan-50 border border-cyan-200 text-xs font-black font-mono tabular-nums text-cyan-800 active:scale-95"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-violet-500/12 border border-violet-500/28 text-xs font-black font-mono tabular-nums text-violet-400 active:scale-95"
           >
             <span>৳{Math.max(0, (user.balance || 0) - (user.lockedBalance || 0)).toFixed(0)}</span>
-            <RefreshCw className="w-3 h-3 text-cyan-600" />
+            <RefreshCw className="w-3 h-3 text-violet-400" />
           </button>
         </div>
       </div>
 
       <div className="p-3.5 space-y-3.5">
         {/* Title Strip */}
-        <div className="flex items-center justify-between bg-white rounded-2xl px-3.5 py-2 border border-slate-200 shadow-2xs">
+        <div className="flex items-center justify-between bg-[#0D0D12] rounded-2xl px-3.5 py-2 border border-white/[0.09] shadow-2xs">
           <div className="flex items-center gap-2">
             <AviatorPlaneLogo size={22} />
-            <span className="font-black text-xs tracking-wider italic text-slate-900">AVIATOR · 3 SLOTS</span>
+            <span className="font-black text-xs tracking-wider italic text-zinc-100">AVIATOR · 3 SLOTS</span>
           </div>
-          <span className="text-[11px] font-bold text-cyan-700 font-mono tabular-nums">
+          <span className="text-[11px] font-bold text-violet-400 font-mono tabular-nums">
             #{roundId}
           </span>
         </div>
@@ -712,10 +712,10 @@ export const AviatorPlane: React.FC = () => {
               key={`${m}-${idx}`}
               className={`px-2.5 py-1 rounded-full text-[11px] font-black font-mono tabular-nums flex-shrink-0 border ${
                 m >= 10
-                  ? 'bg-rose-100 border-rose-300 text-rose-900'
+                  ? 'bg-rose-500/20 border-rose-300 text-rose-400'
                   : m >= 2
-                  ? 'bg-purple-100 border-purple-300 text-purple-900'
-                  : 'bg-sky-100 border-sky-300 text-sky-900'
+                  ? 'bg-violet-500/20 border-purple-300 text-violet-300'
+                  : 'bg-violet-500/20 border-sky-300 text-violet-400'
               }`}
             >
               {m.toFixed(2)}x
@@ -724,14 +724,14 @@ export const AviatorPlane: React.FC = () => {
         </div>
 
         {/* Spribe #0E0E10 Sunburst Stage */}
-        <div className="relative rounded-2xl overflow-hidden border border-slate-300 bg-[#0E0E10] shadow-xl h-72">
+        <div className="relative rounded-2xl overflow-hidden border border-white/[0.14] bg-[#0E0E10] shadow-xl h-72">
           <canvas ref={canvasRef} className="w-full h-full block" />
 
           <div className="absolute top-3 left-3.5 right-3.5 flex items-center justify-between pointer-events-none">
             <div className="px-2.5 py-1 rounded-lg bg-black/50 border border-white/10 text-[10px] font-mono text-slate-300">
               Round #{roundId.slice(-5)} · Provably Synced
             </div>
-            <div className="px-2.5 py-1 rounded-lg bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 text-[10px] font-black font-mono">
+            <div className="px-2.5 py-1 rounded-lg bg-cyan-500/20 border border-cyan-400/40 text-violet-300 text-[10px] font-black font-mono">
               MAX 10,000X
             </div>
           </div>
@@ -802,39 +802,39 @@ export const AviatorPlane: React.FC = () => {
             return (
               <div
                 key={slotId}
-                className="bg-white rounded-2xl p-3.5 border border-slate-200 space-y-2.5 shadow-xs"
+                className="bg-[#0D0D12] rounded-2xl p-3.5 border border-white/[0.09] space-y-2.5 shadow-xs"
               >
                 <div className="flex items-center justify-between text-[11px]">
-                  <span className="font-black text-cyan-700 tracking-wider uppercase">
+                  <span className="font-black text-violet-400 tracking-wider uppercase">
                     Trade Slot #{slotId}
                   </span>
                   {sl.cashedOutInfo ? (
-                    <span className="text-emerald-700 font-black font-mono">
+                    <span className="text-emerald-400 font-black font-mono">
                       Won +৳{sl.cashedOutInfo.win.toFixed(2)} @ {sl.cashedOutInfo.mult.toFixed(2)}x
                     </span>
                   ) : sl.activeBetId ? (
-                    <span className="text-emerald-700 font-bold font-mono">
+                    <span className="text-emerald-400 font-bold font-mono">
                       Locked: ৳{sl.activeBetAmount.toFixed(0)}
                     </span>
                   ) : sl.queuedForNext ? (
-                    <span className="text-amber-700 font-black font-mono">
+                    <span className="text-amber-400 font-black font-mono">
                       Queued for Next Flight · ৳{(Number(sl.betAmount) || 0).toFixed(0)}
                     </span>
                   ) : (
-                    <span className="text-slate-500 font-semibold">Min ৳10</span>
+                    <span className="text-zinc-400 font-semibold">Min ৳10</span>
                   )}
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <div className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 flex items-center justify-between">
-                    <span className="text-xs font-black text-cyan-700">৳</span>
+                  <div className="flex-1 bg-[#111117] border border-white/[0.09] rounded-xl px-3 py-1.5 flex items-center justify-between">
+                    <span className="text-xs font-black text-violet-400">৳</span>
                     <input
                       type="number"
                       min={10}
                       disabled={Boolean(sl.activeBetId) || sl.queuedForNext}
                       value={sl.betAmount}
                       onChange={(e) => updateSlot(slotId, { betAmount: e.target.value })}
-                      className="w-full bg-transparent text-center font-mono font-black text-sm text-slate-900 focus:outline-none tabular-nums disabled:opacity-60"
+                      className="w-full bg-transparent text-center font-mono font-black text-sm text-zinc-100 focus:outline-none tabular-nums disabled:opacity-60"
                     />
                   </div>
                   <button
@@ -845,7 +845,7 @@ export const AviatorPlane: React.FC = () => {
                         betAmount: String(Math.max(10, Math.floor((Number(sl.betAmount) || 20) / 2)))
                       })
                     }
-                    className="min-h-[38px] px-3 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 font-black text-xs active:scale-95 disabled:opacity-50"
+                    className="min-h-[38px] px-3 rounded-xl bg-[#16161F] hover:bg-white/[0.12] border border-white/[0.09] text-zinc-100 font-black text-xs active:scale-95 disabled:opacity-50"
                   >
                     1/2
                   </button>
@@ -857,7 +857,7 @@ export const AviatorPlane: React.FC = () => {
                         betAmount: String(Math.min(50000, (Number(sl.betAmount) || 10) * 2))
                       })
                     }
-                    className="min-h-[38px] px-3 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 font-black text-xs active:scale-95 disabled:opacity-50"
+                    className="min-h-[38px] px-3 rounded-xl bg-[#16161F] hover:bg-white/[0.12] border border-white/[0.09] text-zinc-100 font-black text-xs active:scale-95 disabled:opacity-50"
                   >
                     2X
                   </button>
@@ -872,8 +872,8 @@ export const AviatorPlane: React.FC = () => {
                       onClick={() => updateSlot(slotId, { betAmount: String(chip) })}
                       className={`min-h-[34px] rounded-xl text-[11px] font-black font-mono tabular-nums border transition-all active:scale-95 disabled:opacity-50 ${
                         Number(sl.betAmount) === chip
-                          ? 'bg-gradient-to-r from-[#0891B2] to-[#06B6D4] border-cyan-600 text-white'
-                          : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                          ? 'bg-gradient-to-r from-[#13131C] to-[#1E1638] border-cyan-600 text-white'
+                          : 'bg-[#111117] border-white/[0.09] text-zinc-300 hover:bg-white/[0.09]'
                       }`}
                     >
                       ৳{chip}
@@ -881,7 +881,7 @@ export const AviatorPlane: React.FC = () => {
                   ))}
                 </div>
 
-                <div className="flex items-center justify-between bg-slate-50 rounded-xl px-3 py-2 border border-slate-200">
+                <div className="flex items-center justify-between bg-[#111117] rounded-xl px-3 py-2 border border-white/[0.09]">
                   <label className="flex items-center gap-2 cursor-pointer select-none">
                     <input
                       type="checkbox"
@@ -889,7 +889,7 @@ export const AviatorPlane: React.FC = () => {
                       onChange={(e) => updateSlot(slotId, { autoCashoutEnabled: e.target.checked })}
                       className="w-4 h-4 accent-cyan-600"
                     />
-                    <span className="text-[11px] font-bold text-slate-700">Auto Cash Out</span>
+                    <span className="text-[11px] font-bold text-zinc-300">Auto Cash Out</span>
                   </label>
 
                   <div className="flex items-center gap-1">
@@ -901,9 +901,9 @@ export const AviatorPlane: React.FC = () => {
                       disabled={!sl.autoCashoutEnabled}
                       value={sl.autoCashoutVal}
                       onChange={(e) => updateSlot(slotId, { autoCashoutVal: e.target.value })}
-                      className="w-16 bg-white border border-slate-200 rounded-lg px-2 py-1 text-right font-mono font-black text-xs text-cyan-800 focus:outline-none disabled:opacity-40"
+                      className="w-16 bg-[#0D0D12] border border-white/[0.09] rounded-lg px-2 py-1 text-right font-mono font-black text-xs text-violet-400 focus:outline-none disabled:opacity-40"
                     />
-                    <span className="text-xs font-black text-slate-500">x</span>
+                    <span className="text-xs font-black text-zinc-400">x</span>
                   </div>
                 </div>
 
@@ -911,7 +911,7 @@ export const AviatorPlane: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleCashOut(slotId)}
-                    className="w-full min-h-[46px] py-2.5 rounded-xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-sm shadow-md active:scale-97 transition-all flex items-center justify-center gap-2"
+                    className="w-full min-h-[46px] py-2.5 rounded-xl bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-sm shadow-md active:scale-97 transition-all flex items-center justify-center gap-2"
                   >
                     <span>CASH OUT #{slotId}</span>
                     <span
@@ -965,13 +965,13 @@ export const AviatorPlane: React.FC = () => {
 
         {/* Live Round Pool Bettors */}
         {livePoolBets.length > 0 && (
-          <div className="bg-white rounded-2xl p-4 border border-slate-200 space-y-2.5 shadow-xs">
-            <div className="flex items-center justify-between text-xs font-black text-slate-800">
+          <div className="bg-[#0D0D12] rounded-2xl p-4 border border-white/[0.09] space-y-2.5 shadow-xs">
+            <div className="flex items-center justify-between text-xs font-black text-zinc-100">
               <span className="flex items-center gap-1.5">
-                <Users className="w-4 h-4 text-cyan-600" />
+                <Users className="w-4 h-4 text-violet-400" />
                 <span>Live Flight Players ({livePoolBets.length})</span>
               </span>
-              <span className="font-mono text-cyan-700 tabular-nums">
+              <span className="font-mono text-violet-400 tabular-nums">
                 Pool: ৳{(crashPoolStates.aviator?.totalPool || 0).toFixed(0)}
               </span>
             </div>
@@ -979,17 +979,17 @@ export const AviatorPlane: React.FC = () => {
               {livePoolBets.slice(0, 12).map((pb) => (
                 <div
                   key={pb.betId || pb.id}
-                  className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs"
+                  className="px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] flex items-center justify-between text-xs"
                 >
-                  <span className="font-bold text-slate-800 truncate">{pb.nickname}</span>
+                  <span className="font-bold text-zinc-100 truncate">{pb.nickname}</span>
                   <div className="flex items-center gap-2 font-mono tabular-nums">
-                    <span className="text-slate-600">৳{pb.amount.toFixed(0)}</span>
+                    <span className="text-zinc-400">৳{pb.amount.toFixed(0)}</span>
                     {pb.status === 'cashed_out' ? (
-                      <span className="text-emerald-700 font-black">{pb.cashoutMultiplier?.toFixed(2)}x</span>
+                      <span className="text-emerald-400 font-black">{pb.cashoutMultiplier?.toFixed(2)}x</span>
                     ) : pb.status === 'lost' ? (
                       <span className="text-rose-600 font-bold">Lost</span>
                     ) : (
-                      <span className="text-cyan-700 font-bold">In Flight</span>
+                      <span className="text-violet-400 font-bold">In Flight</span>
                     )}
                   </div>
                 </div>
@@ -999,10 +999,10 @@ export const AviatorPlane: React.FC = () => {
         )}
 
         {/* My Aviator Bets History */}
-        <div className="bg-white rounded-2xl p-4 border border-slate-200 space-y-3 shadow-xs">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-            <h3 className="font-black text-xs text-slate-800 flex items-center gap-1.5">
-              <History className="w-4 h-4 text-cyan-600" />
+        <div className="bg-[#0D0D12] rounded-2xl p-4 border border-white/[0.09] space-y-3 shadow-xs">
+          <div className="flex items-center justify-between border-b border-white/[0.06] pb-2">
+            <h3 className="font-black text-xs text-zinc-100 flex items-center gap-1.5">
+              <History className="w-4 h-4 text-violet-400" />
               <span>My Aviator Bets ({myRecentBets.length})</span>
             </h3>
             <button
@@ -1011,14 +1011,14 @@ export const AviatorPlane: React.FC = () => {
                 setActiveTab('deposit');
                 window.location.hash = '#/deposit';
               }}
-              className="text-[11px] font-black text-cyan-700 hover:underline"
+              className="text-[11px] font-black text-violet-400 hover:underline"
             >
               + Deposit
             </button>
           </div>
 
           {myRecentBets.length === 0 ? (
-            <div className="text-center py-6 text-xs text-slate-500">
+            <div className="text-center py-6 text-xs text-zinc-400">
               No Aviator bets placed yet. Place up to 3 simultaneous bets or queue for next round!
             </div>
           ) : (
@@ -1026,27 +1026,27 @@ export const AviatorPlane: React.FC = () => {
               {myRecentBets.slice(0, 15).map((b) => (
                 <div
                   key={b.id}
-                  className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs"
+                  className="p-3 rounded-xl bg-[#111117] border border-white/[0.09] flex items-center justify-between text-xs"
                 >
                   <div>
-                    <div className="font-bold text-slate-900 flex items-center gap-2">
-                      <span className="font-mono text-cyan-700">#{b.roundId.slice(-5)}</span>
-                      {b.slot ? <span className="text-[10px] text-slate-500">S{b.slot}</span> : null}
+                    <div className="font-bold text-zinc-100 flex items-center gap-2">
+                      <span className="font-mono text-violet-400">#{b.roundId.slice(-5)}</span>
+                      {b.slot ? <span className="text-[10px] text-zinc-400">S{b.slot}</span> : null}
                       <span className="tabular-nums">Bet: ৳{b.amount.toFixed(2)}</span>
                     </div>
-                    <div className="text-[10px] text-slate-500 mt-0.5">{b.time}</div>
+                    <div className="text-[10px] text-zinc-400 mt-0.5">{b.time}</div>
                   </div>
                   <div className="text-right font-mono tabular-nums">
                     {b.status === 'cashed_out' ? (
-                      <span className="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-black text-[11px]">
+                      <span className="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-400 font-black text-[11px]">
                         {b.cashoutMultiplier?.toFixed(2)}x · +৳{b.winAmount?.toFixed(2)}
                       </span>
                     ) : b.status === 'lost' ? (
-                      <span className="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 font-black text-[11px]">
+                      <span className="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-400 font-black text-[11px]">
                         Crashed
                       </span>
                     ) : (
-                      <span className="px-2.5 py-1 rounded-lg bg-cyan-100 text-cyan-800 font-black text-[11px]">
+                      <span className="px-2.5 py-1 rounded-lg bg-violet-500/20 text-violet-400 font-black text-[11px]">
                         Flying
                       </span>
                     )}

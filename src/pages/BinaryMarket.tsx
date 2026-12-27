@@ -96,8 +96,8 @@ const MARKET_VISUALS: Record<string, MarketVisualMeta> = {
     badgeGradient: 'from-amber-500 to-orange-600',
     accentHex: '#F59E0B',
     areaRgba: 'rgba(245, 158, 11, 0.14)',
-    chipBorder: 'border-amber-300',
-    chipBg: 'bg-amber-50',
+    chipBorder: 'border-amber-500/35',
+    chipBg: 'bg-amber-500/12',
     bullCol: '#10B981',
     bearCol: '#EF4444',
     shortDesc: 'Digital Gold Spot'
@@ -109,8 +109,8 @@ const MARKET_VISUALS: Record<string, MarketVisualMeta> = {
     accentHex: '#6366F1',
     areaRgba: 'rgba(99, 102, 241, 0.14)',
     chipBorder: 'border-indigo-300',
-    chipBg: 'bg-indigo-50',
-    bullCol: '#14B8A6',
+    chipBg: 'bg-violet-500/12',
+    bullCol: '#3E4D78',
     bearCol: '#F43F5E',
     shortDesc: 'Smart Contract L1'
   },
@@ -121,7 +121,7 @@ const MARKET_VISUALS: Record<string, MarketVisualMeta> = {
     accentHex: '#CA8A04',
     areaRgba: 'rgba(234, 179, 8, 0.15)',
     chipBorder: 'border-yellow-300',
-    chipBg: 'bg-yellow-50',
+    chipBg: 'bg-amber-500/12',
     bullCol: '#059669',
     bearCol: '#DC2626',
     shortDesc: 'Exchange Chain'
@@ -133,8 +133,8 @@ const MARKET_VISUALS: Record<string, MarketVisualMeta> = {
     accentHex: '#8B5CF6',
     areaRgba: 'rgba(139, 92, 246, 0.15)',
     chipBorder: 'border-violet-300',
-    chipBg: 'bg-violet-50',
-    bullCol: '#06B6D4',
+    chipBg: 'bg-violet-500/12',
+    bullCol: '#1E1638',
     bearCol: '#E11D48',
     shortDesc: 'High-Speed L1'
   },
@@ -142,10 +142,10 @@ const MARKET_VISUALS: Record<string, MarketVisualMeta> = {
     tag: 'CRYPTO',
     glyph: '✕',
     badgeGradient: 'from-sky-500 to-blue-700',
-    accentHex: '#0284C7',
+    accentHex: '#2B3B6B',
     areaRgba: 'rgba(2, 132, 199, 0.14)',
     chipBorder: 'border-sky-300',
-    chipBg: 'bg-sky-50',
+    chipBg: 'bg-violet-500/12',
     bullCol: '#10B981',
     bearCol: '#F43F5E',
     shortDesc: 'Cross-Border FX'
@@ -161,7 +161,7 @@ const MARKET_VISUALS: Record<string, MarketVisualMeta> = {
     accentHex: '#059669',
     areaRgba: 'rgba(5, 150, 105, 0.13)',
     chipBorder: 'border-emerald-300',
-    chipBg: 'bg-emerald-50',
+    chipBg: 'bg-emerald-500/12',
     bullCol: '#059669',
     bearCol: '#EF4444',
     shortDesc: 'Major FX Pair'
@@ -172,11 +172,11 @@ const MARKET_VISUALS: Record<string, MarketVisualMeta> = {
     secondaryGlyph: '$',
     badgeGradient: 'from-rose-600 to-blue-700',
     secondaryBg: 'from-sky-500 to-cyan-600',
-    accentHex: '#0EA5E9',
+    accentHex: '#2C375D',
     areaRgba: 'rgba(14, 165, 233, 0.13)',
     chipBorder: 'border-sky-300',
-    chipBg: 'bg-sky-50',
-    bullCol: '#0891B2',
+    chipBg: 'bg-violet-500/12',
+    bullCol: '#13131C',
     bearCol: '#E11D48',
     shortDesc: 'Cable Sterling'
   },
@@ -186,11 +186,11 @@ const MARKET_VISUALS: Record<string, MarketVisualMeta> = {
     secondaryGlyph: '¥',
     badgeGradient: 'from-emerald-600 to-teal-700',
     secondaryBg: 'from-rose-500 to-red-600',
-    accentHex: '#14B8A6',
+    accentHex: '#3E4D78',
     areaRgba: 'rgba(20, 184, 166, 0.13)',
     chipBorder: 'border-teal-300',
-    chipBg: 'bg-teal-50',
-    bullCol: '#0D9488',
+    chipBg: 'bg-violet-500/12',
+    bullCol: '#21173D',
     bearCol: '#E11D48',
     shortDesc: 'Tokyo Session'
   },
@@ -203,7 +203,7 @@ const MARKET_VISUALS: Record<string, MarketVisualMeta> = {
     accentHex: '#2563EB',
     areaRgba: 'rgba(37, 99, 235, 0.13)',
     chipBorder: 'border-blue-300',
-    chipBg: 'bg-blue-50',
+    chipBg: 'bg-violet-500/12',
     bullCol: '#10B981',
     bearCol: '#EF4444',
     shortDesc: 'Aussie Commodity FX'
@@ -217,7 +217,7 @@ const MARKET_VISUALS: Record<string, MarketVisualMeta> = {
     accentHex: '#E11D48',
     areaRgba: 'rgba(225, 29, 72, 0.12)',
     chipBorder: 'border-rose-300',
-    chipBg: 'bg-rose-50',
+    chipBg: 'bg-rose-500/12',
     bullCol: '#10B981',
     bearCol: '#E11D48',
     shortDesc: 'Swissie Safe Haven'
@@ -228,11 +228,11 @@ const MARKET_VISUALS: Record<string, MarketVisualMeta> = {
     secondaryGlyph: '¥',
     badgeGradient: 'from-indigo-600 to-blue-700',
     secondaryBg: 'from-rose-500 to-pink-600',
-    accentHex: '#0D9488',
-    areaRgba: 'rgba(13, 148, 136, 0.13)',
+    accentHex: '#21173D',
+    areaRgba: 'rgba(44, 54, 88, 0.13)',
     chipBorder: 'border-teal-300',
-    chipBg: 'bg-teal-50',
-    bullCol: '#14B8A6',
+    chipBg: 'bg-violet-500/12',
+    bullCol: '#3E4D78',
     bearCol: '#F43F5E',
     shortDesc: 'Euro-Yen Cross'
   },
@@ -241,11 +241,11 @@ const MARKET_VISUALS: Record<string, MarketVisualMeta> = {
   'XAU/USD': {
     tag: '24K GOLD',
     glyph: 'Au',
-    badgeGradient: 'from-amber-400 via-yellow-500 to-amber-600',
+    badgeGradient: 'from-violet-500 via-yellow-500 to-amber-600',
     accentHex: '#D97706',
     areaRgba: 'rgba(245, 158, 11, 0.14)',
-    chipBorder: 'border-amber-300',
-    chipBg: 'bg-amber-50',
+    chipBorder: 'border-amber-500/35',
+    chipBg: 'bg-amber-500/12',
     bullCol: '#10B981',
     bearCol: '#EF4444',
     shortDesc: '24K Spot Bullion'
@@ -259,7 +259,7 @@ const MARKET_VISUALS: Record<string, MarketVisualMeta> = {
     accentHex: '#2563EB',
     areaRgba: 'rgba(37, 99, 235, 0.14)',
     chipBorder: 'border-blue-300',
-    chipBg: 'bg-blue-50',
+    chipBg: 'bg-violet-500/12',
     bullCol: '#10B981',
     bearCol: '#EF4444',
     shortDesc: 'Dow Jones Industrial'
@@ -268,11 +268,11 @@ const MARKET_VISUALS: Record<string, MarketVisualMeta> = {
     tag: 'INDEX',
     glyph: 'N1',
     badgeGradient: 'from-cyan-600 to-teal-700',
-    accentHex: '#0891B2',
-    areaRgba: 'rgba(8, 145, 178, 0.15)',
+    accentHex: '#13131C',
+    areaRgba: 'rgba(28, 36, 62, 0.15)',
     chipBorder: 'border-cyan-300',
-    chipBg: 'bg-cyan-50',
-    bullCol: '#06B6D4',
+    chipBg: 'bg-violet-500/12',
+    bullCol: '#1E1638',
     bearCol: '#F43F5E',
     shortDesc: 'Nasdaq Tech 100'
   },
@@ -283,7 +283,7 @@ const MARKET_VISUALS: Record<string, MarketVisualMeta> = {
     accentHex: '#DC2626',
     areaRgba: 'rgba(220, 38, 38, 0.13)',
     chipBorder: 'border-rose-300',
-    chipBg: 'bg-rose-50',
+    chipBg: 'bg-rose-500/12',
     bullCol: '#10B981',
     bearCol: '#DC2626',
     shortDesc: 'S&P 500 Benchmark'
@@ -296,10 +296,10 @@ function getMarketVisual(symbol: string): MarketVisualMeta {
       tag: 'MARKET',
       glyph: symbol.slice(0, 2),
       badgeGradient: 'from-cyan-600 to-teal-600',
-      accentHex: '#0891B2',
-      areaRgba: 'rgba(8, 145, 178, 0.14)',
+      accentHex: '#13131C',
+      areaRgba: 'rgba(28, 36, 62, 0.14)',
       chipBorder: 'border-cyan-300',
-      chipBg: 'bg-cyan-50',
+      chipBg: 'bg-violet-500/12',
       bullCol: '#10B981',
       bearCol: '#EF4444',
       shortDesc: 'Live Market'
@@ -345,7 +345,7 @@ const MarketAssetEmblem: React.FC<{ symbol: string; size?: 'sm' | 'md' | 'lg' }>
   return (
     <div
       className={`${dim} rounded-xl bg-gradient-to-br ${meta.badgeGradient} ${
-        symbol === 'BNB/USDT' ? 'text-slate-950' : 'text-white'
+        symbol === 'BNB/USDT' ? 'text-white' : 'text-white'
       } font-black flex items-center justify-center shadow-sm border border-white/40 flex-shrink-0 tracking-tight`}
     >
       {meta.glyph}
@@ -868,17 +868,18 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
           const h = canvas.height;
           ctx.clearRect(0, 0, w, h);
 
-          // Gold Market -> Warm Ivory Champagne Light Surface; Binary -> Crisp Pure White Surface
+          // Deep Luxury Obsidian Black Surface for both Gold & Binary markets
           if (goldDark) {
             const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
-            bgGrad.addColorStop(0, '#FFFDF7');
-            bgGrad.addColorStop(0.55, '#FFFBEB');
-            bgGrad.addColorStop(1, '#FEF7DF');
+            bgGrad.addColorStop(0, '#0B090F');
+            bgGrad.addColorStop(0.55, '#110D16');
+            bgGrad.addColorStop(1, '#09070C');
             ctx.fillStyle = bgGrad;
           } else {
             const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
-            bgGrad.addColorStop(0, '#FFFFFF');
-            bgGrad.addColorStop(1, '#F8FAFC');
+            bgGrad.addColorStop(0, '#07060C');
+            bgGrad.addColorStop(0.55, '#0D0B17');
+            bgGrad.addColorStop(1, '#06050A');
             ctx.fillStyle = bgGrad;
           }
           ctx.fillRect(0, 0, w, h);
@@ -975,18 +976,18 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
 
           const priceToY = (p: number) => topPad + ((maxP - p) / rangeP) * plotH;
 
-          // Subtle Horizontal & Vertical Gridlines
-          ctx.strokeStyle = goldDark ? 'rgba(217, 119, 6, 0.14)' : 'rgba(148, 163, 184, 0.26)';
+          // Subtle Dark Horizontal & Vertical Gridlines
+          ctx.strokeStyle = goldDark ? 'rgba(245, 158, 11, 0.11)' : 'rgba(168, 85, 247, 0.11)';
           ctx.lineWidth = 1 * dpr;
           ctx.font = `600 ${9.5 * dpr}px ui-monospace, SFMono-Regular, Menlo, monospace`;
-          ctx.fillStyle = goldDark ? '#78716C' : '#64748B';
+          ctx.fillStyle = goldDark ? '#D6C4A3' : '#9E99B8';
 
           const hLines = 5;
           for (let i = 0; i <= hLines; i++) {
             const ratio = i / hLines;
             const y = topPad + ratio * plotH;
             ctx.beginPath();
-            ctx.setLineDash([3 * dpr, 3 * dpr]);
+            ctx.setLineDash([3 * dpr, 4 * dpr]);
             ctx.moveTo(0, y);
             ctx.lineTo(plotW, y);
             ctx.stroke();
@@ -999,8 +1000,8 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
           for (let i = 1; i <= 4; i++) {
             const vx = (plotW / 5) * i;
             ctx.beginPath();
-            ctx.setLineDash([3 * dpr, 4 * dpr]);
-            ctx.strokeStyle = goldDark ? 'rgba(217, 119, 6, 0.08)' : 'rgba(203, 213, 225, 0.35)';
+            ctx.setLineDash([3 * dpr, 5 * dpr]);
+            ctx.strokeStyle = goldDark ? 'rgba(245, 158, 11, 0.065)' : 'rgba(168, 85, 247, 0.07)';
             ctx.moveTo(vx, topPad);
             ctx.lineTo(vx, topPad + plotH);
             ctx.stroke();
@@ -1008,7 +1009,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
           }
 
           // Right Axis Divider
-          ctx.strokeStyle = goldDark ? '#FDE68A' : '#E2E8F0';
+          ctx.strokeStyle = goldDark ? 'rgba(245, 158, 11, 0.22)' : 'rgba(168, 85, 247, 0.22)';
           ctx.beginPath();
           ctx.moveTo(plotW, 0);
           ctx.lineTo(plotW, h - bottomAxisH);
@@ -1046,7 +1047,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
             ctx.save();
             const areaGrad = ctx.createLinearGradient(0, topPad, 0, topPad + plotH);
             areaGrad.addColorStop(0, visual.areaRgba);
-            areaGrad.addColorStop(0.55, 'rgba(8, 145, 178, 0.05)');
+            areaGrad.addColorStop(0.55, 'rgba(28, 36, 62, 0.05)');
             areaGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
             const pts = visibleEntries.map((v) => ({ x: v.cx, y: priceToY(v.c.close) }));
             ctx.beginPath();
@@ -1182,7 +1183,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
               const radius = Math.min(2.2 * dpr, bodyW * 0.28, bodyH * 0.4);
 
               if (resolvedStyle === 'hollow' && isBull) {
-                ctx.fillStyle = goldDark ? '#FFFBEB' : '#FFFFFF';
+                ctx.fillStyle = goldDark ? '#110D16' : '#0B0914';
                 ctx.strokeStyle = col;
                 ctx.lineWidth = 1.6 * dpr;
                 ctx.beginPath();
@@ -1237,7 +1238,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
           ctx.lineWidth = 1.2 * dpr;
 
           if (beginX >= 0 && beginX <= plotW) {
-            ctx.strokeStyle = goldDark ? '#D97706' : '#94A3B8';
+            ctx.strokeStyle = goldDark ? 'rgba(245, 158, 11, 0.7)' : 'rgba(192, 132, 252, 0.65)';
             ctx.beginPath();
             ctx.moveTo(beginX, topPad);
             ctx.lineTo(beginX, topPad + plotH);
@@ -1245,7 +1246,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
           }
 
           if (endX >= 0 && endX <= plotW) {
-            ctx.strokeStyle = visual.accentHex;
+            ctx.strokeStyle = goldDark ? '#F59E0B' : '#A855F7';
             ctx.beginPath();
             ctx.moveTo(endX, topPad);
             ctx.lineTo(endX, topPad + plotH);
@@ -1257,9 +1258,9 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
           const liveY = priceToY(smoothPrice);
           if (liveY >= topPad - 4 * dpr && liveY <= topPad + plotH + 4 * dpr) {
             ctx.save();
-            ctx.setLineDash([3 * dpr, 3 * dpr]);
-            ctx.strokeStyle = goldDark ? '#D97706' : '#0F172A';
-            ctx.lineWidth = 1.25 * dpr;
+            ctx.setLineDash([3 * dpr, 4 * dpr]);
+            ctx.strokeStyle = goldDark ? 'rgba(251, 191, 36, 0.75)' : 'rgba(192, 132, 252, 0.78)';
+            ctx.lineWidth = 1.2 * dpr;
             ctx.beginPath();
             ctx.moveTo(0, liveY);
             ctx.lineTo(plotW, liveY);
@@ -1268,34 +1269,39 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
 
             if (liveCandleX >= -6 * dpr && liveCandleX <= plotW + 6 * dpr) {
               const pulse = (ts % 1400) / 1400; // 0..1 smooth continuous pulse
-              const ringR = (4.5 + pulse * 9) * dpr;
-              const ringAlpha = Math.max(0, 0.45 * (1 - pulse));
+              const ringR = (5 + pulse * 11) * dpr;
+              const ringAlpha = Math.max(0, 0.5 * (1 - pulse));
               ctx.beginPath();
               ctx.arc(liveCandleX, liveY, ringR, 0, Math.PI * 2);
               ctx.fillStyle = goldDark
-                ? `rgba(217, 119, 6, ${ringAlpha.toFixed(3)})`
-                : `rgba(8, 145, 178, ${ringAlpha.toFixed(3)})`;
+                ? `rgba(251, 191, 36, ${ringAlpha.toFixed(3)})`
+                : `rgba(168, 85, 247, ${ringAlpha.toFixed(3)})`;
               ctx.fill();
 
               ctx.beginPath();
               ctx.arc(liveCandleX, liveY, 4.2 * dpr, 0, Math.PI * 2);
-              ctx.fillStyle = visual.accentHex;
+              ctx.fillStyle = goldDark ? '#FBBF24' : '#C084FC';
               ctx.fill();
-              ctx.lineWidth = 1.8 * dpr;
+              ctx.lineWidth = 1.6 * dpr;
               ctx.strokeStyle = '#FFFFFF';
               ctx.stroke();
             }
           }
 
           const cdText = formatCountdownClock(secRemaining);
-          if (beginX >= 20 * dpr && beginX <= plotW - 18 * dpr) {
-            ctx.fillStyle = goldDark ? '#B45309' : visual.accentHex;
+          if (beginX >= 22 * dpr && beginX <= plotW - 22 * dpr) {
+            ctx.fillStyle = goldDark ? 'rgba(217, 119, 6, 0.92)' : 'rgba(147, 51, 234, 0.92)';
             ctx.beginPath();
-            ctx.roundRect(beginX - 18 * dpr, topPad + 4 * dpr, 36 * dpr, 14 * dpr, 4 * dpr);
+            ctx.roundRect(beginX - 20 * dpr, topPad + 6 * dpr, 40 * dpr, 16 * dpr, 6 * dpr);
             ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+            ctx.lineWidth = 0.8 * dpr;
+            ctx.stroke();
             ctx.fillStyle = '#FFFFFF';
-            ctx.font = `800 ${8 * dpr}px ui-monospace, SFMono-Regular, Menlo, monospace`;
-            ctx.fillText(cdText, beginX - 13 * dpr, topPad + 13.5 * dpr);
+            ctx.font = `800 ${8.2 * dpr}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+            ctx.textAlign = 'center';
+            ctx.fillText(cdText, beginX, topPad + 16.5 * dpr);
+            ctx.textAlign = 'left';
           }
 
           // Active Order Exact Entry Price Lines
@@ -1359,7 +1365,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
 
               ctx.save();
               ctx.setLineDash([2.5 * dpr, 2.5 * dpr]);
-              ctx.strokeStyle = goldDark ? 'rgba(146, 64, 14, 0.45)' : 'rgba(15, 23, 42, 0.35)';
+              ctx.strokeStyle = goldDark ? 'rgba(251, 191, 36, 0.45)' : 'rgba(192, 132, 252, 0.45)';
               ctx.lineWidth = 1 * dpr;
               ctx.beginPath();
               ctx.moveTo(nearest.cx, topPad);
@@ -1376,13 +1382,16 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                   : formatTimeWithOffset(nearest.c.time, tzMin);
               const hudText = `${tStr}  O:${nearest.c.open.toFixed(dDec)} H:${nearest.c.high.toFixed(dDec)} L:${nearest.c.low.toFixed(dDec)} C:${nearest.c.close.toFixed(dDec)}`;
               const hudW = Math.min(plotW - 16 * dpr, (hudText.length * 4.8 + 16) * dpr);
-              ctx.fillStyle = goldDark ? 'rgba(120, 53, 15, 0.88)' : 'rgba(15, 23, 42, 0.88)';
+              ctx.fillStyle = 'rgba(15, 13, 24, 0.92)';
               ctx.beginPath();
-              ctx.roundRect(8 * dpr, topPad + 4 * dpr, hudW, 16 * dpr, 5 * dpr);
+              ctx.roundRect(8 * dpr, topPad + 4 * dpr, hudW, 17 * dpr, 5 * dpr);
               ctx.fill();
-              ctx.fillStyle = '#FFFFFF';
+              ctx.strokeStyle = goldDark ? 'rgba(245, 158, 11, 0.35)' : 'rgba(168, 85, 247, 0.35)';
+              ctx.lineWidth = 0.8 * dpr;
+              ctx.stroke();
+              ctx.fillStyle = '#F8FAFC';
               ctx.font = `700 ${7.6 * dpr}px ui-monospace, SFMono-Regular, Menlo, monospace`;
-              ctx.fillText(hudText, 14 * dpr, topPad + 14.5 * dpr);
+              ctx.fillText(hudText, 14 * dpr, topPad + 14.8 * dpr);
             }
           }
 
@@ -1427,7 +1436,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
             const rsiToY = (val: number) => pInnerTop + ((100 - Math.max(0, Math.min(100, val))) / 100) * pInnerH;
 
             // Pane Separator & Background Band (30-70 Zone)
-            ctx.strokeStyle = goldDark ? '#FDE68A' : '#E2E8F0';
+            ctx.strokeStyle = goldDark ? 'rgba(245, 158, 11, 0.2)' : 'rgba(168, 85, 247, 0.22)';
             ctx.lineWidth = 1 * dpr;
             ctx.beginPath();
             ctx.moveTo(0, pTop);
@@ -1462,7 +1471,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
             ctx.stroke();
             ctx.restore();
 
-            ctx.fillStyle = goldDark ? '#78716C' : '#64748B';
+            ctx.fillStyle = goldDark ? '#D6C4A3' : '#9E99B8';
             ctx.font = `600 ${8 * dpr}px ui-monospace, SFMono-Regular, Menlo, monospace`;
             ctx.fillText('70', plotW + 6 * dpr, y70 + 2.5 * dpr);
             ctx.fillText('30', plotW + 6 * dpr, y30 + 2.5 * dpr);
@@ -1510,7 +1519,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
             const pInnerTop = pTop + 6 * dpr;
             const pInnerH = Math.max(24 * dpr, oscPaneH - 10 * dpr);
 
-            ctx.strokeStyle = goldDark ? '#FDE68A' : '#E2E8F0';
+            ctx.strokeStyle = goldDark ? 'rgba(245, 158, 11, 0.2)' : 'rgba(168, 85, 247, 0.22)';
             ctx.lineWidth = 1 * dpr;
             ctx.beginPath();
             ctx.moveTo(0, pTop);
@@ -1597,38 +1606,57 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
             ctx.fillText(mVal.toFixed(Math.min(3, mDec)), plotW + 6 * dpr, mPillY + 3 * dpr);
           }
 
-          // Trade & Expiry Labels Above Plot
-          ctx.font = `700 ${8 * dpr}px sans-serif`;
-          if (beginX >= 40 * dpr && beginX <= plotW - 10 * dpr) {
-            ctx.fillStyle = goldDark ? '#92400E' : '#475569';
-            ctx.fillText('Beginning of trade ▸', beginX - 42 * dpr, topPad - 5 * dpr);
+          // Trade & Expiry Labels Above Plot (non-overlapping dark pill badges)
+          ctx.font = `700 ${7.6 * dpr}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+          ctx.textAlign = 'center';
+          const beginPillW = 46 * dpr;
+          const expText = `Exp ${expiryLabel}`;
+          const expPillW = Math.max(48 * dpr, (expText.length * 4.9 + 10) * dpr);
+          const safeBeginX = Math.max(beginPillW / 2 + 4 * dpr, Math.min(plotW - expPillW - beginPillW / 2 - 6 * dpr, beginX));
+          const safeEndX = Math.max(safeBeginX + (beginPillW + expPillW) / 2 + 6 * dpr, Math.min(plotW - expPillW / 2 - 4 * dpr, endX));
+
+          if (beginX >= 10 * dpr && beginX <= plotW + 20 * dpr) {
+            ctx.fillStyle = goldDark ? 'rgba(180, 83, 9, 0.25)' : 'rgba(147, 51, 234, 0.25)';
+            ctx.beginPath();
+            ctx.roundRect(safeBeginX - beginPillW / 2, 3 * dpr, beginPillW, 12.5 * dpr, 4 * dpr);
+            ctx.fill();
+            ctx.fillStyle = goldDark ? '#FCD34D' : '#E9D5FF';
+            ctx.fillText('ENTRY', safeBeginX, 11.6 * dpr);
           }
-          if (endX >= 28 * dpr && endX <= plotW) {
-            ctx.fillStyle = visual.accentHex;
-            ctx.fillText(`Exp ${expiryLabel}`, endX - 36 * dpr, topPad - 5 * dpr);
+          if (endX >= 20 * dpr && endX <= plotW + 20 * dpr) {
+            ctx.fillStyle = goldDark ? 'rgba(245, 158, 11, 0.25)' : 'rgba(192, 38, 211, 0.25)';
+            ctx.beginPath();
+            ctx.roundRect(safeEndX - expPillW / 2, 3 * dpr, expPillW, 12.5 * dpr, 4 * dpr);
+            ctx.fill();
+            ctx.fillStyle = goldDark ? '#FDE68A' : '#F5D0FE';
+            ctx.fillText(expText, safeEndX, 11.6 * dpr);
           }
+          ctx.textAlign = 'left';
 
           // Right-axis Current Price Pill (smoothly tracks smoothPrice)
           const clampedPillY = Math.max(topPad + 8 * dpr, Math.min(topPad + plotH - 8 * dpr, liveY));
           const tagH = 19 * dpr;
-          ctx.fillStyle = goldDark ? '#D97706' : '#0F172A';
+          ctx.fillStyle = goldDark ? '#D97706' : '#9333EA';
           ctx.beginPath();
-          ctx.roundRect(plotW + 2 * dpr, clampedPillY - tagH / 2, axisRightW - 5 * dpr, tagH, 4 * dpr);
+          ctx.roundRect(plotW + 2 * dpr, clampedPillY - tagH / 2, axisRightW - 5 * dpr, tagH, 5 * dpr);
           ctx.fill();
-          ctx.fillStyle = goldDark ? '#FFFFFF' : '#22D3EE';
+          ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+          ctx.lineWidth = 0.8 * dpr;
+          ctx.stroke();
+          ctx.fillStyle = '#FFFFFF';
           ctx.font = `800 ${9.2 * dpr}px ui-monospace, SFMono-Regular, Menlo, monospace`;
           ctx.fillText(smoothPrice.toFixed(Math.min(4, spec.decimals)), plotW + 6 * dpr, clampedPillY + 3.2 * dpr);
 
-          // Bottom Time Axis Strip
-          ctx.fillStyle = goldDark ? '#FFFBEB' : '#F8FAFC';
+          // Bottom Time Axis Strip (Deep Obsidian)
+          ctx.fillStyle = '#07060B';
           ctx.fillRect(0, h - bottomAxisH, w, bottomAxisH);
-          ctx.strokeStyle = goldDark ? '#FDE68A' : '#E2E8F0';
+          ctx.strokeStyle = goldDark ? 'rgba(245, 158, 11, 0.2)' : 'rgba(168, 85, 247, 0.2)';
           ctx.beginPath();
           ctx.moveTo(0, h - bottomAxisH);
           ctx.lineTo(w, h - bottomAxisH);
           ctx.stroke();
 
-          ctx.fillStyle = goldDark ? '#78716C' : '#64748B';
+          ctx.fillStyle = goldDark ? '#C8B99E' : '#9E99B8';
           ctx.font = `600 ${8.5 * dpr}px ui-monospace, SFMono-Regular, Menlo, monospace`;
           if (visibleEntries.length > 0) {
             const labelIdxs = [
@@ -1648,7 +1676,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
               ctx.fillText(label, tx, h - 7 * dpr);
             });
           }
-          ctx.fillStyle = goldDark ? '#B45309' : visual.accentHex;
+          ctx.fillStyle = goldDark ? '#FBBF24' : '#C084FC';
           ctx.fillText(cdText, plotW + 5 * dpr, h - 7 * dpr);
         }
       }
@@ -1745,16 +1773,16 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
     <div
       className={`h-[100dvh] w-full max-w-md mx-auto flex flex-col overflow-hidden relative ${
         isGoldMode
-          ? 'bg-[#FFFDF5] text-slate-900'
-          : 'bg-[#F8FAFC] text-slate-900'
+          ? 'bg-[#12101A] text-zinc-100'
+          : 'bg-[#050507] text-zinc-100'
       }`}
     >
       {/* Top Trading Terminal Header */}
       <div
         className={`sticky top-0 z-30 backdrop-blur-md px-3 py-2.5 ${
           isGoldMode
-            ? 'bg-white/95 border-b border-amber-200/90 shadow-xs'
-            : 'bg-white/95 border-b border-slate-200 shadow-2xs'
+            ? 'bg-[#0C0C11]/95 border-b border-amber-500/25 shadow-xs'
+            : 'bg-[#0C0C11]/95 border-b border-white/[0.09] shadow-2xs'
         }`}
       >
         <div className="flex items-center justify-between gap-2">
@@ -1765,8 +1793,8 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
               onClick={handleExit}
               className={`relative z-20 w-10 h-10 rounded-xl border flex items-center justify-center active:scale-95 transition-all cursor-pointer flex-shrink-0 ${
                 isGoldMode
-                  ? 'bg-amber-50 border-amber-300 text-amber-700 hover:bg-amber-100'
-                  : 'bg-cyan-50 border-cyan-200 text-cyan-700 hover:bg-cyan-100'
+                  ? 'bg-amber-500/15 border-amber-500/35 text-amber-300 hover:bg-amber-500/25'
+                  : 'bg-violet-500/12 border-violet-500/28 text-violet-400 hover:bg-violet-500/25'
               }`}
               aria-label="Exit Market"
             >
@@ -1776,8 +1804,8 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
             <div
               className={`px-2 py-1 rounded-xl border flex items-center gap-1.5 min-w-0 ${
                 isGoldMode
-                  ? 'bg-amber-50/75 border-amber-200'
-                  : 'bg-slate-50 border-slate-200'
+                  ? 'bg-amber-500/15 border-amber-500/30'
+                  : 'bg-[#111117] border-white/[0.09]'
               }`}
             >
               <span
@@ -1789,12 +1817,12 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
               >
                 {isGoldMode ? 'GOLD' : 'REAL'}
               </span>
-              <span className="text-xs font-black font-mono tabular-nums truncate text-slate-900">
+              <span className="text-xs font-black font-mono tabular-nums truncate text-zinc-100">
                 {formatCurrAmount(Math.max(0, (user.balance || 0) - (user.lockedBalance || 0)), 2)}
               </span>
             </div>
 
-            <div className="flex items-center rounded-xl border border-slate-200 bg-slate-50 p-0.5 flex-shrink-0">
+            <div className="flex items-center rounded-xl border border-white/[0.09] bg-[#111117] p-0.5 flex-shrink-0">
               {(['BDT', 'USD', 'PKR'] as TradeCurrency[]).map((curr) => {
                 const isSelected = activeCurrency === curr;
                 return (
@@ -1808,8 +1836,8 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                       isSelected
                         ? isGoldMode
                           ? 'bg-amber-500 text-white shadow-2xs'
-                          : 'bg-cyan-600 text-white shadow-2xs'
-                        : 'text-slate-600 hover:text-slate-900'
+                          : 'bg-gradient-to-r from-[#C026D3] to-[#7C3AED] text-white shadow-[0_2px_10px_rgba(147,51,234,0.45)]'
+                        : 'text-zinc-400 hover:text-white'
                     }`}
                   >
                     {curr}
@@ -1830,8 +1858,8 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
               }}
               className={`relative w-8 h-8 rounded-xl border flex items-center justify-center active:scale-95 flex-shrink-0 ${
                 isGoldMode
-                  ? 'bg-amber-50/70 border-amber-200 text-amber-800 hover:border-amber-400'
-                  : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-cyan-400'
+                  ? 'bg-amber-500/15 border-amber-500/30 text-amber-400 hover:border-amber-400'
+                  : 'bg-[#111117] border-white/[0.09] text-zinc-300 hover:border-purple-400/70'
               }`}
               aria-label="Notifications"
             >
@@ -1866,8 +1894,8 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
         {/* Notifications Popover */}
         {showNotifPopover && (
           <div
-            className={`mt-2 rounded-2xl p-3 shadow-xl space-y-2 border bg-white text-slate-900 ${
-              isGoldMode ? 'border-amber-200' : 'border-cyan-200'
+            className={`mt-2 rounded-2xl p-3 shadow-xl space-y-2 border bg-[#0D0D12] text-zinc-100 ${
+              isGoldMode ? 'border-amber-500/30' : 'border-violet-500/28'
             }`}
           >
             <div className="flex items-center justify-between text-xs font-black">
@@ -1875,13 +1903,13 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
               <button
                 type="button"
                 onClick={() => setShowNotifPopover(false)}
-                className="p-1 rounded-lg bg-slate-100 text-slate-500"
+                className="p-1 rounded-lg bg-[#16161F] text-zinc-400"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>
             {recentNotifications.length === 0 ? (
-              <div className="text-[11px] py-2 text-center text-slate-500">
+              <div className="text-[11px] py-2 text-center text-zinc-400">
                 No recent alerts
               </div>
             ) : (
@@ -1890,11 +1918,11 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                   <div
                     key={n.id}
                     className={`p-2 rounded-xl border text-[11px] ${
-                      isGoldMode ? 'bg-amber-50/50 border-amber-200' : 'bg-slate-50 border-slate-200'
+                      isGoldMode ? 'bg-amber-500/15 border-amber-500/30' : 'bg-[#111117] border-white/[0.09]'
                     }`}
                   >
                     <div className="font-black">{n.title}</div>
-                    <div className="text-slate-600 truncate">{n.message}</div>
+                    <div className="text-zinc-400 truncate">{n.message}</div>
                   </div>
                 ))}
               </div>
@@ -1907,8 +1935,8 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
       <div className="flex-1 min-h-0 flex flex-col px-2 pt-1.5 pb-1.5 gap-1.5 relative">
         {/* Compact Ticker + Spot Quote Header Bar */}
         <div
-          className={`shrink-0 rounded-2xl border px-3 py-2 flex items-center justify-between gap-2 bg-white ${
-            isGoldMode ? 'border-amber-200 shadow-2xs' : 'border-slate-200 shadow-2xs'
+          className={`shrink-0 rounded-2xl border px-3 py-2 flex items-center justify-between gap-2 bg-[#0D0D12] ${
+            isGoldMode ? 'border-amber-500/30 shadow-2xs' : 'border-white/[0.09] shadow-2xs'
           }`}
         >
           <button
@@ -1921,14 +1949,14 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
             <MarketAssetEmblem symbol={selectedAsset} size="sm" />
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="font-black text-xs text-slate-900 truncate">{selectedAsset}</span>
-                <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-emerald-50 text-emerald-700">
+                <span className="font-black text-xs text-zinc-100 truncate">{selectedAsset}</span>
+                <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-emerald-500/12 text-emerald-400">
                   +{payoutPct}%
                 </span>
                 {!isGoldMode && <ChevronDown className="w-3 h-3 text-slate-400" />}
               </div>
-              <div className="flex items-center gap-2 text-[9.5px] text-slate-500 font-mono tabular-nums truncate">
-                <span className="inline-flex items-center gap-1 text-emerald-700 font-bold">
+              <div className="flex items-center gap-2 text-[9.5px] text-zinc-400 font-mono tabular-nums truncate">
+                <span className="inline-flex items-center gap-1 text-emerald-400 font-bold">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                   {isGoldMode ? '24K SPOT' : 'LIVE'}
                 </span>
@@ -1941,12 +1969,12 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
           </button>
 
           <div className="text-right font-mono tabular-nums flex-shrink-0">
-            <div className={`text-sm font-black leading-tight ${isGoldMode ? 'text-amber-700' : 'text-slate-900'}`}>
+            <div className={`text-sm font-black leading-tight ${isGoldMode ? 'text-amber-400' : 'text-zinc-100'}`}>
               {formatAssetPrice(assetPrice, activeSpec)}
             </div>
             <div
               className={`text-[10px] font-black leading-tight ${
-                (activeQuote?.changePct ?? 0) >= 0 ? 'text-emerald-600' : 'text-rose-600'
+                (activeQuote?.changePct ?? 0) >= 0 ? 'text-emerald-400' : 'text-rose-400'
               }`}
             >
               {(activeQuote?.changePct ?? 0) >= 0 ? '+' : ''}
@@ -1958,8 +1986,8 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
         {/* Markets Selector Overlay (Triggered inside Workspace Chart Functions / Ticker) */}
         {showAssetPicker && (
           <div
-            className={`absolute top-14 left-2 right-2 z-40 rounded-2xl p-3 shadow-2xl space-y-2.5 border bg-white text-slate-900 ${
-              isGoldMode ? 'border-amber-200' : 'border-cyan-200'
+            className={`absolute top-14 left-2 right-2 z-40 rounded-2xl p-3 shadow-2xl space-y-2.5 border bg-[#0D0D12] text-zinc-100 ${
+              isGoldMode ? 'border-amber-500/30' : 'border-violet-500/28'
             }`}
           >
             <div className="flex items-center justify-between">
@@ -1978,7 +2006,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
               <button
                 type="button"
                 onClick={() => setShowAssetPicker(false)}
-                className="p-1 rounded-lg bg-slate-100 text-slate-500"
+                className="p-1 rounded-lg bg-[#16161F] text-zinc-400"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -1993,8 +2021,8 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                     onClick={() => setSelectedCategory(cat)}
                     className={`px-3 py-1.5 rounded-lg text-[11px] font-bold flex-shrink-0 transition-colors ${
                       selectedCategory === cat
-                        ? 'bg-cyan-600 text-white'
-                        : 'bg-slate-100 text-slate-600 hover:bg-cyan-50'
+                        ? 'bg-gradient-to-r from-[#C026D3] to-[#7C3AED] text-white shadow-[0_4px_12px_rgba(147,51,234,0.4)]'
+                        : 'bg-[#16161F] text-zinc-400 hover:bg-violet-500/18'
                     }`}
                   >
                     {cat}
@@ -2022,32 +2050,32 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                     className={`p-2.5 rounded-xl border text-left transition-all ${
                       active
                         ? isGoldMode
-                          ? 'bg-amber-50 border-amber-400 ring-1 ring-amber-400'
-                          : `${mv.chipBg} ${mv.chipBorder} ring-1 ring-cyan-500`
+                          ? 'bg-amber-500/12 border-amber-400 ring-1 ring-amber-400'
+                          : `${mv.chipBg} ${mv.chipBorder} ring-1 ring-purple-500`
                         : isGoldMode
-                        ? 'bg-amber-50/40 border-amber-200 hover:border-amber-400'
-                        : 'bg-slate-50/70 border-slate-200 hover:border-cyan-300'
+                        ? 'bg-amber-500/15 border-amber-500/30 hover:border-amber-400'
+                        : 'bg-[#111117]/70 border-white/[0.09] hover:border-purple-400/60'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1.5">
                       <div className="flex items-center gap-1.5 min-w-0">
                         <MarketAssetEmblem symbol={mkt.symbol} size="sm" />
-                        <span className="font-black text-xs truncate text-slate-900">
+                        <span className="font-black text-xs truncate text-zinc-100">
                           {mkt.symbol}
                         </span>
                       </div>
-                      <span className="text-[10px] font-black text-emerald-600 flex-shrink-0">
+                      <span className="text-[10px] font-black text-emerald-400 flex-shrink-0">
                         +{Math.round(mkt.payoutRate * 100)}%
                       </span>
                     </div>
-                    <div className="text-[10px] truncate mt-1 text-slate-500">
+                    <div className="text-[10px] truncate mt-1 text-zinc-400">
                       {mv.shortDesc}
                     </div>
                     <div className="flex items-center justify-between mt-1 font-mono text-[11px] tabular-nums">
-                      <span className="font-bold text-slate-900">
+                      <span className="font-bold text-zinc-100">
                         {formatAssetPrice(px, mkt)}
                       </span>
-                      <span className={chg >= 0 ? 'text-emerald-600 font-bold' : 'text-rose-600 font-bold'}>
+                      <span className={chg >= 0 ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>
                         {chg >= 0 ? '+' : ''}
                         {chg.toFixed(2)}%
                       </span>
@@ -2062,8 +2090,8 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
         {/* Briefcase Trade History Popover */}
         {tradesPopover !== 'none' && (
           <div
-            className={`rounded-2xl border p-3 shadow-lg space-y-2.5 bg-white text-slate-900 ${
-              isGoldMode ? 'border-amber-200' : 'border-cyan-200'
+            className={`rounded-2xl border p-3 shadow-lg space-y-2.5 bg-[#0D0D12] text-zinc-100 ${
+              isGoldMode ? 'border-amber-500/30' : 'border-violet-500/28'
             }`}
           >
             <div className="flex items-center justify-between">
@@ -2083,8 +2111,8 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                       tradesPopover === t.id
                         ? isGoldMode
                           ? 'bg-amber-500 text-white'
-                          : 'bg-cyan-600 text-white'
-                        : 'bg-slate-100 text-slate-600'
+                          : 'bg-gradient-to-r from-[#C026D3] to-[#7C3AED] text-white'
+                        : 'bg-[#16161F] text-zinc-400'
                     }`}
                   >
                     {t.label}
@@ -2094,7 +2122,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
               <button
                 type="button"
                 onClick={() => setTradesPopover('none')}
-                className="p-1 rounded-lg bg-slate-100 text-slate-500"
+                className="p-1 rounded-lg bg-[#16161F] text-zinc-400"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -2103,7 +2131,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
             {tradesPopover === 'open' && (
               <div className="space-y-1.5 max-h-48 overflow-y-auto">
                 {activeOrders.length === 0 ? (
-                  <p className="text-xs py-3 text-center text-slate-500">
+                  <p className="text-xs py-3 text-center text-zinc-400">
                     No open trades active.
                   </p>
                 ) : (
@@ -2114,20 +2142,20 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                       <div
                         key={t.id}
                         className={`p-2 rounded-xl border flex items-center justify-between text-xs ${
-                          isGoldMode ? 'bg-amber-50/40 border-amber-200' : 'bg-slate-50 border-slate-200'
+                          isGoldMode ? 'bg-amber-500/15 border-amber-500/30' : 'bg-[#111117] border-white/[0.09]'
                         }`}
                       >
                         <div>
-                          <div className="font-black text-slate-900">
+                          <div className="font-black text-zinc-100">
                             {t.direction === 'UP' ? '▲ BUY' : '▼ SELL'} {t.asset}
                           </div>
-                          <div className="text-[10px] font-mono text-slate-500">
+                          <div className="text-[10px] font-mono text-zinc-400">
                             @{formatAssetPrice(t.entryPrice, spec)} • {formatCurrAmount(t.amount)}
                           </div>
                         </div>
                         <span
                           className={`px-2 py-1 rounded-lg font-mono font-black text-[11px] tabular-nums ${
-                            isGoldMode ? 'bg-amber-100 text-amber-800' : 'bg-cyan-50 text-cyan-800'
+                            isGoldMode ? 'bg-amber-500/20 text-amber-400' : 'bg-violet-500/12 text-violet-400'
                           }`}
                         >
                           {formatCountdownClock(secLeft)}
@@ -2142,20 +2170,20 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
             {tradesPopover === 'pending' && (
               <div className="space-y-1.5 max-h-48 overflow-y-auto">
                 {pendingOrders.length === 0 ? (
-                  <p className="text-xs py-3 text-center text-slate-500">
+                  <p className="text-xs py-3 text-center text-zinc-400">
                     No pending scheduled trades. Open Timer → TIME to schedule one.
                   </p>
                 ) : (
                   pendingOrders.map((p) => (
                     <div
                       key={p.id}
-                      className="p-2 rounded-xl border flex items-center justify-between text-xs bg-amber-50/70 border-amber-200"
+                      className="p-2 rounded-xl border flex items-center justify-between text-xs bg-amber-500/15 border-amber-500/30"
                     >
                       <div>
-                        <div className="font-black text-slate-900">
+                        <div className="font-black text-zinc-100">
                           {p.direction === 'UP' ? '▲ BUY' : '▼ SELL'} {p.asset} • {formatCurrAmount(p.amount)}
                         </div>
-                        <div className="text-[10px] font-mono text-amber-700">
+                        <div className="text-[10px] font-mono text-amber-400">
                           Executes at {p.targetTimeLabel} • Expiry {formatDurationLabel(p.durationSec)}
                         </div>
                       </div>
@@ -2164,7 +2192,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                         onClick={() => {
                           setPendingOrders((prev) => prev.filter((x) => x.id !== p.id));
                         }}
-                        className="p-1.5 rounded-lg bg-white border border-rose-200 text-rose-600"
+                        className="p-1.5 rounded-lg bg-[#0D0D12] border border-rose-500/30 text-rose-400"
                         aria-label="Cancel pending trade"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -2178,7 +2206,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
             {tradesPopover === 'closed' && (
               <div className="space-y-1.5 max-h-48 overflow-y-auto">
                 {completedOrders.length === 0 ? (
-                  <p className="text-xs py-3 text-center text-slate-500">
+                  <p className="text-xs py-3 text-center text-zinc-400">
                     No closed trades yet.
                   </p>
                 ) : (
@@ -2189,21 +2217,21 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                       <div
                         key={t.id}
                         className={`p-2 rounded-xl border flex items-center justify-between text-xs ${
-                          isGoldMode ? 'bg-amber-50/40 border-amber-200' : 'bg-slate-50 border-slate-200'
+                          isGoldMode ? 'bg-amber-500/15 border-amber-500/30' : 'bg-[#111117] border-white/[0.09]'
                         }`}
                       >
                         <div>
-                          <div className="font-black text-slate-900">
+                          <div className="font-black text-zinc-100">
                             {t.direction === 'UP' ? '▲ BUY' : '▼ SELL'} {t.asset}
                           </div>
-                          <div className="text-[10px] font-mono text-slate-500">
+                          <div className="text-[10px] font-mono text-zinc-400">
                             Entry {formatAssetPrice(t.entryPrice, spec)} → Exit{' '}
                             {formatAssetPrice(t.exitPrice || t.entryPrice, spec)}
                           </div>
                         </div>
                         <span
                           className={`px-2 py-1 rounded-lg font-mono font-black text-[11px] tabular-nums ${
-                            won ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-600'
+                            won ? 'bg-emerald-500/12 text-emerald-400' : 'bg-rose-500/12 text-rose-400'
                           }`}
                         >
                           {won
@@ -2221,21 +2249,22 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
 
         {/* Candlestick Chart Card — Flex-1 Full-Screen Height */}
         <div
-          className={`flex-1 min-h-0 flex flex-col rounded-2xl border overflow-hidden relative bg-white ${
+          className={`flex-1 min-h-0 flex flex-col rounded-2xl border overflow-hidden relative bg-[#0D0D12] ${
             isGoldMode
-              ? 'border-amber-200 shadow-xs'
-              : 'border-slate-200 shadow-xs'
+              ? 'border-amber-500/30 shadow-xs'
+              : 'border-white/[0.09] shadow-xs'
           }`}
         >
-          {/* Chart Header Overlay: ••• Candle Timeframe | Chart Style | fx | Trades | Markets | Live OHLC */}
+          {/* Chart Header Overlay: ••• Candle Timeframe | Chart Style | fx | Trades | Markets | Zoom */}
           <div
-            className={`px-2.5 py-2 border-b flex items-center justify-between gap-1.5 relative ${
+            className={`border-b relative ${
               isGoldMode
-                ? 'border-amber-200/80 bg-[#FFFBEB]/85'
-                : 'border-slate-100 bg-slate-50/80'
+                ? 'border-amber-500/25 bg-[#120E09]/95'
+                : 'border-white/[0.07] bg-[#0F0C16]/95'
             }`}
           >
-            <div className="flex items-center gap-1 min-w-0 overflow-x-auto no-scrollbar">
+            <div className="px-2.5 py-2 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1 min-w-0 flex-1 overflow-x-auto no-scrollbar">
               {/* 3-Dot Button -> Candle Timeframe & Market Switcher Menu */}
               <button
                 type="button"
@@ -2251,10 +2280,10 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                   showCandleMenu
                     ? isGoldMode
                       ? 'bg-amber-500 text-white border-amber-500'
-                      : 'bg-cyan-600 text-white border-cyan-600'
+                      : 'bg-gradient-to-r from-[#C026D3] to-[#7C3AED] text-white border-fuchsia-300/40 shadow-[0_2px_12px_rgba(147,51,234,0.45)]'
                     : isGoldMode
-                    ? 'bg-white border-amber-200 text-amber-800 hover:border-amber-400'
-                    : 'bg-white border-slate-200 text-slate-700 hover:border-cyan-400'
+                    ? 'bg-[#0D0D12] border-amber-500/30 text-amber-400 hover:border-amber-400'
+                    : 'bg-[#0D0D12] border-white/[0.09] text-zinc-300 hover:border-purple-400/70'
                 }`}
                 aria-label="Candle Timeframe Settings"
               >
@@ -2277,10 +2306,10 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                   showChartStyleMenu
                     ? isGoldMode
                       ? 'bg-amber-500 text-white border-amber-500'
-                      : 'bg-cyan-600 text-white border-cyan-600'
+                      : 'bg-gradient-to-r from-[#C026D3] to-[#7C3AED] text-white border-fuchsia-300/40 shadow-[0_2px_12px_rgba(147,51,234,0.45)]'
                     : isGoldMode
-                    ? 'bg-white border-amber-200 text-amber-800 hover:border-amber-400'
-                    : 'bg-white border-slate-200 text-slate-700 hover:border-cyan-400'
+                    ? 'bg-[#0D0D12] border-amber-500/30 text-amber-400 hover:border-amber-400'
+                    : 'bg-[#0D0D12] border-white/[0.09] text-zinc-300 hover:border-purple-400/70'
                 }`}
                 aria-label="Chart Type"
               >
@@ -2303,10 +2332,10 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                   showIndicatorsMenu
                     ? isGoldMode
                       ? 'bg-amber-500 text-white border-amber-500'
-                      : 'bg-cyan-600 text-white border-cyan-600'
+                      : 'bg-gradient-to-r from-[#C026D3] to-[#7C3AED] text-white border-fuchsia-300/40 shadow-[0_2px_12px_rgba(147,51,234,0.45)]'
                     : isGoldMode
-                    ? 'bg-white border-amber-200 text-amber-800 hover:border-amber-400'
-                    : 'bg-white border-slate-200 text-slate-700 hover:border-cyan-400'
+                    ? 'bg-[#0D0D12] border-amber-500/30 text-amber-400 hover:border-amber-400'
+                    : 'bg-[#0D0D12] border-white/[0.09] text-zinc-300 hover:border-purple-400/70'
                 }`}
                 aria-label="TradingView Indicators"
               >
@@ -2317,8 +2346,8 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                     showIndicatorsMenu
                       ? 'bg-white/20 text-white'
                       : activeIndicators.length > 0
-                      ? 'bg-cyan-100 text-cyan-800'
-                      : 'bg-slate-100 text-slate-500'
+                      ? 'bg-violet-500/20 text-violet-400'
+                      : 'bg-[#16161F] text-zinc-400'
                   }`}
                 >
                   {activeIndicators.length}
@@ -2340,10 +2369,10 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                   tradesPopover !== 'none'
                     ? isGoldMode
                       ? 'bg-amber-500 text-white border-amber-500'
-                      : 'bg-cyan-600 text-white border-cyan-600'
+                      : 'bg-gradient-to-r from-[#C026D3] to-[#7C3AED] text-white border-fuchsia-300/40'
                     : isGoldMode
-                    ? 'bg-white border-amber-200 text-amber-800 hover:border-amber-400'
-                    : 'bg-white border-slate-200 text-slate-700 hover:border-cyan-400'
+                    ? 'bg-[#0D0D12] border-amber-500/30 text-amber-400 hover:border-amber-400'
+                    : 'bg-[#0D0D12] border-white/[0.09] text-zinc-300 hover:border-purple-400/70'
                 }`}
                 aria-label="Trades History"
               >
@@ -2365,8 +2394,8 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                   }}
                   className={`px-2 py-1 rounded-lg border text-xs font-black flex items-center gap-1 flex-shrink-0 transition-colors ${
                     showAssetPicker
-                      ? 'bg-cyan-600 text-white border-cyan-600'
-                      : 'bg-cyan-50 border-cyan-200 text-cyan-800 hover:border-cyan-400'
+                      ? 'bg-gradient-to-r from-[#C026D3] to-[#7C3AED] text-white border-fuchsia-300/40'
+                      : 'bg-violet-500/12 border-violet-500/28 text-violet-300 hover:border-purple-400/70'
                   }`}
                   aria-label="Open Markets"
                 >
@@ -2379,27 +2408,27 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
               {/* TradingView 5-Indicator Menu Popover */}
               {showIndicatorsMenu && (
                 <div
-                  className={`absolute top-10 left-2 z-40 w-[290px] sm:w-[315px] border rounded-2xl p-3 shadow-2xl space-y-2.5 bg-white text-slate-900 ${
-                    isGoldMode ? 'border-amber-200' : 'border-cyan-200'
+                  className={`absolute top-10 left-2 z-40 w-[290px] sm:w-[315px] border rounded-2xl p-3 shadow-2xl space-y-2.5 bg-[#0D0D12] text-zinc-100 ${
+                    isGoldMode ? 'border-amber-500/30' : 'border-violet-500/28'
                   }`}
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-[10.5px] font-black uppercase tracking-wide flex items-center gap-1.5">
-                      <SlidersHorizontal className={`w-3.5 h-3.5 ${isGoldMode ? 'text-amber-600' : 'text-cyan-600'}`} />
+                      <SlidersHorizontal className={`w-3.5 h-3.5 ${isGoldMode ? 'text-amber-600' : 'text-violet-400'}`} />
                       <span>Indicators ({activeIndicators.length}/5)</span>
                     </span>
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
                         onClick={() => setIndicatorPreset(['ema', 'bb', 'vwap', 'rsi', 'macd'])}
-                        className="px-2 py-0.5 rounded bg-cyan-50 text-cyan-800 text-[9.5px] font-black hover:bg-cyan-100"
+                        className="px-2 py-0.5 rounded bg-violet-500/12 text-violet-400 text-[9.5px] font-black hover:bg-violet-500/25"
                       >
                         All 5 On
                       </button>
                       <button
                         type="button"
                         onClick={() => setIndicatorPreset([])}
-                        className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[9.5px] font-black hover:bg-slate-200"
+                        className="px-2 py-0.5 rounded bg-[#16161F] text-zinc-400 text-[9.5px] font-black hover:bg-white/[0.12]"
                       >
                         Clear
                       </button>
@@ -2419,28 +2448,28 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                       const lat = tvIndicators.latest;
                       let liveReadout = '';
                       let signalTag = 'NEUTRAL';
-                      let signalCls = 'bg-slate-100 text-slate-600';
+                      let signalCls = 'bg-[#16161F] text-zinc-400';
                       const dec = Math.min(4, activeSpec.decimals);
                       if (ind.id === 'ema') {
                         liveReadout = `${lat.ema9.toFixed(dec)} / ${lat.ema21.toFixed(dec)}`;
                         signalTag = lat.emaBias;
-                        signalCls = lat.emaBias === 'BULL' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700';
+                        signalCls = lat.emaBias === 'BULL' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400';
                       } else if (ind.id === 'bb') {
                         liveReadout = `M:${lat.bbMid.toFixed(dec)}`;
                         signalTag = lat.bbZone;
-                        signalCls = lat.bbZone === 'UPPER' ? 'bg-emerald-100 text-emerald-700' : lat.bbZone === 'LOWER' ? 'bg-rose-100 text-rose-700' : 'bg-sky-100 text-sky-700';
+                        signalCls = lat.bbZone === 'UPPER' ? 'bg-emerald-500/20 text-emerald-400' : lat.bbZone === 'LOWER' ? 'bg-rose-500/20 text-rose-400' : 'bg-violet-500/20 text-violet-400';
                       } else if (ind.id === 'vwap') {
                         liveReadout = lat.vwap.toFixed(dec);
                         signalTag = lat.vwapBias;
-                        signalCls = lat.vwapBias === 'ABOVE' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700';
+                        signalCls = lat.vwapBias === 'ABOVE' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400';
                       } else if (ind.id === 'rsi') {
                         liveReadout = lat.rsi14.toFixed(1);
                         signalTag = lat.rsiZone;
-                        signalCls = lat.rsiZone === 'OVERBOUGHT' || lat.rsiZone === 'BEAR' ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700';
+                        signalCls = lat.rsiZone === 'OVERBOUGHT' || lat.rsiZone === 'BEAR' ? 'bg-rose-500/20 text-rose-400' : 'bg-emerald-500/20 text-emerald-400';
                       } else if (ind.id === 'macd') {
                         liveReadout = lat.macd.toFixed(activeSpec.decimals >= 4 ? 5 : 2);
                         signalTag = lat.macdBias;
-                        signalCls = lat.macdBias === 'BULL' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700';
+                        signalCls = lat.macdBias === 'BULL' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400';
                       }
                       return (
                         <button
@@ -2450,9 +2479,9 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                           className={`w-full p-2 rounded-xl border text-left transition-all flex items-center justify-between gap-2 ${
                             enabled
                               ? isGoldMode
-                                ? 'bg-amber-50/75 border-amber-300'
-                                : 'bg-cyan-50/60 border-cyan-300'
-                              : 'bg-slate-50/60 border-slate-200 hover:border-slate-300'
+                                ? 'bg-amber-500/15 border-amber-500/35'
+                                : 'bg-violet-500/15 border-purple-400/60'
+                              : 'bg-[#111117]/60 border-white/[0.09] hover:border-purple-400/35'
                           }`}
                         >
                           <div className="min-w-0 flex items-center gap-2">
@@ -2462,16 +2491,16 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                             />
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5">
-                                <span className="text-[11px] font-black text-slate-900 truncate">
+                                <span className="text-[11px] font-black text-zinc-100 truncate">
                                   {ind.tvTitle}
                                 </span>
                                 <span className={`px-1 py-0.5 rounded text-[8px] font-black ${signalCls}`}>
                                   {signalTag}
                                 </span>
                               </div>
-                              <div className="text-[9.5px] text-slate-500 truncate">
+                              <div className="text-[9.5px] text-zinc-400 truncate">
                                 {ind.paneType === 'oscillator' ? 'Sub-Pane' : 'Chart Overlay'} •{' '}
-                                <span className="font-mono font-bold text-slate-700">{liveReadout}</span>
+                                <span className="font-mono font-bold text-zinc-300">{liveReadout}</span>
                               </div>
                             </div>
                           </div>
@@ -2480,8 +2509,8 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                               enabled
                                 ? isGoldMode
                                   ? 'bg-amber-500 border-amber-500 text-white'
-                                  : 'bg-cyan-600 border-cyan-600 text-white'
-                                : 'bg-white border-slate-300 text-transparent'
+                                  : 'bg-gradient-to-r from-[#C026D3] to-[#7C3AED] border-fuchsia-300/40 text-white'
+                                : 'bg-[#0D0D12] border-white/[0.14] text-transparent'
                             }`}
                           >
                             <Check className="w-3 h-3 stroke-[3]" />
@@ -2496,13 +2525,13 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
               {/* Chart Style Popover */}
               {showChartStyleMenu && (
                 <div
-                  className={`absolute top-10 left-2 z-40 w-56 border rounded-2xl p-2.5 shadow-xl space-y-2 bg-white text-slate-900 ${
-                    isGoldMode ? 'border-amber-200' : 'border-cyan-200'
+                  className={`absolute top-10 left-2 z-40 w-56 border rounded-2xl p-2.5 shadow-xl space-y-2 bg-[#0D0D12] text-zinc-100 ${
+                    isGoldMode ? 'border-amber-500/30' : 'border-violet-500/28'
                   }`}
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-black uppercase tracking-wide flex items-center gap-1">
-                      <BarChart2 className={`w-3 h-3 ${isGoldMode ? 'text-amber-600' : 'text-cyan-600'}`} />
+                      <BarChart2 className={`w-3 h-3 ${isGoldMode ? 'text-amber-600' : 'text-violet-400'}`} />
                       <span>Chart Style</span>
                     </span>
                     <button
@@ -2534,10 +2563,10 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                           chartStyleMode === st.id
                             ? isGoldMode
                               ? 'bg-amber-500 text-white shadow-xs'
-                              : 'bg-cyan-600 text-white shadow-xs'
+                              : 'bg-gradient-to-r from-[#C026D3] to-[#7C3AED] text-white shadow-xs'
                             : isGoldMode
-                            ? 'bg-amber-50 text-amber-900 hover:bg-amber-100'
-                            : 'bg-slate-100 text-slate-700 hover:bg-cyan-50'
+                            ? 'bg-amber-500/15 text-amber-300 hover:bg-amber-500/25'
+                            : 'bg-[#16161F] text-zinc-300 hover:bg-violet-500/18'
                         }`}
                       >
                         {st.label}
@@ -2550,13 +2579,13 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
               {/* 3-Dot Candle Interval & Markets Popover */}
               {showCandleMenu && (
                 <div
-                  className={`absolute top-10 left-2 z-40 w-60 border rounded-2xl p-2.5 shadow-xl space-y-2.5 bg-white text-slate-900 ${
-                    isGoldMode ? 'border-amber-200' : 'border-cyan-200'
+                  className={`absolute top-10 left-2 z-40 w-60 border rounded-2xl p-2.5 shadow-xl space-y-2.5 bg-[#0D0D12] text-zinc-100 ${
+                    isGoldMode ? 'border-amber-500/30' : 'border-violet-500/28'
                   }`}
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-black uppercase tracking-wide flex items-center gap-1">
-                      <Layers className={`w-3 h-3 ${isGoldMode ? 'text-amber-600' : 'text-cyan-600'}`} />
+                      <Layers className={`w-3 h-3 ${isGoldMode ? 'text-amber-600' : 'text-violet-400'}`} />
                       <span>Candle Interval</span>
                     </span>
                     <button
@@ -2581,10 +2610,10 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                           candleTimeframeSec === ci.sec
                             ? isGoldMode
                               ? 'bg-amber-500 text-white shadow-xs'
-                              : 'bg-cyan-600 text-white shadow-xs'
+                              : 'bg-gradient-to-r from-[#C026D3] to-[#7C3AED] text-white shadow-xs'
                             : isGoldMode
-                            ? 'bg-amber-50 text-amber-900 hover:bg-amber-100'
-                            : 'bg-slate-100 text-slate-700 hover:bg-cyan-50'
+                            ? 'bg-amber-500/15 text-amber-300 hover:bg-amber-500/25'
+                            : 'bg-[#16161F] text-zinc-300 hover:bg-violet-500/18'
                         }`}
                       >
                         {ci.label}
@@ -2598,10 +2627,10 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                         setShowCandleMenu(false);
                         setShowAssetPicker(true);
                       }}
-                      className="w-full py-2 px-2.5 rounded-xl bg-cyan-50 border border-cyan-200 text-cyan-800 text-[11px] font-black flex items-center justify-between hover:bg-cyan-100 transition-colors"
+                      className="w-full py-2 px-2.5 rounded-xl bg-violet-500/12 border border-violet-500/28 text-violet-400 text-[11px] font-black flex items-center justify-between hover:bg-violet-500/25 transition-colors"
                     >
                       <span className="flex items-center gap-1.5">
-                        <Globe2 className="w-3.5 h-3.5 text-cyan-600" />
+                        <Globe2 className="w-3.5 h-3.5 text-violet-400" />
                         <span>Browse All Markets</span>
                       </span>
                       <span>▸</span>
@@ -2610,90 +2639,115 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                 </div>
               )}
 
-            {/* Live OHLC + Zoom Controls */}
-            <div className="flex items-center gap-1.5">
-              {latestCandle && (
-                <div className="hidden sm:flex items-center gap-1.5 font-mono text-[9.5px] tabular-nums mr-1 text-slate-500">
-                  <span>O:{latestCandle.open.toFixed(Math.min(3, activeSpec.decimals))}</span>
-                  <span className="text-emerald-600">H:{latestCandle.high.toFixed(Math.min(3, activeSpec.decimals))}</span>
-                  <span className="text-rose-600">L:{latestCandle.low.toFixed(Math.min(3, activeSpec.decimals))}</span>
-                </div>
-              )}
-              <div className="flex items-center gap-1 text-[10px]">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const maxPan = Math.max(0, assetCandles.length - visibleCountRef.current);
-                    const next = Math.min(maxPan, panOffsetRef.current + Math.max(4, Math.floor(visibleCountRef.current / 4)));
-                    panOffsetRef.current = next;
-                    setPanOffset(next);
-                  }}
-                  className={`px-1.5 py-0.5 rounded border font-black bg-white ${
-                    isGoldMode ? 'border-amber-200 text-amber-800' : 'border-slate-200 text-slate-700'
-                  }`}
-                >
-                  &lt;
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const next = Math.min(115, Math.round(visibleCountRef.current + 8));
-                    visibleCountRef.current = next;
-                    setVisibleCount(next);
-                  }}
-                  className={`px-1.5 py-0.5 rounded border font-black bg-white ${
-                    isGoldMode ? 'border-amber-200 text-amber-800' : 'border-slate-200 text-slate-700'
-                  }`}
-                >
-                  -
-                </button>
-                <button
-                  type="button"
-                  onClick={resetChartView}
-                  className={`px-2 py-0.5 rounded border font-black ${
-                    isGoldMode
-                      ? 'bg-amber-100 border-amber-300 text-amber-800'
-                      : 'bg-cyan-50 border-cyan-200 text-cyan-700'
-                  }`}
-                >
-                  Live
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const next = Math.max(10, Math.round(visibleCountRef.current - 6));
-                    visibleCountRef.current = next;
-                    setVisibleCount(next);
-                  }}
-                  className={`px-1.5 py-0.5 rounded border font-black bg-white ${
-                    isGoldMode ? 'border-amber-200 text-amber-800' : 'border-slate-200 text-slate-700'
-                  }`}
-                >
-                  +
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const minPan = -visibleCountRef.current * 0.45;
-                    const next = Math.max(minPan, panOffsetRef.current - Math.max(4, Math.floor(visibleCountRef.current / 4)));
-                    panOffsetRef.current = next;
-                    setPanOffset(next);
-                  }}
-                  className={`px-1.5 py-0.5 rounded border font-black bg-white ${
-                    isGoldMode ? 'border-amber-200 text-amber-800' : 'border-slate-200 text-slate-700'
-                  }`}
-                >
-                  &gt;
-                </button>
-              </div>
+            {/* Zoom & Pan Controls (Never Collides with Left Toolbar) */}
+            <div className="flex items-center gap-1 text-[10px] flex-shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  const maxPan = Math.max(0, assetCandles.length - visibleCountRef.current);
+                  const next = Math.min(maxPan, panOffsetRef.current + Math.max(4, Math.floor(visibleCountRef.current / 4)));
+                  panOffsetRef.current = next;
+                  setPanOffset(next);
+                }}
+                aria-label="Pan Left"
+                className={`w-6 h-6 rounded-md border font-black flex items-center justify-center bg-[#0B0911] transition-colors ${
+                  isGoldMode ? 'border-amber-500/30 text-amber-400 hover:border-amber-400' : 'border-white/[0.1] text-zinc-300 hover:border-purple-400/60'
+                }`}
+              >
+                &lt;
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const next = Math.min(115, Math.round(visibleCountRef.current + 8));
+                  visibleCountRef.current = next;
+                  setVisibleCount(next);
+                }}
+                aria-label="Zoom Out"
+                className={`w-6 h-6 rounded-md border font-black flex items-center justify-center bg-[#0B0911] transition-colors ${
+                  isGoldMode ? 'border-amber-500/30 text-amber-400 hover:border-amber-400' : 'border-white/[0.1] text-zinc-300 hover:border-purple-400/60'
+                }`}
+              >
+                -
+              </button>
+              <button
+                type="button"
+                onClick={resetChartView}
+                className={`h-6 px-2 rounded-md border font-black flex items-center justify-center transition-colors ${
+                  isGoldMode
+                    ? 'bg-amber-500/20 border-amber-500/40 text-amber-300'
+                    : 'bg-violet-500/18 border-violet-500/35 text-violet-300'
+                }`}
+              >
+                Live
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const next = Math.max(10, Math.round(visibleCountRef.current - 6));
+                  visibleCountRef.current = next;
+                  setVisibleCount(next);
+                }}
+                aria-label="Zoom In"
+                className={`w-6 h-6 rounded-md border font-black flex items-center justify-center bg-[#0B0911] transition-colors ${
+                  isGoldMode ? 'border-amber-500/30 text-amber-400 hover:border-amber-400' : 'border-white/[0.1] text-zinc-300 hover:border-purple-400/60'
+                }`}
+              >
+                +
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const minPan = -visibleCountRef.current * 0.45;
+                  const next = Math.max(minPan, panOffsetRef.current - Math.max(4, Math.floor(visibleCountRef.current / 4)));
+                  panOffsetRef.current = next;
+                  setPanOffset(next);
+                }}
+                aria-label="Pan Right"
+                className={`w-6 h-6 rounded-md border font-black flex items-center justify-center bg-[#0B0911] transition-colors ${
+                  isGoldMode ? 'border-amber-500/30 text-amber-400 hover:border-amber-400' : 'border-white/[0.1] text-zinc-300 hover:border-purple-400/60'
+                }`}
+              >
+                &gt;
+              </button>
             </div>
+            </div>
+
+            {/* Dedicated Clean OHLC Readout Row (Never Overlaps Buttons) */}
+            {latestCandle && (
+              <div
+                className={`px-2.5 py-1 border-t flex items-center justify-between gap-2 text-[10px] font-mono tabular-nums ${
+                  isGoldMode
+                    ? 'border-amber-500/15 bg-[#0D0A07]/90'
+                    : 'border-white/[0.05] bg-[#0A0810]/90'
+                }`}
+              >
+                <div className="flex items-center gap-2.5 min-w-0 overflow-x-auto no-scrollbar">
+                  <span className="text-zinc-400 whitespace-nowrap">
+                    O:<span className="text-zinc-200 font-semibold ml-0.5">{latestCandle.open.toFixed(Math.min(3, activeSpec.decimals))}</span>
+                  </span>
+                  <span className="text-zinc-400 whitespace-nowrap">
+                    H:<span className="text-emerald-400 font-semibold ml-0.5">{latestCandle.high.toFixed(Math.min(3, activeSpec.decimals))}</span>
+                  </span>
+                  <span className="text-zinc-400 whitespace-nowrap">
+                    L:<span className="text-rose-400 font-semibold ml-0.5">{latestCandle.low.toFixed(Math.min(3, activeSpec.decimals))}</span>
+                  </span>
+                  <span className="text-zinc-400 whitespace-nowrap">
+                    C:<span className={`font-semibold ml-0.5 ${latestCandle.close >= latestCandle.open ? 'text-emerald-400' : 'text-rose-400'}`}>{latestCandle.close.toFixed(Math.min(3, activeSpec.decimals))}</span>
+                  </span>
+                </div>
+                <span className={`text-[9px] font-bold uppercase tracking-wider flex-shrink-0 ${isGoldMode ? 'text-amber-400/80' : 'text-violet-300/80'}`}>
+                  {candleIntervalLabel} · {chartStyleMode}
+                </span>
+              </div>
+            )}
           </div>
 
-          {/* TradingView Active Indicators Live Legend Strip */}
+          {/* TradingView Active Indicators Live Legend Strip (No Native Scrollbar) */}
           {activeIndicators.length > 0 && (
             <div
-              className={`px-2.5 py-1 border-b flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[9.5px] font-mono ${
-                isGoldMode ? 'border-amber-100 bg-[#FFFDF7]' : 'border-slate-100 bg-white'
+              className={`px-2.5 py-1.5 border-b flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[9.5px] font-mono tabular-nums ${
+                isGoldMode ? 'border-amber-500/20 bg-[#0B0910]' : 'border-white/[0.06] bg-[#09070F]'
               }`}
             >
               {TRADINGVIEW_INDICATORS.filter((ind) => activeIndicators.includes(ind.id)).map((ind) => {
@@ -2708,15 +2762,15 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                 return (
                   <span
                     key={ind.id}
-                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-50 border border-slate-200/80 text-slate-700 flex-shrink-0"
+                    className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[#141020] border border-purple-500/25 text-zinc-200 flex-shrink-0 whitespace-nowrap"
                   >
-                    <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: ind.primaryColor }} />
+                    <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: ind.primaryColor }} />
                     <span>{text}</span>
                     <button
                       type="button"
                       onClick={() => toggleIndicator(ind.id)}
                       aria-label={`Hide ${ind.shortLabel}`}
-                      className="text-slate-400 hover:text-rose-600 ml-0.5"
+                      className="text-zinc-500 hover:text-rose-400 transition-colors"
                     >
                       <X className="w-2.5 h-2.5" />
                     </button>
@@ -2872,8 +2926,8 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
               <div
                 className={`px-2 py-0.5 rounded-lg text-[10px] font-mono font-black border shadow-2xs backdrop-blur-xs tabular-nums ${
                   isGoldMode
-                    ? 'bg-white/90 border-amber-300 text-amber-900'
-                    : 'bg-white/90 border-cyan-200 text-slate-800'
+                    ? 'bg-[#0C0C11]/92 border-amber-500/35 text-amber-400'
+                    : 'bg-[#0C0C11]/92 border-violet-500/28 text-zinc-100'
                 }`}
               >
                 {candleIntervalLabel} • {candleCountdownLabel}
@@ -2884,7 +2938,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                   onClick={() => setTradesPopover('open')}
                   className="pointer-events-auto px-2 py-0.5 rounded-lg bg-emerald-600/95 text-white text-[10px] font-black shadow-2xs flex items-center gap-1"
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#0D0D12] animate-pulse" />
                   <span>Open ({activeOrders.length})</span>
                 </button>
               )}
@@ -2904,8 +2958,8 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                 onClick={resetChartView}
                 className={`absolute bottom-7 left-3 px-2.5 py-1 rounded-lg text-[10px] font-black border shadow-xs transition-all active:scale-95 ${
                   isGoldMode
-                    ? 'bg-white/95 border-amber-300 text-amber-800 hover:bg-amber-50'
-                    : 'bg-white/95 border-cyan-200 text-cyan-700 hover:bg-cyan-50'
+                    ? 'bg-[#0C0C11]/95 border-amber-500/35 text-amber-300 hover:bg-amber-500/20'
+                    : 'bg-[#0C0C11]/95 border-violet-500/28 text-violet-400 hover:bg-violet-500/18'
                 }`}
               >
                 Reset View ▸
@@ -2917,8 +2971,8 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
 
       {/* Bottom Sticky Full-Screen Action Bar */}
       <div
-        className={`shrink-0 px-3 py-2 border-t bg-white/98 backdrop-blur-md space-y-1.5 z-20 ${
-          isGoldMode ? 'border-amber-200' : 'border-slate-200'
+        className={`shrink-0 px-3 py-2 border-t bg-[#09090E]/96 backdrop-blur-md space-y-1.5 z-20 ${
+          isGoldMode ? 'border-amber-500/30' : 'border-white/[0.09]'
         }`}
       >
         {/* Quick Status Row: Expiry | Quick Amount | Payout */}
@@ -2928,8 +2982,8 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
             onClick={() => setTimerModalOpen((v) => !v)}
             className={`px-2.5 py-1 rounded-lg border font-black flex items-center gap-1 ${
               isGoldMode
-                ? 'bg-amber-50 border-amber-200 text-amber-800'
-                : 'bg-slate-50 border-slate-200 text-slate-700'
+                ? 'bg-amber-500/12 border-amber-500/30 text-amber-400'
+                : 'bg-[#111117] border-white/[0.09] text-zinc-300'
             }`}
           >
             <Clock className="w-3 h-3" />
@@ -2938,11 +2992,11 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
           </button>
 
           <div className="flex items-center gap-1.5 font-mono tabular-nums">
-            <span className="font-bold text-slate-500">
-              Amt: <strong className="text-slate-900">{currencySymbol}{Number(customAmountStr) || tradeAmount}</strong>
+            <span className="font-bold text-zinc-400">
+              Amt: <strong className="text-zinc-100">{currencySymbol}{Number(customAmountStr) || tradeAmount}</strong>
             </span>
             <span className="text-slate-300">|</span>
-            <span className="font-black text-emerald-600">
+            <span className="font-black text-emerald-400">
               Win {currencySymbol}{((Number(customAmountStr) || tradeAmount) * (1 + activeSpec.payoutRate)).toFixed(activeCurrency === 'USD' ? 2 : 0)}
             </span>
           </div>
@@ -2953,7 +3007,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
           <button
             type="button"
             onClick={() => openOrderModal('UP')}
-            className="flex-1 min-h-[48px] py-2.5 rounded-xl bg-[#10B981] hover:bg-emerald-600 text-white font-black text-sm shadow-sm active:scale-97 transition-all flex items-center justify-center gap-1.5"
+            className="flex-1 min-h-[50px] py-2.5 rounded-2xl bg-gradient-to-r from-[#059669] via-[#10B981] to-[#34D399] hover:brightness-110 text-white font-black text-sm shadow-[0_8px_22px_rgba(16,185,129,0.38),inset_0_1px_0_rgba(255,255,255,0.28)] active:scale-[0.97] transition-all flex items-center justify-center gap-1.5"
           >
             <TrendingUp className="w-4 h-4 stroke-[3]" />
             <span>Buy ↑</span>
@@ -2962,7 +3016,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
           <button
             type="button"
             onClick={() => openOrderModal('DOWN')}
-            className="flex-1 min-h-[48px] py-2.5 rounded-xl bg-[#EF4444] hover:bg-rose-600 text-white font-black text-sm shadow-sm active:scale-97 transition-all flex items-center justify-center gap-1.5"
+            className="flex-1 min-h-[50px] py-2.5 rounded-2xl bg-gradient-to-r from-[#E11D48] via-[#F43F5E] to-[#FB7185] hover:brightness-110 text-white font-black text-sm shadow-[0_8px_22px_rgba(244,63,94,0.38),inset_0_1px_0_rgba(255,255,255,0.28)] active:scale-[0.97] transition-all flex items-center justify-center gap-1.5"
           >
             <TrendingDown className="w-4 h-4 stroke-[3]" />
             <span>Sell ↓</span>
@@ -2978,14 +3032,14 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className={`w-full rounded-t-3xl p-4 space-y-3 shadow-2xl border-t bg-white text-slate-900 ${
-              isGoldMode ? 'border-amber-200' : 'border-cyan-200'
+            className={`w-full rounded-t-3xl p-4 space-y-3 shadow-2xl border-t bg-[#0D0D12] text-zinc-100 ${
+              isGoldMode ? 'border-amber-500/30' : 'border-violet-500/28'
             }`}
           >
             <div className="flex items-center justify-between gap-2">
               <div
-                className={`grid grid-cols-2 gap-1 p-1 rounded-xl border flex-1 bg-slate-50 ${
-                  isGoldMode ? 'border-amber-200' : 'border-slate-200'
+                className={`grid grid-cols-2 gap-1 p-1 rounded-xl border flex-1 bg-[#111117] ${
+                  isGoldMode ? 'border-amber-500/30' : 'border-white/[0.09]'
                 }`}
               >
                 <button
@@ -2995,8 +3049,8 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                     timerModalTab === 'timer'
                       ? isGoldMode
                         ? 'bg-amber-500 text-white'
-                        : 'bg-cyan-600 text-white'
-                      : 'text-slate-600'
+                        : 'bg-gradient-to-r from-[#C026D3] to-[#7C3AED] text-white'
+                      : 'text-zinc-400'
                   }`}
                 >
                   TIMER (Expiry)
@@ -3005,7 +3059,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                   type="button"
                   onClick={() => setTimerModalTab('time')}
                   className={`py-1.5 rounded-lg text-[11px] font-black transition-all ${
-                    timerModalTab === 'time' ? 'bg-amber-500 text-white' : 'text-slate-600'
+                    timerModalTab === 'time' ? 'bg-amber-500 text-white' : 'text-zinc-400'
                   }`}
                 >
                   TIME (Schedule)
@@ -3014,7 +3068,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
               <button
                 type="button"
                 onClick={() => setTimerModalOpen(false)}
-                className="p-2 rounded-xl border bg-white border-slate-200 text-slate-500"
+                className="p-2 rounded-xl border bg-[#0D0D12] border-white/[0.09] text-zinc-400"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -3037,10 +3091,10 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                         tradeDurationSec === tf.sec
                           ? isGoldMode
                             ? 'bg-amber-500 text-white shadow-xs'
-                            : 'bg-cyan-600 text-white shadow-xs'
+                            : 'bg-gradient-to-r from-[#C026D3] to-[#7C3AED] text-white shadow-xs'
                           : isGoldMode
-                          ? 'bg-amber-50 border border-amber-200 text-amber-900'
-                          : 'bg-slate-50 border border-slate-200 text-slate-700'
+                          ? 'bg-amber-500/12 border border-amber-500/30 text-amber-400'
+                          : 'bg-[#111117] border border-white/[0.09] text-zinc-300'
                       }`}
                     >
                       {tf.label}
@@ -3048,8 +3102,8 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                   ))}
                 </div>
                 <div
-                  className={`flex items-center gap-2 border rounded-xl p-1.5 bg-slate-50 ${
-                    isGoldMode ? 'border-amber-200' : 'border-slate-200'
+                  className={`flex items-center gap-2 border rounded-xl p-1.5 bg-[#111117] ${
+                    isGoldMode ? 'border-amber-500/30' : 'border-white/[0.09]'
                   }`}
                 >
                   <button
@@ -3059,12 +3113,12 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                       setCustomMinutesStr(String(nextMin));
                       setTradeDurationSec(nextMin * 60);
                     }}
-                    className="w-9 h-9 rounded-lg flex items-center justify-center bg-white border border-slate-200 text-slate-700"
+                    className="w-9 h-9 rounded-lg flex items-center justify-center bg-[#0D0D12] border border-white/[0.09] text-zinc-300"
                   >
                     <Minus className="w-3.5 h-3.5" />
                   </button>
                   <div className="flex-1 flex items-center justify-center gap-1.5">
-                    <span className="text-[11px] font-bold text-slate-500">Custom:</span>
+                    <span className="text-[11px] font-bold text-zinc-400">Custom:</span>
                     <input
                       type="number"
                       min={1}
@@ -3077,9 +3131,9 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                           setTradeDurationSec(parsed * 60);
                         }
                       }}
-                      className="w-16 border rounded-lg py-1 text-center font-mono font-black text-xs bg-white border-slate-200 text-slate-900"
+                      className="w-16 border rounded-lg py-1 text-center font-mono font-black text-xs bg-[#0D0D12] border-white/[0.09] text-zinc-100"
                     />
-                    <span className="text-[11px] font-black text-slate-600">min</span>
+                    <span className="text-[11px] font-black text-zinc-400">min</span>
                   </div>
                   <button
                     type="button"
@@ -3088,7 +3142,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                       setCustomMinutesStr(String(nextMin));
                       setTradeDurationSec(nextMin * 60);
                     }}
-                    className="w-9 h-9 rounded-lg flex items-center justify-center bg-white border border-slate-200 text-slate-700"
+                    className="w-9 h-9 rounded-lg flex items-center justify-center bg-[#0D0D12] border border-white/[0.09] text-zinc-300"
                   >
                     <Plus className="w-3.5 h-3.5" />
                   </button>
@@ -3096,22 +3150,22 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
               </div>
             ) : (
               <div className="space-y-3 pb-2">
-                <div className="text-[11px] flex items-center gap-1.5 text-slate-600">
+                <div className="text-[11px] flex items-center gap-1.5 text-zinc-400">
                   <CalendarClock className="w-3.5 h-3.5 text-amber-500" />
                   <span>Auto-execute at exact local clock time ({tradeExpiryLabel} expiry)</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-[10px] font-bold block mb-1 text-slate-500">Execution Time</label>
+                    <label className="text-[10px] font-bold block mb-1 text-zinc-400">Execution Time</label>
                     <input
                       type="time"
                       value={pendingClockStr}
                       onChange={(e) => setPendingClockStr(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border font-mono font-black text-xs bg-slate-50 border-slate-200 text-slate-900"
+                      className="w-full px-3 py-2 rounded-xl border font-mono font-black text-xs bg-[#111117] border-white/[0.09] text-zinc-100"
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] font-bold block mb-1 text-slate-500">Direction</label>
+                    <label className="text-[10px] font-bold block mb-1 text-zinc-400">Direction</label>
                     <div className="grid grid-cols-2 gap-1.5">
                       <button
                         type="button"
@@ -3119,7 +3173,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                         className={`py-2 rounded-xl text-xs font-black border ${
                           pendingDirection === 'UP'
                             ? 'bg-emerald-500 text-white border-emerald-500'
-                            : 'bg-white text-slate-700 border-slate-200'
+                            : 'bg-[#0D0D12] text-zinc-300 border-white/[0.09]'
                         }`}
                       >
                         Buy ↑
@@ -3130,7 +3184,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                         className={`py-2 rounded-xl text-xs font-black border ${
                           pendingDirection === 'DOWN'
                             ? 'bg-rose-500 text-white border-rose-500'
-                            : 'bg-white text-slate-700 border-slate-200'
+                            : 'bg-[#0D0D12] text-zinc-300 border-white/[0.09]'
                         }`}
                       >
                         Sell ↓
@@ -3160,7 +3214,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
           <form
             onSubmit={handleConfirmOrderFromModal}
             onClick={(e) => e.stopPropagation()}
-            className="w-full bg-white rounded-t-3xl p-4 pb-5 shadow-2xl border-t border-slate-200 space-y-3.5"
+            className="w-full bg-[#0D0D12] rounded-t-3xl p-4 pb-5 shadow-2xl border-t border-white/[0.09] space-y-3.5"
           >
             {/* Header */}
             <div className="flex items-center justify-between gap-2">
@@ -3178,14 +3232,14 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <span className="font-black text-sm text-slate-900">
+                    <span className="font-black text-sm text-zinc-100">
                       {orderModalDirection === 'UP' ? 'BUY ↑ HIGHER' : 'SELL ↓ LOWER'}
                     </span>
-                    <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-black">
+                    <span className="px-1.5 py-0.5 rounded bg-emerald-500/12 text-emerald-400 text-[10px] font-black">
                       +{payoutPct}%
                     </span>
                   </div>
-                  <div className="text-[11px] font-mono text-slate-500 truncate">
+                  <div className="text-[11px] font-mono text-zinc-400 truncate">
                     {selectedAsset} • Live {formatAssetPrice(assetPrice, activeSpec)}
                   </div>
                 </div>
@@ -3193,7 +3247,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
               <button
                 type="button"
                 onClick={() => setOrderModalDirection(null)}
-                className="p-2 rounded-xl bg-slate-100 text-slate-500 hover:bg-slate-200"
+                className="p-2 rounded-xl bg-[#16161F] text-zinc-400 hover:bg-white/[0.12]"
                 aria-label="Close Order Sheet"
               >
                 <X className="w-4 h-4" />
@@ -3201,10 +3255,10 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
             </div>
 
             {/* Amount Input & Steppers */}
-            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2.5">
-              <div className="flex items-center justify-between text-[11px] font-bold text-slate-500">
+            <div className="bg-[#111117] border border-white/[0.09] rounded-2xl p-3 space-y-2.5">
+              <div className="flex items-center justify-between text-[11px] font-bold text-zinc-400">
                 <span>Enter Investment ({activeCurrency}, Min {currencySymbol}{minCurrStake})</span>
-                <span className="font-mono text-slate-700">
+                <span className="font-mono text-zinc-300">
                   Bal: {formatCurrAmount(playableBalance, activeCurrency === 'USD' ? 2 : 0)}
                 </span>
               </div>
@@ -3217,12 +3271,12 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                     setTradeAmount(next);
                     setCustomAmountStr(String(next));
                   }}
-                  className="w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-700 active:scale-95"
+                  className="w-11 h-11 rounded-xl bg-[#0D0D12] border border-white/[0.09] flex items-center justify-center text-zinc-300 active:scale-95"
                 >
                   <Minus className="w-4 h-4" />
                 </button>
-                <div className="flex-1 flex items-center bg-white border-2 border-cyan-500/70 rounded-xl px-3 h-11">
-                  <span className="font-mono font-black text-base text-cyan-700 mr-1">{currencySymbol}</span>
+                <div className="flex-1 flex items-center bg-[#0D0D12] border-2 border-purple-500/70 rounded-xl px-3 h-11 shadow-[0_0_16px_rgba(147,51,234,0.22)]">
+                  <span className="font-mono font-black text-base text-violet-400 mr-1">{currencySymbol}</span>
                   <input
                     ref={amountInputRef}
                     type="number"
@@ -3235,7 +3289,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                       setTradeAmount(Number(e.target.value) || 0);
                     }}
                     placeholder="Enter amount"
-                    className="w-full bg-transparent font-mono font-black text-base text-slate-900 focus:outline-none tabular-nums"
+                    className="w-full bg-transparent font-mono font-black text-base text-zinc-100 focus:outline-none tabular-nums"
                   />
                 </div>
                 <button
@@ -3246,7 +3300,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                     setTradeAmount(next);
                     setCustomAmountStr(String(next));
                   }}
-                  className="w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-700 active:scale-95"
+                  className="w-11 h-11 rounded-xl bg-[#0D0D12] border border-white/[0.09] flex items-center justify-center text-zinc-300 active:scale-95"
                 >
                   <Plus className="w-4 h-4" />
                 </button>
@@ -3263,8 +3317,8 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                     }}
                     className={`py-1.5 rounded-lg text-[10.5px] font-black border tabular-nums ${
                       Number(customAmountStr) === amt
-                        ? 'bg-cyan-600 border-cyan-600 text-white'
-                        : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
+                        ? 'bg-gradient-to-r from-[#C026D3] to-[#7C3AED] border-fuchsia-300/45 text-white shadow-[0_4px_12px_rgba(147,51,234,0.4)]'
+                        : 'bg-[#0D0D12] border-white/[0.09] text-zinc-300 hover:bg-white/[0.09]'
                     }`}
                   >
                     {currencySymbol}{amt}
@@ -3279,7 +3333,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                     setTradeAmount(maxDisp);
                     setCustomAmountStr(String(maxDisp));
                   }}
-                  className="py-1.5 rounded-lg text-[10.5px] font-black border bg-amber-50 border-amber-300 text-amber-800"
+                  className="py-1.5 rounded-lg text-[10.5px] font-black border bg-amber-500/12 border-amber-500/35 text-amber-400"
                 >
                   MAX
                 </button>
@@ -3288,9 +3342,9 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
 
             {/* Quick Expiry Selector */}
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-[11px] font-bold text-slate-500">
+              <div className="flex items-center justify-between text-[11px] font-bold text-zinc-400">
                 <span>Trade Expiry Time</span>
-                <span className="font-mono text-slate-800">{tradeExpiryLabel}</span>
+                <span className="font-mono text-zinc-100">{tradeExpiryLabel}</span>
               </div>
               <div className="grid grid-cols-5 gap-1.5">
                 {[30, 60, 180, 300, 900].map((sec) => (
@@ -3305,8 +3359,8 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                       tradeDurationSec === sec
                         ? isGoldMode
                           ? 'bg-amber-500 border-amber-500 text-white'
-                          : 'bg-cyan-600 border-cyan-600 text-white'
-                        : 'bg-slate-50 border-slate-200 text-slate-700'
+                          : 'bg-gradient-to-r from-[#C026D3] to-[#7C3AED] border-fuchsia-300/45 text-white shadow-[0_4px_12px_rgba(147,51,234,0.4)]'
+                        : 'bg-[#111117] border-white/[0.09] text-zinc-300'
                     }`}
                   >
                     {sec < 60 ? `${sec}s` : `${Math.round(sec / 60)}m`}
@@ -3317,8 +3371,8 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
 
             {/* Projected Payout + Confirm Place Trade */}
             <div className="flex items-center justify-between px-1 text-xs">
-              <span className="font-bold text-slate-500">Projected Return ({tradeExpiryLabel})</span>
-              <span className="font-mono font-black text-emerald-600 text-sm tabular-nums">
+              <span className="font-bold text-zinc-400">Projected Return ({tradeExpiryLabel})</span>
+              <span className="font-mono font-black text-emerald-400 text-sm tabular-nums">
                 {currencySymbol}{((Number(customAmountStr) || tradeAmount) * (1 + activeSpec.payoutRate)).toFixed(2)}
               </span>
             </div>
@@ -3354,19 +3408,19 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-xs bg-white rounded-3xl p-5 border border-slate-200 shadow-2xl space-y-4 text-center"
+            className="w-full max-w-xs bg-[#0D0D12] rounded-3xl p-5 border border-white/[0.09] shadow-2xl space-y-4 text-center"
           >
-            <div className="w-12 h-12 rounded-2xl bg-cyan-50 border border-cyan-200 text-cyan-700 font-black text-lg flex items-center justify-center mx-auto">
+            <div className="w-12 h-12 rounded-2xl bg-violet-500/12 border border-violet-500/28 text-violet-400 font-black text-lg flex items-center justify-center mx-auto">
               {pendingCurrencySwitch === 'USD' ? '$' : pendingCurrencySwitch === 'PKR' ? 'Rs' : '৳'}
             </div>
             <div className="space-y-1">
-              <h3 className="text-base font-black text-slate-900">
+              <h3 className="text-base font-black text-zinc-100">
                 Switch to {pendingCurrencySwitch} Trading?
               </h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Changing trading currency deducts a <strong className="text-rose-600">৳5.00 fee</strong> from your wallet balance.
+              <p className="text-xs text-zinc-400 leading-relaxed">
+                Changing trading currency deducts a <strong className="text-rose-400">৳5.00 fee</strong> from your wallet balance.
               </p>
-              <div className="text-[11px] font-mono text-cyan-700 bg-cyan-50 border border-cyan-100 rounded-xl py-1.5 px-2.5 mt-2">
+              <div className="text-[11px] font-mono text-violet-400 bg-violet-500/12 border border-violet-500/20 rounded-xl py-1.5 px-2.5 mt-2">
                 {pendingCurrencySwitch === 'USD'
                   ? `1 USD = ৳${usdtRateBdt}`
                   : pendingCurrencySwitch === 'PKR'
@@ -3379,7 +3433,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                 type="button"
                 disabled={isSwitchingCurrency}
                 onClick={() => setPendingCurrencySwitch(null)}
-                className="py-2.5 rounded-full bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200"
+                className="py-2.5 rounded-full bg-[#16161F] text-zinc-300 text-xs font-bold hover:bg-white/[0.12]"
               >
                 Cancel
               </button>
@@ -3387,7 +3441,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                 type="button"
                 disabled={isSwitchingCurrency}
                 onClick={handleConfirmCurrencySwitch}
-                className="py-2.5 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white text-xs font-black shadow-md disabled:opacity-50"
+                className="py-2.5 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white text-xs font-black shadow-md disabled:opacity-50"
               >
                 {isSwitchingCurrency ? 'Switching...' : 'Switch (৳5)'}
               </button>

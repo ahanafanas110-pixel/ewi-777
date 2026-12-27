@@ -1,7 +1,7 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
-import { ArrowLeft, Mail, Download } from 'lucide-react';
-import { CustomerServiceLogo, Ewi777Logo, LanguageFlagBadge } from './BrandLogos';
+import { ArrowLeft, Mail, Download, Headphones } from 'lucide-react';
+import { Ewi777Logo, LanguageFlagBadge } from './BrandLogos';
 import { getLanguageBadge, getTranslation } from '../utils/i18n';
 
 interface HeaderProps {
@@ -40,16 +40,16 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/90 px-3.5 py-2 relative flex items-center justify-between min-h-[64px] shadow-xs">
+    <header className="sticky top-0 z-30 bg-[#06050B]/90 backdrop-blur-xl border-b border-white/[0.08] shadow-[0_8px_24px_-12px_rgba(0,0,0,0.8)] px-3.5 py-2 relative flex items-center justify-between min-h-[58px] text-white">
       <div className="relative z-20 flex items-center gap-2">
         {showBack ? (
           <button
             type="button"
             onClick={handleBack}
             aria-label="Back"
-            className="p-2 -ml-1.5 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-slate-700 hover:bg-slate-100 hover:text-cyan-700 active:scale-95 transition-all cursor-pointer"
+            className="-ml-1.5 min-w-[40px] min-h-[40px] rounded-xl dw-btn-obsidian flex items-center justify-center text-zinc-200 hover:text-white cursor-pointer"
           >
-            <ArrowLeft className="w-5 h-5 stroke-[2.5]" />
+            <ArrowLeft className="w-4 h-4 stroke-[2.2]" />
           </button>
         ) : !title ? (
           <button
@@ -59,15 +59,15 @@ export const Header: React.FC<HeaderProps> = ({
               window.location.hash = '#/customer-service';
             }}
             aria-label="Customer Care"
-            className="flex items-center gap-1 px-2 py-1 rounded-full bg-cyan-50 border border-cyan-200 text-cyan-800 active:scale-95 transition-transform"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl dw-btn-obsidian text-zinc-200"
           >
-            <CustomerServiceLogo size={24} />
-            <span className="text-[11px] font-black">{getTranslation(language, 'supportCare')}</span>
+            <Headphones className="w-3.5 h-3.5 text-violet-300" />
+            <span className="text-[11px] font-semibold">{getTranslation(language, 'supportCare')}</span>
           </button>
         ) : null}
 
         {title && (
-          <h1 className="text-base font-extrabold text-slate-900 tracking-tight">{title}</h1>
+          <h1 className="text-[16px] font-bold font-display text-white tracking-tight truncate max-w-[190px]">{title}</h1>
         )}
       </div>
 
@@ -79,7 +79,7 @@ export const Header: React.FC<HeaderProps> = ({
           }}
           className="absolute left-1/2 -translate-x-1/2 flex items-center justify-center cursor-pointer active:scale-98 transition-transform max-w-[46%]"
         >
-          <Ewi777Logo height={44} logoUrl={adminSettings.appLogoUrl} />
+          <Ewi777Logo height={38} logoUrl={adminSettings.appLogoUrl} />
         </div>
       )}
 
@@ -93,16 +93,16 @@ export const Header: React.FC<HeaderProps> = ({
                 window.location.hash = '#/customer-service';
               }}
               aria-label="Customer Care"
-              className="p-1 rounded-full bg-cyan-50 border border-cyan-200 active:scale-95 transition-transform"
+              className="w-9 h-9 rounded-xl dw-btn-obsidian text-violet-300 flex items-center justify-center"
             >
-              <CustomerServiceLogo size={24} />
+              <Headphones className="w-4 h-4" />
             </button>
           )}
 
           {onLanguageClick && (
             <button
               onClick={onLanguageClick}
-              className="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700 active:scale-95 transition-all whitespace-nowrap"
+              className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl dw-btn-obsidian text-[11px] font-semibold text-zinc-200 whitespace-nowrap"
             >
               <LanguageFlagBadge code={language} size="sm" />
               <span>{langBadge.short}</span>
@@ -114,12 +114,12 @@ export const Header: React.FC<HeaderProps> = ({
               markNotificationsRead();
               setIsNotificationOpen(true);
             }}
-            className="relative p-1.5 text-slate-600 hover:text-cyan-700 active:scale-95 transition-transform"
+            className="relative w-9 h-9 rounded-xl dw-btn-obsidian text-zinc-200 flex items-center justify-center"
             aria-label="Notifications"
           >
-            <Mail className="w-5 h-5" />
+            <Mail className="w-4 h-4" />
             {unreadNotificationsCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center ring-2 ring-white tabular-nums">
+              <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-violet-600 text-white text-[9px] font-bold flex items-center justify-center ring-2 ring-[#06050B] tabular-nums">
                 {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
               </span>
             )}
@@ -128,9 +128,9 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             onClick={() => setShowInstallModal(true)}
             aria-label="Add to Home Screen or Desktop"
-            className="p-1.5 text-cyan-700 hover:text-cyan-600 active:scale-95 transition-transform"
+            className="w-9 h-9 rounded-xl dw-btn-obsidian text-violet-300 flex items-center justify-center"
           >
-            <Download className="w-5 h-5 stroke-[2.3]" />
+            <Download className="w-4 h-4 stroke-[2]" />
           </button>
         </div>
       )}

@@ -37,7 +37,7 @@ export const ChangeLoginPassword: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-24">
+    <div className="min-h-screen bg-[#050507] text-zinc-100 pb-24">
       <Header
         title={getTranslation(language, 'changePasswordHeader')}
         showBack
@@ -48,14 +48,14 @@ export const ChangeLoginPassword: React.FC = () => {
       />
 
       <div className="p-4 space-y-4">
-        <div className="bg-white rounded-3xl p-5 shadow-xs border border-slate-200 space-y-5">
-          <div className="flex items-center gap-3 pb-4 border-b border-slate-200">
-            <div className="w-12 h-12 rounded-2xl bg-cyan-50 border border-cyan-200 text-cyan-700 flex items-center justify-center flex-shrink-0">
+        <div className="bg-[#0D0D12] rounded-3xl p-5 shadow-xs border border-white/[0.09] space-y-5">
+          <div className="flex items-center gap-3 pb-4 border-b border-white/[0.09]">
+            <div className="w-12 h-12 rounded-2xl bg-violet-500/12 border border-violet-500/28 text-violet-400 flex items-center justify-center flex-shrink-0">
               <ShieldCheck className="w-6 h-6" />
             </div>
             <div>
-              <h2 className="text-sm font-black text-slate-900">Account Security</h2>
-              <p className="text-[11px] text-slate-500 mt-0.5">
+              <h2 className="text-sm font-black text-zinc-100">Account Security</h2>
+              <p className="text-[11px] text-zinc-400 mt-0.5">
                 Update your login password. Your wallet bind verification will use your new password.
               </p>
             </div>
@@ -63,7 +63,7 @@ export const ChangeLoginPassword: React.FC = () => {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="text-xs font-bold text-slate-700 block mb-1.5">
+              <label className="text-xs font-bold text-zinc-300 block mb-1.5">
                 Current Login Password
               </label>
               <div className="relative">
@@ -72,7 +72,7 @@ export const ChangeLoginPassword: React.FC = () => {
                   value={oldPassword}
                   onChange={(e) => setOldPassword(e.target.value)}
                   placeholder="Enter current password"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 pr-10 text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                  className="w-full bg-[#111117] border border-white/[0.09] rounded-2xl px-4 py-3 pr-10 text-xs font-semibold text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-violet-500"
                   required
                 />
                 <button
@@ -86,7 +86,7 @@ export const ChangeLoginPassword: React.FC = () => {
             </div>
 
             <div>
-              <label className="text-xs font-bold text-slate-700 block mb-1.5">
+              <label className="text-xs font-bold text-zinc-300 block mb-1.5">
                 New Login Password
               </label>
               <div className="relative">
@@ -95,7 +95,7 @@ export const ChangeLoginPassword: React.FC = () => {
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="At least 8 characters with letters + numbers"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 pr-10 text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                  className="w-full bg-[#111117] border border-white/[0.09] rounded-2xl px-4 py-3 pr-10 text-xs font-semibold text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-violet-500"
                   required
                 />
                 <button
@@ -107,7 +107,7 @@ export const ChangeLoginPassword: React.FC = () => {
                 </button>
               </div>
               {showRuleHint && (
-                <div className="mt-1.5 flex items-start gap-1.5 text-[11px] font-semibold text-rose-600">
+                <div className="mt-1.5 flex items-start gap-1.5 text-[11px] font-semibold text-rose-400">
                   <AlertCircle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
                   <span>{PASSWORD_RULE_MSG}</span>
                 </div>
@@ -115,7 +115,7 @@ export const ChangeLoginPassword: React.FC = () => {
             </div>
 
             <div>
-              <label className="text-xs font-bold text-slate-700 block mb-1.5">
+              <label className="text-xs font-bold text-zinc-300 block mb-1.5">
                 Confirm New Password
               </label>
               <input
@@ -123,14 +123,14 @@ export const ChangeLoginPassword: React.FC = () => {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Re-enter new password"
-                className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                className="w-full bg-[#111117] border border-white/[0.09] rounded-2xl px-4 py-3 text-xs font-semibold text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-violet-500"
                 required
               />
             </div>
 
             <button
               type="submit"
-              className="w-full min-h-[48px] py-3.5 rounded-2xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-sm shadow-sm active:scale-98 transition-all flex items-center justify-center gap-2"
+              className="w-full min-h-[48px] py-3.5 rounded-2xl bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-sm shadow-sm active:scale-98 transition-all flex items-center justify-center gap-2"
             >
               <Lock className="w-4 h-4" />
               <span>Save New Password</span>
@@ -156,7 +156,7 @@ export const ChangeLoginPassword: React.FC = () => {
                 }
                 setActiveTab('live-chat', '#/live-chat?channel=mentor');
               }}
-              className="text-xs font-bold text-cyan-700 hover:underline"
+              className="text-xs font-bold text-violet-400 hover:underline"
             >
               Forgot your current password? Contact Mentor →
             </button>

@@ -205,13 +205,13 @@ export const PrivacyAndRisk: React.FC = () => {
   const renderSectionIcon = (type: PolicySection['icon']) => {
     switch (type) {
       case 'alert':
-        return <AlertTriangle className="w-4 h-4 text-cyan-600" />;
+        return <AlertTriangle className="w-4 h-4 text-violet-400" />;
       case 'ban':
         return <Ban className="w-4 h-4 text-amber-600" />;
       case 'coins':
-        return <Coins className="w-4 h-4 text-emerald-600" />;
+        return <Coins className="w-4 h-4 text-emerald-400" />;
       case 'lock':
-        return <Lock className="w-4 h-4 text-cyan-600" />;
+        return <Lock className="w-4 h-4 text-violet-400" />;
       default:
         return <Scale className="w-4 h-4 text-indigo-600" />;
     }
@@ -220,22 +220,22 @@ export const PrivacyAndRisk: React.FC = () => {
   return (
     <div
       dir={isRtl ? 'rtl' : 'ltr'}
-      className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col pb-10"
+      className="min-h-screen bg-[#050507] text-zinc-100 flex flex-col pb-10"
     >
       {/* Top Sticky Header */}
-      <header className="sticky top-0 z-20 bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between shadow-2xs">
+      <header className="sticky top-0 z-20 bg-[#0D0D12] border-b border-white/[0.09] px-4 py-3 flex items-center justify-between shadow-2xs">
         <button
           type="button"
           onClick={handleBack}
           aria-label="Back"
-          className="p-1.5 -ml-1 rounded-full text-slate-700 hover:bg-slate-100 active:scale-95 transition-transform"
+          className="p-1.5 -ml-1 rounded-full text-zinc-300 hover:bg-white/[0.09] active:scale-95 transition-transform"
         >
           <ArrowLeft className={`w-5 h-5 stroke-[2.5] ${isRtl ? 'rotate-180' : ''}`} />
         </button>
 
         <div className="flex items-center gap-2">
-          <ShieldAlert className="w-4 h-4 text-cyan-600" />
-          <h1 className="text-base font-black text-slate-900 tracking-tight">
+          <ShieldAlert className="w-4 h-4 text-violet-400" />
+          <h1 className="text-base font-black text-zinc-100 tracking-tight">
             {getTranslation(language, 'privacyAndRisk')}
           </h1>
         </div>
@@ -246,9 +246,9 @@ export const PrivacyAndRisk: React.FC = () => {
       {/* Main Content */}
       <main className="flex-1 px-4 pt-4 space-y-4">
         {/* Official Identity Hero Banner */}
-        <div className="rounded-3xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] p-4 text-white shadow-md flex items-center justify-between gap-3">
+        <div className="rounded-3xl bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] p-4 text-white shadow-md flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-cyan-100">
+            <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-zinc-300">
               <ShieldCheck className="w-3.5 h-3.5 flex-shrink-0" />
               <span>/privacy-&amp;-risk</span>
             </div>
@@ -263,17 +263,17 @@ export const PrivacyAndRisk: React.FC = () => {
         </div>
 
         {/* Zero-Liability Financial Risk Card in regular platform colors */}
-        <div className="rounded-3xl bg-cyan-50/70 border border-cyan-200 p-4 shadow-xs space-y-2">
-          <div className="flex items-center gap-2 text-slate-900 font-black text-xs">
-            <div className="w-7 h-7 rounded-xl bg-gradient-to-br from-[#0891B2] to-[#0D9488] text-white flex items-center justify-center flex-shrink-0">
+        <div className="rounded-3xl bg-violet-500/15 border border-violet-500/28 p-4 shadow-xs space-y-2">
+          <div className="flex items-center gap-2 text-zinc-100 font-black text-xs">
+            <div className="w-7 h-7 rounded-xl bg-gradient-to-br from-[#13131C] to-[#21173D] text-white flex items-center justify-center flex-shrink-0">
               <AlertTriangle className="w-4 h-4" />
             </div>
             <span>{copy.alertTitle}</span>
           </div>
-          <p className="text-xs text-slate-700 font-semibold leading-relaxed">
+          <p className="text-xs text-zinc-300 font-semibold leading-relaxed">
             {copy.alertLead}
           </p>
-          <div className="p-3 rounded-2xl bg-white border border-cyan-200/80 text-xs font-semibold text-slate-700 leading-relaxed">
+          <div className="p-3 rounded-2xl bg-[#0D0D12] border border-violet-500/25 text-xs font-semibold text-zinc-300 leading-relaxed">
             {copy.noLiability}
           </div>
         </div>
@@ -283,15 +283,15 @@ export const PrivacyAndRisk: React.FC = () => {
           {copy.sections.map((sec) => (
             <section
               key={sec.id}
-              className="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs space-y-1.5"
+              className="bg-[#0D0D12] rounded-2xl p-4 border border-white/[0.09] shadow-2xs space-y-1.5"
             >
               <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center flex-shrink-0">
+                <div className="w-7 h-7 rounded-xl bg-[#111117] border border-white/[0.09] flex items-center justify-center flex-shrink-0">
                   {renderSectionIcon(sec.icon)}
                 </div>
-                <h3 className="text-xs font-black text-slate-900">{sec.title}</h3>
+                <h3 className="text-xs font-black text-zinc-100">{sec.title}</h3>
               </div>
-              <p className="text-xs text-slate-600 leading-relaxed font-medium">{sec.body}</p>
+              <p className="text-xs text-zinc-400 leading-relaxed font-medium">{sec.body}</p>
             </section>
           ))}
         </div>
@@ -301,7 +301,7 @@ export const PrivacyAndRisk: React.FC = () => {
           <button
             type="button"
             onClick={handleBack}
-            className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs shadow-md active:scale-98 transition-transform flex items-center justify-center gap-2"
+            className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-xs shadow-md active:scale-98 transition-transform flex items-center justify-center gap-2"
           >
             <CheckCircle2 className="w-4 h-4" />
             <span>{copy.agreeBtn}</span>
@@ -313,9 +313,9 @@ export const PrivacyAndRisk: React.FC = () => {
               setActiveTab('live-chat');
               window.location.hash = '#/live-chat';
             }}
-            className="w-full py-3 rounded-full bg-white border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-50 active:scale-98 transition-all flex items-center justify-center gap-2"
+            className="w-full py-3 rounded-full bg-[#0D0D12] border border-white/[0.09] text-zinc-300 font-bold text-xs hover:bg-white/[0.06] active:scale-98 transition-all flex items-center justify-center gap-2"
           >
-            <Headphones className="w-4 h-4 text-cyan-600" />
+            <Headphones className="w-4 h-4 text-violet-400" />
             <span>{copy.supportBtn} (/live-chat)</span>
           </button>
         </div>

@@ -104,12 +104,12 @@ export const Wallet: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-24">
+    <div className="min-h-screen bg-[#050507] text-zinc-100 pb-24">
       <Header title={getTranslation(language, 'wallet')} showBack={false} />
 
       <div className="p-4 space-y-4">
-        <div className="bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] rounded-3xl p-5 text-white shadow-md relative overflow-hidden">
-          <div className="flex items-center justify-between text-xs text-cyan-100 font-semibold mb-1">
+        <div className="bg-gradient-to-r from-[#08080C] via-[#101018] to-[#13131C] rounded-3xl p-5 text-white shadow-md relative overflow-hidden">
+          <div className="flex items-center justify-between text-xs text-zinc-300 font-semibold mb-1">
             <span>{getTranslation(language, 'totalBalance')}</span>
             <button
               type="button"
@@ -125,9 +125,9 @@ export const Wallet: React.FC = () => {
           </div>
 
           {(user?.lockedBalance || 0) > 0 && (
-            <div className="grid grid-cols-2 gap-2 mb-3 bg-black/20 rounded-2xl px-3 py-2 border border-amber-300/30 text-[11px] tabular-nums">
+            <div className="grid grid-cols-2 gap-2 mb-3 bg-black/30 rounded-xl px-3 py-2 border border-violet-500/25 text-[11px] tabular-nums">
               <div>
-                <div className="text-cyan-200/80 text-[10px] font-bold">{getTranslation(language, 'playableWithdrawable')}</div>
+                <div className="text-violet-300/80 text-[10px] font-bold">{getTranslation(language, 'playableWithdrawable')}</div>
                 <div className="font-black text-white">
                   ৳{Math.max(0, (user?.balance || 0) - (user?.lockedBalance || 0)).toFixed(2)}
                 </div>
@@ -152,7 +152,7 @@ export const Wallet: React.FC = () => {
                 setActiveTab('deposit');
                 window.location.hash = '#/deposit';
               }}
-              className="py-3 min-h-[44px] rounded-full bg-white text-slate-900 font-black text-xs shadow-sm hover:brightness-105 active:scale-98 transition-all flex items-center justify-center gap-1.5"
+              className="py-3 min-h-[44px] rounded-full bg-[#0D0D12] text-zinc-100 font-black text-xs shadow-sm hover:brightness-105 active:scale-98 transition-all flex items-center justify-center gap-1.5"
             >
               <DepositPastelIcon size={18} />
               <span>{getTranslation(language, 'deposit')}</span>
@@ -172,12 +172,12 @@ export const Wallet: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-white rounded-3xl p-4 border border-slate-200 shadow-2xs space-y-2">
+        <div className="bg-[#0D0D12] rounded-3xl p-4 border border-white/[0.09] shadow-2xs space-y-2">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-extrabold text-slate-800">{getTranslation(language, 'turnoverRequirement')}</span>
+            <span className="font-extrabold text-zinc-100">{getTranslation(language, 'turnoverRequirement')}</span>
             <span
               className={`font-black text-xs tabular-nums ${
-                remainingTurnover === 0 ? 'text-emerald-600' : 'text-cyan-700'
+                remainingTurnover === 0 ? 'text-emerald-400' : 'text-violet-400'
               }`}
             >
               {remainingTurnover === 0
@@ -186,9 +186,9 @@ export const Wallet: React.FC = () => {
             </span>
           </div>
 
-          <div className="w-full bg-cyan-100 h-2 rounded-full overflow-hidden">
+          <div className="w-full bg-violet-500/20 h-2 rounded-full overflow-hidden">
             <div
-              className="bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] h-full rounded-full transition-all"
+              className="bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] h-full rounded-full transition-all"
               style={{
                 width: `${
                   !user?.turnoverRequired || user.turnoverRequired === 0
@@ -199,16 +199,16 @@ export const Wallet: React.FC = () => {
             />
           </div>
 
-          <div className="flex justify-between text-[10px] text-slate-500 tabular-nums">
+          <div className="flex justify-between text-[10px] text-zinc-400 tabular-nums">
             <span>{getTranslation(language, 'completed')}: ৳{(user?.turnoverCompleted || 0).toFixed(2)}</span>
             <span>{getTranslation(language, 'target')}: ৳{(user?.turnoverRequired || 0).toFixed(2)}</span>
           </div>
         </div>
 
-        <div className="bg-white rounded-3xl p-4 border border-slate-200 shadow-2xs space-y-3">
+        <div className="bg-[#0D0D12] rounded-3xl p-4 border border-white/[0.09] shadow-2xs space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="font-extrabold text-xs text-slate-800 flex items-center gap-1.5">
-              <Smartphone className="w-4 h-4 text-cyan-600" />
+            <h3 className="font-extrabold text-xs text-zinc-100 flex items-center gap-1.5">
+              <Smartphone className="w-4 h-4 text-violet-400" />
               <span>{getTranslation(language, 'withdrawalAccounts')} ({Math.min(2, (user.boundWallets || []).length || ((user.boundBkash ? 1 : 0) + (user.boundNagad ? 1 : 0)))}/2)</span>
             </h3>
             <button
@@ -222,7 +222,7 @@ export const Wallet: React.FC = () => {
                 }
                 setShowBindModal(true);
               }}
-              className="text-[11px] font-bold text-white bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] hover:brightness-105 px-3 py-1.5 rounded-full shadow-2xs active:scale-95 transition-all flex items-center gap-1"
+              className="text-[11px] font-bold text-white bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] hover:brightness-105 px-3 py-1.5 rounded-full shadow-2xs active:scale-95 transition-all flex items-center gap-1"
             >
               <span>
                 {((user.boundWallets || []).length || ((user.boundBkash ? 1 : 0) + (user.boundNagad ? 1 : 0))) >= 2
@@ -232,7 +232,7 @@ export const Wallet: React.FC = () => {
             </button>
           </div>
 
-          <p className="text-[10px] text-slate-500 leading-tight">
+          <p className="text-[10px] text-zinc-400 leading-tight">
             Security Rule: Each account can bind up to <strong>2 E-Wallets</strong>, and each number can only be linked <strong>once</strong> across the platform.
           </p>
 
@@ -241,7 +241,7 @@ export const Wallet: React.FC = () => {
               user.boundWallets.map((w) => (
                 <div
                   key={w.id}
-                  className="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs"
+                  className="p-3 rounded-2xl bg-[#111117] border border-white/[0.09] flex items-center justify-between text-xs"
                 >
                   <div className="flex items-center gap-2.5">
                     {w.type === 'bKash' ? (
@@ -254,7 +254,7 @@ export const Wallet: React.FC = () => {
                       </span>
                     )}
                     <div>
-                      <div className="font-mono text-xs font-black text-slate-900 tracking-wide">
+                      <div className="font-mono text-xs font-black text-zinc-100 tracking-wide">
                         {w.number}
                       </div>
                       <div className="text-[9px] text-slate-400 mt-0.5">
@@ -262,7 +262,7 @@ export const Wallet: React.FC = () => {
                       </div>
                     </div>
                   </div>
-                  <span className="text-[10px] text-cyan-700 font-extrabold bg-cyan-50 px-2 py-0.5 rounded-full border border-cyan-200">
+                  <span className="text-[10px] text-violet-400 font-extrabold bg-violet-500/12 px-2 py-0.5 rounded-full border border-violet-500/28">
                     Bound
                   </span>
                 </div>
@@ -270,31 +270,31 @@ export const Wallet: React.FC = () => {
             ) : (user.boundBkash || user.boundNagad) ? (
               <div className="grid grid-cols-2 gap-2 text-xs">
                 {user.boundBkash && (
-                  <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
+                  <div className="p-3 rounded-2xl bg-[#111117] border border-white/[0.09] space-y-1">
                     <BkashLogo size="sm" showText={true} />
-                    <div className="font-mono text-xs font-black text-slate-900">
+                    <div className="font-mono text-xs font-black text-zinc-100">
                       {user.boundBkash}
                     </div>
-                    <span className="text-[9px] text-cyan-700 font-bold block">Bound</span>
+                    <span className="text-[9px] text-violet-400 font-bold block">Bound</span>
                   </div>
                 )}
                 {user.boundNagad && (
-                  <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
+                  <div className="p-3 rounded-2xl bg-[#111117] border border-white/[0.09] space-y-1">
                     <NagadLogo size="sm" showText={true} />
-                    <div className="font-mono text-xs font-black text-slate-900">
+                    <div className="font-mono text-xs font-black text-zinc-100">
                       {user.boundNagad}
                     </div>
-                    <span className="text-[9px] text-cyan-700 font-bold block">Bound</span>
+                    <span className="text-[9px] text-violet-400 font-bold block">Bound</span>
                   </div>
                 )}
               </div>
             ) : (
               <div
                 onClick={() => setShowBindModal(true)}
-                className="p-4 rounded-2xl border-2 border-dashed border-slate-300 text-center cursor-pointer hover:bg-slate-50 transition-all"
+                className="p-4 rounded-2xl border-2 border-dashed border-white/[0.14] text-center cursor-pointer hover:bg-white/[0.06] transition-all"
               >
-                <div className="text-xs font-extrabold text-slate-700">No account linked yet</div>
-                <div className="text-[10px] text-cyan-700 font-medium mt-0.5">
+                <div className="text-xs font-extrabold text-zinc-300">No account linked yet</div>
+                <div className="text-[10px] text-violet-400 font-medium mt-0.5">
                   Click here to link your official bKash or Nagad number
                 </div>
               </div>
@@ -307,20 +307,20 @@ export const Wallet: React.FC = () => {
             setActiveTab('safe');
             window.location.hash = '#/safe';
           }}
-          className="bg-white rounded-3xl p-4 border border-slate-200 shadow-2xs flex items-center justify-between cursor-pointer active:scale-98 transition-all"
+          className="bg-[#0D0D12] rounded-3xl p-4 border border-white/[0.09] shadow-2xs flex items-center justify-between cursor-pointer active:scale-98 transition-all"
         >
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-cyan-50 flex items-center justify-center shadow-2xs">
+            <div className="w-11 h-11 rounded-2xl bg-violet-500/12 flex items-center justify-center shadow-2xs">
               <PinkSafePlateLogo size={36} />
             </div>
               <div>
-                <div className="font-extrabold text-xs text-slate-900 flex items-center gap-1.5">
+                <div className="font-extrabold text-xs text-zinc-100 flex items-center gap-1.5">
                   <span>{getTranslation(language, 'safeVaultMenu')}</span>
-                  <span className="text-[10px] text-cyan-700 font-bold">
+                  <span className="text-[10px] text-violet-400 font-bold">
                     · {getTranslation(language, 'interestRate')}
                   </span>
                 </div>
-                <div className="text-[11px] text-slate-500 mt-0.5 tabular-nums">
+                <div className="text-[11px] text-zinc-400 mt-0.5 tabular-nums">
                   {getTranslation(language, 'balance')}: ৳{(user?.safeBalance || 0).toFixed(2)}
                 </div>
               </div>
@@ -336,12 +336,12 @@ export const Wallet: React.FC = () => {
               setActiveTab('transaction-history');
               window.location.hash = '#/transaction-history';
             }}
-            className="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-2xs flex items-center gap-3 text-left active:scale-98 transition-all"
+            className="bg-[#0D0D12] rounded-2xl p-3.5 border border-white/[0.09] shadow-2xs flex items-center gap-3 text-left active:scale-98 transition-all"
           >
             <DepositHistoryGridIcon size={36} />
             <div className="min-w-0">
-              <div className="font-extrabold text-xs text-slate-900 truncate">{getTranslation(language, 'myDepositHistory')}</div>
-              <div className="text-[10px] text-slate-500 truncate">bKash / Nagad</div>
+              <div className="font-extrabold text-xs text-zinc-100 truncate">{getTranslation(language, 'myDepositHistory')}</div>
+              <div className="text-[10px] text-zinc-400 truncate">bKash / Nagad</div>
             </div>
           </button>
           <button
@@ -351,21 +351,21 @@ export const Wallet: React.FC = () => {
               setActiveTab('transaction-history');
               window.location.hash = '#/transaction-history';
             }}
-            className="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-2xs flex items-center gap-3 text-left active:scale-98 transition-all"
+            className="bg-[#0D0D12] rounded-2xl p-3.5 border border-white/[0.09] shadow-2xs flex items-center gap-3 text-left active:scale-98 transition-all"
           >
             <WithdrawHistoryGridIcon size={36} />
             <div className="min-w-0">
-              <div className="font-extrabold text-xs text-slate-900 truncate">{getTranslation(language, 'myWithdrawHistory')}</div>
-              <div className="text-[10px] text-slate-500 truncate">{getTranslation(language, 'withdraw')}</div>
+              <div className="font-extrabold text-xs text-zinc-100 truncate">{getTranslation(language, 'myWithdrawHistory')}</div>
+              <div className="text-[10px] text-zinc-400 truncate">{getTranslation(language, 'withdraw')}</div>
             </div>
           </button>
 
         </div>
 
-        <div className="bg-white rounded-3xl p-4 border border-slate-200 shadow-2xs">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
-            <h3 className="font-extrabold text-xs text-slate-900 flex items-center gap-1.5">
-              <Clock className="w-4 h-4 text-slate-500" />
+        <div className="bg-[#0D0D12] rounded-3xl p-4 border border-white/[0.09] shadow-2xs">
+          <div className="flex items-center justify-between pb-3 border-b border-white/[0.06] mb-3">
+            <h3 className="font-extrabold text-xs text-zinc-100 flex items-center gap-1.5">
+              <Clock className="w-4 h-4 text-zinc-400" />
               <span>Recent Transactions</span>
             </h3>
             <button
@@ -375,7 +375,7 @@ export const Wallet: React.FC = () => {
                 setActiveTab('transaction-history');
                 window.location.hash = '#/transaction-history';
               }}
-              className="text-[11px] text-cyan-700 font-bold hover:underline"
+              className="text-[11px] text-violet-400 font-bold hover:underline"
             >
               View All
             </button>
@@ -402,16 +402,16 @@ export const Wallet: React.FC = () => {
               return recentList.map((tx) => (
                 <div
                   key={tx.id}
-                  className="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs"
+                  className="p-3 rounded-2xl bg-[#111117] border border-white/[0.09] flex items-center justify-between text-xs"
                 >
                   <div>
-                    <div className="font-bold text-slate-900">{tx.title}</div>
-                    <div className="text-[10px] text-slate-500 mt-0.5">{tx.time}</div>
+                    <div className="font-bold text-zinc-100">{tx.title}</div>
+                    <div className="text-[10px] text-zinc-400 mt-0.5">{tx.time}</div>
                   </div>
                   <div className="text-right">
                     <div
                       className={`font-black tabular-nums ${
-                        tx.amount >= 0 ? 'text-emerald-600' : 'text-rose-600'
+                        tx.amount >= 0 ? 'text-emerald-400' : 'text-rose-400'
                       }`}
                     >
                       {tx.amount >= 0 ? `+৳${tx.amount.toFixed(2)}` : `-৳${Math.abs(tx.amount).toFixed(2)}`}
@@ -419,10 +419,10 @@ export const Wallet: React.FC = () => {
                     <span
                       className={`text-[10px] font-bold ${
                         tx.status === 'success'
-                          ? 'text-emerald-600'
+                          ? 'text-emerald-400'
                           : tx.status === 'rejected'
-                          ? 'text-rose-600'
-                          : 'text-cyan-700'
+                          ? 'text-rose-400'
+                          : 'text-violet-400'
                       }`}
                     >
                       {tx.status === 'success' ? 'Completed' : tx.status === 'rejected' ? 'Rejected' : 'Pending'}
@@ -437,13 +437,13 @@ export const Wallet: React.FC = () => {
 
       {showWithdrawModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-          <div className="bg-white border border-slate-200 rounded-3xl p-5 w-full max-w-sm shadow-2xl space-y-4">
-            <h3 className="font-black text-base text-slate-900">Withdraw Funds</h3>
+          <div className="bg-[#0D0D12] border border-white/[0.09] rounded-3xl p-5 w-full max-w-sm shadow-2xl space-y-4">
+            <h3 className="font-black text-base text-zinc-100">Withdraw Funds</h3>
 
             {!user.gmailVerified && (
-              <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start justify-between gap-2">
+              <div className="p-3 rounded-2xl bg-amber-500/12 border border-amber-500/30 text-amber-400 text-xs flex items-start justify-between gap-2">
                 <div className="flex items-start gap-2">
-                  <Mail className="w-4 h-4 flex-shrink-0 mt-0.5 text-amber-700" />
+                  <Mail className="w-4 h-4 flex-shrink-0 mt-0.5 text-amber-400" />
                   <div>
                     <strong>Gmail Verify Required:</strong> Verify your Gmail in Account before withdrawing. (Deposits remain open.)
                   </div>
@@ -462,7 +462,7 @@ export const Wallet: React.FC = () => {
             )}
 
             {withdrawDisabled && (
-              <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2">
+              <div className="p-3 rounded-2xl bg-rose-500/12 border border-rose-500/30 text-rose-400 text-xs flex items-start gap-2">
                 <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
                 <div>
                   <strong>System Paused:</strong> Withdrawals are currently paused by the administrator.
@@ -471,7 +471,7 @@ export const Wallet: React.FC = () => {
             )}
 
             {remainingTurnover > 0 && (
-              <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2">
+              <div className="p-3 rounded-2xl bg-rose-500/12 border border-rose-500/30 text-rose-400 text-xs flex items-start gap-2">
                 <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
                 <div>
                   <strong>Turnover Warning:</strong> You must complete ৳{remainingTurnover.toFixed(2)} more turnover in games/binary before withdrawing.
@@ -485,12 +485,12 @@ export const Wallet: React.FC = () => {
                 onClick={() => setWithdrawMethod('bKash')}
                 className={`p-2.5 rounded-2xl text-xs font-bold border-2 transition-all flex items-center justify-between ${
                   withdrawMethod === 'bKash'
-                    ? 'bg-cyan-50 border-cyan-500 text-cyan-800 ring-1 ring-cyan-500/30'
-                    : 'border-slate-200 text-slate-600 bg-white hover:bg-slate-50'
+                    ? 'bg-violet-500/12 border-cyan-500 text-violet-400 ring-1 ring-cyan-500/30'
+                    : 'border-white/[0.09] text-zinc-400 bg-[#0D0D12] hover:bg-white/[0.06]'
                 }`}
               >
                 <BkashLogo size="sm" showText={true} />
-                <span className="text-[10px] text-slate-500 font-mono">
+                <span className="text-[10px] text-zinc-400 font-mono">
                   {user.boundBkash ? user.boundBkash.slice(-4) : 'Unset'}
                 </span>
               </button>
@@ -499,12 +499,12 @@ export const Wallet: React.FC = () => {
                 onClick={() => setWithdrawMethod('Nagad')}
                 className={`p-2.5 rounded-2xl text-xs font-bold border-2 transition-all flex items-center justify-between ${
                   withdrawMethod === 'Nagad'
-                    ? 'bg-cyan-50 border-cyan-500 text-cyan-800 ring-1 ring-cyan-500/30'
-                    : 'border-slate-200 text-slate-600 bg-white hover:bg-slate-50'
+                    ? 'bg-violet-500/12 border-cyan-500 text-violet-400 ring-1 ring-cyan-500/30'
+                    : 'border-white/[0.09] text-zinc-400 bg-[#0D0D12] hover:bg-white/[0.06]'
                 }`}
               >
                 <NagadLogo size="sm" showText={true} />
-                <span className="text-[10px] text-slate-500 font-mono">
+                <span className="text-[10px] text-zinc-400 font-mono">
                   {user.boundNagad ? user.boundNagad.slice(-4) : 'Unset'}
                 </span>
               </button>
@@ -512,7 +512,7 @@ export const Wallet: React.FC = () => {
 
             <form onSubmit={handleWithdrawSubmit} className="space-y-3 text-xs">
               <div>
-                <label className="font-bold text-slate-700 block mb-1">
+                <label className="font-bold text-zinc-300 block mb-1">
                   Withdraw Amount (৳)
                 </label>
                 <input
@@ -521,10 +521,10 @@ export const Wallet: React.FC = () => {
                   onChange={(e) => setWithdrawAmount(e.target.value)}
                   min={minWithdraw}
                   max={Math.min(50000, Math.max(0, (user.balance || 0) - (user.lockedBalance || 0)))}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                  className="w-full bg-[#111117] border border-white/[0.09] rounded-xl px-3 py-2 font-bold text-zinc-100 focus:outline-none focus:ring-2 focus:ring-violet-500"
                   required
                 />
-                <div className="flex justify-between text-[10px] text-slate-500 mt-1 tabular-nums">
+                <div className="flex justify-between text-[10px] text-zinc-400 mt-1 tabular-nums">
                   <span>
                     Withdrawable: ৳{Math.max(0, (user.balance || 0) - (user.lockedBalance || 0)).toFixed(2)}
                   </span>
@@ -533,8 +533,8 @@ export const Wallet: React.FC = () => {
               </div>
 
               <div>
-                <label className="font-bold text-slate-700 block mb-1 flex items-center gap-1">
-                  <Lock className="w-3.5 h-3.5 text-cyan-600" />
+                <label className="font-bold text-zinc-300 block mb-1 flex items-center gap-1">
+                  <Lock className="w-3.5 h-3.5 text-violet-400" />
                   <span>Enter Login Password (Security Verification)</span>
                 </label>
                 <input
@@ -542,7 +542,7 @@ export const Wallet: React.FC = () => {
                   value={loginPasswordInput}
                   onChange={(e) => setLoginPasswordInput(e.target.value)}
                   placeholder="Enter your account login password"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                  className="w-full bg-[#111117] border border-white/[0.09] rounded-xl px-3 py-2 font-bold text-zinc-100 focus:outline-none focus:ring-2 focus:ring-violet-500"
                   required
                 />
               </div>
@@ -551,14 +551,14 @@ export const Wallet: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowWithdrawModal(false)}
-                  className="py-2.5 rounded-full bg-slate-100 text-slate-700 font-bold text-xs"
+                  className="py-2.5 rounded-full bg-[#16161F] text-zinc-300 font-bold text-xs"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={!user.gmailVerified || remainingTurnover > 0 || withdrawDisabled}
-                  className="py-2.5 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-extrabold text-xs shadow-md disabled:opacity-50"
+                  className="py-2.5 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-extrabold text-xs shadow-md disabled:opacity-50"
                 >
                   {withdrawDisabled ? 'Paused' : !user.gmailVerified ? 'Verify Gmail First' : 'Confirm Withdraw'}
                 </button>
@@ -570,11 +570,11 @@ export const Wallet: React.FC = () => {
 
       {showBindModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-          <div className="bg-white border border-slate-200 rounded-3xl p-5 w-full max-w-sm shadow-2xl space-y-4">
-            <h3 className="font-black text-base text-slate-900">
+          <div className="bg-[#0D0D12] border border-white/[0.09] rounded-3xl p-5 w-full max-w-sm shadow-2xl space-y-4">
+            <h3 className="font-black text-base text-zinc-100">
               Link bKash / Nagad Wallet
             </h3>
-            <p className="text-[11px] text-slate-500 leading-normal">
+            <p className="text-[11px] text-zinc-400 leading-normal">
               Platform rule: Each account supports at most <strong>2 E-Wallets</strong>, and each number can only ever be added <strong>once</strong> across the entire site.
             </p>
 
@@ -584,8 +584,8 @@ export const Wallet: React.FC = () => {
                 onClick={() => setBindType('bKash')}
                 className={`p-2.5 rounded-2xl border-2 transition-all flex items-center justify-center ${
                   bindType === 'bKash'
-                    ? 'bg-cyan-50 border-cyan-500 ring-1 ring-cyan-500/30'
-                    : 'border-slate-200 bg-white hover:bg-slate-50'
+                    ? 'bg-violet-500/12 border-cyan-500 ring-1 ring-cyan-500/30'
+                    : 'border-white/[0.09] bg-[#0D0D12] hover:bg-white/[0.06]'
                 }`}
               >
                 <BkashLogo size="sm" showText={true} />
@@ -595,8 +595,8 @@ export const Wallet: React.FC = () => {
                 onClick={() => setBindType('Nagad')}
                 className={`p-2.5 rounded-2xl border-2 transition-all flex items-center justify-center ${
                   bindType === 'Nagad'
-                    ? 'bg-cyan-50 border-cyan-500 ring-1 ring-cyan-500/30'
-                    : 'border-slate-200 bg-white hover:bg-slate-50'
+                    ? 'bg-violet-500/12 border-cyan-500 ring-1 ring-cyan-500/30'
+                    : 'border-white/[0.09] bg-[#0D0D12] hover:bg-white/[0.06]'
                 }`}
               >
                 <NagadLogo size="sm" showText={true} />
@@ -605,7 +605,7 @@ export const Wallet: React.FC = () => {
 
             <form onSubmit={handleBindSubmit} className="space-y-3">
               <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">
+                <label className="text-xs font-bold text-zinc-300 block mb-1">
                   11-Digit {bindType} Number
                 </label>
                 <input
@@ -619,14 +619,14 @@ export const Wallet: React.FC = () => {
                     if (bindError) setBindError(null);
                   }}
                   placeholder="01XXXXXXXXX"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                  className="w-full bg-[#111117] border border-white/[0.09] rounded-xl px-3 py-2 text-xs font-bold text-zinc-100 focus:outline-none focus:ring-2 focus:ring-violet-500"
                   required
                 />
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1 flex items-center gap-1">
-                  <Lock className="w-3.5 h-3.5 text-cyan-600" />
+                <label className="text-xs font-bold text-zinc-300 block mb-1 flex items-center gap-1">
+                  <Lock className="w-3.5 h-3.5 text-violet-400" />
                   <span>Account Login Password</span>
                 </label>
                 <input
@@ -637,13 +637,13 @@ export const Wallet: React.FC = () => {
                     if (bindError) setBindError(null);
                   }}
                   placeholder="Enter your registration/login password"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                  className="w-full bg-[#111117] border border-white/[0.09] rounded-xl px-3 py-2 text-xs font-bold text-zinc-100 focus:outline-none focus:ring-2 focus:ring-violet-500"
                   required
                 />
               </div>
 
               {bindError && (
-                <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-bold flex items-start gap-1.5">
+                <div className="p-2.5 rounded-xl bg-rose-500/12 border border-rose-500/30 text-rose-400 text-[11px] font-bold flex items-start gap-1.5">
                   <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
                   <span>{bindError}</span>
                 </div>
@@ -657,14 +657,14 @@ export const Wallet: React.FC = () => {
                     setBindError(null);
                     setBindPassword('');
                   }}
-                  className="py-2.5 rounded-full bg-slate-100 text-slate-700 font-bold text-xs"
+                  className="py-2.5 rounded-full bg-[#16161F] text-zinc-300 font-bold text-xs"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isBinding}
-                  className="py-2.5 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-extrabold text-xs shadow-md disabled:opacity-60"
+                  className="py-2.5 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-extrabold text-xs shadow-md disabled:opacity-60"
                 >
                   {isBinding ? 'Verifying...' : 'Bind Account'}
                 </button>

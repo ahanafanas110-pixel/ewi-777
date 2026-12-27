@@ -151,8 +151,8 @@ export const CoinFlipGame: React.FC = () => {
   const isSilverArena = arenaVisualSide === 'SILVER';
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-16">
-      <div className="bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] px-4 py-2.5 relative flex items-center justify-between min-h-[60px] shadow-lg sticky top-0 z-30 border-b border-cyan-400/25 text-white">
+    <div className="min-h-screen bg-[#050507] text-zinc-100 pb-16">
+      <div className="bg-gradient-to-r from-[#08080C] via-[#101018] to-[#13131C] px-4 py-2.5 relative flex items-center justify-between min-h-[60px] shadow-lg sticky top-0 z-30 border-b border-cyan-400/25 text-white">
         <button
           type="button"
           onClick={() => {
@@ -176,32 +176,32 @@ export const CoinFlipGame: React.FC = () => {
               setEpoch(computeCoinEpoch(Date.now()));
               showToast('Balance synced');
             }}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/30 border border-cyan-300/35 text-xs font-black font-mono tabular-nums text-cyan-100 active:scale-95"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/30 border border-cyan-300/35 text-xs font-black font-mono tabular-nums text-zinc-300 active:scale-95"
           >
             <span>৳{Math.max(0, (user.balance || 0) - (user.lockedBalance || 0)).toFixed(2)}</span>
-            <RefreshCw className="w-3 h-3 text-cyan-300" />
+            <RefreshCw className="w-3 h-3 text-violet-300" />
           </button>
         </div>
       </div>
 
       <div className="p-4 space-y-4">
-        <div className="flex items-center justify-between bg-white rounded-2xl px-3.5 py-2.5 border border-slate-200 shadow-2xs">
+        <div className="flex items-center justify-between bg-[#0D0D12] rounded-2xl px-3.5 py-2.5 border border-white/[0.09] shadow-2xs">
           <div className="flex items-center gap-2.5">
             <img
               src={COIN_FLIP_GOLD_IMG}
               alt="Coin Flip"
               referrerPolicy="no-referrer"
-              className="w-10 h-10 rounded-xl object-cover border border-amber-300 shadow-xs flex-shrink-0"
+              className="w-10 h-10 rounded-xl object-cover border border-amber-500/35 shadow-xs flex-shrink-0"
             />
             <div>
-              <div className="font-black text-xs tracking-wider text-[#0891B2]">COIN FLIP · DESHI WIN</div>
-              <div className="text-[10px] text-slate-500 font-bold">GOLD vs SILVER · 1.89X PAYOUT</div>
+              <div className="font-black text-xs tracking-wider text-violet-300">COIN FLIP · DESHI WIN</div>
+              <div className="text-[10px] text-zinc-400 font-bold">GOLD vs SILVER</div>
             </div>
           </div>
 
           <div className="text-right font-mono tabular-nums">
-            <div className="text-[10px] text-slate-500">#{epoch.period}</div>
-            <div className={`text-sm font-black flex items-center justify-end gap-1 ${epoch.isLocked ? 'text-rose-500' : 'text-[#0891B2]'}`}>
+            <div className="text-[10px] text-zinc-400">#{epoch.period}</div>
+            <div className={`text-sm font-black flex items-center justify-end gap-1 ${epoch.isLocked ? 'text-rose-500' : 'text-violet-300'}`}>
               <Clock className="w-3.5 h-3.5" />
               <span>{epoch.rem}s</span>
             </div>
@@ -263,7 +263,7 @@ export const CoinFlipGame: React.FC = () => {
                 className={`px-2.5 py-1 rounded-lg text-[10px] font-black flex-shrink-0 border ${
                   row.result === 'GOLD'
                     ? 'bg-amber-500/20 border-amber-400/50 text-amber-300'
-                    : 'bg-slate-400/20 border-slate-300/50 text-slate-200'
+                    : 'bg-slate-400/20 border-white/[0.14] text-slate-200'
                 }`}
               >
                 {row.result === 'GOLD' ? 'GOLD' : 'SILVER'}
@@ -278,14 +278,14 @@ export const CoinFlipGame: React.FC = () => {
             onClick={() => setSelectedSide('GOLD')}
             className={`p-3.5 rounded-2xl border-2 text-center transition-all active:scale-97 flex flex-col items-center gap-1.5 ${
               selectedSide === 'GOLD'
-                ? 'bg-gradient-to-br from-[#F59E0B] to-[#D97706] border-amber-200 text-slate-950 shadow-lg'
-                : 'bg-white border-amber-200 text-amber-700 hover:border-amber-400'
+                ? 'bg-gradient-to-br from-[#F59E0B] to-[#D97706] border-amber-500/30 text-white shadow-lg'
+                : 'bg-[#0D0D12] border-amber-500/30 text-amber-400 hover:border-amber-400'
             }`}
           >
             <EwiCoinFace side="GOLD" size={44} />
             <div className="text-xs font-black tracking-wider uppercase">GOLD COIN</div>
-            <div className={`text-[11px] font-extrabold ${selectedSide === 'GOLD' ? 'text-amber-950' : 'text-slate-500'}`}>
-              DESHI WIN · 1.89X
+            <div className={`text-[11px] font-extrabold ${selectedSide === 'GOLD' ? 'text-amber-950' : 'text-zinc-400'}`}>
+              DESHI WIN
             </div>
           </button>
 
@@ -294,48 +294,48 @@ export const CoinFlipGame: React.FC = () => {
             onClick={() => setSelectedSide('SILVER')}
             className={`p-3.5 rounded-2xl border-2 text-center transition-all active:scale-97 flex flex-col items-center gap-1.5 ${
               selectedSide === 'SILVER'
-                ? 'bg-gradient-to-br from-slate-200 to-slate-400 border-slate-300 text-slate-950 shadow-lg'
-                : 'bg-white border-slate-200 text-slate-700 hover:border-slate-400'
+                ? 'bg-gradient-to-br from-slate-200 to-slate-400 border-white/[0.14] text-white shadow-lg'
+                : 'bg-[#0D0D12] border-white/[0.09] text-zinc-300 hover:border-slate-400'
             }`}
           >
             <EwiCoinFace side="SILVER" size={44} />
             <div className="text-xs font-black tracking-wider uppercase">SILVER COIN</div>
-            <div className={`text-[11px] font-extrabold ${selectedSide === 'SILVER' ? 'text-slate-800' : 'text-slate-500'}`}>
-              DESHI WIN · 1.89X
+            <div className={`text-[11px] font-extrabold ${selectedSide === 'SILVER' ? 'text-zinc-100' : 'text-zinc-400'}`}>
+              DESHI WIN
             </div>
           </button>
         </div>
 
-        <div className="bg-white rounded-2xl p-4 border border-slate-200 space-y-3 shadow-2xs">
+        <div className="bg-[#0D0D12] rounded-2xl p-4 border border-white/[0.09] space-y-3 shadow-2xs">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-bold text-slate-700">Bet Amount (Min ৳10)</span>
-            <span className="font-mono font-bold text-[#0891B2] tabular-nums">
+            <span className="font-bold text-zinc-300">Bet Amount (Min ৳10)</span>
+            <span className="font-mono font-bold text-violet-300 tabular-nums">
               Est. Win: ৳{((Number(betAmount) || 0) * COIN_FLIP_PAYOUT).toFixed(2)}
             </span>
           </div>
 
           <div className="flex items-center gap-2">
-            <div className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 flex items-center">
-              <span className="text-xs font-black text-[#0891B2] mr-2">৳</span>
+            <div className="flex-1 bg-[#111117] border border-white/[0.09] rounded-xl px-3.5 py-2 flex items-center">
+              <span className="text-xs font-black text-violet-300 mr-2">৳</span>
               <input
                 type="number"
                 min={10}
                 value={betAmount}
                 onChange={(e) => setBetAmount(e.target.value)}
-                className="w-full bg-transparent text-center font-mono font-black text-base text-slate-900 focus:outline-none tabular-nums"
+                className="w-full bg-transparent text-center font-mono font-black text-base text-zinc-100 focus:outline-none tabular-nums"
               />
             </div>
             <button
               type="button"
               onClick={() => setBetAmount(String(Math.max(10, Math.floor((Number(betAmount) || 20) / 2))))}
-              className="min-h-[44px] px-3.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-800 font-black text-xs active:scale-95"
+              className="min-h-[44px] px-3.5 rounded-xl bg-[#16161F] border border-white/[0.09] text-zinc-100 font-black text-xs active:scale-95"
             >
               1/2
             </button>
             <button
               type="button"
               onClick={() => setBetAmount(String(Math.min(50000, (Number(betAmount) || 10) * 2)))}
-              className="min-h-[44px] px-3.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-800 font-black text-xs active:scale-95"
+              className="min-h-[44px] px-3.5 rounded-xl bg-[#16161F] border border-white/[0.09] text-zinc-100 font-black text-xs active:scale-95"
             >
               2X
             </button>
@@ -349,8 +349,8 @@ export const CoinFlipGame: React.FC = () => {
                 onClick={() => setBetAmount(String(amt))}
                 className={`py-2 rounded-xl text-xs font-black font-mono tabular-nums border transition-all ${
                   Number(betAmount) === amt
-                    ? 'bg-[#0891B2] border-[#0891B2] text-white'
-                    : 'bg-slate-50 border-slate-200 text-slate-700'
+                    ? 'bg-[#13131C] border-[#13131C] text-white'
+                    : 'bg-[#111117] border-white/[0.09] text-zinc-300'
                 }`}
               >
                 ৳{amt}
@@ -362,7 +362,7 @@ export const CoinFlipGame: React.FC = () => {
             type="button"
             disabled={epoch.isLocked}
             onClick={handlePlaceBet}
-            className="w-full min-h-[50px] py-3.5 rounded-xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-sm shadow-lg active:scale-98 disabled:opacity-45 transition-all"
+            className="w-full min-h-[50px] py-3.5 rounded-xl bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-sm shadow-lg active:scale-98 disabled:opacity-45 transition-all"
           >
             {epoch.isLocked
               ? `LOCKED — REVEALING IN ${epoch.rem}s`
@@ -370,7 +370,7 @@ export const CoinFlipGame: React.FC = () => {
           </button>
 
           {currentRoundBets.length > 0 && (
-            <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-700 font-bold flex items-center justify-center gap-1.5">
+            <div className="p-2.5 rounded-xl bg-emerald-500/12 border border-emerald-500/30 text-xs text-emerald-400 font-bold flex items-center justify-center gap-1.5">
               <ShieldCheck className="w-4 h-4" />
               <span>
                 {currentRoundBets.length} Active Bet(s) this round (Total ৳
@@ -380,14 +380,14 @@ export const CoinFlipGame: React.FC = () => {
           )}
         </div>
 
-        <div className="bg-white rounded-2xl p-4 border border-slate-200 space-y-2.5 shadow-2xs">
-          <div className="flex items-center gap-2 text-xs font-black text-slate-800">
-            <History className="w-4 h-4 text-[#0891B2]" />
+        <div className="bg-[#0D0D12] rounded-2xl p-4 border border-white/[0.09] space-y-2.5 shadow-2xs">
+          <div className="flex items-center gap-2 text-xs font-black text-zinc-100">
+            <History className="w-4 h-4 text-violet-300" />
             <span>My Coin Flip History ({coinFlipBets.length})</span>
           </div>
 
           {coinFlipBets.length === 0 ? (
-            <div className="py-5 text-center text-xs text-slate-500">
+            <div className="py-5 text-center text-xs text-zinc-400">
               Choose GOLD (DESHI WIN) or SILVER (DESHI WIN) and place your first bet!
             </div>
           ) : (
@@ -395,21 +395,21 @@ export const CoinFlipGame: React.FC = () => {
               {coinFlipBets.slice(0, 15).map((b) => (
                 <div
                   key={b.id}
-                  className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs"
+                  className="p-2.5 rounded-xl bg-[#111117] border border-white/[0.09] flex items-center justify-between text-xs"
                 >
                   <div>
-                    <div className="font-black text-slate-900">
-                      {b.side} DESHI WIN · <span className="font-mono text-[#0891B2]">#{b.periodNumber}</span>
+                    <div className="font-black text-zinc-100">
+                      {b.side} DESHI WIN · <span className="font-mono text-violet-300">#{b.periodNumber}</span>
                     </div>
-                    <div className="text-[10px] text-slate-500">{b.time} · Bet ৳{b.amount.toFixed(0)}</div>
+                    <div className="text-[10px] text-zinc-400">{b.time} · Bet ৳{b.amount.toFixed(0)}</div>
                   </div>
                   <div className="font-mono font-black tabular-nums">
                     {b.status === 'won' ? (
-                      <span className="text-emerald-600">+৳{(b.winAmount || 0).toFixed(2)}</span>
+                      <span className="text-emerald-400">+৳{(b.winAmount || 0).toFixed(2)}</span>
                     ) : b.status === 'lost' ? (
-                      <span className="text-rose-600">-৳{b.amount.toFixed(2)}</span>
+                      <span className="text-rose-400">-৳{b.amount.toFixed(2)}</span>
                     ) : (
-                      <span className="text-[#0891B2]">Pending</span>
+                      <span className="text-violet-300">Pending</span>
                     )}
                   </div>
                 </div>

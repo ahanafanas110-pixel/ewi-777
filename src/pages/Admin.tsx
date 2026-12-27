@@ -123,12 +123,12 @@ type AdminNavTab =
   | 'settings';
 
 const ADMIN_SUPPORT_CAT_META: Record<SupportCategory, { label: string; cls: string }> = {
-  salary: { label: 'Salary', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
-  deposit_problem: { label: 'Deposit', cls: 'bg-cyan-100 text-cyan-800 border-cyan-200' },
-  withdraw_problem: { label: 'Withdraw', cls: 'bg-amber-100 text-amber-800 border-amber-200' },
-  usdt_kyc: { label: 'USDT/KYC', cls: 'bg-purple-100 text-purple-800 border-purple-200' },
-  account_password: { label: 'Account', cls: 'bg-rose-100 text-rose-800 border-rose-200' },
-  general: { label: 'General', cls: 'bg-slate-100 text-slate-700 border-slate-200' }
+  salary: { label: 'Salary', cls: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' },
+  deposit_problem: { label: 'Deposit', cls: 'bg-violet-500/20 text-violet-400 border-violet-500/28' },
+  withdraw_problem: { label: 'Withdraw', cls: 'bg-amber-500/20 text-amber-400 border-amber-500/30' },
+  usdt_kyc: { label: 'USDT/KYC', cls: 'bg-violet-500/20 text-violet-300 border-violet-500/28' },
+  account_password: { label: 'Account', cls: 'bg-rose-500/20 text-rose-400 border-rose-500/30' },
+  general: { label: 'General', cls: 'bg-[#16161F] text-zinc-300 border-white/[0.09]' }
 };
 
 function inferAdminSupportCategory(input: { category?: SupportCategory; topic?: string; text?: string }): SupportCategory {
@@ -1093,7 +1093,26 @@ export const Admin: React.FC = () => {
     if (!isAdminLoggedIn) return;
     const loadPwReqs = async () => {
       try {
-        const res = await fetch(apiUrl('/api/password-requests'), { cache: 'no-store' });
+        let adminToken = '';
+        let sid = '';
+        try {
+          adminToken =
+            sessionStorage.getItem('ewi777_admin_token') ||
+            localStorage.getItem('ewi777_admin_token') ||
+            '';
+          sid =
+            sessionStorage.getItem('ewi777_admin_session_id') ||
+            localStorage.getItem('ewi777_admin_session_id') ||
+            '';
+        } catch {}
+        const res = await fetch(apiUrl('/api/password-requests'), {
+          cache: 'no-store',
+          headers: {
+            ...(adminToken ? { 'x-admin-session': adminToken, Authorization: `Bearer ${adminToken}` } : {}),
+            ...(sid ? { 'x-admin-session-id': sid } : {}),
+            ...(user?.phone ? { 'x-admin-phone': normalizePhone(user.phone) } : {})
+          }
+        });
         const ct = res.headers.get('content-type') || '';
         if (res.ok && ct.includes('application/json')) {
           const data = await res.json().catch(() => null);
@@ -2402,20 +2421,20 @@ export const Admin: React.FC = () => {
   // =================== LOGIN VIEW ===================
   if (!isAdminLoggedIn) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col justify-center items-center p-4">
-        <div className="w-full max-w-md bg-white rounded-3xl p-6 shadow-sm border border-slate-200 space-y-5">
+      <div className="min-h-screen bg-[#050507] text-zinc-100 flex flex-col justify-center items-center p-4">
+        <div className="w-full max-w-md bg-[#0D0D12] rounded-3xl p-6 shadow-sm border border-white/[0.09] space-y-5">
           <div className="flex items-center justify-between">
             <button
               type="button"
               onClick={() => setActiveTab(user.isLoggedIn ? 'home' : 'login', user.isLoggedIn ? '#/' : '#/login')}
-              className="p-2 rounded-xl bg-slate-100 text-slate-600 hover:text-slate-900 active:scale-95"
+              className="p-2 rounded-xl bg-[#16161F] text-zinc-400 hover:text-slate-900 active:scale-95"
               title="Back"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-50 border border-cyan-200">
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-violet-500/12 border border-violet-500/28">
               <span className="w-2 h-2 rounded-full bg-cyan-600" />
-              <span className="text-[11px] font-bold text-cyan-800">
+              <span className="text-[11px] font-bold text-violet-400">
                 Restricted Admin Portal
               </span>
             </div>
@@ -2425,16 +2444,16 @@ export const Admin: React.FC = () => {
             <div className="inline-flex mx-auto">
               <Ewi777Logo height={48} logoUrl={adminSettings.appLogoUrl} />
             </div>
-            <h1 className="font-black text-xl tracking-tight text-slate-900">SUPER CONTROLLER</h1>
-            <p className="text-xs text-slate-500">
+            <h1 className="font-black text-xl tracking-tight text-zinc-100">SUPER CONTROLLER</h1>
+            <p className="text-xs text-zinc-400">
               Enter Administrator Phone &amp; Password to open Deshi Win Control Center
             </p>
           </div>
 
           <form onSubmit={handleAdminLoginSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <label className="text-[11px] font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
-                <Phone className="w-3.5 h-3.5 text-cyan-600" />
+              <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider flex items-center gap-1.5">
+                <Phone className="w-3.5 h-3.5 text-violet-400" />
                 <span>Admin Mobile Number</span>
               </label>
               <input
@@ -2446,13 +2465,13 @@ export const Admin: React.FC = () => {
                   if (loginError) setLoginError(null);
                 }}
                 placeholder="Enter Admin Phone"
-                className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-mono font-bold text-slate-900 outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-500/20"
+                className="w-full px-4 py-3 rounded-xl bg-[#111117] border border-white/[0.09] text-sm font-mono font-bold text-zinc-100 outline-none focus:border-cyan-600 focus:ring-2 focus:ring-violet-500/20"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-[11px] font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
-                <Lock className="w-3.5 h-3.5 text-cyan-600" />
+              <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider flex items-center gap-1.5">
+                <Lock className="w-3.5 h-3.5 text-violet-400" />
                 <span>Admin Password</span>
               </label>
               <div className="relative">
@@ -2465,13 +2484,13 @@ export const Admin: React.FC = () => {
                     if (loginError) setLoginError(null);
                   }}
                   placeholder="Enter Admin Password"
-                  className="w-full px-4 pr-11 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-mono font-bold text-slate-900 outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-500/20"
+                  className="w-full px-4 pr-11 py-3 rounded-xl bg-[#111117] border border-white/[0.09] text-sm font-mono font-bold text-zinc-100 outline-none focus:border-cyan-600 focus:ring-2 focus:ring-violet-500/20"
                 />
                 <button
                   type="button"
                   onClick={() => setShowAdminPass((p) => !p)}
                   aria-label={showAdminPass ? 'Hide password' : 'Show password'}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700 p-1"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-slate-700 p-1"
                 >
                   {showAdminPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -2479,12 +2498,12 @@ export const Admin: React.FC = () => {
             </div>
 
             {sessionConflict && (
-              <div className="p-3.5 rounded-xl bg-cyan-50 border border-cyan-300 text-xs text-slate-800 space-y-2">
-                <div className="font-black text-[#0891B2] uppercase">Active Session Locked On Another Device</div>
+              <div className="p-3.5 rounded-xl bg-violet-500/12 border border-cyan-300 text-xs text-zinc-100 space-y-2">
+                <div className="font-black text-violet-300 uppercase">Active Session Locked On Another Device</div>
                 <div className="font-mono text-[11px]">
                   Device: <strong>{sessionConflict.deviceName}</strong> • IP: <strong>{sessionConflict.ip}</strong>
                 </div>
-                <div className="text-[10px] text-slate-500">
+                <div className="text-[10px] text-zinc-400">
                   Signed in: {sessionConflict.loggedInAt}. Take over that session now to enter on this device.
                 </div>
                 <button
@@ -2515,7 +2534,7 @@ export const Admin: React.FC = () => {
             )}
 
             {loginError && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700 text-center">
+              <div className="p-3 rounded-xl bg-rose-500/12 border border-rose-500/30 text-xs font-bold text-rose-400 text-center">
                 {loginError}
               </div>
             )}
@@ -2523,7 +2542,7 @@ export const Admin: React.FC = () => {
             <button
               type="submit"
               disabled={isVerifyingLogin}
-              className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-sm shadow-sm active:scale-98 transition-all hover:brightness-105 disabled:opacity-60"
+              className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-sm shadow-sm active:scale-98 transition-all hover:brightness-105 disabled:opacity-60"
             >
               {isVerifyingLogin ? 'Verifying...' : 'Open Super Controller'}
             </button>
@@ -2674,20 +2693,20 @@ export const Admin: React.FC = () => {
   };
 
   return (
-    <div className="h-[100dvh] overflow-hidden bg-[#F8FAFC] text-slate-900 flex flex-col md:flex-row font-sans">
+    <div className="h-[100dvh] overflow-hidden bg-[#050507] text-zinc-100 flex flex-col md:flex-row font-sans">
       {/* =================== LEFT FIXED SIDEBAR (DESKTOP) =================== */}
-      <aside className="hidden md:flex md:w-60 md:flex-col md:fixed md:inset-y-0 bg-white border-r border-slate-200 z-30">
+      <aside className="hidden md:flex md:w-60 md:flex-col md:fixed md:inset-y-0 bg-[#0D0D12] border-r border-white/[0.09] z-30">
         {/* Brand Box */}
-        <div className="p-4 border-b border-slate-200">
+        <div className="p-4 border-b border-white/[0.09]">
           <div className="flex items-center gap-2.5">
             <div className="flex-shrink-0">
               <Ewi777Logo height={44} logoUrl={adminSettings.appLogoUrl} />
             </div>
             <div className="min-w-0">
-              <div className="text-[11px] font-black tracking-wider text-slate-900 truncate">
+              <div className="text-[11px] font-black tracking-wider text-zinc-100 truncate">
                 CONTROLLER
               </div>
-              <div className="flex items-center gap-1.5 text-[10px] font-bold text-emerald-600 mt-0.5">
+              <div className="flex items-center gap-1.5 text-[10px] font-bold text-emerald-400 mt-0.5">
                 <span className="w-2 h-2 rounded-full bg-emerald-400" />
                 <span>Synced Live</span>
               </div>
@@ -2705,8 +2724,8 @@ export const Admin: React.FC = () => {
                 onClick={() => setNavTab(item.id)}
                 className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                   active
-                    ? 'bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] text-white shadow-xs'
-                    : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
+                    ? 'bg-gradient-to-r from-[#08080C] via-[#101018] to-[#13131C] text-white shadow-xs'
+                    : 'text-zinc-400 hover:text-slate-900 hover:bg-white/[0.09]'
                 }`}
               >
                 <div className="flex items-center gap-2.5">
@@ -2724,11 +2743,11 @@ export const Admin: React.FC = () => {
         </nav>
 
         {/* Footer Actions */}
-        <div className="p-3 border-t border-slate-200 space-y-2">
+        <div className="p-3 border-t border-white/[0.09] space-y-2">
           <button
             type="button"
             onClick={() => setActiveTab(user.isLoggedIn ? 'home' : 'login')}
-            className="w-full py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center gap-2"
+            className="w-full py-2 px-3 rounded-xl bg-[#16161F] hover:bg-white/[0.12] text-zinc-300 text-xs font-bold flex items-center justify-center gap-2"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to App</span>
@@ -2736,7 +2755,7 @@ export const Admin: React.FC = () => {
           <button
             type="button"
             onClick={adminLogout}
-            className="w-full py-2.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-black flex items-center justify-center gap-2"
+            className="w-full py-2.5 px-3 rounded-xl bg-rose-500/12 hover:bg-rose-100 border border-rose-500/30 text-rose-400 text-xs font-black flex items-center justify-center gap-2"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Logout</span>
@@ -2747,28 +2766,28 @@ export const Admin: React.FC = () => {
       {/* =================== MAIN CONTENT AREA =================== */}
       <div className="flex-1 md:pl-60 flex flex-col min-w-0 h-full overflow-hidden">
         {/* Top Bar */}
-        <header className="flex-shrink-0 z-20 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 md:px-6 py-3 flex items-center justify-between gap-3">
+        <header className="flex-shrink-0 z-20 bg-[#0C0C11]/95 backdrop-blur-md border-b border-white/[0.09] px-4 md:px-6 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setActiveTab(user.isLoggedIn ? 'home' : 'login')}
-              className="md:hidden p-1.5 rounded-lg bg-slate-100 text-slate-700"
+              className="md:hidden p-1.5 rounded-lg bg-[#16161F] text-zinc-300"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
-            <h1 className="text-base md:text-lg font-black tracking-wider bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] bg-clip-text text-transparent">
+            <h1 className="text-base md:text-lg font-black tracking-wider bg-gradient-to-r from-[#08080C] via-[#101018] to-[#13131C] bg-clip-text text-transparent">
               {tabTitles[navTab]}
             </h1>
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="text-[11px] font-mono text-slate-500 hidden sm:inline">
+            <span className="text-[11px] font-mono text-zinc-400 hidden sm:inline">
               <AdminLiveClock mode="datetime" />
             </span>
             <button
               type="button"
               onClick={adminLogout}
-              className="md:hidden px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-bold flex items-center gap-1"
+              className="md:hidden px-2.5 py-1.5 rounded-lg bg-rose-500/12 border border-rose-500/30 text-rose-400 text-[11px] font-bold flex items-center gap-1"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Logout</span>
@@ -2777,15 +2796,15 @@ export const Admin: React.FC = () => {
         </header>
 
         {/* Mobile Horizontal Nav Strip */}
-        <div className="md:hidden flex-shrink-0 flex gap-1.5 overflow-x-auto px-3 py-2 bg-white border-b border-slate-200 no-scrollbar">
+        <div className="md:hidden flex-shrink-0 flex gap-1.5 overflow-x-auto px-3 py-2 bg-[#0D0D12] border-b border-white/[0.09] no-scrollbar">
           {navItems.map((item) => (
             <button
               key={item.id}
               onClick={() => setNavTab(item.id)}
               className={`flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold ${
                 navTab === item.id
-                  ? 'bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] text-white'
-                  : 'bg-slate-100 text-slate-500'
+                  ? 'bg-gradient-to-r from-[#08080C] via-[#101018] to-[#13131C] text-white'
+                  : 'bg-[#16161F] text-zinc-400'
               }`}
             >
               {item.icon}
@@ -2805,7 +2824,7 @@ export const Admin: React.FC = () => {
           className="flex-1 overflow-y-auto [overflow-anchor:none] overscroll-y-contain p-4 md:p-6 space-y-6 max-w-[1400px] w-full mx-auto"
         >
           {/* Quick Top Action Bar beside Dashboard & All Users */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-2 flex flex-wrap items-center gap-1.5 shadow-2xs">
+          <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-2 flex flex-wrap items-center gap-1.5 shadow-2xs">
             {(
               [
                 { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard className="w-3.5 h-3.5" /> },
@@ -2824,8 +2843,8 @@ export const Admin: React.FC = () => {
                   onClick={() => setNavTab(qb.id)}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all ${
                     active
-                      ? 'bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] text-white shadow-xs'
-                      : 'bg-slate-50 hover:bg-cyan-50 text-slate-700 border border-slate-200/80'
+                      ? 'bg-gradient-to-r from-[#08080C] via-[#101018] to-[#13131C] text-white shadow-xs'
+                      : 'bg-[#111117] hover:bg-violet-500/18 text-zinc-300 border border-white/[0.09]'
                   }`}
                 >
                   {qb.icon}
@@ -2833,7 +2852,7 @@ export const Admin: React.FC = () => {
                   {qb.count !== undefined && (
                     <span
                       className={`text-[10px] font-mono tabular-nums ${
-                        active ? 'text-cyan-200' : 'text-cyan-700'
+                        active ? 'text-violet-300' : 'text-violet-400'
                       }`}
                     >
                       ({qb.count})
@@ -2849,41 +2868,41 @@ export const Admin: React.FC = () => {
             <div className="space-y-5">
               {/* Row 1 KPIs */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-                <div className="bg-white border border-slate-200 rounded-2xl p-4 flex items-center justify-between gap-3 shadow-2xs">
+                <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4 flex items-center justify-between gap-3 shadow-2xs">
                   <div>
-                    <div className="text-[10px] font-bold text-slate-500 tracking-wider uppercase">TOTAL USERS</div>
-                    <div className="text-2xl font-black text-slate-900 font-mono tabular-nums mt-1">{realUsers.length}</div>
+                    <div className="text-[10px] font-bold text-zinc-400 tracking-wider uppercase">TOTAL USERS</div>
+                    <div className="text-2xl font-black text-zinc-100 font-mono tabular-nums mt-1">{realUsers.length}</div>
                   </div>
-                  <div className="w-10 h-10 rounded-xl bg-cyan-50 border border-cyan-100 text-cyan-700 flex items-center justify-center flex-shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-violet-500/12 border border-violet-500/20 text-violet-400 flex items-center justify-center flex-shrink-0">
                     <Users className="w-5 h-5" />
                   </div>
                 </div>
-                <div className="bg-white border border-slate-200 rounded-2xl p-4 flex items-center justify-between gap-3 shadow-2xs">
+                <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4 flex items-center justify-between gap-3 shadow-2xs">
                   <div>
-                    <div className="text-[10px] font-bold text-slate-500 tracking-wider uppercase">TOTAL GAMES</div>
-                    <div className="text-2xl font-black text-slate-900 font-mono tabular-nums mt-1">{gamesList.length}</div>
+                    <div className="text-[10px] font-bold text-zinc-400 tracking-wider uppercase">TOTAL GAMES</div>
+                    <div className="text-2xl font-black text-zinc-100 font-mono tabular-nums mt-1">{gamesList.length}</div>
                   </div>
-                  <div className="w-10 h-10 rounded-xl bg-sky-50 border border-sky-100 text-sky-700 flex items-center justify-center flex-shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-violet-500/12 border border-violet-500/20 text-violet-400 flex items-center justify-center flex-shrink-0">
                     <Gamepad2 className="w-5 h-5" />
                   </div>
                 </div>
-                <div className="bg-white border border-slate-200 rounded-2xl p-4 flex items-center justify-between gap-3 shadow-2xs">
+                <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4 flex items-center justify-between gap-3 shadow-2xs">
                   <div className="min-w-0">
-                    <div className="text-[10px] font-bold text-slate-500 tracking-wider uppercase">TOTAL BALANCE</div>
-                    <div className="text-xl sm:text-2xl font-black text-emerald-700 font-mono tabular-nums mt-1 truncate">
+                    <div className="text-[10px] font-bold text-zinc-400 tracking-wider uppercase">TOTAL BALANCE</div>
+                    <div className="text-xl sm:text-2xl font-black text-emerald-400 font-mono tabular-nums mt-1 truncate">
                       ৳{totalUserBalance.toFixed(2)}
                     </div>
                   </div>
-                  <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-500/12 border border-emerald-500/20 text-emerald-400 flex items-center justify-center flex-shrink-0">
                     <DollarSign className="w-5 h-5" />
                   </div>
                 </div>
-                <div className="bg-white border border-slate-200 rounded-2xl p-4 flex items-center justify-between gap-3 shadow-2xs">
+                <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4 flex items-center justify-between gap-3 shadow-2xs">
                   <div>
-                    <div className="text-[10px] font-bold text-slate-500 tracking-wider uppercase">BANNED USERS</div>
-                    <div className="text-2xl font-black text-rose-600 font-mono tabular-nums mt-1">{bannedCount}</div>
+                    <div className="text-[10px] font-bold text-zinc-400 tracking-wider uppercase">BANNED USERS</div>
+                    <div className="text-2xl font-black text-rose-400 font-mono tabular-nums mt-1">{bannedCount}</div>
                   </div>
-                  <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-100 text-rose-600 flex items-center justify-center flex-shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-rose-500/12 border border-rose-500/20 text-rose-400 flex items-center justify-center flex-shrink-0">
                     <Ban className="w-5 h-5" />
                   </div>
                 </div>
@@ -2894,121 +2913,121 @@ export const Admin: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setNavTab('deposits')}
-                  className="bg-white border border-slate-200 hover:border-cyan-300 rounded-2xl p-4 flex items-center justify-between gap-3 shadow-2xs text-left transition-colors"
+                  className="bg-[#0D0D12] border border-white/[0.09] hover:border-cyan-300 rounded-2xl p-4 flex items-center justify-between gap-3 shadow-2xs text-left transition-colors"
                 >
                   <div>
-                    <div className="text-[10px] font-bold text-slate-500 tracking-wider uppercase">PENDING DEP</div>
-                    <div className="text-2xl font-black text-cyan-700 font-mono tabular-nums mt-1">{pendingDepCount}</div>
+                    <div className="text-[10px] font-bold text-zinc-400 tracking-wider uppercase">PENDING DEP</div>
+                    <div className="text-2xl font-black text-violet-400 font-mono tabular-nums mt-1">{pendingDepCount}</div>
                   </div>
-                  <div className="w-10 h-10 rounded-xl bg-cyan-50 border border-cyan-100 text-cyan-700 flex items-center justify-center flex-shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-violet-500/12 border border-violet-500/20 text-violet-400 flex items-center justify-center flex-shrink-0">
                     <ArrowDownCircle className="w-5 h-5" />
                   </div>
                 </button>
                 <button
                   type="button"
                   onClick={() => setNavTab('withdraws')}
-                  className="bg-white border border-slate-200 hover:border-rose-300 rounded-2xl p-4 flex items-center justify-between gap-3 shadow-2xs text-left transition-colors"
+                  className="bg-[#0D0D12] border border-white/[0.09] hover:border-rose-300 rounded-2xl p-4 flex items-center justify-between gap-3 shadow-2xs text-left transition-colors"
                 >
                   <div>
-                    <div className="text-[10px] font-bold text-slate-500 tracking-wider uppercase">PENDING WD</div>
-                    <div className="text-2xl font-black text-rose-600 font-mono tabular-nums mt-1">{pendingWdCount}</div>
+                    <div className="text-[10px] font-bold text-zinc-400 tracking-wider uppercase">PENDING WD</div>
+                    <div className="text-2xl font-black text-rose-400 font-mono tabular-nums mt-1">{pendingWdCount}</div>
                   </div>
-                  <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-100 text-rose-600 flex items-center justify-center flex-shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-rose-500/12 border border-rose-500/20 text-rose-400 flex items-center justify-center flex-shrink-0">
                     <ArrowUpCircle className="w-5 h-5" />
                   </div>
                 </button>
-                <div className="bg-white border border-slate-200 rounded-2xl p-4 flex items-center justify-between gap-3 shadow-2xs">
+                <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4 flex items-center justify-between gap-3 shadow-2xs">
                   <div className="min-w-0">
-                    <div className="text-[10px] font-bold text-slate-500 tracking-wider uppercase">GIFT CLAIMED ৳</div>
-                    <div className="text-xl sm:text-2xl font-black text-cyan-700 font-mono tabular-nums mt-1 truncate">
+                    <div className="text-[10px] font-bold text-zinc-400 tracking-wider uppercase">GIFT CLAIMED ৳</div>
+                    <div className="text-xl sm:text-2xl font-black text-violet-400 font-mono tabular-nums mt-1 truncate">
                       ৳{giftClaimedTotal.toFixed(2)}
                     </div>
                   </div>
-                  <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-100 text-amber-600 flex items-center justify-center flex-shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-amber-500/12 border border-amber-500/20 text-amber-600 flex items-center justify-center flex-shrink-0">
                     <Gift className="w-5 h-5" />
                   </div>
                 </div>
-                <div className="bg-white border border-slate-200 rounded-2xl p-4 flex items-center justify-between gap-3 shadow-2xs">
+                <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4 flex items-center justify-between gap-3 shadow-2xs">
                   <div>
-                    <div className="text-[10px] font-bold text-slate-500 tracking-wider uppercase">ACTIVE BANNERS</div>
-                    <div className="text-2xl font-black text-slate-900 font-mono tabular-nums mt-1">{activeBannersCount}</div>
+                    <div className="text-[10px] font-bold text-zinc-400 tracking-wider uppercase">ACTIVE BANNERS</div>
+                    <div className="text-2xl font-black text-zinc-100 font-mono tabular-nums mt-1">{activeBannersCount}</div>
                   </div>
-                  <div className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center flex-shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-[#16161F] border border-white/[0.09] text-zinc-300 flex items-center justify-center flex-shrink-0">
                     <ImageIcon className="w-5 h-5" />
                   </div>
                 </div>
               </div>
 
               {/* Financial Profit Summary (Today + Selected Date + All Time + Daily Ledger) */}
-              <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-4">
+              <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h3 className="text-xs font-black text-cyan-700 tracking-wider uppercase flex items-center gap-1.5">
+                    <h3 className="text-xs font-black text-violet-400 tracking-wider uppercase flex items-center gap-1.5">
                       <DollarSign className="w-4 h-4" />
                       <span>DAILY &amp; TOTAL FINANCIAL PROFIT SUMMARY</span>
                     </h3>
-                    <div className="text-[11px] text-slate-500 mt-0.5">
+                    <div className="text-[11px] text-zinc-400 mt-0.5">
                       Approved Deposits minus Completed Withdraws ({formatOffsetLabel(tzOffsetMin)})
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <label className="text-[11px] font-bold text-slate-600 flex items-center gap-1">
-                      <Calendar className="w-3.5 h-3.5 text-cyan-700" />
+                    <label className="text-[11px] font-bold text-zinc-400 flex items-center gap-1">
+                      <Calendar className="w-3.5 h-3.5 text-violet-400" />
                       <span>Check Date:</span>
                     </label>
                     <input
                       type="date"
                       value={financeDateDraft}
                       onChange={(e) => setFinanceDateDraft(e.target.value || financialStats.todayKey)}
-                      className="px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono font-bold text-slate-800"
+                      className="px-2.5 py-1.5 rounded-xl bg-[#111117] border border-white/[0.09] text-xs font-mono font-bold text-zinc-100"
                     />
                   </div>
                 </div>
 
                 {/* Today + Selected Date + All Time Cards */}
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 tabular-nums">
-                  <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200">
-                    <div className="text-[10px] font-bold text-emerald-700 uppercase">Today Deposit</div>
-                    <div className="text-lg font-black font-mono text-emerald-700 mt-0.5">
+                  <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30">
+                    <div className="text-[10px] font-bold text-emerald-400 uppercase">Today Deposit</div>
+                    <div className="text-lg font-black font-mono text-emerald-400 mt-0.5">
                       ৳{financialStats.todayDep.toLocaleString()}
                     </div>
-                    <div className="text-[10px] text-slate-500">{financialStats.todayDepCount} approved</div>
+                    <div className="text-[10px] text-zinc-400">{financialStats.todayDepCount} approved</div>
                   </div>
-                  <div className="p-3 rounded-xl bg-rose-50/70 border border-rose-200">
-                    <div className="text-[10px] font-bold text-rose-700 uppercase">Today Withdraw</div>
-                    <div className="text-lg font-black font-mono text-rose-600 mt-0.5">
+                  <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30">
+                    <div className="text-[10px] font-bold text-rose-400 uppercase">Today Withdraw</div>
+                    <div className="text-lg font-black font-mono text-rose-400 mt-0.5">
                       ৳{financialStats.todayWd.toLocaleString()}
                     </div>
-                    <div className="text-[10px] text-slate-500">{financialStats.todayWdCount} completed</div>
+                    <div className="text-[10px] text-zinc-400">{financialStats.todayWdCount} completed</div>
                   </div>
-                  <div className="p-3 rounded-xl bg-cyan-50/80 border border-cyan-200">
-                    <div className="text-[10px] font-bold text-cyan-800 uppercase">Today Net Profit</div>
+                  <div className="p-3 rounded-xl bg-violet-500/15 border border-violet-500/28">
+                    <div className="text-[10px] font-bold text-violet-400 uppercase">Today Net Profit</div>
                     <div
                       className={`text-lg font-black font-mono mt-0.5 ${
-                        financialStats.todayProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'
+                        financialStats.todayProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'
                       }`}
                     >
                       {financialStats.todayProfit >= 0 ? '+' : '-'}৳
                       {Math.abs(financialStats.todayProfit).toLocaleString()}
                     </div>
-                    <div className="text-[10px] text-slate-500">{financialStats.todayKey}</div>
+                    <div className="text-[10px] text-zinc-400">{financialStats.todayKey}</div>
                   </div>
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                    <div className="text-[10px] font-bold text-slate-500 uppercase">Total Deposit</div>
-                    <div className="text-lg font-black font-mono text-emerald-700 mt-0.5">
+                  <div className="p-3 rounded-xl bg-[#111117] border border-white/[0.09]">
+                    <div className="text-[10px] font-bold text-zinc-400 uppercase">Total Deposit</div>
+                    <div className="text-lg font-black font-mono text-emerald-400 mt-0.5">
                       ৳{financialStats.totalDep.toLocaleString()}
                     </div>
-                    <div className="text-[10px] text-slate-500">{financialStats.totalDepCount} approved</div>
+                    <div className="text-[10px] text-zinc-400">{financialStats.totalDepCount} approved</div>
                   </div>
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                    <div className="text-[10px] font-bold text-slate-500 uppercase">Total Withdraw</div>
-                    <div className="text-lg font-black font-mono text-rose-600 mt-0.5">
+                  <div className="p-3 rounded-xl bg-[#111117] border border-white/[0.09]">
+                    <div className="text-[10px] font-bold text-zinc-400 uppercase">Total Withdraw</div>
+                    <div className="text-lg font-black font-mono text-rose-400 mt-0.5">
                       ৳{financialStats.totalWd.toLocaleString()}
                     </div>
-                    <div className="text-[10px] text-slate-500">{financialStats.totalWdCount} completed</div>
+                    <div className="text-[10px] text-zinc-400">{financialStats.totalWdCount} completed</div>
                   </div>
-                  <div className="p-3 rounded-xl bg-[#0B2235] text-white border border-slate-800">
-                    <div className="text-[10px] font-bold text-cyan-200 uppercase">Total Net Profit</div>
+                  <div className="p-3 rounded-xl bg-[#08080C] text-white border border-slate-800">
+                    <div className="text-[10px] font-bold text-violet-300 uppercase">Total Net Profit</div>
                     <div
                       className={`text-lg font-black font-mono mt-0.5 ${
                         financialStats.totalProfit >= 0 ? 'text-emerald-300' : 'text-rose-300'
@@ -3017,26 +3036,26 @@ export const Admin: React.FC = () => {
                       {financialStats.totalProfit >= 0 ? '+' : '-'}৳
                       {Math.abs(financialStats.totalProfit).toLocaleString()}
                     </div>
-                    <div className="text-[10px] text-cyan-100/75">All-Time</div>
+                    <div className="text-[10px] text-zinc-300/75">All-Time</div>
                   </div>
                 </div>
 
                 {/* Selected Date Readout (when browsing historical dates) */}
                 {financialStats.targetDateKey !== financialStats.todayKey && (
-                  <div className="p-3 rounded-xl bg-cyan-50/70 border border-cyan-200 flex flex-wrap items-center justify-between gap-3 text-xs tabular-nums">
-                    <span className="font-black text-cyan-900">
+                  <div className="p-3 rounded-xl bg-violet-500/15 border border-violet-500/28 flex flex-wrap items-center justify-between gap-3 text-xs tabular-nums">
+                    <span className="font-black text-violet-400">
                       Date Filter ({financialStats.targetDateKey}):
                     </span>
                     <div className="flex flex-wrap items-center gap-4 font-mono">
-                      <span className="text-emerald-700 font-bold">
+                      <span className="text-emerald-400 font-bold">
                         Deposit: ৳{financialStats.selectedDep.toLocaleString()} ({financialStats.selectedDepCount})
                       </span>
-                      <span className="text-rose-600 font-bold">
+                      <span className="text-rose-400 font-bold">
                         Withdraw: ৳{financialStats.selectedWd.toLocaleString()} ({financialStats.selectedWdCount})
                       </span>
                       <span
                         className={`font-black ${
-                          financialStats.selectedProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'
+                          financialStats.selectedProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'
                         }`}
                       >
                         Net Profit: {financialStats.selectedProfit >= 0 ? '+' : '-'}৳
@@ -3048,10 +3067,10 @@ export const Admin: React.FC = () => {
 
                 {/* Day-by-Day Historical Breakdown Table */}
                 {financialStats.dailyRows.length > 0 && (
-                  <div className="border border-slate-200 rounded-xl overflow-hidden">
+                  <div className="border border-white/[0.09] rounded-xl overflow-hidden">
                     <div className="max-h-52 overflow-y-auto overflow-x-auto">
                       <table className="w-full text-left text-xs tabular-nums">
-                        <thead className="bg-slate-50 text-[10px] font-black text-slate-500 uppercase border-b border-slate-200 sticky top-0">
+                        <thead className="bg-[#111117] text-[10px] font-black text-zinc-400 uppercase border-b border-white/[0.09] sticky top-0">
                           <tr>
                             <th className="px-3 py-2">Date</th>
                             <th className="px-3 py-2">Deposit (Count)</th>
@@ -3059,28 +3078,28 @@ export const Admin: React.FC = () => {
                             <th className="px-3 py-2 text-right">Net Profit</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100 font-mono">
+                        <tbody className="divide-y divide-white/[0.06] font-mono">
                           {financialStats.dailyRows.map((row) => (
                             <tr
                               key={row.dateKey}
                               onClick={() => setFinanceDateDraft(row.dateKey)}
-                              className={`cursor-pointer hover:bg-slate-50 ${
-                                row.dateKey === financialStats.targetDateKey ? 'bg-cyan-50/50' : ''
+                              className={`cursor-pointer hover:bg-white/[0.06] ${
+                                row.dateKey === financialStats.targetDateKey ? 'bg-violet-500/15' : ''
                               }`}
                             >
-                              <td className="px-3 py-2 font-bold text-slate-800">
+                              <td className="px-3 py-2 font-bold text-zinc-100">
                                 {row.dateKey}
                                 {row.dateKey === financialStats.todayKey ? ' (Today)' : ''}
                               </td>
-                              <td className="px-3 py-2 text-emerald-700 font-bold">
+                              <td className="px-3 py-2 text-emerald-400 font-bold">
                                 ৳{row.depAmount.toLocaleString()} ({row.depCount})
                               </td>
-                              <td className="px-3 py-2 text-rose-600 font-bold">
+                              <td className="px-3 py-2 text-rose-400 font-bold">
                                 ৳{row.wdAmount.toLocaleString()} ({row.wdCount})
                               </td>
                               <td
                                 className={`px-3 py-2 text-right font-black ${
-                                  row.profit >= 0 ? 'text-emerald-700' : 'text-rose-600'
+                                  row.profit >= 0 ? 'text-emerald-400' : 'text-rose-400'
                                 }`}
                               >
                                 {row.profit >= 0 ? '+' : '-'}৳{Math.abs(row.profit).toLocaleString()}
@@ -3093,16 +3112,16 @@ export const Admin: React.FC = () => {
                   </div>
                 )}
                 {/* Per-Channel Deposit / Withdraw / Net Profit Breakdown */}
-                <div className="border border-cyan-200/80 rounded-xl overflow-hidden">
-                  <div className="bg-cyan-50/70 px-3 py-2 flex items-center justify-between border-b border-cyan-100">
-                    <span className="text-[11px] font-black text-cyan-900 uppercase tracking-wider">
+                <div className="border border-violet-500/25 rounded-xl overflow-hidden">
+                  <div className="bg-violet-500/15 px-3 py-2 flex items-center justify-between border-b border-violet-500/20">
+                    <span className="text-[11px] font-black text-violet-400 uppercase tracking-wider">
                       Per-Channel Deposit, Withdraw &amp; Net Profit Breakdown
                     </span>
-                    <span className="text-[10px] font-bold text-slate-500">bKash · Nagad · USDT · Custom Gateways</span>
+                    <span className="text-[10px] font-bold text-zinc-400">bKash · Nagad · USDT · Custom Gateways</span>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs tabular-nums">
-                      <thead className="bg-slate-50 text-[10px] font-black text-slate-500 uppercase border-b border-slate-200">
+                      <thead className="bg-[#111117] text-[10px] font-black text-zinc-400 uppercase border-b border-white/[0.09]">
                         <tr>
                           <th className="px-3 py-2">Channel</th>
                           <th className="px-3 py-2">Approved Deposits</th>
@@ -3110,19 +3129,19 @@ export const Admin: React.FC = () => {
                           <th className="px-3 py-2 text-right">Net Profit</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 font-mono">
+                      <tbody className="divide-y divide-white/[0.06] font-mono">
                         {financialStats.channelRows.map((row) => (
-                          <tr key={row.channel} className="hover:bg-slate-50">
-                            <td className="px-3 py-2 font-sans font-black text-slate-800">{row.channel}</td>
-                            <td className="px-3 py-2 text-emerald-700 font-bold">
+                          <tr key={row.channel} className="hover:bg-white/[0.06]">
+                            <td className="px-3 py-2 font-sans font-black text-zinc-100">{row.channel}</td>
+                            <td className="px-3 py-2 text-emerald-400 font-bold">
                               ৳{row.depAmount.toLocaleString()} ({row.depCount})
                             </td>
-                            <td className="px-3 py-2 text-rose-600 font-bold">
+                            <td className="px-3 py-2 text-rose-400 font-bold">
                               ৳{row.wdAmount.toLocaleString()} ({row.wdCount})
                             </td>
                             <td
                               className={`px-3 py-2 text-right font-black ${
-                                row.profit >= 0 ? 'text-emerald-700' : 'text-rose-600'
+                                row.profit >= 0 ? 'text-emerald-400' : 'text-rose-400'
                               }`}
                             >
                               {row.profit >= 0 ? '+' : '-'}৳{Math.abs(row.profit).toLocaleString()}
@@ -3138,39 +3157,39 @@ export const Admin: React.FC = () => {
               {/* Row 3 Recent Activity Columns */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                 {/* Recent Deposits */}
-                <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
+                <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4 space-y-3">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-xs font-black text-cyan-700 tracking-wider">↘ RECENT DEPOSITS</h3>
+                    <h3 className="text-xs font-black text-violet-400 tracking-wider">↘ RECENT DEPOSITS</h3>
                     <button
                       type="button"
                       onClick={() => setNavTab('deposits')}
-                      className="text-[10px] text-slate-500 hover:text-slate-900 font-bold"
+                      className="text-[10px] text-zinc-400 hover:text-slate-900 font-bold"
                     >
                       View All →
                     </button>
                   </div>
                   <div className="space-y-2 max-h-80 overflow-y-auto">
                     {depositRequests.length === 0 ? (
-                      <div className="text-xs text-slate-500 py-6 text-center">No deposits yet</div>
+                      <div className="text-xs text-zinc-400 py-6 text-center">No deposits yet</div>
                     ) : (
                       depositRequests.slice(0, 8).map((d) => (
                         <div
                           key={d.id}
-                          className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs"
+                          className="p-2.5 rounded-xl bg-[#111117] border border-white/[0.09] flex items-center justify-between text-xs"
                         >
                           <div>
-                            <div className="font-bold text-slate-800">{d.userPhone || d.senderNumber}</div>
-                            <div className="text-[10px] text-slate-500 font-mono">
+                            <div className="font-bold text-zinc-100">{d.userPhone || d.senderNumber}</div>
+                            <div className="text-[10px] text-zinc-400 font-mono">
                               ৳{d.amount.toFixed(2)} • {d.method}
                             </div>
                           </div>
                           <span
                             className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase ${
                               d.status === 'approved'
-                                ? 'bg-emerald-50 border border-emerald-200 text-emerald-600'
+                                ? 'bg-emerald-500/12 border border-emerald-500/30 text-emerald-400'
                                 : d.status === 'rejected'
-                                ? 'bg-rose-50 border border-rose-200 text-rose-600'
-                                : 'bg-cyan-50 text-cyan-700'
+                                ? 'bg-rose-500/12 border border-rose-500/30 text-rose-400'
+                                : 'bg-violet-500/12 text-violet-400'
                             }`}
                           >
                             {d.status === 'approved' ? 'COMPLETE' : d.status}
@@ -3182,41 +3201,41 @@ export const Admin: React.FC = () => {
                 </div>
 
                 {/* Recent Withdraws */}
-                <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
+                <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4 space-y-3">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-xs font-black text-rose-600 tracking-wider">↗ RECENT WITHDRAWS</h3>
+                    <h3 className="text-xs font-black text-rose-400 tracking-wider">↗ RECENT WITHDRAWS</h3>
                     <button
                       type="button"
                       onClick={() => setNavTab('withdraws')}
-                      className="text-[10px] text-slate-500 hover:text-slate-900 font-bold"
+                      className="text-[10px] text-zinc-400 hover:text-slate-900 font-bold"
                     >
                       View All →
                     </button>
                   </div>
                   <div className="space-y-2 max-h-80 overflow-y-auto">
                     {withdrawRequests.length === 0 ? (
-                      <div className="text-xs text-slate-500 py-6 text-center">No withdraws yet</div>
+                      <div className="text-xs text-zinc-400 py-6 text-center">No withdraws yet</div>
                     ) : (
                       withdrawRequests.slice(0, 8).map((w) => (
                         <div
                           key={w.id}
-                          className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs"
+                          className="p-2.5 rounded-xl bg-[#111117] border border-white/[0.09] flex items-center justify-between text-xs"
                         >
                           <div>
-                            <div className="font-bold text-slate-800">{w.userName || w.userPhone}</div>
-                            <div className="text-[10px] text-slate-500 font-mono">
+                            <div className="font-bold text-zinc-100">{w.userName || w.userPhone}</div>
+                            <div className="text-[10px] text-zinc-400 font-mono">
                               ৳{w.amount.toFixed(2)} • {w.method}
                             </div>
                           </div>
                           <span
                             className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase ${
                               w.status === 'completed'
-                                ? 'bg-emerald-50 border border-emerald-200 text-emerald-600'
+                                ? 'bg-emerald-500/12 border border-emerald-500/30 text-emerald-400'
                                 : w.status === 'rejected'
-                                ? 'bg-rose-50 border border-rose-200 text-rose-600'
+                                ? 'bg-rose-500/12 border border-rose-500/30 text-rose-400'
                                 : w.status === 'processing'
-                                ? 'bg-cyan-500/20 text-cyan-700'
-                                : 'bg-blue-500/20 text-cyan-700'
+                                ? 'bg-cyan-500/20 text-violet-400'
+                                : 'bg-blue-500/20 text-violet-400'
                             }`}
                           >
                             {w.status}
@@ -3228,31 +3247,31 @@ export const Admin: React.FC = () => {
                 </div>
 
                 {/* Recent Gift Claims */}
-                <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
+                <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4 space-y-3">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-xs font-black text-cyan-700 tracking-wider">🎁 RECENT GIFT CLAIMS</h3>
+                    <h3 className="text-xs font-black text-violet-400 tracking-wider">🎁 RECENT GIFT CLAIMS</h3>
                     <button
                       type="button"
                       onClick={() => setNavTab('giftcodes')}
-                      className="text-[10px] text-slate-500 hover:text-slate-900 font-bold"
+                      className="text-[10px] text-zinc-400 hover:text-slate-900 font-bold"
                     >
                       View All →
                     </button>
                   </div>
                   <div className="space-y-2 max-h-80 overflow-y-auto">
                     {recentGiftClaims.length === 0 ? (
-                      <div className="text-xs text-slate-500 py-6 text-center">No gift claims yet</div>
+                      <div className="text-xs text-zinc-400 py-6 text-center">No gift claims yet</div>
                     ) : (
                       recentGiftClaims.map((rc, i) => (
                         <div
                           key={`${rc.code}_${i}`}
-                          className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs"
+                          className="p-2.5 rounded-xl bg-[#111117] border border-white/[0.09] flex items-center justify-between text-xs"
                         >
                           <div>
-                            <div className="font-bold text-slate-800">{rc.nickname || rc.contact}</div>
-                            <div className="text-[10px] text-slate-500 font-mono">{rc.code}</div>
+                            <div className="font-bold text-zinc-100">{rc.nickname || rc.contact}</div>
+                            <div className="text-[10px] text-zinc-400 font-mono">{rc.code}</div>
                           </div>
-                          <span className="px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-700 text-[10px] font-black font-mono">
+                          <span className="px-2 py-0.5 rounded-md bg-purple-500/20 text-violet-300 text-[10px] font-black font-mono">
                             +৳{rc.amount.toFixed(2)}
                           </span>
                         </div>
@@ -3263,38 +3282,38 @@ export const Admin: React.FC = () => {
               </div>
 
               {/* Row 4: Live Admin Panel Visitor IP & Entry Duration Feed */}
-              <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
+              <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <Globe className="w-4 h-4 text-cyan-700" />
-                    <h3 className="text-xs font-black text-cyan-700 tracking-wider uppercase">
+                    <Globe className="w-4 h-4 text-violet-400" />
+                    <h3 className="text-xs font-black text-violet-400 tracking-wider uppercase">
                       RECENT ADMIN VISITORS (IP & ENTRY TIME)
                     </h3>
                   </div>
                   <button
                     type="button"
                     onClick={() => setNavTab('access_logs')}
-                    className="text-[10px] text-slate-700 hover:text-cyan-700 font-bold px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200"
+                    className="text-[10px] text-zinc-300 hover:text-violet-300 font-bold px-2.5 py-1 rounded-lg bg-[#111117] border border-white/[0.09]"
                   >
                     Open Full IP Monitor ({adminAccessLogs.length}) →
                   </button>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
                   {adminAccessLogs.length === 0 ? (
-                    <div className="col-span-full text-xs text-slate-500 py-5 text-center">
+                    <div className="col-span-full text-xs text-zinc-400 py-5 text-center">
                       No IP access entries recorded yet.
                     </div>
                   ) : (
                     adminAccessLogs.slice(0, 6).map((log) => (
                       <div
                         key={log.id}
-                        className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs"
+                        className="p-3 rounded-xl bg-[#111117] border border-white/[0.09] flex items-center justify-between gap-2 text-xs"
                       >
                         <div className="min-w-0">
-                          <div className="font-mono font-black text-slate-900 flex items-center gap-1.5">
-                            <span className="text-cyan-700">{log.ip}</span>
+                          <div className="font-mono font-black text-zinc-100 flex items-center gap-1.5">
+                            <span className="text-violet-400">{log.ip}</span>
                           </div>
-                          <div className="text-[10px] text-slate-500 font-mono truncate mt-0.5">
+                          <div className="text-[10px] text-zinc-400 font-mono truncate mt-0.5">
                             Entry: {log.enteredAt}
                           </div>
                         </div>
@@ -3302,17 +3321,17 @@ export const Admin: React.FC = () => {
                           <span
                             className={`px-2 py-0.5 rounded text-[9px] font-black uppercase ${
                               log.action === 'login_success'
-                                ? 'bg-emerald-50 border border-emerald-200 text-emerald-600'
+                                ? 'bg-emerald-500/12 border border-emerald-500/30 text-emerald-400'
                                 : log.action === 'login_failed'
-                                ? 'bg-rose-50 border border-rose-200 text-rose-600'
+                                ? 'bg-rose-500/12 border border-rose-500/30 text-rose-400'
                                 : log.action === 'login_step1'
-                                ? 'bg-cyan-50 text-cyan-700'
-                                : 'bg-blue-500/20 text-cyan-700'
+                                ? 'bg-violet-500/12 text-violet-400'
+                                : 'bg-blue-500/20 text-violet-400'
                             }`}
                           >
                             {log.action.replace('_', ' ')}
                           </span>
-                          <div className="text-[10px] text-cyan-700 font-mono font-bold mt-1">
+                          <div className="text-[10px] text-violet-400 font-mono font-bold mt-1">
                             {formatElapsedDuration(log.enteredAtMs, nowMs)} • Stay {formatStaySeconds(log.staySeconds, log.lastSeenAtMs, log.enteredAtMs)}
                           </div>
                         </div>
@@ -3328,22 +3347,22 @@ export const Admin: React.FC = () => {
           {navTab === 'users' && (
             <div className="space-y-4">
               {/* Filter & Actions Bar */}
-              <div className="bg-white border border-slate-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2.5 flex-1">
                   <div className="relative flex-1 min-w-[200px] max-w-xs">
-                    <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       value={userSearch}
                       onChange={(e) => setUserSearch(e.target.value)}
                       placeholder="Search name, phone, UID, wallet number..."
-                      className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 outline-none focus:border-cyan-400"
+                      className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-xs text-zinc-100 outline-none focus:border-cyan-400"
                     />
                   </div>
                   <select
                     value={userRoleFilter}
                     onChange={(e) => setUserRoleFilter(e.target.value as any)}
-                    className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 outline-none"
+                    className="px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-xs font-bold text-zinc-100 outline-none"
                   >
                     <option value="ALL">All Users</option>
                     <option value="HAS_WALLET">Has Withdraw Wallet</option>
@@ -3361,7 +3380,7 @@ export const Admin: React.FC = () => {
                     className={`px-2.5 py-1.5 rounded-xl text-[11px] font-black border transition-all ${
                       userRoleFilter === 'HAS_WALLET'
                         ? 'bg-emerald-600 text-white border-emerald-600'
-                        : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                        : 'bg-emerald-500/12 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/25'
                     }`}
                   >
                     Has Wallet: {realUsers.filter((u) => Boolean((u.boundWallets && u.boundWallets.length > 0) || u.boundBkash || u.boundNagad || u.boundUsdt)).length}
@@ -3372,7 +3391,7 @@ export const Admin: React.FC = () => {
                     className={`px-2.5 py-1.5 rounded-xl text-[11px] font-black border transition-all ${
                       userRoleFilter === 'MULTI_IP'
                         ? 'bg-cyan-600 text-white border-cyan-600'
-                        : 'bg-cyan-50 text-cyan-800 border-cyan-200 hover:bg-cyan-100'
+                        : 'bg-violet-500/12 text-violet-400 border-violet-500/28 hover:bg-violet-500/25'
                     }`}
                   >
                     Multi-IP: {realUsers.filter((u) => getUserIpClusterCount(u) >= 2).length}
@@ -3383,7 +3402,7 @@ export const Admin: React.FC = () => {
                     className={`px-2.5 py-1.5 rounded-xl text-[11px] font-black border transition-all ${
                       userRoleFilter === 'VPN'
                         ? 'bg-rose-600 text-white border-rose-600'
-                        : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+                        : 'bg-rose-500/12 text-rose-400 border-rose-500/30 hover:bg-rose-100'
                     }`}
                   >
                     VPN Flagged: {realUsers.filter((u) => Boolean(u.isVpn)).length}
@@ -3394,28 +3413,28 @@ export const Admin: React.FC = () => {
                     className={`px-2.5 py-1.5 rounded-xl text-[11px] font-black border transition-all ${
                       userRoleFilter === 'LOCKED'
                         ? 'bg-amber-600 text-white border-amber-600'
-                        : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+                        : 'bg-amber-500/12 text-amber-400 border-amber-500/30 hover:bg-amber-100'
                     }`}
                   >
                     Locked: {realUsers.filter((u) => Boolean(u.isLocked)).length}
                   </button>
-                  <span className="text-xs text-slate-500 font-mono">{filteredUsers.length} shown</span>
+                  <span className="text-xs text-zinc-400 font-mono">{filteredUsers.length} shown</span>
                 </div>
 
                 <button
                   onClick={handleExportUsersCsv}
-                  className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-xs font-black text-slate-900 flex items-center gap-1.5"
+                  className="px-3.5 py-2 rounded-xl bg-[#16161F] hover:bg-white/[0.12] border border-white/[0.09] text-xs font-black text-zinc-100 flex items-center gap-1.5"
                 >
-                  <Download className="w-3.5 h-3.5 text-cyan-700" />
+                  <Download className="w-3.5 h-3.5 text-violet-400" />
                   <span>EXPORT CSV</span>
                 </button>
               </div>
 
               {/* Users Table */}
-              <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+              <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50 text-[10px] font-black text-slate-500 uppercase tracking-wider border-b border-slate-200">
+                    <thead className="bg-[#111117] text-[10px] font-black text-zinc-400 uppercase tracking-wider border-b border-white/[0.09]">
                       <tr>
                         <th className="px-4 py-3">USER</th>
                         <th className="px-4 py-3">UID</th>
@@ -3431,10 +3450,10 @@ export const Admin: React.FC = () => {
                         <th className="px-4 py-3 text-right">ACTION</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-200">
+                    <tbody className="divide-y divide-white/[0.08]">
                       {filteredUsers.length === 0 ? (
                         <tr>
-                          <td colSpan={12} className="py-10 text-center text-slate-500">
+                          <td colSpan={12} className="py-10 text-center text-zinc-400">
                             No users match your search.
                           </td>
                         </tr>
@@ -3447,10 +3466,10 @@ export const Admin: React.FC = () => {
                           const team = userTeamAuditMap.get(u.id);
                           const displayIp = u.lastIp || u.registeredIp || 'Unknown';
                           return (
-                            <tr key={u.id} className="hover:bg-slate-50 transition-colors align-top">
+                            <tr key={u.id} className="hover:bg-white/[0.06] transition-colors align-top">
                               <td className="px-4 py-3">
                                 <div className="flex items-center gap-2.5">
-                                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#0B2235] via-[#0E314A] to-[#0891B2] text-white font-black text-xs flex items-center justify-center overflow-hidden flex-shrink-0">
+                                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#08080C] via-[#101018] to-[#13131C] text-white font-black text-xs flex items-center justify-center overflow-hidden flex-shrink-0">
                                     {u.avatar ? (
                                       <img src={u.avatar} alt="" className="w-full h-full object-cover" />
                                     ) : (
@@ -3458,7 +3477,7 @@ export const Admin: React.FC = () => {
                                     )}
                                   </div>
                                   <div>
-                                      <div className="font-bold text-slate-900 flex flex-wrap items-center gap-1.5">
+                                      <div className="font-bold text-zinc-100 flex flex-wrap items-center gap-1.5">
                                         <span>{u.nickname}</span>
                                         {u.isMentor && (
                                           <span className="px-1.5 py-0.2 rounded bg-teal-600 text-[9px] text-white font-black">
@@ -3479,13 +3498,13 @@ export const Admin: React.FC = () => {
                                           </span>
                                         )}
                                       </div>
-                                    <div className="text-[10px] text-slate-500 font-mono">
+                                    <div className="text-[10px] text-zinc-400 font-mono">
                                       {u.phone || u.email || u.id}
                                     </div>
                                   </div>
                                 </div>
                               </td>
-                              <td className="px-4 py-3 font-mono font-bold text-slate-700">{u.uid}</td>
+                              <td className="px-4 py-3 font-mono font-bold text-zinc-300">{u.uid}</td>
                               <td className="px-4 py-3 min-w-[170px]">
                                 {(() => {
                                   const walletList: Array<{ type: string; number: string }> = [];
@@ -3510,10 +3529,10 @@ export const Admin: React.FC = () => {
                                           key={`${u.id}_${w.type}_${w.number}`}
                                           type="button"
                                           onClick={() => copyTextSafely(w.number, `Copied ${w.type}: ${w.number}`)}
-                                          className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-slate-100 hover:bg-cyan-50 border border-slate-200 text-[10px] font-mono text-slate-800 w-fit"
+                                          className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#16161F] hover:bg-violet-500/18 border border-white/[0.09] text-[10px] font-mono text-zinc-100 w-fit"
                                           title="Copy wallet number"
                                         >
-                                          <span className={`font-black ${w.type === 'bKash' ? 'text-[#E2136E]' : w.type === 'Nagad' ? 'text-orange-600' : 'text-cyan-700'}`}>
+                                          <span className={`font-black ${w.type === 'bKash' ? 'text-[#E2136E]' : w.type === 'Nagad' ? 'text-orange-600' : 'text-violet-400'}`}>
                                             {w.type}
                                           </span>
                                           <span className="font-bold">{w.number}</span>
@@ -3524,7 +3543,7 @@ export const Admin: React.FC = () => {
                                         <button
                                           type="button"
                                           onClick={() => copyTextSafely(u.boundUsdt || '', 'Copied USDT address')}
-                                          className="flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[10px] font-mono text-emerald-800 max-w-[165px]"
+                                          className="flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/12 border border-emerald-500/30 text-[10px] font-mono text-emerald-400 max-w-[165px]"
                                           title={u.boundUsdt}
                                         >
                                           <span className="font-black">USDT</span>
@@ -3536,9 +3555,9 @@ export const Admin: React.FC = () => {
                                 })()}
                               </td>
                               <td className="px-4 py-3 min-w-[180px]">
-                                <div className="font-mono font-bold text-[11px] text-cyan-800">{displayIp}</div>
+                                <div className="font-mono font-bold text-[11px] text-violet-400">{displayIp}</div>
                                 {u.registeredIp && u.registeredIp !== displayIp && (
-                                  <div className="text-[10px] font-mono text-slate-500">
+                                  <div className="text-[10px] font-mono text-zinc-400">
                                     Reg: {u.registeredIp}
                                   </div>
                                 )}
@@ -3548,7 +3567,7 @@ export const Admin: React.FC = () => {
                                       VPN DETECTED
                                     </span>
                                   ) : (
-                                    <span className="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[9px] text-emerald-700 font-black">
+                                    <span className="px-1.5 py-0.5 rounded bg-emerald-500/12 border border-emerald-500/30 text-[9px] text-emerald-400 font-black">
                                       CLEAN IP
                                     </span>
                                   )}
@@ -3560,7 +3579,7 @@ export const Admin: React.FC = () => {
                                         const bucket = effectiveIpReport.ipBuckets.get(ipKey) || cluster.peers;
                                         setSameIpModalGroup({ ip: ipKey, users: bucket });
                                       }}
-                                      className="px-1.5 py-0.5 rounded bg-amber-100 hover:bg-amber-200 border border-amber-300 text-[9px] text-amber-900 font-black tabular-nums transition-colors"
+                                      className="px-1.5 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/35 text-[9px] text-amber-400 font-black tabular-nums transition-colors"
                                       title="Click to view all accounts on this IP"
                                     >
                                       SAME IP ({cluster.count} IDs)
@@ -3568,7 +3587,7 @@ export const Admin: React.FC = () => {
                                   )}
                                 </div>
                                 {u.isVpn && (
-                                  <div className="text-[10px] text-rose-700 font-bold mt-0.5">
+                                  <div className="text-[10px] text-rose-400 font-bold mt-0.5">
                                     {u.vpnReason || u.ipIsp || 'Proxy/Datacenter'} {u.ipCountry ? `(${u.ipCountry})` : ''}
                                   </div>
                                 )}
@@ -3583,8 +3602,8 @@ export const Admin: React.FC = () => {
                                           peer.uid === u.uid
                                             ? 'bg-cyan-600 text-white border-cyan-600'
                                             : peer.isBanned
-                                            ? 'bg-rose-50 text-rose-700 border-rose-200 line-through'
-                                            : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+                                            ? 'bg-rose-500/12 text-rose-400 border-rose-500/30 line-through'
+                                            : 'bg-amber-500/12 text-amber-400 border-amber-500/30 hover:bg-amber-100'
                                         }`}
                                         title={`Inspect ${peer.nickname} (${peer.uid})`}
                                       >
@@ -3595,33 +3614,33 @@ export const Admin: React.FC = () => {
                                 )}
                               </td>
                               <td className="px-4 py-3 min-w-[205px]">
-                                <div className="font-mono text-[10px] font-bold text-slate-800 space-y-0.5 tabular-nums">
+                                <div className="font-mono text-[10px] font-bold text-zinc-100 space-y-0.5 tabular-nums">
                                   <div>
-                                    L1: <span className="text-cyan-700">{team?.l1Depositors || 0}/{team?.l1Count || 0}</span> · ৳{Math.round(team?.l1Deposit || 0).toLocaleString()}
+                                    L1: <span className="text-violet-400">{team?.l1Depositors || 0}/{team?.l1Count || 0}</span> · ৳{Math.round(team?.l1Deposit || 0).toLocaleString()}
                                   </div>
                                   <div>
-                                    L2: <span className="text-cyan-700">{team?.l2Depositors || 0}/{team?.l2Count || 0}</span> · ৳{Math.round(team?.l2Deposit || 0).toLocaleString()}
+                                    L2: <span className="text-violet-400">{team?.l2Depositors || 0}/{team?.l2Count || 0}</span> · ৳{Math.round(team?.l2Deposit || 0).toLocaleString()}
                                   </div>
                                   <div>
-                                    L3: <span className="text-cyan-700">{team?.l3Depositors || 0}/{team?.l3Count || 0}</span> · ৳{Math.round(team?.l3Deposit || 0).toLocaleString()}
+                                    L3: <span className="text-violet-400">{team?.l3Depositors || 0}/{team?.l3Count || 0}</span> · ৳{Math.round(team?.l3Deposit || 0).toLocaleString()}
                                   </div>
                                 </div>
                                 <div className="mt-1 flex flex-wrap items-center gap-1">
                                   <span
                                     className={`px-1.5 py-0.5 rounded text-[9px] font-black border tabular-nums ${
                                       team?.allLevels25Ok && (team?.totalDepositors || 0) >= 5
-                                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                        : 'bg-slate-100 text-slate-700 border-slate-200'
+                                        ? 'bg-emerald-500/12 text-emerald-400 border-emerald-500/30'
+                                        : 'bg-[#16161F] text-zinc-300 border-white/[0.09]'
                                     }`}
                                   >
                                     {team?.totalDepositors || 0}/5 · ৳{Math.round(team?.totalTeamDeposit || 0).toLocaleString()} {team?.allLevels25Ok ? '· 25%+ OK' : '· Need 25%+'}
                                   </span>
                                   {team?.teamDirty ? (
-                                    <span className="px-1.5 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-700 text-[9px] font-black">
+                                    <span className="px-1.5 py-0.5 rounded bg-rose-500/12 border border-rose-500/30 text-rose-400 text-[9px] font-black">
                                       Team Same IP/VPN
                                     </span>
                                   ) : (
-                                    <span className="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 text-[9px] font-black">
+                                    <span className="px-1.5 py-0.5 rounded bg-emerald-500/12 border border-emerald-500/30 text-emerald-400 text-[9px] font-black">
                                       Team Clean
                                     </span>
                                   )}
@@ -3635,45 +3654,45 @@ export const Admin: React.FC = () => {
                                       navigator.clipboard?.writeText(u.loginPassword || '').catch(() => {});
                                       showToast(`Copied password for ${u.uid}`);
                                     }}
-                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-cyan-700 text-[11px] font-bold"
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#16161F] hover:bg-white/[0.12] text-violet-400 text-[11px] font-bold"
                                     title="Click to copy password"
                                   >
                                     <span>{u.loginPassword}</span>
                                     <Copy className="w-3 h-3" />
                                   </button>
                                 ) : (
-                                  <span className="text-slate-600">—</span>
+                                  <span className="text-zinc-400">—</span>
                                 )}
                               </td>
-                              <td className="px-4 py-3 font-mono font-black text-cyan-700">
+                              <td className="px-4 py-3 font-mono font-black text-violet-400">
                                 <div>৳{Number(u.balance || 0).toFixed(2)}</div>
                                 {Number(u.lockedBalance || 0) > 0 && (
-                                  <div className="inline-flex items-center gap-1 mt-0.5 px-1.5 py-0.5 rounded bg-amber-50 border border-amber-300 text-[9px] font-black text-amber-800">
+                                  <div className="inline-flex items-center gap-1 mt-0.5 px-1.5 py-0.5 rounded bg-amber-500/12 border border-amber-500/35 text-[9px] font-black text-amber-400">
                                     <Lock className="w-2.5 h-2.5" />
                                     <span>Hold: ৳{Number(u.lockedBalance || 0).toFixed(2)}</span>
                                   </div>
                                 )}
                               </td>
-                              <td className="px-4 py-3 font-mono font-bold text-emerald-600">
+                              <td className="px-4 py-3 font-mono font-bold text-emerald-400">
                                 ৳{Number(u.totalDeposited || 0).toFixed(2)}
                               </td>
-                              <td className="px-4 py-3 font-mono font-bold text-rose-600">
+                              <td className="px-4 py-3 font-mono font-bold text-rose-400">
                                 ৳{Number(u.totalWithdrawn || 0).toFixed(2)}
                               </td>
                               <td className="px-4 py-3">
                                 <span
                                   className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${
                                     role === 'LEADER'
-                                      ? 'bg-purple-50 border border-purple-200 text-purple-700'
+                                      ? 'bg-violet-500/12 border border-violet-500/28 text-violet-300'
                                       : role === 'AGENT'
-                                      ? 'bg-cyan-50 border border-cyan-200 text-cyan-700'
-                                      : 'bg-emerald-50 border border-emerald-200 text-emerald-700'
+                                      ? 'bg-violet-500/12 border border-violet-500/28 text-violet-400'
+                                      : 'bg-emerald-500/12 border border-emerald-500/30 text-emerald-400'
                                   }`}
                                 >
                                   {role}
                                 </span>
                               </td>
-                              <td className="px-4 py-3 font-mono text-[11px] text-slate-500">
+                              <td className="px-4 py-3 font-mono text-[11px] text-zinc-400">
                                 {(u.createdAt || u.lastLogin || '').slice(0, 10) || '—'}
                               </td>
                               <td className="px-4 py-3 text-right">
@@ -3708,7 +3727,7 @@ export const Admin: React.FC = () => {
                                     className={`px-2 py-1.5 rounded-lg text-[10px] font-black inline-flex items-center gap-1 active:scale-95 transition-colors ${
                                       u.isMentor
                                         ? 'bg-teal-600 hover:bg-teal-700 text-white'
-                                        : 'bg-slate-100 hover:bg-teal-50 text-slate-700 border border-slate-200'
+                                        : 'bg-[#16161F] hover:bg-teal-50 text-zinc-300 border border-white/[0.09]'
                                     }`}
                                     title={u.isMentor ? 'Revoke Mentor Portal access' : 'Assign as Mentor'}
                                   >
@@ -3729,7 +3748,7 @@ export const Admin: React.FC = () => {
                                     className={`px-2 py-1.5 rounded-lg text-[10px] font-black inline-flex items-center gap-1 active:scale-95 transition-colors ${
                                       u.isLocked
                                         ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                                        : 'bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-300'
+                                        : 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-400 border border-amber-500/35'
                                     }`}
                                     title={u.isLocked ? 'Unlock/Unfreeze ID' : 'Lock/Freeze ID'}
                                   >
@@ -3775,8 +3794,8 @@ export const Admin: React.FC = () => {
                   const totalPages = Math.max(1, Math.ceil(filteredUsers.length / ADMIN_PAGE_SIZE));
                   const safePage = Math.min(usersPage, totalPages);
                   return (
-                    <div className="flex items-center justify-between px-4 py-3 border-t border-slate-200 bg-slate-50/70 text-xs">
-                      <span className="text-slate-500 font-mono">
+                    <div className="flex items-center justify-between px-4 py-3 border-t border-white/[0.09] bg-[#111117]/70 text-xs">
+                      <span className="text-zinc-400 font-mono">
                         Page {safePage} of {totalPages} ({filteredUsers.length} users)
                       </span>
                       <div className="flex items-center gap-2">
@@ -3784,7 +3803,7 @@ export const Admin: React.FC = () => {
                           type="button"
                           disabled={safePage <= 1}
                           onClick={() => setUsersPage((p) => Math.max(1, p - 1))}
-                          className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold disabled:opacity-40"
+                          className="px-3 py-1.5 rounded-lg bg-[#0D0D12] border border-white/[0.09] text-zinc-300 font-bold disabled:opacity-40"
                         >
                           Previous
                         </button>
@@ -3819,7 +3838,7 @@ export const Admin: React.FC = () => {
             });
             return (
               <div className="space-y-4">
-                <div className="bg-white border border-slate-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
                   <div className="relative flex-1 min-w-[220px] max-w-sm">
                     <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
@@ -3827,27 +3846,27 @@ export const Admin: React.FC = () => {
                       value={userSearch}
                       onChange={(e) => setUserSearch(e.target.value)}
                       placeholder="Search UID, Number, Nickname, or IP Address..."
-                      className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 outline-none focus:border-cyan-400"
+                      className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-xs text-zinc-100 outline-none focus:border-cyan-400"
                     />
                   </div>
                   <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="px-2.5 py-1 rounded-lg bg-cyan-50 border border-cyan-200 text-cyan-800 font-black font-mono">
+                    <span className="px-2.5 py-1 rounded-lg bg-violet-500/12 border border-violet-500/28 text-violet-400 font-black font-mono">
                       Users: {directoryRows.length}
                     </span>
                     <button
                       type="button"
                       onClick={() => setNavTab('same_ip')}
-                      className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 font-black"
+                      className="px-2.5 py-1 rounded-lg bg-amber-500/12 hover:bg-amber-100 border border-amber-500/30 text-amber-400 font-black"
                     >
                       Same IP Groups: {effectiveIpReport.multiIpGroups.length}
                     </button>
                   </div>
                 </div>
 
-                <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+                <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl overflow-hidden">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
-                      <thead className="bg-slate-50 text-[10px] font-black text-slate-500 uppercase tracking-wider border-b border-slate-200">
+                      <thead className="bg-[#111117] text-[10px] font-black text-zinc-400 uppercase tracking-wider border-b border-white/[0.09]">
                         <tr>
                           <th className="px-4 py-3">UID</th>
                           <th className="px-4 py-3">NUMBER</th>
@@ -3858,10 +3877,10 @@ export const Admin: React.FC = () => {
                           <th className="px-4 py-3 text-right">ACTION</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-200">
+                      <tbody className="divide-y divide-white/[0.08]">
                         {directoryRows.length === 0 ? (
                           <tr>
-                            <td colSpan={7} className="py-10 text-center text-slate-500">
+                            <td colSpan={7} className="py-10 text-center text-zinc-400">
                               No user records found.
                             </td>
                           </tr>
@@ -3874,33 +3893,33 @@ export const Admin: React.FC = () => {
                               (displayIp !== 'Unknown' ? effectiveIpReport.ipBuckets.get(displayIp) : undefined) ||
                               (cluster.peers.length > 0 ? cluster.peers : [u]);
                             return (
-                              <tr key={u.id} className="hover:bg-slate-50 transition-colors">
-                                <td className="px-4 py-3 font-mono font-black text-slate-900">
+                              <tr key={u.id} className="hover:bg-white/[0.06] transition-colors">
+                                <td className="px-4 py-3 font-mono font-black text-zinc-100">
                                   <div>{u.uid || u.id}</div>
-                                  <div className="text-[10px] font-sans font-semibold text-slate-500 flex items-center gap-1 mt-0.5">
+                                  <div className="text-[10px] font-sans font-semibold text-zinc-400 flex items-center gap-1 mt-0.5">
                                     <span>{u.nickname || 'Member'}</span>
-                                    <span className="px-1.5 py-0.2 rounded bg-slate-100 text-[9px] font-black text-slate-600">
+                                    <span className="px-1.5 py-0.2 rounded bg-[#16161F] text-[9px] font-black text-zinc-400">
                                       {getDisplayRole(u)}
                                     </span>
                                   </div>
                                 </td>
-                                <td className="px-4 py-3 font-mono font-bold text-slate-800">
+                                <td className="px-4 py-3 font-mono font-bold text-zinc-100">
                                   {u.phone || u.email || '—'}
                                 </td>
-                                <td className="px-4 py-3 font-mono font-black text-emerald-700 tabular-nums">
+                                <td className="px-4 py-3 font-mono font-black text-emerald-400 tabular-nums">
                                   ৳{(depAudit?.todayDepositAmount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                   {(depAudit?.todayDepositCount || 0) > 0 && (
-                                    <div className="text-[10px] font-sans font-bold text-emerald-600">
+                                    <div className="text-[10px] font-sans font-bold text-emerald-400">
                                       {depAudit?.todayDepositCount} approved today
                                     </div>
                                   )}
                                 </td>
-                                <td className="px-4 py-3 font-mono font-black text-cyan-700 tabular-nums">
+                                <td className="px-4 py-3 font-mono font-black text-violet-400 tabular-nums">
                                   {depAudit && depAudit.lastDepositAmount > 0 ? (
                                     <>
                                       ৳{depAudit.lastDepositAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                       {depAudit.lastDepositStatus && depAudit.lastDepositStatus !== 'approved' && (
-                                        <span className="ml-1.5 px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-700 text-[9px] font-black uppercase">
+                                        <span className="ml-1.5 px-1.5 py-0.5 rounded bg-amber-500/12 border border-amber-500/30 text-amber-400 text-[9px] font-black uppercase">
                                           {depAudit.lastDepositStatus}
                                         </span>
                                       )}
@@ -3909,7 +3928,7 @@ export const Admin: React.FC = () => {
                                     <span className="text-slate-400">৳0.00</span>
                                   )}
                                 </td>
-                                <td className="px-4 py-3 font-mono text-[11px] text-slate-600">
+                                <td className="px-4 py-3 font-mono text-[11px] text-zinc-400">
                                   {depAudit?.lastDepositTime || '—'}
                                 </td>
                                 <td className="px-4 py-3">
@@ -3919,8 +3938,8 @@ export const Admin: React.FC = () => {
                                       onClick={() => setSameIpModalGroup({ ip: displayIp, users: clusterUsersList })}
                                       className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-[11px] font-mono font-bold transition-all ${
                                         cluster.count >= 2
-                                          ? 'bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-900'
-                                          : 'bg-slate-50 hover:bg-cyan-50 border-slate-200 text-cyan-800'
+                                          ? 'bg-amber-500/12 hover:bg-amber-100 border-amber-500/35 text-amber-400'
+                                          : 'bg-[#111117] hover:bg-violet-500/18 border-white/[0.09] text-violet-400'
                                       }`}
                                       title="Click to inspect all accounts sharing this IP"
                                     >
@@ -3976,12 +3995,12 @@ export const Admin: React.FC = () => {
             });
             return (
               <div className="space-y-4">
-                <div className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h3 className="text-sm font-black text-slate-900">
+                    <h3 className="text-sm font-black text-zinc-100">
                       {targetRole === 'LEADER' ? 'Leader Accounts Directory' : 'Agent Accounts Directory'} ({roleRows.length})
                     </h3>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
+                    <p className="text-[11px] text-zinc-400 mt-0.5">
                       Assign or change user roles to {targetRole} from any user&apos;s Control modal or switch directly below.
                     </p>
                   </div>
@@ -3993,16 +4012,16 @@ export const Admin: React.FC = () => {
                         value={userSearch}
                         onChange={(e) => setUserSearch(e.target.value)}
                         placeholder={`Search ${targetRole} UID, phone, name...`}
-                        className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 outline-none focus:border-cyan-400"
+                        className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-xs text-zinc-100 outline-none focus:border-cyan-400"
                       />
                     </div>
                   </div>
                 </div>
 
-                <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+                <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl overflow-hidden">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
-                      <thead className="bg-slate-50 text-[10px] font-black text-slate-500 uppercase tracking-wider border-b border-slate-200">
+                      <thead className="bg-[#111117] text-[10px] font-black text-zinc-400 uppercase tracking-wider border-b border-white/[0.09]">
                         <tr>
                           <th className="px-4 py-3">UID &amp; NAME</th>
                           <th className="px-4 py-3">NUMBER</th>
@@ -4013,10 +4032,10 @@ export const Admin: React.FC = () => {
                           <th className="px-4 py-3 text-right">ACTION</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-200">
+                      <tbody className="divide-y divide-white/[0.08]">
                         {roleRows.length === 0 ? (
                           <tr>
-                            <td colSpan={7} className="py-10 text-center text-slate-500">
+                            <td colSpan={7} className="py-10 text-center text-zinc-400">
                               No {targetRole} accounts yet. Open any user in All Users → Control → ASSIGN ROLE → {targetRole}.
                             </td>
                           </tr>
@@ -4028,33 +4047,33 @@ export const Admin: React.FC = () => {
                             const clusterUsersList =
                               (displayIp !== 'Unknown' ? effectiveIpReport.ipBuckets.get(displayIp) : undefined) || [u];
                             return (
-                              <tr key={u.id} className="hover:bg-slate-50">
+                              <tr key={u.id} className="hover:bg-white/[0.06]">
                                 <td className="px-4 py-3">
-                                  <div className="font-mono font-black text-slate-900">{u.uid}</div>
-                                  <div className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
+                                  <div className="font-mono font-black text-zinc-100">{u.uid}</div>
+                                  <div className="text-[11px] font-bold text-zinc-300 flex items-center gap-1.5">
                                     <span>{u.nickname}</span>
                                     <span
                                       className={`px-1.5 py-0.2 rounded text-[9px] font-black ${
                                         targetRole === 'LEADER'
-                                          ? 'bg-purple-50 text-purple-700 border border-purple-200'
-                                          : 'bg-cyan-50 text-cyan-700 border border-cyan-200'
+                                          ? 'bg-violet-500/12 text-violet-300 border border-violet-500/28'
+                                          : 'bg-violet-500/12 text-violet-400 border border-violet-500/28'
                                       }`}
                                     >
                                       {targetRole}
                                     </span>
                                   </div>
                                 </td>
-                                <td className="px-4 py-3 font-mono font-bold text-slate-700">{u.phone || u.email || '—'}</td>
-                                <td className="px-4 py-3 font-mono font-black text-emerald-700">
+                                <td className="px-4 py-3 font-mono font-bold text-zinc-300">{u.phone || u.email || '—'}</td>
+                                <td className="px-4 py-3 font-mono font-black text-emerald-400">
                                   ৳{(depAudit?.todayDepositAmount || 0).toLocaleString()}
                                 </td>
-                                <td className="px-4 py-3 font-mono text-slate-700">
-                                  <div className="font-black text-cyan-700">
+                                <td className="px-4 py-3 font-mono text-zinc-300">
+                                  <div className="font-black text-violet-400">
                                     ৳{(depAudit?.lastDepositAmount || 0).toLocaleString()}
                                   </div>
-                                  <div className="text-[10px] text-slate-500">{depAudit?.lastDepositTime || '—'}</div>
+                                  <div className="text-[10px] text-zinc-400">{depAudit?.lastDepositTime || '—'}</div>
                                 </td>
-                                <td className="px-4 py-3 font-mono font-black text-slate-900">
+                                <td className="px-4 py-3 font-mono font-black text-zinc-100">
                                   ৳{Number(u.balance || 0).toFixed(2)}
                                 </td>
                                 <td className="px-4 py-3">
@@ -4064,8 +4083,8 @@ export const Admin: React.FC = () => {
                                       onClick={() => setSameIpModalGroup({ ip: displayIp, users: clusterUsersList })}
                                       className={`px-2 py-1 rounded-lg border font-mono text-[11px] font-bold ${
                                         cluster.count >= 2
-                                          ? 'bg-amber-50 border-amber-300 text-amber-900'
-                                          : 'bg-slate-50 border-slate-200 text-cyan-800'
+                                          ? 'bg-amber-500/12 border-amber-500/35 text-amber-400'
+                                          : 'bg-[#111117] border-white/[0.09] text-violet-400'
                                       }`}
                                     >
                                       {displayIp} {cluster.count >= 2 ? `(${cluster.count} IDs)` : ''}
@@ -4079,7 +4098,7 @@ export const Admin: React.FC = () => {
                                     <button
                                       type="button"
                                       onClick={() => adminUpdateUserRole(u.id, 'USER')}
-                                      className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 text-[10px] font-black border border-slate-200"
+                                      className="px-2 py-1 rounded-lg bg-[#16161F] hover:bg-rose-500/18 text-zinc-300 hover:text-rose-700 text-[10px] font-black border border-white/[0.09]"
                                     >
                                       Set USER
                                     </button>
@@ -4107,20 +4126,20 @@ export const Admin: React.FC = () => {
           {/* ---------------- SAME IP MULTI-ACCOUNT MONITOR TAB ---------------- */}
           {navTab === 'same_ip' && (
             <div className="space-y-4">
-              <div className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
+                  <h3 className="text-sm font-black text-zinc-100 flex items-center gap-2">
                     <ShieldAlert className="w-4 h-4 text-amber-600" />
                     <span>Same-IP Account Clusters ({effectiveIpReport.multiIpGroups.length})</span>
                   </h3>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
+                  <p className="text-[11px] text-zinc-400 mt-0.5">
                     Click any IP cluster below to inspect every linked ID, deposit totals, balance, or ban all accounts on that IP.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => fetchIpSecurityReport()}
-                  className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black flex items-center gap-1.5"
+                  className="px-3 py-1.5 rounded-xl bg-[#16161F] hover:bg-white/[0.12] text-zinc-300 text-xs font-black flex items-center gap-1.5"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isLoadingIpReport ? 'animate-spin' : ''}`} />
                   <span>Sync IPs</span>
@@ -4128,7 +4147,7 @@ export const Admin: React.FC = () => {
               </div>
 
               {effectiveIpReport.multiIpGroups.length === 0 ? (
-                <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center text-xs text-slate-500">
+                <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-10 text-center text-xs text-zinc-400">
                   No shared-IP clusters detected yet.
                 </div>
               ) : (
@@ -4136,19 +4155,19 @@ export const Admin: React.FC = () => {
                   {effectiveIpReport.multiIpGroups.map((grp) => (
                     <div
                       key={grp.ip}
-                      className="bg-white border border-amber-200 rounded-2xl p-4 space-y-3 shadow-2xs"
+                      className="bg-[#0D0D12] border border-amber-500/30 rounded-2xl p-4 space-y-3 shadow-2xs"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <div className="font-mono font-black text-sm text-slate-900 flex items-center gap-2">
+                          <div className="font-mono font-black text-sm text-zinc-100 flex items-center gap-2">
                             <Globe className="w-4 h-4 text-amber-600" />
                             <span>{grp.ip}</span>
                           </div>
-                          <div className="text-[11px] text-slate-500 mt-0.5">
+                          <div className="text-[11px] text-zinc-400 mt-0.5">
                             {grp.country || 'Unknown Country'} {grp.isp ? `• ${grp.isp}` : ''}
                           </div>
                         </div>
-                        <span className="px-2.5 py-1 rounded-lg bg-amber-100 border border-amber-300 text-amber-900 text-xs font-black tabular-nums">
+                        <span className="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-500/35 text-amber-400 text-xs font-black tabular-nums">
                           {grp.count} IDs
                         </span>
                       </div>
@@ -4161,8 +4180,8 @@ export const Admin: React.FC = () => {
                             onClick={() => handleInspectSecurityUser(cu)}
                             className={`px-2 py-1 rounded-lg text-[10px] font-mono font-bold border ${
                               cu.isBanned
-                                ? 'bg-rose-50 border-rose-200 text-rose-700 line-through'
-                                : 'bg-slate-50 hover:bg-cyan-50 border-slate-200 text-slate-800'
+                                ? 'bg-rose-500/12 border-rose-500/30 text-rose-400 line-through'
+                                : 'bg-[#111117] hover:bg-violet-500/18 border-white/[0.09] text-zinc-100'
                             }`}
                           >
                             {cu.uid || cu.id} · {cu.phone || cu.nickname}
@@ -4170,7 +4189,7 @@ export const Admin: React.FC = () => {
                         ))}
                       </div>
 
-                      <div className="flex items-center justify-end gap-2 pt-1 border-t border-slate-100">
+                      <div className="flex items-center justify-end gap-2 pt-1 border-t border-white/[0.06]">
                         <button
                           type="button"
                           onClick={() => setSameIpModalGroup({ ip: grp.ip, users: grp.users })}
@@ -4189,19 +4208,19 @@ export const Admin: React.FC = () => {
           {/* ---------------- 3. GAMES MANAGEMENT ---------------- */}
           {navTab === 'games' && (
             <div className="space-y-4">
-              <div className="bg-white border border-slate-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3 flex-1">
                   <div className="relative flex-1 max-w-xs">
-                    <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       value={gameSearch}
                       onChange={(e) => setGameSearch(e.target.value)}
                       placeholder="Search game..."
-                      className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 outline-none focus:border-cyan-400"
+                      className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-xs text-zinc-100 outline-none focus:border-cyan-400"
                     />
                   </div>
-                  <span className="text-xs text-slate-500 font-mono">{filteredGames.length} games</span>
+                  <span className="text-xs text-zinc-400 font-mono">{filteredGames.length} games</span>
                 </div>
 
                 <button
@@ -4227,14 +4246,14 @@ export const Admin: React.FC = () => {
               </div>
 
               {/* 1-Click Homepage Section Visibility Controller (OFF hides completely) */}
-              <div className="bg-white border border-cyan-200 rounded-2xl p-4 space-y-3">
+              <div className="bg-[#0D0D12] border border-violet-500/28 rounded-2xl p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-xs font-black text-cyan-800 uppercase tracking-wider flex items-center gap-1.5">
-                      <Power className="w-4 h-4 text-cyan-700" />
+                    <h3 className="text-xs font-black text-violet-400 uppercase tracking-wider flex items-center gap-1.5">
+                      <Power className="w-4 h-4 text-violet-400" />
                       <span>1-Click Homepage Games &amp; Sections Visibility</span>
                     </h3>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
+                    <p className="text-[11px] text-zinc-400 mt-0.5">
                       Turn any item OFF to hide it completely across Home and Lobbies immediately.
                     </p>
                   </div>
@@ -4267,8 +4286,8 @@ export const Admin: React.FC = () => {
                         }}
                         className={`p-2.5 rounded-xl border text-left flex items-center justify-between gap-2 transition-all active:scale-98 ${
                           isOn
-                            ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900'
-                            : 'bg-rose-50 border-rose-200 text-rose-800'
+                            ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
+                            : 'bg-rose-500/12 border-rose-500/30 text-rose-400'
                         }`}
                       >
                         <span className="text-[11px] font-black truncate">{sec.label}</span>
@@ -4285,10 +4304,10 @@ export const Admin: React.FC = () => {
                 </div>
               </div>
 
-              <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+              <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50 text-[10px] font-black text-slate-500 uppercase tracking-wider border-b border-slate-200">
+                    <thead className="bg-[#111117] text-[10px] font-black text-zinc-400 uppercase tracking-wider border-b border-white/[0.09]">
                       <tr>
                         <th className="px-4 py-3">LOGO</th>
                         <th className="px-4 py-3">NAME</th>
@@ -4298,13 +4317,13 @@ export const Admin: React.FC = () => {
                         <th className="px-4 py-3 text-right">ACTIONS</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-200">
+                    <tbody className="divide-y divide-white/[0.08]">
                       {filteredGames.map((g) => {
                         const thumbUrl = resolveGamePosterImage(g.id, g.slug, g.imageUrl);
                         return (
-                        <tr key={g.id} className="hover:bg-slate-50">
+                        <tr key={g.id} className="hover:bg-white/[0.06]">
                           <td className="px-4 py-3">
-                            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-50 to-teal-50 border border-slate-200 flex items-center justify-center overflow-hidden font-black text-xs text-slate-900">
+                            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#161026] to-[#140E24] border border-white/[0.09] flex items-center justify-center overflow-hidden font-black text-xs text-zinc-100">
                               {thumbUrl ? (
                                 <img src={thumbUrl} alt={g.title} className="w-full h-full object-cover" />
                               ) : (
@@ -4313,11 +4332,11 @@ export const Admin: React.FC = () => {
                             </div>
                           </td>
                           <td className="px-4 py-3">
-                            <div className="font-bold text-slate-900">{g.title}</div>
-                            <div className="text-[10px] text-slate-500 font-mono">/{g.slug}</div>
+                            <div className="font-bold text-zinc-100">{g.title}</div>
+                            <div className="text-[10px] text-zinc-400 font-mono">/{g.slug}</div>
                           </td>
                           <td className="px-4 py-3">
-                            <span className="px-2.5 py-0.5 rounded-md bg-blue-500/20 text-blue-700 text-[10px] font-bold">
+                            <span className="px-2.5 py-0.5 rounded-md bg-blue-500/20 text-sky-400 text-[10px] font-bold">
                               {g.category}
                             </span>
                           </td>
@@ -4326,14 +4345,14 @@ export const Admin: React.FC = () => {
                               <span
                                 className={`px-2.5 py-0.5 rounded-md text-[10px] font-black ${
                                   g.active
-                                    ? 'bg-emerald-50 border border-emerald-200 text-emerald-600'
-                                    : 'bg-rose-50 border border-rose-200 text-rose-600'
+                                    ? 'bg-emerald-500/12 border border-emerald-500/30 text-emerald-400'
+                                    : 'bg-rose-500/12 border border-rose-500/30 text-rose-400'
                                 }`}
                               >
                                 {g.active ? 'LIVE' : 'OFFLINE'}
                               </span>
                               {g.maintenance && (
-                                <span className="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-black">
+                                <span className="px-2 py-0.5 rounded-md bg-amber-500/12 border border-amber-500/30 text-amber-400 text-[10px] font-black">
                                   MAINT
                                 </span>
                               )}
@@ -4341,11 +4360,11 @@ export const Admin: React.FC = () => {
                           </td>
                           <td className="px-4 py-3">
                             {g.featured ? (
-                              <span className="px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-700 text-[10px] font-black">
+                              <span className="px-2 py-0.5 rounded-md bg-purple-500/20 text-violet-300 text-[10px] font-black">
                                 ★ FEATURED
                               </span>
                             ) : (
-                              <span className="text-slate-600">—</span>
+                              <span className="text-zinc-400">—</span>
                             )}
                           </td>
                           <td className="px-4 py-3 text-right">
@@ -4359,7 +4378,7 @@ export const Admin: React.FC = () => {
                               </button>
                               <button
                                 onClick={() => setEditGameModal({ ...g })}
-                                className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800"
+                                className="p-2 rounded-lg bg-[#16161F] hover:bg-white/[0.12] text-zinc-100"
                                 title="Edit Game"
                               >
                                 <Edit3 className="w-3.5 h-3.5" />
@@ -4374,8 +4393,8 @@ export const Admin: React.FC = () => {
                                 }}
                                 className={`p-2 rounded-lg ${
                                   g.featured
-                                    ? 'bg-cyan-100 text-cyan-700'
-                                    : 'bg-slate-100 text-slate-500 hover:text-slate-900'
+                                    ? 'bg-violet-500/20 text-violet-400'
+                                    : 'bg-[#16161F] text-zinc-400 hover:text-slate-900'
                                 }`}
                                 title="Toggle Featured"
                               >
@@ -4392,7 +4411,7 @@ export const Admin: React.FC = () => {
                                 className={`px-2.5 py-1.5 rounded-lg text-[10px] font-black flex items-center gap-1 ${
                                   g.maintenance
                                     ? 'bg-amber-500 text-white hover:bg-amber-600'
-                                    : 'bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200'
+                                    : 'bg-amber-500/12 text-amber-400 hover:bg-amber-100 border border-amber-500/30'
                                 }`}
                                 title="1-Click Toggle Maintenance"
                               >
@@ -4409,7 +4428,7 @@ export const Admin: React.FC = () => {
                                 }}
                                 className={`px-2.5 py-1.5 rounded-lg text-[10px] font-black flex items-center gap-1 ${
                                   g.active
-                                    ? 'bg-emerald-600/20 hover:bg-rose-100 text-emerald-800 hover:text-rose-700'
+                                    ? 'bg-emerald-600/20 hover:bg-rose-100 text-emerald-400 hover:text-rose-700'
                                     : 'bg-rose-600 text-white hover:bg-emerald-600'
                                 }`}
                                 title="1-Click Turn OFF / ON"
@@ -4423,7 +4442,7 @@ export const Admin: React.FC = () => {
                                   updateAdminSettings({ games: next });
                                   showToast('Game deleted');
                                 }}
-                                className="p-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600"
+                                className="p-2 rounded-lg bg-rose-500/12 hover:bg-rose-100 text-rose-400"
                                 title="Delete Game"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -4457,7 +4476,7 @@ export const Admin: React.FC = () => {
             return (
             <div className="space-y-4">
               {/* Top Game Engine Switcher */}
-              <div className="bg-white border border-slate-200 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-1.5">
                   {engineTabs.map((et) => (
                     <button
@@ -4466,14 +4485,14 @@ export const Admin: React.FC = () => {
                       onClick={() => setEngineTab(et.id)}
                       className={`px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-2 transition-all border ${
                         engineTab === et.id
-                          ? 'bg-gradient-to-r from-[#0891B2] to-[#06B6D4] text-white border-cyan-500 shadow-sm'
-                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-cyan-400'
+                          ? 'bg-gradient-to-r from-[#13131C] to-[#1E1638] text-white border-cyan-500 shadow-sm'
+                          : 'bg-[#111117] text-zinc-300 border-white/[0.09] hover:border-cyan-400'
                       }`}
                     >
                       <span>{et.label}</span>
                       <span
                         className={`px-1.5 py-0.5 rounded text-[10px] font-mono tabular-nums ${
-                          engineTab === et.id ? 'bg-white/20 text-white' : 'bg-white text-cyan-700 border border-slate-200'
+                          engineTab === et.id ? 'bg-white/20 text-white' : 'bg-[#0D0D12] text-violet-400 border border-white/[0.09]'
                         }`}
                       >
                         {et.rem}s
@@ -4484,7 +4503,7 @@ export const Admin: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => syncServerDataNow()}
-                  className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-cyan-700 text-xs font-black flex items-center gap-1.5"
+                  className="px-3 py-2 rounded-xl bg-[#16161F] hover:bg-white/[0.12] text-violet-400 text-xs font-black flex items-center gap-1.5"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   <span>Sync Live Pools</span>
@@ -4494,9 +4513,9 @@ export const Admin: React.FC = () => {
               {engineTab === 'wingo' && (
               <>
               {/* Top Sync Path Card */}
-              <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
-                <div className="text-xs font-black text-cyan-700 tracking-wider">⚡ USER APP SYNC PATH</div>
-                <div className="text-[11px] text-slate-500">
+              <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4 space-y-3">
+                <div className="text-xs font-black text-violet-400 tracking-wider">⚡ USER APP SYNC PATH</div>
+                <div className="text-[11px] text-zinc-400">
                   Live market synchronization for WinGo 30s, 1m, 3m, and 5m. Set instant or queued outcomes below.
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -4504,7 +4523,7 @@ export const Admin: React.FC = () => {
                     type="text"
                     value={wingoSyncPath}
                     onChange={(e) => setWingoSyncPath(e.target.value)}
-                    className="flex-1 min-w-[180px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-900"
+                    className="flex-1 min-w-[180px] px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-xs font-mono text-zinc-100"
                   />
                   <button
                     type="button"
@@ -4529,14 +4548,14 @@ export const Admin: React.FC = () => {
                         showToast('Sync endpoint unreachable');
                       }
                     }}
-                    className="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-500/40 text-emerald-700 text-xs font-black"
+                    className="px-3.5 py-2 rounded-xl bg-emerald-500/12 border border-emerald-500/40 text-emerald-400 text-xs font-black"
                   >
                     TEST WRITE
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowSyncDataModal(true)}
-                    className="px-3.5 py-2 rounded-xl bg-purple-600/20 border border-purple-500/40 text-purple-700 text-xs font-black"
+                    className="px-3.5 py-2 rounded-xl bg-purple-600/20 border border-purple-500/40 text-violet-300 text-xs font-black"
                   >
                     VIEW DATA
                   </button>
@@ -4545,7 +4564,7 @@ export const Admin: React.FC = () => {
                   {['wingo/30s', 'wingo/1m', 'wingo/3m', 'wingo/5m', 'wingo/data'].map((p) => (
                     <span
                       key={p}
-                      className="px-2 py-0.5 rounded bg-cyan-50 border border-blue-800/60 text-cyan-700"
+                      className="px-2 py-0.5 rounded bg-violet-500/12 border border-blue-800/60 text-violet-400"
                     >
                       {p}
                     </span>
@@ -4554,13 +4573,13 @@ export const Admin: React.FC = () => {
               </div>
 
               {/* Mode Selector Bar */}
-              <div className="bg-white border border-slate-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <span className="text-xs font-black text-slate-500">WINGO TYPE:</span>
+                  <span className="text-xs font-black text-zinc-400">WINGO TYPE:</span>
                   <select
                     value={selectedWingoMode}
                     onChange={(e) => setSelectedWingoMode(e.target.value as WinGoMode)}
-                    className="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-900 outline-none"
+                    className="px-3 py-1.5 rounded-xl bg-[#111117] border border-white/[0.09] text-xs font-bold text-zinc-100 outline-none"
                   >
                     <option value="30s">Wingo 30s</option>
                     <option value="1m">Wingo 1 Minute</option>
@@ -4570,29 +4589,29 @@ export const Admin: React.FC = () => {
                   <span
                     className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${
                       forcedSetting === 'AUTO'
-                        ? 'bg-emerald-50 border border-emerald-200 text-emerald-600'
-                        : 'bg-cyan-50 text-cyan-700'
+                        ? 'bg-emerald-500/12 border border-emerald-500/30 text-emerald-400'
+                        : 'bg-violet-500/12 text-violet-400'
                     }`}
                   >
                     {forcedSetting === 'AUTO' ? 'AUTO' : `FORCED: ${forcedSetting}`}
                   </span>
                 </div>
-                <span className="text-xs font-mono text-slate-500">Tick: <AdminLiveClock mode="time" /></span>
+                <span className="text-xs font-mono text-zinc-400">Tick: <AdminLiveClock mode="time" /></span>
               </div>
 
               {/* Dual Column: Force Result Now + Queue Next Result */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 {/* Left: Force Result Now */}
-                <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-4">
+                <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4 space-y-4">
                   <div className="flex items-center justify-between">
-                    <div className="text-xs font-black text-slate-900">⚡ FORCE RESULT NOW</div>
-                    <span className="text-[10px] text-slate-500">Instant Sync to App</span>
+                    <div className="text-xs font-black text-zinc-100">⚡ FORCE RESULT NOW</div>
+                    <span className="text-[10px] text-zinc-400">Instant Sync to App</span>
                   </div>
 
-                  <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex items-center justify-between gap-3">
+                  <div className="bg-[#111117] border border-white/[0.09] rounded-2xl p-4 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <div>
-                        <div className="text-[10px] font-bold text-slate-500 uppercase mb-1">CURRENT RESULT</div>
+                        <div className="text-[10px] font-bold text-zinc-400 uppercase mb-1">CURRENT RESULT</div>
                         <div
                           className={`w-12 h-12 rounded-full flex items-center justify-center text-xl font-black text-white shadow-lg ${getBallBg(
                             latestWingoResult?.number ?? 0
@@ -4602,11 +4621,11 @@ export const Admin: React.FC = () => {
                         </div>
                       </div>
                       <div className="space-y-1">
-                        <div className="text-[10px] font-bold text-slate-500 uppercase">PERIOD ID</div>
-                        <div className="text-sm font-mono font-black text-cyan-700">{activePeriod}</div>
-                        <div className="text-[10px] text-slate-500 font-mono">
+                        <div className="text-[10px] font-bold text-zinc-400 uppercase">PERIOD ID</div>
+                        <div className="text-sm font-mono font-black text-violet-400">{activePeriod}</div>
+                        <div className="text-[10px] text-zinc-400 font-mono">
                           NEXT IN:{' '}
-                          <span className="text-rose-600 font-black">
+                          <span className="text-rose-400 font-black">
                             {String(Math.floor(activeRem / 60)).padStart(2, '0')}:
                             {String(activeRem % 60).padStart(2, '0')}
                           </span>
@@ -4614,9 +4633,9 @@ export const Admin: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="px-3 py-2 rounded-xl bg-purple-50 border border-purple-200 text-center min-w-[72px]">
-                      <div className="text-[9px] font-black text-purple-700 uppercase">QUEUED</div>
-                      <div className="text-sm font-mono font-black text-slate-900 mt-0.5">
+                    <div className="px-3 py-2 rounded-xl bg-violet-500/12 border border-violet-500/28 text-center min-w-[72px]">
+                      <div className="text-[9px] font-black text-violet-300 uppercase">QUEUED</div>
+                      <div className="text-sm font-mono font-black text-zinc-100 mt-0.5">
                         {activeQueue.length > 0 ? activeQueue[0] : '—'}
                       </div>
                     </div>
@@ -4658,7 +4677,7 @@ export const Admin: React.FC = () => {
 
                   {/* Force Exact Number */}
                   <div>
-                    <div className="text-[10px] font-bold text-slate-500 uppercase mb-2">
+                    <div className="text-[10px] font-bold text-zinc-400 uppercase mb-2">
                       FORCE EXACT NUMBER (OR RESET AUTO)
                     </div>
                     <div className="grid grid-cols-5 gap-2">
@@ -4669,7 +4688,7 @@ export const Admin: React.FC = () => {
                           className={`py-2.5 rounded-xl font-mono font-black text-sm border transition-all ${
                             forcedSetting === n
                               ? 'bg-cyan-600 border-cyan-300 text-white shadow-md'
-                              : 'bg-slate-50 border-slate-200 text-slate-800 hover:border-cyan-500'
+                              : 'bg-[#111117] border-white/[0.09] text-zinc-100 hover:border-cyan-500'
                           }`}
                         >
                           {n}
@@ -4680,8 +4699,8 @@ export const Admin: React.FC = () => {
                       onClick={() => handleForceOutcome('AUTO')}
                       className={`mt-2 w-full py-2 rounded-xl font-black text-xs border transition-all ${
                         forcedSetting === 'AUTO'
-                          ? 'bg-emerald-50 border-emerald-500 text-emerald-700'
-                          : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-emerald-500'
+                          ? 'bg-emerald-500/12 border-emerald-500 text-emerald-400'
+                          : 'bg-[#111117] border-white/[0.09] text-zinc-300 hover:border-emerald-500'
                       }`}
                     >
                       ↺ RESET TO AUTO (LEAST-BET / LIVE ENGINE)
@@ -4690,10 +4709,10 @@ export const Admin: React.FC = () => {
                 </div>
 
                 {/* Right: Queue Next Result */}
-                <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-4">
+                <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4 space-y-4">
                   <div className="flex items-center justify-between">
-                    <div className="text-xs font-black text-slate-900">⏱ QUEUE NEXT RESULT</div>
-                    <span className="text-[10px] text-slate-500">Auto Applies on Next Shift</span>
+                    <div className="text-xs font-black text-zinc-100">⏱ QUEUE NEXT RESULT</div>
+                    <span className="text-[10px] text-zinc-400">Auto Applies on Next Shift</span>
                   </div>
 
                   <div className="grid grid-cols-5 gap-2">
@@ -4701,7 +4720,7 @@ export const Admin: React.FC = () => {
                       <button
                         key={n}
                         onClick={() => handleQueueNumber(n)}
-                        className="py-2.5 rounded-xl bg-slate-50 border border-slate-200 hover:border-purple-400 font-mono font-black text-sm text-slate-900 active:scale-95"
+                        className="py-2.5 rounded-xl bg-[#111117] border border-white/[0.09] hover:border-purple-400 font-mono font-black text-sm text-zinc-100 active:scale-95"
                       >
                         {n}
                       </button>
@@ -4709,8 +4728,8 @@ export const Admin: React.FC = () => {
                   </div>
 
                   {activeQueue.length > 0 && (
-                    <div className="p-2.5 rounded-xl bg-purple-50 border border-purple-200 flex flex-wrap items-center gap-1.5">
-                      <span className="text-[10px] font-bold text-purple-700 mr-1">QUEUE:</span>
+                    <div className="p-2.5 rounded-xl bg-violet-500/12 border border-violet-500/28 flex flex-wrap items-center gap-1.5">
+                      <span className="text-[10px] font-bold text-violet-300 mr-1">QUEUE:</span>
                       {activeQueue.map((qNum, i) => (
                         <span
                           key={i}
@@ -4726,14 +4745,14 @@ export const Admin: React.FC = () => {
 
                   <button
                     onClick={handleClearQueue}
-                    className="w-full py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-black"
+                    className="w-full py-2.5 rounded-xl bg-rose-500/12 hover:bg-rose-100 border border-rose-500/30 text-rose-400 text-xs font-black"
                   >
                     ✕ CLEAR QUEUE
                   </button>
 
                   <div className="space-y-3 pt-1">
                     <div>
-                      <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">MODE</label>
+                      <label className="text-[10px] font-bold text-zinc-400 uppercase block mb-1">MODE</label>
                       <select
                         value={forcedSetting === 'AUTO' ? 'Auto' : 'Manual'}
                         onChange={(e) => {
@@ -4743,31 +4762,31 @@ export const Admin: React.FC = () => {
                             handleForceOutcome('GREEN');
                           }
                         }}
-                        className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-900"
+                        className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-xs font-bold text-zinc-100"
                       >
                         <option value="Auto">Auto</option>
                         <option value="Manual">Manual</option>
                       </select>
                     </div>
                     <div>
-                      <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
+                      <label className="text-[10px] font-bold text-zinc-400 uppercase block mb-1">
                         PERIOD (sec)
                       </label>
                       <input
                         type="text"
                         readOnly
                         value={activeMarket?.durationSeconds || 60}
-                        className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono font-bold text-slate-700"
+                        className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-xs font-mono font-bold text-zinc-300"
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">PATTERN</label>
+                      <label className="text-[10px] font-bold text-zinc-400 uppercase block mb-1">PATTERN</label>
                       <input
                         type="text"
                         value={wingoPattern}
                         onChange={(e) => setWingoPattern(e.target.value)}
                         onBlur={() => updateAdminSettings({ wingoPattern })}
-                        className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-900"
+                        className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-xs font-mono text-zinc-100"
                       />
                     </div>
                   </div>
@@ -4809,23 +4828,23 @@ export const Admin: React.FC = () => {
                 const smartLeastNum = getLeastBetWinningNumber(roundBets);
 
                 return (
-                  <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3.5">
+                  <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4 space-y-3.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <div className="text-xs font-black text-cyan-700">
+                        <div className="text-xs font-black text-violet-400">
                           LIVE BET POOL — WINGO {selectedWingoMode.toUpperCase()} (৳{totalRoundPool.toFixed(2)})
                         </div>
-                        <div className="text-[10px] text-slate-500 mt-0.5">
+                        <div className="text-[10px] text-zinc-400 mt-0.5">
                           {roundBets.length} live bets across all mobile devices • Period {activePeriod}
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="px-2.5 py-1 rounded-full bg-cyan-50 text-cyan-700 text-[10px] font-black">
+                        <span className="px-2.5 py-1 rounded-full bg-violet-500/12 text-violet-400 text-[10px] font-black">
                           {totalRoundPool === 0 ? 'Random (৳0 Pool)' : `Smart Least Target: #${smartLeastNum}`}
                         </span>
                         <button
                           onClick={() => syncServerDataNow()}
-                          className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-cyan-700"
+                          className="p-1.5 rounded-lg bg-[#16161F] hover:bg-white/[0.12] text-violet-400"
                           title="Sync Live Bets Now"
                         >
                           <RefreshCw className="w-3.5 h-3.5" />
@@ -4835,35 +4854,35 @@ export const Admin: React.FC = () => {
 
                     {/* Color Pool Breakdown */}
                     <div className="grid grid-cols-3 gap-2 text-xs font-mono">
-                      <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-col">
-                        <span className="text-[10px] font-bold text-emerald-700">GREEN ({greenBets.length})</span>
-                        <span className="font-black text-slate-900 text-sm mt-0.5">৳{greenAmt.toFixed(0)}</span>
+                      <div className="p-2.5 rounded-xl bg-emerald-500/12 border border-emerald-500/30 flex flex-col">
+                        <span className="text-[10px] font-bold text-emerald-400">GREEN ({greenBets.length})</span>
+                        <span className="font-black text-zinc-100 text-sm mt-0.5">৳{greenAmt.toFixed(0)}</span>
                       </div>
-                      <div className="p-2.5 rounded-xl bg-purple-50 border border-purple-200 flex flex-col">
-                        <span className="text-[10px] font-bold text-purple-700">VIOLET ({violetBets.length})</span>
-                        <span className="font-black text-slate-900 text-sm mt-0.5">৳{violetAmt.toFixed(0)}</span>
+                      <div className="p-2.5 rounded-xl bg-violet-500/12 border border-violet-500/28 flex flex-col">
+                        <span className="text-[10px] font-bold text-violet-300">VIOLET ({violetBets.length})</span>
+                        <span className="font-black text-zinc-100 text-sm mt-0.5">৳{violetAmt.toFixed(0)}</span>
                       </div>
-                      <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 flex flex-col">
-                        <span className="text-[10px] font-bold text-rose-700">RED ({redBets.length})</span>
-                        <span className="font-black text-slate-900 text-sm mt-0.5">৳{redAmt.toFixed(0)}</span>
+                      <div className="p-2.5 rounded-xl bg-rose-500/12 border border-rose-500/30 flex flex-col">
+                        <span className="text-[10px] font-bold text-rose-400">RED ({redBets.length})</span>
+                        <span className="font-black text-zinc-100 text-sm mt-0.5">৳{redAmt.toFixed(0)}</span>
                       </div>
                     </div>
 
                     {/* Big / Small Pool Breakdown */}
                     <div className="grid grid-cols-2 gap-2 text-xs font-mono">
-                      <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center">
-                        <span className="text-cyan-700 font-bold">BIG 5-9 ({bigBets.length})</span>
-                        <span className="font-black text-slate-900">৳{bigAmt.toFixed(0)}</span>
+                      <div className="p-2.5 rounded-xl bg-[#111117] border border-white/[0.09] flex justify-between items-center">
+                        <span className="text-violet-400 font-bold">BIG 5-9 ({bigBets.length})</span>
+                        <span className="font-black text-zinc-100">৳{bigAmt.toFixed(0)}</span>
                       </div>
-                      <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center">
-                        <span className="text-cyan-700 font-bold">SMALL 0-4 ({smallBets.length})</span>
-                        <span className="font-black text-slate-900">৳{smallAmt.toFixed(0)}</span>
+                      <div className="p-2.5 rounded-xl bg-[#111117] border border-white/[0.09] flex justify-between items-center">
+                        <span className="text-violet-400 font-bold">SMALL 0-4 ({smallBets.length})</span>
+                        <span className="font-black text-zinc-100">৳{smallAmt.toFixed(0)}</span>
                       </div>
                     </div>
 
                     {/* Numbers 0-9 Breakdown (Click any number to Force Result) */}
                     <div>
-                      <div className="text-[10px] font-bold text-slate-500 uppercase mb-1.5">
+                      <div className="text-[10px] font-bold text-zinc-400 uppercase mb-1.5">
                         NUMBERS 0-9 WAGERED (CLICK TO FORCE)
                       </div>
                       <div className="grid grid-cols-5 sm:grid-cols-10 gap-1.5 text-center font-mono">
@@ -4873,15 +4892,15 @@ export const Admin: React.FC = () => {
                             onClick={() => handleForceOutcome(n)}
                             className={`p-2 rounded-xl border transition-all active:scale-95 ${
                               forcedSetting === n
-                                ? 'bg-cyan-50 border-cyan-400'
+                                ? 'bg-violet-500/12 border-cyan-400'
                                 : n === smartLeastNum && totalRoundPool > 0
-                                ? 'bg-cyan-50 border-cyan-500'
-                                : 'bg-slate-50 border-slate-200 hover:border-slate-600'
+                                ? 'bg-violet-500/12 border-cyan-500'
+                                : 'bg-[#111117] border-white/[0.09] hover:border-slate-600'
                             }`}
                           >
-                            <div className="font-black text-slate-900">{n}</div>
-                            <div className="text-[10px] text-cyan-700 font-bold">৳{numAmounts[n]?.amount || 0}</div>
-                            <div className="text-[9px] text-slate-500">{numAmounts[n]?.count || 0}x</div>
+                            <div className="font-black text-zinc-100">{n}</div>
+                            <div className="text-[10px] text-violet-400 font-bold">৳{numAmounts[n]?.amount || 0}</div>
+                            <div className="text-[9px] text-zinc-400">{numAmounts[n]?.count || 0}x</div>
                           </button>
                         ))}
                       </div>
@@ -4889,23 +4908,23 @@ export const Admin: React.FC = () => {
 
                     {/* Live Mobile Bettors Feed */}
                     {roundBets.length > 0 && (
-                      <div className="pt-2 border-t border-slate-200 space-y-1.5 max-h-48 overflow-y-auto">
-                        <div className="text-[10px] font-bold text-slate-500 uppercase">
+                      <div className="pt-2 border-t border-white/[0.09] space-y-1.5 max-h-48 overflow-y-auto">
+                        <div className="text-[10px] font-bold text-zinc-400 uppercase">
                           ACTIVE MOBILE BETS ({roundBets.length})
                         </div>
                         {roundBets.map((rb) => (
                           <div
                             key={rb.id}
-                            className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs"
+                            className="px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] flex items-center justify-between text-xs"
                           >
                             <div className="min-w-0">
-                              <span className="font-bold text-slate-900">{rb.userPhone || rb.nickname || 'Player'}</span>
-                              <span className="mx-1.5 text-slate-600">•</span>
-                              <span className="font-black uppercase text-cyan-700">
+                              <span className="font-bold text-zinc-100">{rb.userPhone || rb.nickname || 'Player'}</span>
+                              <span className="mx-1.5 text-zinc-400">•</span>
+                              <span className="font-black uppercase text-violet-400">
                                 {rb.type}: {String(rb.value).toUpperCase()}
                               </span>
                             </div>
-                            <div className="font-mono font-black text-cyan-700 flex-shrink-0">
+                            <div className="font-mono font-black text-violet-400 flex-shrink-0">
                               ৳{rb.totalAmount.toFixed(0)}
                             </div>
                           </div>
@@ -4968,13 +4987,13 @@ export const Admin: React.FC = () => {
 
                 return (
                   <div className="space-y-4">
-                    <div className="bg-white border border-slate-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+                    <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-3 flex-wrap">
-                        <span className="text-xs font-black text-slate-500">DESHI WINGO TYPE:</span>
+                        <span className="text-xs font-black text-zinc-400">DESHI WINGO TYPE:</span>
                         <select
                           value={selectedEwiMode}
                           onChange={(e) => setSelectedEwiMode(e.target.value as EwiWingoMode)}
-                          className="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-900 outline-none"
+                          className="px-3 py-1.5 rounded-xl bg-[#111117] border border-white/[0.09] text-xs font-bold text-zinc-100 outline-none"
                         >
                           <option value="15s">Deshi WinGo 15s</option>
                           <option value="30s">Deshi WinGo 30s</option>
@@ -4984,46 +5003,46 @@ export const Admin: React.FC = () => {
                         <span
                           className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${
                             forcedEwi === 'AUTO'
-                              ? 'bg-emerald-50 border border-emerald-200 text-emerald-600'
-                              : 'bg-cyan-50 text-cyan-700'
+                              ? 'bg-emerald-500/12 border border-emerald-500/30 text-emerald-400'
+                              : 'bg-violet-500/12 text-violet-400'
                           }`}
                         >
                           {forcedEwi === 'AUTO' ? 'AUTO' : `FORCED: ${forcedEwi}`}
                         </span>
                       </div>
-                      <span className="text-xs font-mono text-slate-500">Tick: <AdminLiveClock mode="time" /></span>
+                      <span className="text-xs font-mono text-zinc-400">Tick: <AdminLiveClock mode="time" /></span>
                     </div>
 
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                      <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-4">
+                      <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4 space-y-4">
                         <div className="flex items-center justify-between">
-                          <div className="text-xs font-black text-slate-900">⚡ FORCE RESULT NOW (DESHI WINGO)</div>
-                          <span className="text-[10px] text-slate-500">Instant Sync to App</span>
+                          <div className="text-xs font-black text-zinc-100">⚡ FORCE RESULT NOW (DESHI WINGO)</div>
+                          <span className="text-[10px] text-zinc-400">Instant Sync to App</span>
                         </div>
 
-                        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex items-center justify-between gap-3">
+                        <div className="bg-[#111117] border border-white/[0.09] rounded-2xl p-4 flex items-center justify-between gap-3">
                           <div className="flex items-center gap-3">
                             <div>
-                              <div className="text-[10px] font-bold text-slate-500 uppercase mb-1">LAST RESULT</div>
+                              <div className="text-[10px] font-bold text-zinc-400 uppercase mb-1">LAST RESULT</div>
                               <div className={`w-12 h-12 rounded-full flex items-center justify-center text-xl font-black text-white shadow-lg ${getBallBg(latestNum)}`}>
                                 {latestNum}
                               </div>
                             </div>
                             <div className="space-y-1">
-                              <div className="text-[10px] font-bold text-slate-500 uppercase">PERIOD ID</div>
-                              <div className="text-sm font-mono font-black text-cyan-700">{ewiInfo.period}</div>
-                              <div className="text-[10px] text-slate-500 font-mono">
+                              <div className="text-[10px] font-bold text-zinc-400 uppercase">PERIOD ID</div>
+                              <div className="text-sm font-mono font-black text-violet-400">{ewiInfo.period}</div>
+                              <div className="text-[10px] text-zinc-400 font-mono">
                                 NEXT IN:{' '}
-                                <span className="text-rose-600 font-black tabular-nums">
+                                <span className="text-rose-400 font-black tabular-nums">
                                   {String(Math.floor(ewiInfo.timeRemaining / 60)).padStart(2, '0')}:
                                   {String(ewiInfo.timeRemaining % 60).padStart(2, '0')}
                                 </span>
                               </div>
                             </div>
                           </div>
-                          <div className="px-3 py-2 rounded-xl bg-purple-50 border border-purple-200 text-center min-w-[72px]">
-                            <div className="text-[9px] font-black text-purple-700 uppercase">QUEUED</div>
-                            <div className="text-sm font-mono font-black text-slate-900 mt-0.5">
+                          <div className="px-3 py-2 rounded-xl bg-violet-500/12 border border-violet-500/28 text-center min-w-[72px]">
+                            <div className="text-[9px] font-black text-violet-300 uppercase">QUEUED</div>
+                            <div className="text-sm font-mono font-black text-zinc-100 mt-0.5">
                               {ewiQueue.length > 0 ? ewiQueue[0] : '—'}
                             </div>
                           </div>
@@ -5051,7 +5070,7 @@ export const Admin: React.FC = () => {
                         </div>
 
                         <div>
-                          <div className="text-[10px] font-bold text-slate-500 uppercase mb-2">FORCE EXACT NUMBER (0-9)</div>
+                          <div className="text-[10px] font-bold text-zinc-400 uppercase mb-2">FORCE EXACT NUMBER (0-9)</div>
                           <div className="grid grid-cols-5 gap-2">
                             {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
                               <button
@@ -5060,7 +5079,7 @@ export const Admin: React.FC = () => {
                                 className={`py-2.5 rounded-xl font-mono font-black text-sm border transition-all ${
                                   forcedEwi === n
                                     ? 'bg-cyan-600 border-cyan-300 text-white shadow-md'
-                                    : 'bg-slate-50 border-slate-200 text-slate-800 hover:border-cyan-500'
+                                    : 'bg-[#111117] border-white/[0.09] text-zinc-100 hover:border-cyan-500'
                                 }`}
                               >
                                 {n}
@@ -5071,8 +5090,8 @@ export const Admin: React.FC = () => {
                             onClick={() => handleForceEwiWingo('AUTO')}
                             className={`mt-2 w-full py-2 rounded-xl font-black text-xs border transition-all ${
                               forcedEwi === 'AUTO'
-                                ? 'bg-emerald-50 border-emerald-500 text-emerald-700'
-                                : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-emerald-500'
+                                ? 'bg-emerald-500/12 border-emerald-500 text-emerald-400'
+                                : 'bg-[#111117] border-white/[0.09] text-zinc-300 hover:border-emerald-500'
                             }`}
                           >
                             ↺ RESET TO AUTO ({ctrlEwiWingo})
@@ -5080,25 +5099,25 @@ export const Admin: React.FC = () => {
                         </div>
                       </div>
 
-                      <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-4">
+                      <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4 space-y-4">
                         <div className="flex items-center justify-between">
-                          <div className="text-xs font-black text-slate-900">⏱ QUEUE NEXT RESULT (DESHI WINGO)</div>
-                          <span className="text-[10px] text-slate-500">Auto Consumes Next Round</span>
+                          <div className="text-xs font-black text-zinc-100">⏱ QUEUE NEXT RESULT (DESHI WINGO)</div>
+                          <span className="text-[10px] text-zinc-400">Auto Consumes Next Round</span>
                         </div>
                         <div className="grid grid-cols-5 gap-2">
                           {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
                             <button
                               key={n}
                               onClick={() => handleQueueEwiWingo(n)}
-                              className="py-2.5 rounded-xl bg-slate-50 border border-slate-200 hover:border-purple-400 font-mono font-black text-sm text-slate-900 active:scale-95"
+                              className="py-2.5 rounded-xl bg-[#111117] border border-white/[0.09] hover:border-purple-400 font-mono font-black text-sm text-zinc-100 active:scale-95"
                             >
                               {n}
                             </button>
                           ))}
                         </div>
                         {ewiQueue.length > 0 && (
-                          <div className="p-2.5 rounded-xl bg-purple-50 border border-purple-200 flex flex-wrap items-center gap-1.5">
-                            <span className="text-[10px] font-bold text-purple-700 mr-1">QUEUE:</span>
+                          <div className="p-2.5 rounded-xl bg-violet-500/12 border border-violet-500/28 flex flex-wrap items-center gap-1.5">
+                            <span className="text-[10px] font-bold text-violet-300 mr-1">QUEUE:</span>
                             {ewiQueue.map((qNum, i) => (
                               <span
                                 key={i}
@@ -5111,88 +5130,88 @@ export const Admin: React.FC = () => {
                         )}
                         <button
                           onClick={handleClearEwiWingoQueue}
-                          className="w-full py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-black"
+                          className="w-full py-2.5 rounded-xl bg-rose-500/12 hover:bg-rose-100 border border-rose-500/30 text-rose-400 text-xs font-black"
                         >
                           ✕ CLEAR QUEUE
                         </button>
-                        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 space-y-1">
-                          <div className="font-black text-slate-800">Active Control Strategy: {ctrlEwiWingo}</div>
+                        <div className="p-3 rounded-xl bg-[#111117] border border-white/[0.09] text-[11px] text-zinc-400 space-y-1">
+                          <div className="font-black text-zinc-100">Active Control Strategy: {ctrlEwiWingo}</div>
                           <div>Round Duration: {ewiInfo.durationSeconds}s • Color meta: {getEwiWingoNumberMeta(latestNum).color.toUpperCase()} ({getEwiWingoNumberMeta(latestNum).size.toUpperCase()})</div>
                         </div>
                       </div>
                     </div>
 
-                    <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3.5">
+                    <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4 space-y-3.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <div className="text-xs font-black text-cyan-700">
+                          <div className="text-xs font-black text-violet-400">
                             LIVE BET POOL — DESHI WINGO {selectedEwiMode.toUpperCase()} (৳{totalPoolAmt.toFixed(2)})
                           </div>
-                          <div className="text-[10px] text-slate-500 mt-0.5">
+                          <div className="text-[10px] text-zinc-400 mt-0.5">
                             {Math.max(Number(poolEntry?.betCount || 0), roundBets.length)} live bets • Period {ewiInfo.period}
                           </div>
                         </div>
-                        <span className="px-2.5 py-1 rounded-full bg-cyan-50 text-cyan-700 text-[10px] font-black">
+                        <span className="px-2.5 py-1 rounded-full bg-violet-500/12 text-violet-400 text-[10px] font-black">
                           {totalPoolAmt === 0 ? 'Random (৳0 Pool)' : `Lowest Number: #${leastNum}`}
                         </span>
                       </div>
 
                       <div className="grid grid-cols-3 gap-2 text-xs font-mono">
-                        <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-col">
-                          <span className="text-[10px] font-bold text-emerald-700">GREEN ({greenStat.count})</span>
-                          <span className="font-black text-slate-900 text-sm mt-0.5">৳{greenStat.amount.toFixed(0)}</span>
+                        <div className="p-2.5 rounded-xl bg-emerald-500/12 border border-emerald-500/30 flex flex-col">
+                          <span className="text-[10px] font-bold text-emerald-400">GREEN ({greenStat.count})</span>
+                          <span className="font-black text-zinc-100 text-sm mt-0.5">৳{greenStat.amount.toFixed(0)}</span>
                         </div>
-                        <div className="p-2.5 rounded-xl bg-purple-50 border border-purple-200 flex flex-col">
-                          <span className="text-[10px] font-bold text-purple-700">VIOLET ({violetStat.count})</span>
-                          <span className="font-black text-slate-900 text-sm mt-0.5">৳{violetStat.amount.toFixed(0)}</span>
+                        <div className="p-2.5 rounded-xl bg-violet-500/12 border border-violet-500/28 flex flex-col">
+                          <span className="text-[10px] font-bold text-violet-300">VIOLET ({violetStat.count})</span>
+                          <span className="font-black text-zinc-100 text-sm mt-0.5">৳{violetStat.amount.toFixed(0)}</span>
                         </div>
-                        <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 flex flex-col">
-                          <span className="text-[10px] font-bold text-rose-700">RED ({redStat.count})</span>
-                          <span className="font-black text-slate-900 text-sm mt-0.5">৳{redStat.amount.toFixed(0)}</span>
+                        <div className="p-2.5 rounded-xl bg-rose-500/12 border border-rose-500/30 flex flex-col">
+                          <span className="text-[10px] font-bold text-rose-400">RED ({redStat.count})</span>
+                          <span className="font-black text-zinc-100 text-sm mt-0.5">৳{redStat.amount.toFixed(0)}</span>
                         </div>
                       </div>
 
                       <div className="grid grid-cols-2 gap-2 text-xs font-mono">
-                        <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center">
-                          <span className="text-cyan-700 font-bold">BIG 5-9 ({bigStat.count})</span>
-                          <span className="font-black text-slate-900">৳{bigStat.amount.toFixed(0)}</span>
+                        <div className="p-2.5 rounded-xl bg-[#111117] border border-white/[0.09] flex justify-between items-center">
+                          <span className="text-violet-400 font-bold">BIG 5-9 ({bigStat.count})</span>
+                          <span className="font-black text-zinc-100">৳{bigStat.amount.toFixed(0)}</span>
                         </div>
-                        <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center">
-                          <span className="text-cyan-700 font-bold">SMALL 0-4 ({smallStat.count})</span>
-                          <span className="font-black text-slate-900">৳{smallStat.amount.toFixed(0)}</span>
+                        <div className="p-2.5 rounded-xl bg-[#111117] border border-white/[0.09] flex justify-between items-center">
+                          <span className="text-violet-400 font-bold">SMALL 0-4 ({smallStat.count})</span>
+                          <span className="font-black text-zinc-100">৳{smallStat.amount.toFixed(0)}</span>
                         </div>
                       </div>
 
                       <div>
-                        <div className="text-[10px] font-bold text-slate-500 uppercase mb-1.5">NUMBERS 0-9 WAGERED (CLICK TO FORCE)</div>
+                        <div className="text-[10px] font-bold text-zinc-400 uppercase mb-1.5">NUMBERS 0-9 WAGERED (CLICK TO FORCE)</div>
                         <div className="grid grid-cols-5 sm:grid-cols-10 gap-1.5 text-center font-mono">
                           {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
                             <button
                               key={n}
                               onClick={() => handleForceEwiWingo(n)}
                               className={`p-2 rounded-xl border transition-all active:scale-95 ${
-                                forcedEwi === n ? 'bg-cyan-50 border-cyan-400' : 'bg-slate-50 border-slate-200 hover:border-cyan-500'
+                                forcedEwi === n ? 'bg-violet-500/12 border-cyan-400' : 'bg-[#111117] border-white/[0.09] hover:border-cyan-500'
                               }`}
                             >
-                              <div className="font-black text-slate-900">{n}</div>
-                              <div className="text-[10px] text-cyan-700 font-bold">৳{numStats[n].amount.toFixed(0)}</div>
-                              <div className="text-[9px] text-slate-500">{numStats[n].count}x</div>
+                              <div className="font-black text-zinc-100">{n}</div>
+                              <div className="text-[10px] text-violet-400 font-bold">৳{numStats[n].amount.toFixed(0)}</div>
+                              <div className="text-[9px] text-zinc-400">{numStats[n].count}x</div>
                             </button>
                           ))}
                         </div>
                       </div>
 
                       {roundBets.length > 0 && (
-                        <div className="pt-2 border-t border-slate-200 space-y-1.5 max-h-48 overflow-y-auto">
-                          <div className="text-[10px] font-bold text-slate-500 uppercase">ACTIVE MOBILE BETS ({roundBets.length})</div>
+                        <div className="pt-2 border-t border-white/[0.09] space-y-1.5 max-h-48 overflow-y-auto">
+                          <div className="text-[10px] font-bold text-zinc-400 uppercase">ACTIVE MOBILE BETS ({roundBets.length})</div>
                           {roundBets.map((rb) => (
-                            <div key={rb.id} className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
+                            <div key={rb.id} className="px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] flex items-center justify-between text-xs">
                               <div className="min-w-0">
-                                <span className="font-bold text-slate-900">{rb.userPhone || rb.nickname || 'Player'}</span>
-                                <span className="mx-1.5 text-slate-600">•</span>
-                                <span className="font-black uppercase text-cyan-700">{rb.betType}: {rb.selection.toUpperCase()}</span>
+                                <span className="font-bold text-zinc-100">{rb.userPhone || rb.nickname || 'Player'}</span>
+                                <span className="mx-1.5 text-zinc-400">•</span>
+                                <span className="font-black uppercase text-violet-400">{rb.betType}: {rb.selection.toUpperCase()}</span>
                               </div>
-                              <div className="font-mono font-black text-cyan-700 flex-shrink-0">৳{Number(rb.totalAmount).toFixed(0)}</div>
+                              <div className="font-mono font-black text-violet-400 flex-shrink-0">৳{Number(rb.totalAmount).toFixed(0)}</div>
                             </div>
                           ))}
                         </div>
@@ -5252,13 +5271,13 @@ export const Admin: React.FC = () => {
 
                 return (
                   <div className="space-y-4">
-                    <div className="bg-white border border-slate-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+                    <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-3 flex-wrap">
-                        <span className="text-xs font-black text-slate-500">DESHI K3 TYPE:</span>
+                        <span className="text-xs font-black text-zinc-400">DESHI K3 TYPE:</span>
                         <select
                           value={selectedK3Mode}
                           onChange={(e) => setSelectedK3Mode(e.target.value as K3Mode)}
-                          className="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-900 outline-none"
+                          className="px-3 py-1.5 rounded-xl bg-[#111117] border border-white/[0.09] text-xs font-bold text-zinc-100 outline-none"
                         >
                           <option value="1m">Deshi K3 1 Minute</option>
                           <option value="3m">Deshi K3 3 Minutes</option>
@@ -5268,47 +5287,47 @@ export const Admin: React.FC = () => {
                         <span
                           className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${
                             forcedK3 === 'AUTO'
-                              ? 'bg-emerald-50 border border-emerald-200 text-emerald-600'
-                              : 'bg-cyan-50 text-cyan-700'
+                              ? 'bg-emerald-500/12 border border-emerald-500/30 text-emerald-400'
+                              : 'bg-violet-500/12 text-violet-400'
                           }`}
                         >
                           {forcedK3 === 'AUTO' ? 'AUTO' : `FORCED: ${forcedK3}`}
                         </span>
                       </div>
-                      <span className="text-xs font-mono text-slate-500">Tick: <AdminLiveClock mode="time" /></span>
+                      <span className="text-xs font-mono text-zinc-400">Tick: <AdminLiveClock mode="time" /></span>
                     </div>
 
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                      <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-4">
+                      <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4 space-y-4">
                         <div className="flex items-center justify-between">
-                          <div className="text-xs font-black text-slate-900">⚡ FORCE RESULT NOW (DESHI K3)</div>
-                          <span className="text-[10px] text-slate-500">Instant Sync to App</span>
+                          <div className="text-xs font-black text-zinc-100">⚡ FORCE RESULT NOW (DESHI K3)</div>
+                          <span className="text-[10px] text-zinc-400">Instant Sync to App</span>
                         </div>
 
-                        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex items-center justify-between gap-3">
+                        <div className="bg-[#111117] border border-white/[0.09] rounded-2xl p-4 flex items-center justify-between gap-3">
                           <div className="space-y-1">
-                            <div className="text-[10px] font-bold text-slate-500 uppercase">LAST DICE RESULT</div>
+                            <div className="text-[10px] font-bold text-zinc-400 uppercase">LAST DICE RESULT</div>
                             <div className="flex items-center gap-1.5">
                               {lastDice.map((d, idx) => (
                                 <span key={idx} className="w-9 h-9 rounded-xl bg-emerald-600 text-white font-black text-base flex items-center justify-center shadow-sm">
                                   {d}
                                 </span>
                               ))}
-                              <span className="ml-1.5 text-xs font-black text-slate-800">
+                              <span className="ml-1.5 text-xs font-black text-zinc-100">
                                 Sum {lastSum} • {lastSum >= 11 ? 'Big' : 'Small'} • {lastSum % 2 === 0 ? 'Even' : 'Odd'}
                               </span>
                             </div>
-                            <div className="text-xs font-mono font-black text-cyan-700 pt-1">Period: {k3Info.period}</div>
-                            <div className="text-[10px] text-slate-500 font-mono">
+                            <div className="text-xs font-mono font-black text-violet-400 pt-1">Period: {k3Info.period}</div>
+                            <div className="text-[10px] text-zinc-400 font-mono">
                               NEXT IN:{' '}
-                              <span className="text-rose-600 font-black tabular-nums">
+                              <span className="text-rose-400 font-black tabular-nums">
                                 {String(Math.floor(k3Info.rem / 60)).padStart(2, '0')}:{String(k3Info.rem % 60).padStart(2, '0')}
                               </span>
                             </div>
                           </div>
-                          <div className="px-3 py-2 rounded-xl bg-purple-50 border border-purple-200 text-center min-w-[78px]">
-                            <div className="text-[9px] font-black text-purple-700 uppercase">QUEUED</div>
-                            <div className="text-xs font-mono font-black text-slate-900 mt-0.5">
+                          <div className="px-3 py-2 rounded-xl bg-violet-500/12 border border-violet-500/28 text-center min-w-[78px]">
+                            <div className="text-[9px] font-black text-violet-300 uppercase">QUEUED</div>
+                            <div className="text-xs font-mono font-black text-zinc-100 mt-0.5">
                               {k3Queue.length > 0 ? k3Queue[0] : '—'}
                             </div>
                           </div>
@@ -5322,7 +5341,7 @@ export const Admin: React.FC = () => {
                               className={`py-2 rounded-xl font-black text-[11px] border transition-all ${
                                 forcedK3 === preset
                                   ? 'bg-cyan-600 border-cyan-400 text-white shadow-sm'
-                                  : 'bg-slate-50 border-slate-200 text-slate-800 hover:border-cyan-500'
+                                  : 'bg-[#111117] border-white/[0.09] text-zinc-100 hover:border-cyan-500'
                               }`}
                             >
                               {preset}
@@ -5331,7 +5350,7 @@ export const Admin: React.FC = () => {
                         </div>
 
                         <div>
-                          <div className="text-[10px] font-bold text-slate-500 uppercase mb-1.5">EXACT 3-DICE PICKER</div>
+                          <div className="text-[10px] font-bold text-zinc-400 uppercase mb-1.5">EXACT 3-DICE PICKER</div>
                           <div className="flex items-center gap-2">
                             {k3DicePick.map((val, idx) => (
                               <select
@@ -5342,7 +5361,7 @@ export const Admin: React.FC = () => {
                                   next[idx] = Number(e.target.value);
                                   setK3DicePick(next);
                                 }}
-                                className="flex-1 px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono font-black text-sm text-slate-900 text-center"
+                                className="flex-1 px-2.5 py-2 rounded-xl bg-[#111117] border border-white/[0.09] font-mono font-black text-sm text-zinc-100 text-center"
                               >
                                 {[1, 2, 3, 4, 5, 6].map((d) => (
                                   <option key={d} value={d}>D{idx + 1}: {d}</option>
@@ -5363,40 +5382,40 @@ export const Admin: React.FC = () => {
                           onClick={() => handleForceK3('AUTO')}
                           className={`w-full py-2 rounded-xl font-black text-xs border transition-all ${
                             forcedK3 === 'AUTO'
-                              ? 'bg-emerald-50 border-emerald-500 text-emerald-700'
-                              : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-emerald-500'
+                              ? 'bg-emerald-500/12 border-emerald-500 text-emerald-400'
+                              : 'bg-[#111117] border-white/[0.09] text-zinc-300 hover:border-emerald-500'
                           }`}
                         >
                           ↺ RESET TO AUTO ({ctrlK3})
                         </button>
                       </div>
 
-                      <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-4">
+                      <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4 space-y-4">
                         <div className="flex items-center justify-between">
-                          <div className="text-xs font-black text-slate-900">⏱ QUEUE NEXT RESULT (DESHI K3)</div>
-                          <span className="text-[10px] text-slate-500">Auto Consumes Next Round</span>
+                          <div className="text-xs font-black text-zinc-100">⏱ QUEUE NEXT RESULT (DESHI K3)</div>
+                          <span className="text-[10px] text-zinc-400">Auto Consumes Next Round</span>
                         </div>
                         <div className="grid grid-cols-3 gap-2">
                           {['BIG', 'SMALL', 'ODD', 'EVEN', 'TRIPLE'].map((preset) => (
                             <button
                               key={preset}
                               onClick={() => handleQueueK3(preset)}
-                              className="py-2.5 rounded-xl bg-slate-50 border border-slate-200 hover:border-purple-400 font-black text-xs text-slate-900 active:scale-95"
+                              className="py-2.5 rounded-xl bg-[#111117] border border-white/[0.09] hover:border-purple-400 font-black text-xs text-zinc-100 active:scale-95"
                             >
                               + {preset}
                             </button>
                           ))}
                           <button
                             onClick={() => handleQueueK3(k3DicePick.join(','))}
-                            className="py-2.5 rounded-xl bg-purple-50 border border-purple-200 hover:border-purple-400 font-mono font-black text-xs text-purple-800 active:scale-95"
+                            className="py-2.5 rounded-xl bg-violet-500/12 border border-violet-500/28 hover:border-purple-400 font-mono font-black text-xs text-violet-300 active:scale-95"
                           >
                             + [{k3DicePick.join('-')}]
                           </button>
                         </div>
 
                         {k3Queue.length > 0 && (
-                          <div className="p-2.5 rounded-xl bg-purple-50 border border-purple-200 flex flex-wrap items-center gap-1.5">
-                            <span className="text-[10px] font-bold text-purple-700 mr-1">QUEUE:</span>
+                          <div className="p-2.5 rounded-xl bg-violet-500/12 border border-violet-500/28 flex flex-wrap items-center gap-1.5">
+                            <span className="text-[10px] font-bold text-violet-300 mr-1">QUEUE:</span>
                             {k3Queue.map((qItem, i) => (
                               <span key={i} className="px-2 py-0.5 rounded-full bg-purple-600 text-white text-[11px] font-mono font-black">
                                 {qItem}
@@ -5407,89 +5426,89 @@ export const Admin: React.FC = () => {
 
                         <button
                           onClick={handleClearK3Queue}
-                          className="w-full py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-black"
+                          className="w-full py-2.5 rounded-xl bg-rose-500/12 hover:bg-rose-100 border border-rose-500/30 text-rose-400 text-xs font-black"
                         >
                           ✕ CLEAR QUEUE
                         </button>
                       </div>
                     </div>
 
-                    <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3.5">
+                    <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4 space-y-3.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <div className="text-xs font-black text-cyan-700">
+                          <div className="text-xs font-black text-violet-400">
                             LIVE BET POOL — DESHI K3 {selectedK3Mode.toUpperCase()} (৳{totalPoolAmt.toFixed(2)})
                           </div>
-                          <div className="text-[10px] text-slate-500 mt-0.5">
+                          <div className="text-[10px] text-zinc-400 mt-0.5">
                             {Math.max(Number(poolEntry?.betCount || 0), roundBets.length)} live bets • Period {k3Info.period}
                           </div>
                         </div>
                       </div>
 
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono">
-                        <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 flex justify-between items-center">
-                          <span className="font-bold text-amber-700">BIG ({bigSt.count})</span>
-                          <span className="font-black text-slate-900">৳{bigSt.amount.toFixed(0)}</span>
+                        <div className="p-2.5 rounded-xl bg-amber-500/12 border border-amber-500/30 flex justify-between items-center">
+                          <span className="font-bold text-amber-400">BIG ({bigSt.count})</span>
+                          <span className="font-black text-zinc-100">৳{bigSt.amount.toFixed(0)}</span>
                         </div>
-                        <div className="p-2.5 rounded-xl bg-cyan-50 border border-cyan-200 flex justify-between items-center">
-                          <span className="font-bold text-cyan-700">SMALL ({smallSt.count})</span>
-                          <span className="font-black text-slate-900">৳{smallSt.amount.toFixed(0)}</span>
+                        <div className="p-2.5 rounded-xl bg-violet-500/12 border border-violet-500/28 flex justify-between items-center">
+                          <span className="font-bold text-violet-400">SMALL ({smallSt.count})</span>
+                          <span className="font-black text-zinc-100">৳{smallSt.amount.toFixed(0)}</span>
                         </div>
-                        <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 flex justify-between items-center">
-                          <span className="font-bold text-rose-700">ODD ({oddSt.count})</span>
-                          <span className="font-black text-slate-900">৳{oddSt.amount.toFixed(0)}</span>
+                        <div className="p-2.5 rounded-xl bg-rose-500/12 border border-rose-500/30 flex justify-between items-center">
+                          <span className="font-bold text-rose-400">ODD ({oddSt.count})</span>
+                          <span className="font-black text-zinc-100">৳{oddSt.amount.toFixed(0)}</span>
                         </div>
-                        <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex justify-between items-center">
-                          <span className="font-bold text-emerald-700">EVEN ({evenSt.count})</span>
-                          <span className="font-black text-slate-900">৳{evenSt.amount.toFixed(0)}</span>
+                        <div className="p-2.5 rounded-xl bg-emerald-500/12 border border-emerald-500/30 flex justify-between items-center">
+                          <span className="font-bold text-emerald-400">EVEN ({evenSt.count})</span>
+                          <span className="font-black text-zinc-100">৳{evenSt.amount.toFixed(0)}</span>
                         </div>
                       </div>
 
                       <div className="grid grid-cols-3 gap-2 text-xs font-mono">
-                        <div className="p-2 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center">
-                          <span className="font-bold text-slate-600">2 SAME ({twoSameSt.count})</span>
-                          <span className="font-black text-slate-900">৳{twoSameSt.amount.toFixed(0)}</span>
+                        <div className="p-2 rounded-xl bg-[#111117] border border-white/[0.09] flex justify-between items-center">
+                          <span className="font-bold text-zinc-400">2 SAME ({twoSameSt.count})</span>
+                          <span className="font-black text-zinc-100">৳{twoSameSt.amount.toFixed(0)}</span>
                         </div>
-                        <div className="p-2 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center">
-                          <span className="font-bold text-slate-600">3 SAME ({threeSameSt.count})</span>
-                          <span className="font-black text-slate-900">৳{threeSameSt.amount.toFixed(0)}</span>
+                        <div className="p-2 rounded-xl bg-[#111117] border border-white/[0.09] flex justify-between items-center">
+                          <span className="font-bold text-zinc-400">3 SAME ({threeSameSt.count})</span>
+                          <span className="font-black text-zinc-100">৳{threeSameSt.amount.toFixed(0)}</span>
                         </div>
-                        <div className="p-2 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center">
-                          <span className="font-bold text-slate-600">DIFF ({diffSt.count})</span>
-                          <span className="font-black text-slate-900">৳{diffSt.amount.toFixed(0)}</span>
+                        <div className="p-2 rounded-xl bg-[#111117] border border-white/[0.09] flex justify-between items-center">
+                          <span className="font-bold text-zinc-400">DIFF ({diffSt.count})</span>
+                          <span className="font-black text-zinc-100">৳{diffSt.amount.toFixed(0)}</span>
                         </div>
                       </div>
 
                       <div>
-                        <div className="text-[10px] font-bold text-slate-500 uppercase mb-1.5">SUMS 3-18 WAGERED (CLICK TO FORCE SUM)</div>
+                        <div className="text-[10px] font-bold text-zinc-400 uppercase mb-1.5">SUMS 3-18 WAGERED (CLICK TO FORCE SUM)</div>
                         <div className="grid grid-cols-4 sm:grid-cols-8 gap-1.5 text-center font-mono">
                           {Array.from({ length: 16 }, (_, idx) => idx + 3).map((s) => (
                             <button
                               key={s}
                               onClick={() => handleForceK3(`SUM:${s}`)}
                               className={`p-2 rounded-xl border transition-all active:scale-95 ${
-                                forcedK3 === `SUM:${s}` ? 'bg-cyan-50 border-cyan-400' : 'bg-slate-50 border-slate-200 hover:border-cyan-500'
+                                forcedK3 === `SUM:${s}` ? 'bg-violet-500/12 border-cyan-400' : 'bg-[#111117] border-white/[0.09] hover:border-cyan-500'
                               }`}
                             >
-                              <div className="font-black text-slate-900">{s}</div>
-                              <div className="text-[10px] text-cyan-700 font-bold">৳{sumStats[s].amount.toFixed(0)}</div>
-                              <div className="text-[9px] text-slate-500">{sumStats[s].count}x</div>
+                              <div className="font-black text-zinc-100">{s}</div>
+                              <div className="text-[10px] text-violet-400 font-bold">৳{sumStats[s].amount.toFixed(0)}</div>
+                              <div className="text-[9px] text-zinc-400">{sumStats[s].count}x</div>
                             </button>
                           ))}
                         </div>
                       </div>
 
                       {roundBets.length > 0 && (
-                        <div className="pt-2 border-t border-slate-200 space-y-1.5 max-h-48 overflow-y-auto">
-                          <div className="text-[10px] font-bold text-slate-500 uppercase">ACTIVE MOBILE BETS ({roundBets.length})</div>
+                        <div className="pt-2 border-t border-white/[0.09] space-y-1.5 max-h-48 overflow-y-auto">
+                          <div className="text-[10px] font-bold text-zinc-400 uppercase">ACTIVE MOBILE BETS ({roundBets.length})</div>
                           {roundBets.map((rb) => (
-                            <div key={rb.id} className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
+                            <div key={rb.id} className="px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] flex items-center justify-between text-xs">
                               <div className="min-w-0">
-                                <span className="font-bold text-slate-900">{rb.userPhone || rb.nickname || 'Player'}</span>
-                                <span className="mx-1.5 text-slate-600">•</span>
-                                <span className="font-black uppercase text-cyan-700">{rb.betType}: {rb.selection}</span>
+                                <span className="font-bold text-zinc-100">{rb.userPhone || rb.nickname || 'Player'}</span>
+                                <span className="mx-1.5 text-zinc-400">•</span>
+                                <span className="font-black uppercase text-violet-400">{rb.betType}: {rb.selection}</span>
                               </div>
-                              <div className="font-mono font-black text-cyan-700 flex-shrink-0">৳{Number(rb.totalAmount).toFixed(0)}</div>
+                              <div className="font-mono font-black text-violet-400 flex-shrink-0">৳{Number(rb.totalAmount).toFixed(0)}</div>
                             </div>
                           ))}
                         </div>
@@ -5546,13 +5565,13 @@ export const Admin: React.FC = () => {
 
                 return (
                   <div className="space-y-4">
-                    <div className="bg-white border border-slate-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+                    <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-3 flex-wrap">
-                        <span className="text-xs font-black text-slate-500">DESHI 5D TYPE:</span>
+                        <span className="text-xs font-black text-zinc-400">DESHI 5D TYPE:</span>
                         <select
                           value={selectedD5Mode}
                           onChange={(e) => setSelectedD5Mode(e.target.value as D5Mode)}
-                          className="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-900 outline-none"
+                          className="px-3 py-1.5 rounded-xl bg-[#111117] border border-white/[0.09] text-xs font-bold text-zinc-100 outline-none"
                         >
                           <option value="1m">Deshi 5D 1 Minute</option>
                           <option value="3m">Deshi 5D 3 Minutes</option>
@@ -5562,47 +5581,47 @@ export const Admin: React.FC = () => {
                         <span
                           className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${
                             forcedD5 === 'AUTO'
-                              ? 'bg-emerald-50 border border-emerald-200 text-emerald-600'
-                              : 'bg-cyan-50 text-cyan-700'
+                              ? 'bg-emerald-500/12 border border-emerald-500/30 text-emerald-400'
+                              : 'bg-violet-500/12 text-violet-400'
                           }`}
                         >
                           {forcedD5 === 'AUTO' ? 'AUTO' : `FORCED: ${forcedD5}`}
                         </span>
                       </div>
-                      <span className="text-xs font-mono text-slate-500">Tick: <AdminLiveClock mode="time" /></span>
+                      <span className="text-xs font-mono text-zinc-400">Tick: <AdminLiveClock mode="time" /></span>
                     </div>
 
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                      <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-4">
+                      <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4 space-y-4">
                         <div className="flex items-center justify-between">
-                          <div className="text-xs font-black text-slate-900">⚡ FORCE RESULT NOW (DESHI 5D)</div>
-                          <span className="text-[10px] text-slate-500">Instant Sync to App</span>
+                          <div className="text-xs font-black text-zinc-100">⚡ FORCE RESULT NOW (DESHI 5D)</div>
+                          <span className="text-[10px] text-zinc-400">Instant Sync to App</span>
                         </div>
 
-                        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex items-center justify-between gap-3">
+                        <div className="bg-[#111117] border border-white/[0.09] rounded-2xl p-4 flex items-center justify-between gap-3">
                           <div className="space-y-1">
-                            <div className="text-[10px] font-bold text-slate-500 uppercase">LAST 5D RESULT</div>
+                            <div className="text-[10px] font-bold text-zinc-400 uppercase">LAST 5D RESULT</div>
                             <div className="flex items-center gap-1.5">
                               {lastDigits.map((dg, idx) => (
-                                <span key={idx} className="w-8 h-8 rounded-full bg-gradient-to-br from-[#0891B2] to-[#0E7490] text-white font-black text-sm flex items-center justify-center shadow-sm">
+                                <span key={idx} className="w-8 h-8 rounded-full bg-gradient-to-br from-[#13131C] to-[#14141D] text-white font-black text-sm flex items-center justify-center shadow-sm">
                                   {dg}
                                 </span>
                               ))}
-                              <span className="ml-1 text-xs font-black text-slate-800">
+                              <span className="ml-1 text-xs font-black text-zinc-100">
                                 Sum {lastSum} • {lastSum >= 23 ? 'Big' : 'Small'}
                               </span>
                             </div>
-                            <div className="text-xs font-mono font-black text-cyan-700 pt-1">Period: {d5Info.period}</div>
-                            <div className="text-[10px] text-slate-500 font-mono">
+                            <div className="text-xs font-mono font-black text-violet-400 pt-1">Period: {d5Info.period}</div>
+                            <div className="text-[10px] text-zinc-400 font-mono">
                               NEXT IN:{' '}
-                              <span className="text-rose-600 font-black tabular-nums">
+                              <span className="text-rose-400 font-black tabular-nums">
                                 {String(Math.floor(d5Info.rem / 60)).padStart(2, '0')}:{String(d5Info.rem % 60).padStart(2, '0')}
                               </span>
                             </div>
                           </div>
-                          <div className="px-3 py-2 rounded-xl bg-purple-50 border border-purple-200 text-center min-w-[82px]">
-                            <div className="text-[9px] font-black text-purple-700 uppercase">QUEUED</div>
-                            <div className="text-xs font-mono font-black text-slate-900 mt-0.5">
+                          <div className="px-3 py-2 rounded-xl bg-violet-500/12 border border-violet-500/28 text-center min-w-[82px]">
+                            <div className="text-[9px] font-black text-violet-300 uppercase">QUEUED</div>
+                            <div className="text-xs font-mono font-black text-zinc-100 mt-0.5">
                               {d5Queue.length > 0 ? d5Queue[0] : '—'}
                             </div>
                           </div>
@@ -5616,7 +5635,7 @@ export const Admin: React.FC = () => {
                               className={`py-2 rounded-xl font-black text-[11px] border transition-all ${
                                 forcedD5 === preset
                                   ? 'bg-cyan-600 border-cyan-400 text-white shadow-sm'
-                                  : 'bg-slate-50 border-slate-200 text-slate-800 hover:border-cyan-500'
+                                  : 'bg-[#111117] border-white/[0.09] text-zinc-100 hover:border-cyan-500'
                               }`}
                             >
                               {preset.replace('SUM_', 'SUM ')}
@@ -5625,7 +5644,7 @@ export const Admin: React.FC = () => {
                         </div>
 
                         <div>
-                          <div className="text-[10px] font-bold text-slate-500 uppercase mb-1.5">EXACT 5-DIGIT PICKER (A-E)</div>
+                          <div className="text-[10px] font-bold text-zinc-400 uppercase mb-1.5">EXACT 5-DIGIT PICKER (A-E)</div>
                           <div className="flex flex-wrap items-center gap-1.5">
                             {(['A', 'B', 'C', 'D', 'E'] as const).map((posLabel, idx) => (
                               <select
@@ -5636,7 +5655,7 @@ export const Admin: React.FC = () => {
                                   next[idx] = Number(e.target.value);
                                   setD5DigitPick(next);
                                 }}
-                                className="flex-1 min-w-[54px] px-2 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono font-black text-xs text-slate-900 text-center"
+                                className="flex-1 min-w-[54px] px-2 py-2 rounded-xl bg-[#111117] border border-white/[0.09] font-mono font-black text-xs text-zinc-100 text-center"
                               >
                                 {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((dg) => (
                                   <option key={dg} value={dg}>{posLabel}:{dg}</option>
@@ -5657,40 +5676,40 @@ export const Admin: React.FC = () => {
                           onClick={() => handleForceD5('AUTO')}
                           className={`w-full py-2 rounded-xl font-black text-xs border transition-all ${
                             forcedD5 === 'AUTO'
-                              ? 'bg-emerald-50 border-emerald-500 text-emerald-700'
-                              : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-emerald-500'
+                              ? 'bg-emerald-500/12 border-emerald-500 text-emerald-400'
+                              : 'bg-[#111117] border-white/[0.09] text-zinc-300 hover:border-emerald-500'
                           }`}
                         >
                           ↺ RESET TO AUTO ({ctrlD5})
                         </button>
                       </div>
 
-                      <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-4">
+                      <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4 space-y-4">
                         <div className="flex items-center justify-between">
-                          <div className="text-xs font-black text-slate-900">⏱ QUEUE NEXT RESULT (DESHI 5D)</div>
-                          <span className="text-[10px] text-slate-500">Auto Consumes Next Round</span>
+                          <div className="text-xs font-black text-zinc-100">⏱ QUEUE NEXT RESULT (DESHI 5D)</div>
+                          <span className="text-[10px] text-zinc-400">Auto Consumes Next Round</span>
                         </div>
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                           {['SUM_BIG', 'SUM_SMALL', 'SUM_ODD', 'SUM_EVEN'].map((preset) => (
                             <button
                               key={preset}
                               onClick={() => handleQueueD5(preset)}
-                              className="py-2.5 rounded-xl bg-slate-50 border border-slate-200 hover:border-purple-400 font-black text-xs text-slate-900 active:scale-95"
+                              className="py-2.5 rounded-xl bg-[#111117] border border-white/[0.09] hover:border-purple-400 font-black text-xs text-zinc-100 active:scale-95"
                             >
                               + {preset.replace('SUM_', 'SUM ')}
                             </button>
                           ))}
                           <button
                             onClick={() => handleQueueD5(d5DigitPick.join(','))}
-                            className="col-span-2 sm:col-span-2 py-2.5 rounded-xl bg-purple-50 border border-purple-200 hover:border-purple-400 font-mono font-black text-xs text-purple-800 active:scale-95"
+                            className="col-span-2 sm:col-span-2 py-2.5 rounded-xl bg-violet-500/12 border border-violet-500/28 hover:border-purple-400 font-mono font-black text-xs text-violet-300 active:scale-95"
                           >
                             + [{d5DigitPick.join('-')}]
                           </button>
                         </div>
 
                         {d5Queue.length > 0 && (
-                          <div className="p-2.5 rounded-xl bg-purple-50 border border-purple-200 flex flex-wrap items-center gap-1.5">
-                            <span className="text-[10px] font-bold text-purple-700 mr-1">QUEUE:</span>
+                          <div className="p-2.5 rounded-xl bg-violet-500/12 border border-violet-500/28 flex flex-wrap items-center gap-1.5">
+                            <span className="text-[10px] font-bold text-violet-300 mr-1">QUEUE:</span>
                             {d5Queue.map((qItem, i) => (
                               <span key={i} className="px-2 py-0.5 rounded-full bg-purple-600 text-white text-[11px] font-mono font-black">
                                 {qItem}
@@ -5701,70 +5720,70 @@ export const Admin: React.FC = () => {
 
                         <button
                           onClick={handleClearD5Queue}
-                          className="w-full py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-black"
+                          className="w-full py-2.5 rounded-xl bg-rose-500/12 hover:bg-rose-100 border border-rose-500/30 text-rose-400 text-xs font-black"
                         >
                           ✕ CLEAR QUEUE
                         </button>
                       </div>
                     </div>
 
-                    <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3.5">
+                    <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4 space-y-3.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <div className="text-xs font-black text-cyan-700">
+                          <div className="text-xs font-black text-violet-400">
                             LIVE BET POOL — DESHI 5D {selectedD5Mode.toUpperCase()} (৳{totalPoolAmt.toFixed(2)})
                           </div>
-                          <div className="text-[10px] text-slate-500 mt-0.5">
+                          <div className="text-[10px] text-zinc-400 mt-0.5">
                             {Math.max(Number(poolEntry?.betCount || 0), roundBets.length)} live bets • Period {d5Info.period}
                           </div>
                         </div>
                       </div>
 
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono">
-                        <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 flex justify-between items-center">
-                          <span className="font-bold text-amber-700">SUM BIG ({sumBigSt.count})</span>
-                          <span className="font-black text-slate-900">৳{sumBigSt.amount.toFixed(0)}</span>
+                        <div className="p-2.5 rounded-xl bg-amber-500/12 border border-amber-500/30 flex justify-between items-center">
+                          <span className="font-bold text-amber-400">SUM BIG ({sumBigSt.count})</span>
+                          <span className="font-black text-zinc-100">৳{sumBigSt.amount.toFixed(0)}</span>
                         </div>
-                        <div className="p-2.5 rounded-xl bg-cyan-50 border border-cyan-200 flex justify-between items-center">
-                          <span className="font-bold text-cyan-700">SUM SMALL ({sumSmallSt.count})</span>
-                          <span className="font-black text-slate-900">৳{sumSmallSt.amount.toFixed(0)}</span>
+                        <div className="p-2.5 rounded-xl bg-violet-500/12 border border-violet-500/28 flex justify-between items-center">
+                          <span className="font-bold text-violet-400">SUM SMALL ({sumSmallSt.count})</span>
+                          <span className="font-black text-zinc-100">৳{sumSmallSt.amount.toFixed(0)}</span>
                         </div>
-                        <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 flex justify-between items-center">
-                          <span className="font-bold text-rose-700">SUM ODD ({sumOddSt.count})</span>
-                          <span className="font-black text-slate-900">৳{sumOddSt.amount.toFixed(0)}</span>
+                        <div className="p-2.5 rounded-xl bg-rose-500/12 border border-rose-500/30 flex justify-between items-center">
+                          <span className="font-bold text-rose-400">SUM ODD ({sumOddSt.count})</span>
+                          <span className="font-black text-zinc-100">৳{sumOddSt.amount.toFixed(0)}</span>
                         </div>
-                        <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex justify-between items-center">
-                          <span className="font-bold text-emerald-700">SUM EVEN ({sumEvenSt.count})</span>
-                          <span className="font-black text-slate-900">৳{sumEvenSt.amount.toFixed(0)}</span>
+                        <div className="p-2.5 rounded-xl bg-emerald-500/12 border border-emerald-500/30 flex justify-between items-center">
+                          <span className="font-bold text-emerald-400">SUM EVEN ({sumEvenSt.count})</span>
+                          <span className="font-black text-zinc-100">৳{sumEvenSt.amount.toFixed(0)}</span>
                         </div>
                       </div>
 
                       <div>
-                        <div className="text-[10px] font-bold text-slate-500 uppercase mb-1.5">POSITION A-E POOL BREAKDOWN</div>
+                        <div className="text-[10px] font-bold text-zinc-400 uppercase mb-1.5">POSITION A-E POOL BREAKDOWN</div>
                         <div className="grid grid-cols-5 gap-2 text-center font-mono">
                           {posStats.map((ps) => (
-                            <div key={ps.pos} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                              <div className="font-black text-slate-900">Pos {ps.pos}</div>
-                              <div className="text-[11px] text-cyan-700 font-bold">৳{ps.amount.toFixed(0)}</div>
-                              <div className="text-[9px] text-slate-500">{ps.count} bets</div>
+                            <div key={ps.pos} className="p-2.5 rounded-xl bg-[#111117] border border-white/[0.09]">
+                              <div className="font-black text-zinc-100">Pos {ps.pos}</div>
+                              <div className="text-[11px] text-violet-400 font-bold">৳{ps.amount.toFixed(0)}</div>
+                              <div className="text-[9px] text-zinc-400">{ps.count} bets</div>
                             </div>
                           ))}
                         </div>
                       </div>
 
                       {roundBets.length > 0 && (
-                        <div className="pt-2 border-t border-slate-200 space-y-1.5 max-h-48 overflow-y-auto">
-                          <div className="text-[10px] font-bold text-slate-500 uppercase">ACTIVE MOBILE BETS ({roundBets.length})</div>
+                        <div className="pt-2 border-t border-white/[0.09] space-y-1.5 max-h-48 overflow-y-auto">
+                          <div className="text-[10px] font-bold text-zinc-400 uppercase">ACTIVE MOBILE BETS ({roundBets.length})</div>
                           {roundBets.map((rb) => (
-                            <div key={rb.id} className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
+                            <div key={rb.id} className="px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] flex items-center justify-between text-xs">
                               <div className="min-w-0">
-                                <span className="font-bold text-slate-900">{rb.userPhone || rb.nickname || 'Player'}</span>
-                                <span className="mx-1.5 text-slate-600">•</span>
-                                <span className="font-black uppercase text-cyan-700">
+                                <span className="font-bold text-zinc-100">{rb.userPhone || rb.nickname || 'Player'}</span>
+                                <span className="mx-1.5 text-zinc-400">•</span>
+                                <span className="font-black uppercase text-violet-400">
                                   {rb.position || 'SUM'} · {rb.betType}: {rb.selection}
                                 </span>
                               </div>
-                              <div className="font-mono font-black text-cyan-700 flex-shrink-0">৳{Number(rb.totalAmount).toFixed(0)}</div>
+                              <div className="font-mono font-black text-violet-400 flex-shrink-0">৳{Number(rb.totalAmount).toFixed(0)}</div>
                             </div>
                           ))}
                         </div>
@@ -5793,28 +5812,28 @@ export const Admin: React.FC = () => {
                 ];
 
                 return (
-                  <div className="bg-white border border-cyan-200 rounded-2xl p-4 space-y-4">
+                  <div className="bg-[#0D0D12] border border-violet-500/28 rounded-2xl p-4 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <h3 className="text-xs font-black text-cyan-700 tracking-wider">
+                        <h3 className="text-xs font-black text-violet-400 tracking-wider">
                           4-MODE MARKET &amp; GAME ENGINE CONTROLLER
                         </h3>
-                        <p className="text-[11px] text-slate-500 mt-0.5">
+                        <p className="text-[11px] text-zinc-400 mt-0.5">
                           Control Deshi K3, Deshi 5D, Mines 777, Binary &amp; Gold Market, and Coin Flip live payout pools.
                         </p>
                       </div>
-                      <span className="text-[10px] font-mono px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-emerald-600">
+                      <span className="text-[10px] font-mono px-2.5 py-1 rounded-lg bg-[#111117] border border-white/[0.09] text-emerald-400">
                         Live Pool Sync ({Object.keys(marketPools || {}).length} active pools)
                       </span>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
                       <div>
-                        <label className="text-[10px] font-bold text-slate-500 block mb-1">DESHI WINGO MODE</label>
+                        <label className="text-[10px] font-bold text-zinc-400 block mb-1">DESHI WINGO MODE</label>
                         <select
                           value={ctrlEwiWingo}
                           onChange={(e) => setCtrlEwiWingo(e.target.value as MarketControlMode)}
-                          className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 font-bold"
+                          className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-zinc-100 font-bold"
                         >
                           {controlOptions.map((o) => (
                             <option key={o.value} value={o.value}>{o.label}</option>
@@ -5822,11 +5841,11 @@ export const Admin: React.FC = () => {
                         </select>
                       </div>
                       <div>
-                        <label className="text-[10px] font-bold text-slate-500 block mb-1">DESHI K3 MODE</label>
+                        <label className="text-[10px] font-bold text-zinc-400 block mb-1">DESHI K3 MODE</label>
                         <select
                           value={ctrlK3}
                           onChange={(e) => setCtrlK3(e.target.value as MarketControlMode)}
-                          className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 font-bold"
+                          className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-zinc-100 font-bold"
                         >
                           {controlOptions.map((o) => (
                             <option key={o.value} value={o.value}>{o.label}</option>
@@ -5834,11 +5853,11 @@ export const Admin: React.FC = () => {
                         </select>
                       </div>
                       <div>
-                        <label className="text-[10px] font-bold text-slate-500 block mb-1">DESHI 5D MODE</label>
+                        <label className="text-[10px] font-bold text-zinc-400 block mb-1">DESHI 5D MODE</label>
                         <select
                           value={ctrlD5}
                           onChange={(e) => setCtrlD5(e.target.value as MarketControlMode)}
-                          className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 font-bold"
+                          className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-zinc-100 font-bold"
                         >
                           {controlOptions.map((o) => (
                             <option key={o.value} value={o.value}>{o.label}</option>
@@ -5846,11 +5865,11 @@ export const Admin: React.FC = () => {
                         </select>
                       </div>
                       <div>
-                        <label className="text-[10px] font-bold text-slate-500 block mb-1">MINES 777 MODE</label>
+                        <label className="text-[10px] font-bold text-zinc-400 block mb-1">MINES 777 MODE</label>
                         <select
                           value={ctrlMines}
                           onChange={(e) => setCtrlMines(e.target.value as MarketControlMode)}
-                          className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 font-bold"
+                          className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-zinc-100 font-bold"
                         >
                           {controlOptions.map((o) => (
                             <option key={o.value} value={o.value}>{o.label}</option>
@@ -5858,11 +5877,11 @@ export const Admin: React.FC = () => {
                         </select>
                       </div>
                       <div>
-                        <label className="text-[10px] font-bold text-slate-500 block mb-1">BINARY &amp; GOLD MODE</label>
+                        <label className="text-[10px] font-bold text-zinc-400 block mb-1">BINARY &amp; GOLD MODE</label>
                         <select
                           value={ctrlBinary}
                           onChange={(e) => setCtrlBinary(e.target.value as MarketControlMode)}
-                          className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 font-bold"
+                          className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-zinc-100 font-bold"
                         >
                           {controlOptions.map((o) => (
                             <option key={o.value} value={o.value}>{o.label}</option>
@@ -5870,11 +5889,11 @@ export const Admin: React.FC = () => {
                         </select>
                       </div>
                       <div>
-                        <label className="text-[10px] font-bold text-slate-500 block mb-1">COIN FLIP MODE</label>
+                        <label className="text-[10px] font-bold text-zinc-400 block mb-1">COIN FLIP MODE</label>
                         <select
                           value={ctrlCoinFlip}
                           onChange={(e) => setCtrlCoinFlip(e.target.value as MarketControlMode)}
-                          className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 font-bold"
+                          className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-zinc-100 font-bold"
                         >
                           {controlOptions.map((o) => (
                             <option key={o.value} value={o.value}>{o.label}</option>
@@ -5882,11 +5901,11 @@ export const Admin: React.FC = () => {
                         </select>
                       </div>
                       <div>
-                        <label className="text-[10px] font-bold text-slate-500 block mb-1">MINES PATTERN</label>
+                        <label className="text-[10px] font-bold text-zinc-400 block mb-1">MINES PATTERN</label>
                         <select
                           value={minesPatternDraft}
                           onChange={(e) => setMinesPatternDraft(e.target.value as MinesPatternMode)}
-                          className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-cyan-700 font-bold"
+                          className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-violet-400 font-bold"
                         >
                           <option value="RANDOM">RANDOM (Fair / 4-Mode)</option>
                           <option value="FIRST_WIN_SECOND_LOSS">1st Safe → 2nd Boom</option>
@@ -5896,15 +5915,15 @@ export const Admin: React.FC = () => {
                     </div>
 
                     {/* Binary Next Candle Bias + Live Preview */}
-                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 items-end bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 items-end bg-[#111117] p-3.5 rounded-2xl border border-white/[0.09]">
                       <div>
-                        <label className="text-[10px] font-bold text-slate-500 block mb-1">
+                        <label className="text-[10px] font-bold text-zinc-400 block mb-1">
                           BINARY NEXT CANDLE BIAS
                         </label>
                         <select
                           value={binaryBiasDraft}
                           onChange={(e) => setBinaryBiasDraft(e.target.value as 'AUTO' | 'BULL' | 'BEAR')}
-                          className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-900 font-bold text-xs"
+                          className="w-full px-3 py-2 rounded-xl bg-[#0D0D12] border border-white/[0.09] text-zinc-100 font-bold text-xs"
                         >
                           <option value="AUTO">AUTO (Natural Chart)</option>
                           <option value="BULL">FORCE BULL (Green Up)</option>
@@ -5913,20 +5932,20 @@ export const Admin: React.FC = () => {
                       </div>
 
                       {goldNext && (
-                        <div className="p-2.5 rounded-xl bg-white border border-cyan-500/25 flex items-center justify-between text-xs">
+                        <div className="p-2.5 rounded-xl bg-[#0D0D12] border border-cyan-500/25 flex items-center justify-between text-xs">
                           <div>
-                            <div className="text-[10px] font-bold text-cyan-700">
+                            <div className="text-[10px] font-bold text-violet-400">
                               NEXT XAU/USD CANDLE ({goldNext.timeLabel} {formatOffsetLabel(tzOffsetDraft)})
                             </div>
-                            <div className="text-[11px] font-mono text-slate-700 mt-0.5">
+                            <div className="text-[11px] font-mono text-zinc-300 mt-0.5">
                               O: {goldNext.open.toFixed(2)} → C: {goldNext.close.toFixed(2)}
                             </div>
                           </div>
                           <span
                             className={`px-2 py-1 rounded-lg font-black text-[11px] ${
                               goldNext.direction === 'BULL'
-                                ? 'bg-emerald-50 border border-emerald-200 text-emerald-600'
-                                : 'bg-rose-50 border border-rose-200 text-rose-600'
+                                ? 'bg-emerald-500/12 border border-emerald-500/30 text-emerald-400'
+                                : 'bg-rose-500/12 border border-rose-500/30 text-rose-400'
                             }`}
                           >
                             {goldNext.direction === 'BULL' ? '▲ BULL GREEN' : '▼ BEAR RED'} ({goldNext.secUntilNext}s)
@@ -5935,20 +5954,20 @@ export const Admin: React.FC = () => {
                       )}
 
                       {btcNext && (
-                        <div className="p-2.5 rounded-xl bg-white border border-cyan-500/25 flex items-center justify-between text-xs">
+                        <div className="p-2.5 rounded-xl bg-[#0D0D12] border border-cyan-500/25 flex items-center justify-between text-xs">
                           <div>
-                            <div className="text-[10px] font-bold text-cyan-700">
+                            <div className="text-[10px] font-bold text-violet-400">
                               NEXT BTC/USDT CANDLE ({btcNext.timeLabel})
                             </div>
-                            <div className="text-[11px] font-mono text-slate-700 mt-0.5">
+                            <div className="text-[11px] font-mono text-zinc-300 mt-0.5">
                               O: {btcNext.open.toFixed(2)} → C: {btcNext.close.toFixed(2)}
                             </div>
                           </div>
                           <span
                             className={`px-2 py-1 rounded-lg font-black text-[11px] ${
                               btcNext.direction === 'BULL'
-                                ? 'bg-emerald-50 border border-emerald-200 text-emerald-600'
-                                : 'bg-rose-50 border border-rose-200 text-rose-600'
+                                ? 'bg-emerald-500/12 border border-emerald-500/30 text-emerald-400'
+                                : 'bg-rose-500/12 border border-rose-500/30 text-rose-400'
                             }`}
                           >
                             {btcNext.direction === 'BULL' ? '▲ BULL GREEN' : '▼ BEAR RED'}
@@ -5973,7 +5992,7 @@ export const Admin: React.FC = () => {
                           binaryNextCandleBias: binaryBiasDraft
                         })
                       }
-                      className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] hover:brightness-110 text-white font-black text-xs shadow-md"
+                      className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] hover:brightness-110 text-white font-black text-xs shadow-md"
                     >
                       SAVE ENGINE CONTROLS &amp; APPLY LIVE
                     </button>
@@ -5997,21 +6016,21 @@ export const Admin: React.FC = () => {
                 ];
 
                 return (
-                  <div className="bg-white border border-cyan-500/30 rounded-2xl p-4 space-y-4">
+                  <div className="bg-[#0D0D12] border border-cyan-500/30 rounded-2xl p-4 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <Rocket className="w-4 h-4 text-cyan-700" />
+                        <Rocket className="w-4 h-4 text-violet-400" />
                         <div>
-                          <h3 className="text-xs font-black text-cyan-700 tracking-wider">
+                          <h3 className="text-xs font-black text-violet-400 tracking-wider">
                             CRASH GAME LIVE CONTROLS
                           </h3>
-                          <p className="text-[11px] text-slate-500 mt-0.5">
+                          <p className="text-[11px] text-zinc-400 mt-0.5">
                             Monitor active bet pools and trigger instant round crash across Aviator Plane, Lucky Jet &amp; PLANE.
                           </p>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-1.5 bg-slate-50 p-1 rounded-xl border border-slate-200">
+                      <div className="flex items-center gap-1.5 bg-[#111117] p-1 rounded-xl border border-white/[0.09]">
                         {gameTabs.map((gt) => (
                           <button
                             key={gt.id}
@@ -6019,8 +6038,8 @@ export const Admin: React.FC = () => {
                             onClick={() => setCrashControlGame(gt.id)}
                             className={`px-3 py-1.5 rounded-lg text-xs font-black whitespace-nowrap transition-all ${
                               crashControlGame === gt.id
-                                ? 'bg-cyan-500/20 text-cyan-700 border border-cyan-400/40'
-                                : 'text-slate-500 hover:text-slate-900'
+                                ? 'bg-cyan-500/20 text-violet-400 border border-cyan-400/40'
+                                : 'text-zinc-400 hover:text-slate-900'
                             }`}
                           >
                             {gt.label}
@@ -6030,58 +6049,58 @@ export const Admin: React.FC = () => {
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center">
-                      <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                        <div className="text-[10px] font-bold text-slate-500 uppercase">PHASE</div>
+                      <div className="p-2.5 rounded-xl bg-[#111117] border border-white/[0.09]">
+                        <div className="text-[10px] font-bold text-zinc-400 uppercase">PHASE</div>
                         <div
                           className={`text-xs font-black mt-1 uppercase ${
                             phase === 'flying'
-                              ? 'text-emerald-600'
+                              ? 'text-emerald-400'
                               : phase === 'crashed'
-                              ? 'text-rose-600'
-                              : 'text-cyan-700'
+                              ? 'text-rose-400'
+                              : 'text-violet-400'
                           }`}
                         >
                           {phase}
                         </div>
                       </div>
-                      <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                        <div className="text-[10px] font-bold text-slate-500 uppercase">MULTIPLIER</div>
-                        <div className="text-sm font-mono font-black text-cyan-700 tabular-nums mt-0.5">
+                      <div className="p-2.5 rounded-xl bg-[#111117] border border-white/[0.09]">
+                        <div className="text-[10px] font-bold text-zinc-400 uppercase">MULTIPLIER</div>
+                        <div className="text-sm font-mono font-black text-violet-400 tabular-nums mt-0.5">
                           {Number(st?.currentMultiplier || 1).toFixed(2)}x
                         </div>
                       </div>
-                      <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                        <div className="text-[10px] font-bold text-slate-500 uppercase">ROUND POOL</div>
-                        <div className="text-sm font-mono font-black text-slate-900 tabular-nums mt-0.5">
+                      <div className="p-2.5 rounded-xl bg-[#111117] border border-white/[0.09]">
+                        <div className="text-[10px] font-bold text-zinc-400 uppercase">ROUND POOL</div>
+                        <div className="text-sm font-mono font-black text-zinc-100 tabular-nums mt-0.5">
                           ৳{Number(pl?.totalPool || st?.totalPool || 0).toFixed(0)}
                         </div>
                       </div>
-                      <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                        <div className="text-[10px] font-bold text-slate-500 uppercase">PAID OUT</div>
-                        <div className="text-sm font-mono font-black text-cyan-700 tabular-nums mt-0.5">
+                      <div className="p-2.5 rounded-xl bg-[#111117] border border-white/[0.09]">
+                        <div className="text-[10px] font-bold text-zinc-400 uppercase">PAID OUT</div>
+                        <div className="text-sm font-mono font-black text-violet-400 tabular-nums mt-0.5">
                           ৳{Number(pl?.totalPaidOut || st?.totalPaidOut || 0).toFixed(0)}
                         </div>
                       </div>
-                      <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 col-span-2 sm:col-span-1">
-                        <div className="text-[10px] font-bold text-slate-500 uppercase">ACTIVE BETS</div>
-                        <div className="text-sm font-mono font-black text-emerald-600 tabular-nums mt-0.5">
+                      <div className="p-2.5 rounded-xl bg-[#111117] border border-white/[0.09] col-span-2 sm:col-span-1">
+                        <div className="text-[10px] font-bold text-zinc-400 uppercase">ACTIVE BETS</div>
+                        <div className="text-sm font-mono font-black text-emerald-400 tabular-nums mt-0.5">
                           {activeBets.length}
                         </div>
                       </div>
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="text-[11px] font-mono text-slate-500">
-                        Round ID: <span className="text-slate-800 font-bold">{st?.roundId || '—'}</span>
+                      <div className="text-[11px] font-mono text-zinc-400">
+                        Round ID: <span className="text-zinc-100 font-bold">{st?.roundId || '—'}</span>
                         {phase === 'waiting' && st?.countdownRemaining !== undefined && (
-                          <span className="ml-2 text-cyan-700">· Takeoff in {Number(st.countdownRemaining).toFixed(1)}s</span>
+                          <span className="ml-2 text-violet-400">· Takeoff in {Number(st.countdownRemaining).toFixed(1)}s</span>
                         )}
                       </div>
                       <button
                         type="button"
                         disabled={phase !== 'flying' || isCrashForcing}
                         onClick={handleForceCrashNow}
-                        className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:bg-slate-100 disabled:text-slate-500 text-white text-xs font-black whitespace-nowrap transition-all active:scale-95"
+                        className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:bg-white/[0.08] disabled:text-zinc-500 text-white text-xs font-black whitespace-nowrap transition-all active:scale-95"
                       >
                         {isCrashForcing
                           ? 'Crashing...'
@@ -6092,15 +6111,15 @@ export const Admin: React.FC = () => {
                     </div>
 
                     {crashHistory.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200">
-                        <span className="text-[10px] font-bold text-slate-500 mr-1">RECENT:</span>
+                      <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-white/[0.09]">
+                        <span className="text-[10px] font-bold text-zinc-400 mr-1">RECENT:</span>
                         {crashHistory.slice(0, 10).map((m, idx) => (
                           <span
                             key={idx}
                             className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-black tabular-nums ${
                               m >= 2
-                                ? 'bg-emerald-500/15 text-emerald-700 border border-emerald-500/30'
-                                : 'bg-rose-500/15 text-rose-700 border border-rose-500/30'
+                                ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                                : 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
                             }`}
                           >
                             {Number(m).toFixed(2)}x
@@ -6110,19 +6129,19 @@ export const Admin: React.FC = () => {
                     )}
 
                     {activeBets.length > 0 && (
-                      <div className="pt-2 border-t border-slate-200 space-y-1.5 max-h-40 overflow-y-auto">
-                        <div className="text-[10px] font-bold text-slate-500 uppercase">
+                      <div className="pt-2 border-t border-white/[0.09] space-y-1.5 max-h-40 overflow-y-auto">
+                        <div className="text-[10px] font-bold text-zinc-400 uppercase">
                           LIVE {crashControlGame.toUpperCase()} BETTORS ({activeBets.length})
                         </div>
                         {activeBets.map((b: any) => (
                           <div
                             key={b.id}
-                            className="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs"
+                            className="px-3 py-1.5 rounded-xl bg-[#111117] border border-white/[0.09] flex items-center justify-between text-xs"
                           >
-                            <span className="font-bold text-slate-800 truncate">
+                            <span className="font-bold text-zinc-100 truncate">
                               {b.nickname || b.userId}
                             </span>
-                            <span className="font-mono font-black text-cyan-700 tabular-nums">
+                            <span className="font-mono font-black text-violet-400 tabular-nums">
                               ৳{Number(b.amount || 0).toFixed(0)}
                             </span>
                           </div>
@@ -6140,7 +6159,7 @@ export const Admin: React.FC = () => {
           {navTab === 'banners' && (
             <div className="space-y-4">
               <div className="flex items-center justify-between flex-wrap gap-2">
-                <span className="text-xs text-slate-500 font-mono">
+                <span className="text-xs text-zinc-400 font-mono">
                   {(adminSettings.banners || []).length} / 10 banners (Synced to All Phones)
                 </span>
                 <div className="flex items-center gap-2">
@@ -6151,7 +6170,7 @@ export const Admin: React.FC = () => {
                         bannersCustomized: false
                       });
                     }}
-                    className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-cyan-700 text-xs font-bold flex items-center gap-1.5"
+                    className="px-3 py-2 rounded-xl bg-[#16161F] hover:bg-white/[0.12] text-violet-400 text-xs font-bold flex items-center gap-1.5"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                     <span>RESTORE 3 DEFAULT</span>
@@ -6179,7 +6198,7 @@ export const Admin: React.FC = () => {
               </div>
 
               {(adminSettings.banners || []).length === 0 ? (
-                <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center text-xs text-slate-500">
+                <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-10 text-center text-xs text-zinc-400">
                   No custom banners added yet. Click "+ ADD BANNER" above.
                 </div>
               ) : (
@@ -6187,9 +6206,9 @@ export const Admin: React.FC = () => {
                   {(adminSettings.banners || []).map((b) => (
                     <div
                       key={b.id}
-                      className="bg-white border border-slate-200 rounded-2xl overflow-hidden flex flex-col"
+                      className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl overflow-hidden flex flex-col"
                     >
-                      <div className="h-36 bg-slate-50 relative">
+                      <div className="h-36 bg-[#111117] relative">
                         <img src={b.url} alt={b.title} className="w-full h-full object-cover" />
                         <span
                           className={`absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md text-[10px] font-black ${
@@ -6203,8 +6222,8 @@ export const Admin: React.FC = () => {
                       </div>
                       <div className="p-3.5 space-y-3">
                         <div>
-                          <div className="font-black text-sm text-slate-900">{b.title}</div>
-                          <div className="text-[11px] text-slate-500 truncate">
+                          <div className="font-black text-sm text-zinc-100">{b.title}</div>
+                          <div className="text-[11px] text-zinc-400 truncate">
                             Link: {b.link || 'Home Default'}
                           </div>
                         </div>
@@ -6216,7 +6235,7 @@ export const Admin: React.FC = () => {
                               );
                               updateAdminSettings({ banners: next });
                             }}
-                            className="p-2 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-600/30"
+                            className="p-2 rounded-lg bg-emerald-500/12 text-emerald-400 hover:bg-emerald-600/30"
                             title="Enable / Disable"
                           >
                             <Power className="w-3.5 h-3.5" />
@@ -6232,7 +6251,7 @@ export const Admin: React.FC = () => {
                                 active: b.active !== false
                               })
                             }
-                            className="p-2 rounded-lg bg-slate-100 text-slate-800 hover:bg-slate-200"
+                            className="p-2 rounded-lg bg-[#16161F] text-zinc-100 hover:bg-white/[0.12]"
                             title="Edit Banner"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
@@ -6243,7 +6262,7 @@ export const Admin: React.FC = () => {
                                 banners: (adminSettings.banners || []).filter((x) => x.id !== b.id)
                               });
                             }}
-                            className="p-2 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100"
+                            className="p-2 rounded-lg bg-rose-500/12 text-rose-400 hover:bg-rose-100"
                             title="Delete Banner"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -6262,35 +6281,35 @@ export const Admin: React.FC = () => {
             <div className="space-y-4">
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 {/* Send Broadcast */}
-                <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
-                  <h3 className="text-xs font-black text-cyan-700 tracking-wider">SEND BROADCAST</h3>
+                <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4 space-y-3">
+                  <h3 className="text-xs font-black text-violet-400 tracking-wider">SEND BROADCAST</h3>
                   <div className="space-y-2.5">
                     <div>
-                      <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">TITLE</label>
+                      <label className="text-[10px] font-bold text-zinc-400 uppercase block mb-1">TITLE</label>
                       <input
                         type="text"
                         value={brdTitle}
                         onChange={(e) => setBrdTitle(e.target.value)}
                         placeholder="Announcement title"
-                        className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"
+                        className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-xs text-zinc-100"
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">MESSAGE</label>
+                      <label className="text-[10px] font-bold text-zinc-400 uppercase block mb-1">MESSAGE</label>
                       <textarea
                         rows={4}
                         value={brdMessage}
                         onChange={(e) => setBrdMessage(e.target.value)}
                         placeholder="Write broadcast notice..."
-                        className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"
+                        className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-xs text-zinc-100"
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">TARGET</label>
+                      <label className="text-[10px] font-bold text-zinc-400 uppercase block mb-1">TARGET</label>
                       <select
                         value={brdTarget}
                         onChange={(e) => setBrdTarget(e.target.value as any)}
-                        className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-900"
+                        className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-xs font-bold text-zinc-100"
                       >
                         <option value="all">All Users</option>
                         <option value="vip">VIP Users</option>
@@ -6315,22 +6334,22 @@ export const Admin: React.FC = () => {
                 </div>
 
                 {/* Popup / Marquee */}
-                <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
-                  <h3 className="text-xs font-black text-cyan-700 tracking-wider">POPUP / MARQUEE ANNOUNCEMENT</h3>
+                <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4 space-y-3">
+                  <h3 className="text-xs font-black text-violet-400 tracking-wider">POPUP / MARQUEE ANNOUNCEMENT</h3>
                   <div className="space-y-2.5">
                     <div>
-                      <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
+                      <label className="text-[10px] font-bold text-zinc-400 uppercase block mb-1">
                         MARQUEE TEXT
                       </label>
                       <input
                         type="text"
                         value={marqueeDraft}
                         onChange={(e) => setMarqueeDraft(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"
+                        className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-xs text-zinc-100"
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
+                      <label className="text-[10px] font-bold text-zinc-400 uppercase block mb-1">
                         POPUP TITLE
                       </label>
                       <input
@@ -6338,7 +6357,7 @@ export const Admin: React.FC = () => {
                         value={popupTitleDraft}
                         onChange={(e) => setPopupTitleDraft(e.target.value)}
                         placeholder="ANNOUNCEMENT"
-                        className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"
+                        className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-xs text-zinc-100"
                       />
                     </div>
                     <div>
@@ -6354,7 +6373,7 @@ export const Admin: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
+                      <label className="text-[10px] font-bold text-zinc-400 uppercase block mb-1">
                         POPUP MESSAGE
                       </label>
                       <textarea
@@ -6362,10 +6381,10 @@ export const Admin: React.FC = () => {
                         value={popupMsgDraft}
                         onChange={(e) => setPopupMsgDraft(e.target.value)}
                         placeholder="Write multiline announcement notice..."
-                        className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"
+                        className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-xs text-zinc-100"
                       />
                     </div>
-                    <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer pt-1">
+                    <label className="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer pt-1">
                       <input
                         type="checkbox"
                         checked={popupEnabledDraft}
@@ -6393,27 +6412,27 @@ export const Admin: React.FC = () => {
               </div>
 
               {/* History */}
-              <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-2.5">
-                <h3 className="text-xs font-black text-slate-500 tracking-wider">HISTORY</h3>
+              <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4 space-y-2.5">
+                <h3 className="text-xs font-black text-zinc-400 tracking-wider">HISTORY</h3>
                 {(adminSettings.broadcasts || []).length === 0 ? (
-                  <div className="text-xs text-slate-500 py-4 text-center">No broadcast history yet</div>
+                  <div className="text-xs text-zinc-400 py-4 text-center">No broadcast history yet</div>
                 ) : (
                   <div className="space-y-2">
                     {(adminSettings.broadcasts || []).map((b) => (
                       <div
                         key={b.id}
-                        className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3"
+                        className="p-3 rounded-xl bg-[#111117] border border-white/[0.09] flex items-center justify-between gap-3"
                       >
                         <div>
-                          <div className="font-bold text-xs text-slate-900">{b.title}</div>
-                          <div className="text-[11px] text-slate-700">{b.message}</div>
-                          <div className="text-[10px] text-slate-500 font-mono mt-0.5">
+                          <div className="font-bold text-xs text-zinc-100">{b.title}</div>
+                          <div className="text-[11px] text-zinc-300">{b.message}</div>
+                          <div className="text-[10px] text-zinc-400 font-mono mt-0.5">
                             {b.time} • Target: {b.target}
                           </div>
                         </div>
                         <button
                           onClick={() => deleteBroadcastNotice(b.id)}
-                          className="p-2 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100"
+                          className="p-2 rounded-lg bg-rose-500/12 text-rose-400 hover:bg-rose-100"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -6429,23 +6448,23 @@ export const Admin: React.FC = () => {
           {navTab === 'deposits' && (
             <div className="space-y-4">
               <div className="grid grid-cols-3 gap-3 tabular-nums">
-                <div className="bg-white border border-emerald-200 rounded-2xl p-3">
-                  <div className="text-[10px] font-bold text-slate-500 uppercase">Today Deposit</div>
-                  <div className="text-base font-black font-mono text-emerald-700 mt-0.5">
+                <div className="bg-[#0D0D12] border border-emerald-500/30 rounded-2xl p-3">
+                  <div className="text-[10px] font-bold text-zinc-400 uppercase">Today Deposit</div>
+                  <div className="text-base font-black font-mono text-emerald-400 mt-0.5">
                     ৳{financialStats.todayDep.toLocaleString()}
                   </div>
                 </div>
-                <div className="bg-white border border-slate-200 rounded-2xl p-3">
-                  <div className="text-[10px] font-bold text-slate-500 uppercase">All-Time Deposit</div>
-                  <div className="text-base font-black font-mono text-slate-900 mt-0.5">
+                <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-3">
+                  <div className="text-[10px] font-bold text-zinc-400 uppercase">All-Time Deposit</div>
+                  <div className="text-base font-black font-mono text-zinc-100 mt-0.5">
                     ৳{financialStats.totalDep.toLocaleString()}
                   </div>
                 </div>
-                <div className="bg-white border border-cyan-200 rounded-2xl p-3">
-                  <div className="text-[10px] font-bold text-slate-500 uppercase">Today Net Profit</div>
+                <div className="bg-[#0D0D12] border border-violet-500/28 rounded-2xl p-3">
+                  <div className="text-[10px] font-bold text-zinc-400 uppercase">Today Net Profit</div>
                   <div
                     className={`text-base font-black font-mono mt-0.5 ${
-                      financialStats.todayProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'
+                      financialStats.todayProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'
                     }`}
                   >
                     {financialStats.todayProfit >= 0 ? '+' : '-'}৳{Math.abs(financialStats.todayProfit).toLocaleString()}
@@ -6454,24 +6473,24 @@ export const Admin: React.FC = () => {
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 tabular-nums">
                 {financialStats.channelRows.map((ch) => (
-                  <div key={ch.channel} className="bg-white border border-slate-200 rounded-xl px-3 py-2">
-                    <div className="text-[10px] font-black text-slate-600 truncate">{ch.channel}</div>
-                    <div className="text-xs font-mono font-black text-emerald-700 mt-0.5">
+                  <div key={ch.channel} className="bg-[#0D0D12] border border-white/[0.09] rounded-xl px-3 py-2">
+                    <div className="text-[10px] font-black text-zinc-400 truncate">{ch.channel}</div>
+                    <div className="text-xs font-mono font-black text-emerald-400 mt-0.5">
                       +৳{ch.depAmount.toLocaleString()} ({ch.depCount})
                     </div>
                   </div>
                 ))}
               </div>
-              <div className="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-3">
+              <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-3.5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="relative flex-1 max-w-sm">
-                    <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       value={depSearch}
                       onChange={(e) => setDepSearch(e.target.value)}
                       placeholder="Search phone, TrxID, or Order ID..."
-                      className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"
+                      className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-xs text-zinc-100"
                     />
                   </div>
                   <div className="flex items-center gap-2.5">
@@ -6487,12 +6506,12 @@ export const Admin: React.FC = () => {
                           setIsRefreshingFinance(false);
                         }
                       }}
-                      className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] hover:brightness-110 disabled:opacity-60 text-white text-xs font-black flex items-center gap-1.5"
+                      className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] hover:brightness-110 disabled:opacity-60 text-white text-xs font-black flex items-center gap-1.5"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingFinance ? 'animate-spin' : ''}`} />
                       <span>Refresh Deposits</span>
                     </button>
-                    <span className="text-xs text-slate-500 font-mono">{filteredDeposits.length} requests</span>
+                    <span className="text-xs text-zinc-400 font-mono">{filteredDeposits.length} requests</span>
                   </div>
                 </div>
 
@@ -6510,8 +6529,8 @@ export const Admin: React.FC = () => {
                         onClick={() => setDepFilter(tab.id)}
                         className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-all ${
                           depFilter === tab.id
-                            ? 'bg-cyan-50 border-cyan-500 text-cyan-700'
-                            : 'bg-slate-50 border-slate-200 text-slate-500 hover:text-slate-900'
+                            ? 'bg-violet-500/12 border-cyan-500 text-violet-400'
+                            : 'bg-[#111117] border-white/[0.09] text-zinc-400 hover:text-slate-900'
                         }`}
                       >
                         {tab.label}
@@ -6531,8 +6550,8 @@ export const Admin: React.FC = () => {
                         onClick={() => setDepChannelFilter(ch.id)}
                         className={`px-3 py-1.5 rounded-xl text-[11px] font-black border transition-all ${
                           depChannelFilter === ch.id
-                            ? 'bg-gradient-to-r from-[#0891B2] to-[#0D9488] border-transparent text-white'
-                            : 'bg-slate-50 border-slate-200 text-slate-600'
+                            ? 'bg-gradient-to-r from-[#13131C] to-[#21173D] border-transparent text-white'
+                            : 'bg-[#111117] border-white/[0.09] text-zinc-400'
                         }`}
                       >
                         {ch.label}
@@ -6542,10 +6561,10 @@ export const Admin: React.FC = () => {
                 </div>
               </div>
 
-              <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+              <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50 text-[10px] font-black text-slate-500 uppercase tracking-wider border-b border-slate-200">
+                    <thead className="bg-[#111117] text-[10px] font-black text-zinc-400 uppercase tracking-wider border-b border-white/[0.09]">
                       <tr>
                         <th className="px-4 py-3">USER &amp; UID</th>
                         <th className="px-4 py-3">AMOUNT</th>
@@ -6556,10 +6575,10 @@ export const Admin: React.FC = () => {
                         <th className="px-4 py-3 text-right">ACTION</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-200">
+                    <tbody className="divide-y divide-white/[0.08]">
                       {filteredDeposits.length === 0 ? (
                         <tr>
-                          <td colSpan={7} className="py-10 text-center text-slate-500">
+                          <td colSpan={7} className="py-10 text-center text-zinc-400">
                             No Deposits Found
                           </td>
                         </tr>
@@ -6569,49 +6588,49 @@ export const Admin: React.FC = () => {
                           .map((d) => {
                           const depUser = allUsers.find((u) => u.id === d.userId || (d.userPhone && u.phone === d.userPhone));
                           return (
-                            <tr key={d.id} className="hover:bg-slate-50">
+                            <tr key={d.id} className="hover:bg-white/[0.06]">
                               <td className="px-4 py-3">
-                                <div className="font-bold text-slate-900">{d.userPhone}</div>
-                                <div className="text-[10px] text-cyan-700 font-mono font-bold">
+                                <div className="font-bold text-zinc-100">{d.userPhone}</div>
+                                <div className="text-[10px] text-violet-400 font-mono font-bold">
                                   UID: {depUser?.uid || d.userId}
                                 </div>
-                                <div className="text-[10px] text-slate-500 font-mono">From: {d.senderNumber}</div>
+                                <div className="text-[10px] text-zinc-400 font-mono">From: {d.senderNumber}</div>
                               </td>
-                              <td className="px-4 py-3 font-mono font-black text-emerald-600">
+                              <td className="px-4 py-3 font-mono font-black text-emerald-400">
                                 {d.usdAmount ? (
                                   <div>
                                     <div>${d.usdAmount} USDT</div>
-                                    <div className="text-[10px] text-slate-500">৳{d.amount.toFixed(2)}</div>
+                                    <div className="text-[10px] text-zinc-400">৳{d.amount.toFixed(2)}</div>
                                   </div>
                                 ) : (
                                   `৳${d.amount.toFixed(2)}`
                                 )}
                               </td>
                               <td className="px-4 py-3">
-                                <div className="font-bold text-slate-800">{d.method}</div>
+                                <div className="font-bold text-zinc-100">{d.method}</div>
                                 {(d.channel || d.gatewayName) && (
-                                  <div className="text-[10px] font-semibold text-cyan-700">
+                                  <div className="text-[10px] font-semibold text-violet-400">
                                     {d.gatewayName || d.channel}
                                   </div>
                                 )}
                               </td>
-                              <td className="px-4 py-3 font-mono font-bold text-cyan-700">
+                              <td className="px-4 py-3 font-mono font-bold text-violet-400">
                                 <div>{d.trxId}</div>
-                                <div className="text-[10px] text-slate-500 font-normal">
+                                <div className="text-[10px] text-zinc-400 font-normal">
                                   Order: {d.orderId || d.id}
                                 </div>
                               </td>
-                              <td className="px-4 py-3 font-mono text-[11px] text-slate-500">{d.time}</td>
+                              <td className="px-4 py-3 font-mono text-[11px] text-zinc-400">{d.time}</td>
                               <td className="px-4 py-3">
                                 <span
                                   className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${
                                     d.status === 'approved'
-                                      ? 'bg-emerald-50 border border-emerald-200 text-emerald-700'
+                                      ? 'bg-emerald-500/12 border border-emerald-500/30 text-emerald-400'
                                       : d.status === 'rejected'
-                                      ? 'bg-rose-50 border border-rose-200 text-rose-600'
+                                      ? 'bg-rose-500/12 border border-rose-500/30 text-rose-400'
                                       : d.status === 'processing'
-                                      ? 'bg-sky-100 border border-sky-200 text-sky-700'
-                                      : 'bg-amber-50 border border-amber-200 text-amber-800'
+                                      ? 'bg-violet-500/20 border border-violet-500/28 text-violet-400'
+                                      : 'bg-amber-500/12 border border-amber-500/30 text-amber-400'
                                   }`}
                                 >
                                   {d.status === 'approved'
@@ -6623,7 +6642,7 @@ export const Admin: React.FC = () => {
                                     : 'Pending'}
                                 </span>
                                 {d.status === 'rejected' && (d.rejectionReason || d.adminNote) && (
-                                  <div className="text-[10px] text-rose-600 mt-1 max-w-[180px] break-words">
+                                  <div className="text-[10px] text-rose-400 mt-1 max-w-[180px] break-words">
                                     {d.rejectionReason || d.adminNote}
                                   </div>
                                 )}
@@ -6664,7 +6683,7 @@ export const Admin: React.FC = () => {
                                     </button>
                                   </div>
                                 ) : (
-                                  <span className="text-slate-600">—</span>
+                                  <span className="text-zinc-400">—</span>
                                 )}
                               </td>
                             </tr>
@@ -6678,8 +6697,8 @@ export const Admin: React.FC = () => {
                   const totalPages = Math.max(1, Math.ceil(filteredDeposits.length / ADMIN_PAGE_SIZE));
                   const safePage = Math.min(depositsPage, totalPages);
                   return (
-                    <div className="flex items-center justify-between px-4 py-3 border-t border-slate-200 bg-slate-50/70 text-xs">
-                      <span className="text-slate-500 font-mono">
+                    <div className="flex items-center justify-between px-4 py-3 border-t border-white/[0.09] bg-[#111117]/70 text-xs">
+                      <span className="text-zinc-400 font-mono">
                         Page {safePage} of {totalPages} ({filteredDeposits.length} requests)
                       </span>
                       <div className="flex items-center gap-2">
@@ -6687,7 +6706,7 @@ export const Admin: React.FC = () => {
                           type="button"
                           disabled={safePage <= 1}
                           onClick={() => setDepositsPage((p) => Math.max(1, p - 1))}
-                          className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold disabled:opacity-40"
+                          className="px-3 py-1.5 rounded-lg bg-[#0D0D12] border border-white/[0.09] text-zinc-300 font-bold disabled:opacity-40"
                         >
                           Previous
                         </button>
@@ -6711,23 +6730,23 @@ export const Admin: React.FC = () => {
           {navTab === 'withdraws' && (
             <div className="space-y-4">
               <div className="grid grid-cols-3 gap-3 tabular-nums">
-                <div className="bg-white border border-rose-200 rounded-2xl p-3">
-                  <div className="text-[10px] font-bold text-slate-500 uppercase">Today Withdraw</div>
-                  <div className="text-base font-black font-mono text-rose-600 mt-0.5">
+                <div className="bg-[#0D0D12] border border-rose-500/30 rounded-2xl p-3">
+                  <div className="text-[10px] font-bold text-zinc-400 uppercase">Today Withdraw</div>
+                  <div className="text-base font-black font-mono text-rose-400 mt-0.5">
                     ৳{financialStats.todayWd.toLocaleString()}
                   </div>
                 </div>
-                <div className="bg-white border border-slate-200 rounded-2xl p-3">
-                  <div className="text-[10px] font-bold text-slate-500 uppercase">All-Time Withdraw</div>
-                  <div className="text-base font-black font-mono text-slate-900 mt-0.5">
+                <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-3">
+                  <div className="text-[10px] font-bold text-zinc-400 uppercase">All-Time Withdraw</div>
+                  <div className="text-base font-black font-mono text-zinc-100 mt-0.5">
                     ৳{financialStats.totalWd.toLocaleString()}
                   </div>
                 </div>
-                <div className="bg-white border border-cyan-200 rounded-2xl p-3">
-                  <div className="text-[10px] font-bold text-slate-500 uppercase">Total Net Profit</div>
+                <div className="bg-[#0D0D12] border border-violet-500/28 rounded-2xl p-3">
+                  <div className="text-[10px] font-bold text-zinc-400 uppercase">Total Net Profit</div>
                   <div
                     className={`text-base font-black font-mono mt-0.5 ${
-                      financialStats.totalProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'
+                      financialStats.totalProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'
                     }`}
                   >
                     {financialStats.totalProfit >= 0 ? '+' : '-'}৳{Math.abs(financialStats.totalProfit).toLocaleString()}
@@ -6736,15 +6755,15 @@ export const Admin: React.FC = () => {
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 tabular-nums">
                 {financialStats.channelRows.map((ch) => (
-                  <div key={ch.channel} className="bg-white border border-slate-200 rounded-xl px-3 py-2">
-                    <div className="text-[10px] font-black text-slate-600 truncate">{ch.channel}</div>
-                    <div className="text-xs font-mono font-black text-rose-600 mt-0.5">
+                  <div key={ch.channel} className="bg-[#0D0D12] border border-white/[0.09] rounded-xl px-3 py-2">
+                    <div className="text-[10px] font-black text-zinc-400 truncate">{ch.channel}</div>
+                    <div className="text-xs font-mono font-black text-rose-400 mt-0.5">
                       -৳{ch.wdAmount.toLocaleString()} ({ch.wdCount})
                     </div>
                   </div>
                 ))}
               </div>
-              <div className="bg-white border border-slate-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap gap-1.5">
                   {([
                     { id: 'pending', label: 'Pending' },
@@ -6758,8 +6777,8 @@ export const Admin: React.FC = () => {
                       onClick={() => setWdFilter(tab.id)}
                       className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-all ${
                         wdFilter === tab.id
-                          ? 'bg-cyan-50 border-blue-500 text-cyan-700'
-                          : 'bg-slate-50 border-slate-200 text-slate-500 hover:text-slate-900'
+                          ? 'bg-violet-500/12 border-blue-500 text-violet-400'
+                          : 'bg-[#111117] border-white/[0.09] text-zinc-400 hover:text-slate-900'
                       }`}
                     >
                       {tab.label}
@@ -6779,21 +6798,21 @@ export const Admin: React.FC = () => {
                         setIsRefreshingFinance(false);
                       }
                     }}
-                    className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] hover:brightness-110 disabled:opacity-60 text-white text-xs font-black flex items-center gap-1.5 whitespace-nowrap"
+                    className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] hover:brightness-110 disabled:opacity-60 text-white text-xs font-black flex items-center gap-1.5 whitespace-nowrap"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingFinance ? 'animate-spin' : ''}`} />
                     <span>Refresh Withdraws</span>
                   </button>
-                  <span className="text-xs text-slate-500 font-mono whitespace-nowrap">
+                  <span className="text-xs text-zinc-400 font-mono whitespace-nowrap">
                     {filteredWithdraws.length} requests
                   </span>
                 </div>
               </div>
 
-              <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+              <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50 text-[10px] font-black text-slate-500 uppercase tracking-wider border-b border-slate-200">
+                    <thead className="bg-[#111117] text-[10px] font-black text-zinc-400 uppercase tracking-wider border-b border-white/[0.09]">
                       <tr>
                         <th className="px-4 py-3">USER &amp; UID</th>
                         <th className="px-4 py-3">AMOUNT</th>
@@ -6805,10 +6824,10 @@ export const Admin: React.FC = () => {
                         <th className="px-4 py-3 text-right">ACTION</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-200">
+                    <tbody className="divide-y divide-white/[0.08]">
                       {filteredWithdraws.length === 0 ? (
                         <tr>
-                          <td colSpan={8} className="py-10 text-center text-slate-500">
+                          <td colSpan={8} className="py-10 text-center text-zinc-400">
                             No Withdraw Requests Found
                           </td>
                         </tr>
@@ -6818,36 +6837,36 @@ export const Admin: React.FC = () => {
                           .map((w) => {
                           const wdUser = allUsers.find((u) => u.id === w.userId || (w.userPhone && u.phone === w.userPhone));
                           return (
-                            <tr key={w.id} className="hover:bg-slate-50">
+                            <tr key={w.id} className="hover:bg-white/[0.06]">
                               <td className="px-4 py-3">
-                                <div className="font-bold text-slate-900">{w.userName}</div>
-                                <div className="text-[10px] text-cyan-700 font-mono font-bold">
+                                <div className="font-bold text-zinc-100">{w.userName}</div>
+                                <div className="text-[10px] text-violet-400 font-mono font-bold">
                                   UID: {wdUser?.uid || w.userId}
                                 </div>
-                                <div className="text-[10px] text-slate-500 font-mono">{w.userPhone}</div>
+                                <div className="text-[10px] text-zinc-400 font-mono">{w.userPhone}</div>
                               </td>
-                              <td className="px-4 py-3 font-mono font-black text-rose-600">
+                              <td className="px-4 py-3 font-mono font-black text-rose-400">
                                 ৳{w.amount.toFixed(2)}
                                 {w.usdAmount && (
-                                  <div className="text-[10px] text-slate-500">{w.usdAmount} USDT</div>
+                                  <div className="text-[10px] text-zinc-400">{w.usdAmount} USDT</div>
                                 )}
                               </td>
-                              <td className="px-4 py-3 font-bold text-slate-700">{w.method}</td>
-                              <td className="px-4 py-3 font-bold text-slate-900">
+                              <td className="px-4 py-3 font-bold text-zinc-300">{w.method}</td>
+                              <td className="px-4 py-3 font-bold text-zinc-100">
                                 {w.accountName || '—'}
                               </td>
-                              <td className="px-4 py-3 font-mono font-bold text-cyan-700">{w.number}</td>
-                              <td className="px-4 py-3 font-mono text-[11px] text-slate-500">{w.time}</td>
+                              <td className="px-4 py-3 font-mono font-bold text-violet-400">{w.number}</td>
+                              <td className="px-4 py-3 font-mono text-[11px] text-zinc-400">{w.time}</td>
                               <td className="px-4 py-3">
                                 <span
                                   className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${
                                     w.status === 'completed'
-                                      ? 'bg-emerald-50 border border-emerald-200 text-emerald-600'
+                                      ? 'bg-emerald-500/12 border border-emerald-500/30 text-emerald-400'
                                       : w.status === 'rejected'
-                                      ? 'bg-rose-50 border border-rose-200 text-rose-600'
+                                      ? 'bg-rose-500/12 border border-rose-500/30 text-rose-400'
                                       : w.status === 'processing'
-                                      ? 'bg-sky-100 border border-sky-200 text-sky-700'
-                                      : 'bg-amber-50 border border-amber-200 text-amber-800'
+                                      ? 'bg-violet-500/20 border border-violet-500/28 text-violet-400'
+                                      : 'bg-amber-500/12 border border-amber-500/30 text-amber-400'
                                   }`}
                                 >
                                   {w.status === 'completed'
@@ -6858,28 +6877,33 @@ export const Admin: React.FC = () => {
                                     ? 'Processing'
                                     : 'Pending'}
                                 </span>
+                                {(w.status === 'pending' || w.status === 'processing') && w.urgedAtMs && (
+                                  <span className="ml-1 inline-block px-1.5 py-0.5 rounded bg-violet-500/12 border border-cyan-300 text-violet-400 text-[9px] font-black uppercase">
+                                    URGED{Number(w.urgeCount || 1) > 1 ? ` ×${w.urgeCount}` : ''}
+                                  </span>
+                                )}
                                 {w.payoutTrxId && (
-                                  <div className="text-[10px] font-mono text-emerald-700/95 mt-0.5">
+                                  <div className="text-[10px] font-mono text-emerald-400/95 mt-0.5">
                                     TrxID: {w.payoutTrxId}
                                   </div>
                                 )}
                                 {w.status === 'rejected' && (w.rejectionReason || w.adminNote) && (
-                                  <div className="text-[10px] text-rose-600 mt-1 max-w-[180px] break-words">
+                                  <div className="text-[10px] text-rose-400 mt-1 max-w-[180px] break-words">
                                     {w.rejectionReason || w.adminNote}
                                   </div>
                                 )}
                                 {w.status === 'rejected' && (
                                   <div className="mt-1">
                                     {Number(w.manualBalanceDelta || 0) > 0 ? (
-                                      <span className="inline-block px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[10px] font-mono font-bold text-emerald-700">
+                                      <span className="inline-block px-1.5 py-0.5 rounded bg-emerald-500/12 border border-emerald-500/30 text-[10px] font-mono font-bold text-emerald-400">
                                         Added +৳{Number(w.manualBalanceDelta || 0).toFixed(0)}
                                       </span>
                                     ) : Number(w.manualBalanceDelta || 0) < 0 ? (
-                                      <span className="inline-block px-1.5 py-0.5 rounded bg-rose-50 border border-rose-200 text-[10px] font-mono font-bold text-rose-700">
+                                      <span className="inline-block px-1.5 py-0.5 rounded bg-rose-500/12 border border-rose-500/30 text-[10px] font-mono font-bold text-rose-400">
                                         Deducted -৳{Math.abs(Number(w.manualBalanceDelta || 0)).toFixed(0)}
                                       </span>
                                     ) : w.skipAutoRefund ? (
-                                      <span className="inline-block px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-[10px] font-mono font-bold text-slate-600">
+                                      <span className="inline-block px-1.5 py-0.5 rounded bg-[#16161F] border border-white/[0.09] text-[10px] font-mono font-bold text-zinc-400">
                                         No Auto-Refund
                                       </span>
                                     ) : null}
@@ -6959,7 +6983,7 @@ export const Admin: React.FC = () => {
                                     </button>
                                   </div>
                                 ) : (
-                                  <span className="text-slate-600">—</span>
+                                  <span className="text-zinc-400">—</span>
                                 )}
                               </td>
                             </tr>
@@ -6973,8 +6997,8 @@ export const Admin: React.FC = () => {
                   const totalPages = Math.max(1, Math.ceil(filteredWithdraws.length / ADMIN_PAGE_SIZE));
                   const safePage = Math.min(withdrawsPage, totalPages);
                   return (
-                    <div className="flex items-center justify-between px-4 py-3 border-t border-slate-200 bg-slate-50/70 text-xs">
-                      <span className="text-slate-500 font-mono">
+                    <div className="flex items-center justify-between px-4 py-3 border-t border-white/[0.09] bg-[#111117]/70 text-xs">
+                      <span className="text-zinc-400 font-mono">
                         Page {safePage} of {totalPages} ({filteredWithdraws.length} requests)
                       </span>
                       <div className="flex items-center gap-2">
@@ -6982,7 +7006,7 @@ export const Admin: React.FC = () => {
                           type="button"
                           disabled={safePage <= 1}
                           onClick={() => setWithdrawsPage((p) => Math.max(1, p - 1))}
-                          className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold disabled:opacity-40"
+                          className="px-3 py-1.5 rounded-lg bg-[#0D0D12] border border-white/[0.09] text-zinc-300 font-bold disabled:opacity-40"
                         >
                           Previous
                         </button>
@@ -7006,19 +7030,19 @@ export const Admin: React.FC = () => {
           {navTab === 'giftcodes' && (
             <div className="space-y-4">
               {/* Top Search & Create Buttons */}
-              <div className="bg-white border border-slate-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3 flex-1">
                   <div className="relative flex-1 max-w-xs">
-                    <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       value={giftSearch}
                       onChange={(e) => setGiftSearch(e.target.value)}
                       placeholder="Search gift code..."
-                      className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"
+                      className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-xs text-zinc-100"
                     />
                   </div>
-                  <span className="text-xs text-slate-500 font-mono">
+                  <span className="text-xs text-zinc-400 font-mono">
                     {adminSettings.activeGiftCodes.length} codes
                   </span>
                 </div>
@@ -7044,7 +7068,7 @@ export const Admin: React.FC = () => {
                         active: true
                       });
                     }}
-                    className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white text-xs font-black flex items-center gap-1 shadow-sm"
+                    className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#13131C] to-[#21173D] text-white text-xs font-black flex items-center gap-1 shadow-sm"
                   >
                     <Gift className="w-3.5 h-3.5" />
                     <span>+ 200% DEP BONUS</span>
@@ -7052,9 +7076,9 @@ export const Admin: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setBulkModalOpen(true)}
-                    className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-900 text-xs font-black flex items-center gap-1"
+                    className="px-3.5 py-2 rounded-xl bg-[#16161F] hover:bg-white/[0.12] border border-white/[0.09] text-zinc-100 text-xs font-black flex items-center gap-1"
                   >
-                    <Layers className="w-3.5 h-3.5 text-purple-700" />
+                    <Layers className="w-3.5 h-3.5 text-violet-300" />
                     <span>+ BULK</span>
                   </button>
                   <button
@@ -7097,21 +7121,21 @@ export const Admin: React.FC = () => {
                 const totalClaims = codes.reduce((s, c) => s + (c.claimedCount || 0), 0);
                 return (
                   <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-                    <div className="bg-white border border-slate-200 rounded-2xl p-4">
-                      <div className="text-[10px] font-bold text-slate-500">TOTAL</div>
-                      <div className="text-2xl font-black text-purple-700 font-mono mt-1">{codes.length}</div>
+                    <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4">
+                      <div className="text-[10px] font-bold text-zinc-400">TOTAL</div>
+                      <div className="text-2xl font-black text-violet-300 font-mono mt-1">{codes.length}</div>
                     </div>
-                    <div className="bg-white border border-slate-200 rounded-2xl p-4">
-                      <div className="text-[10px] font-bold text-slate-500">ACTIVE</div>
-                      <div className="text-2xl font-black text-emerald-600 font-mono mt-1">{activeCount}</div>
+                    <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4">
+                      <div className="text-[10px] font-bold text-zinc-400">ACTIVE</div>
+                      <div className="text-2xl font-black text-emerald-400 font-mono mt-1">{activeCount}</div>
                     </div>
-                    <div className="bg-white border border-slate-200 rounded-2xl p-4">
-                      <div className="text-[10px] font-bold text-slate-500">CLAIMS</div>
-                      <div className="text-2xl font-black text-cyan-700 font-mono mt-1">{totalClaims}</div>
+                    <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4">
+                      <div className="text-[10px] font-bold text-zinc-400">CLAIMS</div>
+                      <div className="text-2xl font-black text-violet-400 font-mono mt-1">{totalClaims}</div>
                     </div>
-                    <div className="bg-white border border-slate-200 rounded-2xl p-4">
-                      <div className="text-[10px] font-bold text-slate-500">PAID ৳</div>
-                      <div className="text-2xl font-black text-cyan-700 font-mono mt-1">
+                    <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4">
+                      <div className="text-[10px] font-bold text-zinc-400">PAID ৳</div>
+                      <div className="text-2xl font-black text-violet-400 font-mono mt-1">
                         ৳{giftClaimedTotal.toFixed(2)}
                       </div>
                     </div>
@@ -7120,10 +7144,10 @@ export const Admin: React.FC = () => {
               })()}
 
               {/* Gift Codes Table */}
-              <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+              <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50 text-[10px] font-black text-slate-500 uppercase tracking-wider border-b border-slate-200">
+                    <thead className="bg-[#111117] text-[10px] font-black text-zinc-400 uppercase tracking-wider border-b border-white/[0.09]">
                       <tr>
                         <th className="px-4 py-3">CODE</th>
                         <th className="px-4 py-3">REWARD</th>
@@ -7134,10 +7158,10 @@ export const Admin: React.FC = () => {
                         <th className="px-4 py-3 text-right">ACTIONS</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-200">
+                    <tbody className="divide-y divide-white/[0.08]">
                       {filteredGiftCodes.length === 0 ? (
                         <tr>
-                          <td colSpan={7} className="py-10 text-center text-slate-500">
+                          <td colSpan={7} className="py-10 text-center text-zinc-400">
                             No gift codes created yet. Click "+ 200% DEP BONUS" or "+ CREATE" above!
                           </td>
                         </tr>
@@ -7160,13 +7184,13 @@ export const Admin: React.FC = () => {
                             ? 'EXHAUSTED'
                             : 'ACTIVE';
                           return (
-                            <tr key={gc.code} className="hover:bg-slate-50">
+                            <tr key={gc.code} className="hover:bg-white/[0.06]">
                               <td className="px-4 py-3">
-                                <div className="font-mono font-black text-slate-900">{gc.code}</div>
+                                <div className="font-mono font-black text-zinc-100">{gc.code}</div>
                                 <button
                                   type="button"
                                   onClick={() => copyTextSafely(gc.code, `Copied ${gc.code}`)}
-                                  className="text-[10px] text-cyan-700 hover:underline mt-0.5 flex items-center gap-1"
+                                  className="text-[10px] text-violet-400 hover:underline mt-0.5 flex items-center gap-1"
                                 >
                                   <Copy className="w-2.5 h-2.5" />
                                   <span>Copy</span>
@@ -7174,33 +7198,33 @@ export const Admin: React.FC = () => {
                               </td>
                               <td className="px-4 py-3 font-mono font-black">
                                 {isDepPct ? (
-                                  <span className="px-2 py-0.5 rounded-md bg-cyan-50 text-cyan-700 text-[11px]">
+                                  <span className="px-2 py-0.5 rounded-md bg-violet-500/12 text-violet-400 text-[11px]">
                                     +{pctVal}% DEPOSIT
                                   </span>
                                 ) : (
-                                  <span className="text-cyan-700">৳{Number(gc.amount).toFixed(2)}</span>
+                                  <span className="text-violet-400">৳{Number(gc.amount).toFixed(2)}</span>
                                 )}
                               </td>
                               <td className="px-4 py-3">
                                 <button
                                   type="button"
                                   onClick={() => setClaimHistoryCode(gc)}
-                                  className="px-2.5 py-1 rounded-lg bg-cyan-600/25 hover:bg-cyan-600/40 border border-cyan-300 text-cyan-700 font-mono font-black text-[11px] flex items-center gap-1.5"
+                                  className="px-2.5 py-1 rounded-lg bg-cyan-600/25 hover:bg-cyan-600/40 border border-cyan-300 text-violet-400 font-mono font-black text-[11px] flex items-center gap-1.5"
                                 >
                                   <Users className="w-3 h-3" />
                                   <span>{claimedDisplay} / {gc.maxClaims}</span>
                                 </button>
                               </td>
-                              <td className="px-4 py-3 font-mono text-[11px] text-slate-500">
+                              <td className="px-4 py-3 font-mono text-[11px] text-zinc-400">
                                 {gc.expiresAt && gc.expiresAt > 0
                                   ? new Date(gc.expiresAt).toLocaleString()
                                   : 'No Expiry'}
                               </td>
-                              <td className="px-4 py-3 text-slate-700 max-w-[230px]">
-                                <div className="font-semibold text-slate-900 truncate">
+                              <td className="px-4 py-3 text-zinc-300 max-w-[230px]">
+                                <div className="font-semibold text-zinc-100 truncate">
                                   {gc.reason || gc.note || `Turnover: ৳${gc.turnoverAmount ?? gc.amount}`}
                                 </div>
-                                <div className="text-[10px] font-mono text-cyan-700 mt-0.5 truncate">
+                                <div className="text-[10px] font-mono text-violet-400 mt-0.5 truncate">
                                   User: {gc.targetUid ? `${targetUserMatch ? `${targetUserMatch.nickname} · ` : ''}${gc.targetUid}` : 'ALL USERS'}
                                 </div>
                               </td>
@@ -7208,10 +7232,10 @@ export const Admin: React.FC = () => {
                                 <span
                                   className={`px-2 py-0.5 rounded-md text-[10px] font-black ${
                                     statusLabel === 'ACTIVE'
-                                      ? 'bg-emerald-50 border border-emerald-200 text-emerald-600'
+                                      ? 'bg-emerald-500/12 border border-emerald-500/30 text-emerald-400'
                                       : statusLabel === 'INACTIVE'
-                                      ? 'bg-cyan-50 text-cyan-700'
-                                      : 'bg-rose-50 border border-rose-200 text-rose-600'
+                                      ? 'bg-violet-500/12 text-violet-400'
+                                      : 'bg-rose-500/12 border border-rose-500/30 text-rose-400'
                                   }`}
                                 >
                                   {statusLabel}
@@ -7252,7 +7276,7 @@ export const Admin: React.FC = () => {
                                         active: gc.active !== false
                                       });
                                     }}
-                                    className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800"
+                                    className="p-1.5 rounded-lg bg-[#16161F] hover:bg-white/[0.12] text-zinc-100"
                                     title="Edit Gift Code"
                                   >
                                     <Edit3 className="w-3.5 h-3.5" />
@@ -7268,8 +7292,8 @@ export const Admin: React.FC = () => {
                                     }}
                                     className={`p-1.5 rounded-lg ${
                                       gc.active !== false
-                                        ? 'bg-emerald-50 text-emerald-700'
-                                        : 'bg-cyan-50 text-cyan-700'
+                                        ? 'bg-emerald-500/12 text-emerald-400'
+                                        : 'bg-violet-500/12 text-violet-400'
                                     }`}
                                     title="Activate / Deactivate"
                                   >
@@ -7285,7 +7309,7 @@ export const Admin: React.FC = () => {
                                       });
                                       showToast(`Gift code ${gc.code} deleted`);
                                     }}
-                                    className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600"
+                                    className="p-1.5 rounded-lg bg-rose-500/12 hover:bg-rose-100 text-rose-400"
                                     title="Delete Gift Code"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
@@ -7308,33 +7332,33 @@ export const Admin: React.FC = () => {
             <div className="space-y-4">
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 {/* Local Payment Gateway */}
-                <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
-                  <h3 className="text-xs font-black text-cyan-700 tracking-wider">LOCAL PAYMENT GATEWAY</h3>
+                <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-5 space-y-3">
+                  <h3 className="text-xs font-black text-violet-400 tracking-wider">LOCAL PAYMENT GATEWAY</h3>
                   <div className="space-y-2.5 text-xs">
                     <div>
-                      <label className="text-[11px] font-bold text-slate-500 block mb-1">
+                      <label className="text-[11px] font-bold text-zinc-400 block mb-1">
                         bKash Personal / Agent Number
                       </label>
                       <input
                         type="text"
                         value={bkashNum}
                         onChange={(e) => setBkashNum(e.target.value)}
-                        className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono font-bold text-slate-900"
+                        className="w-full px-3 py-2.5 rounded-xl bg-[#111117] border border-white/[0.09] font-mono font-bold text-zinc-100"
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] font-bold text-slate-500 block mb-1">
+                      <label className="text-[11px] font-bold text-zinc-400 block mb-1">
                         Nagad Personal / Agent Number
                       </label>
                       <input
                         type="text"
                         value={nagadNum}
                         onChange={(e) => setNagadNum(e.target.value)}
-                        className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono font-bold text-slate-900"
+                        className="w-full px-3 py-2.5 rounded-xl bg-[#111117] border border-white/[0.09] font-mono font-bold text-zinc-100"
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] font-bold text-slate-500 block mb-1">
+                      <label className="text-[11px] font-bold text-zinc-400 block mb-1">
                         USDT (TRC20 Wallet Address)
                       </label>
                       <input
@@ -7342,11 +7366,11 @@ export const Admin: React.FC = () => {
                         value={usdtAddr}
                         onChange={(e) => setUsdtAddr(e.target.value)}
                         placeholder="T..."
-                        className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-slate-900"
+                        className="w-full px-3 py-2.5 rounded-xl bg-[#111117] border border-white/[0.09] font-mono text-zinc-100"
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] font-bold text-slate-500 block mb-1">
+                      <label className="text-[11px] font-bold text-zinc-400 block mb-1">
                         Binance Pay ID (Merchant ID shown on Deposit &amp; USDT Checkout)
                       </label>
                       <input
@@ -7354,47 +7378,47 @@ export const Admin: React.FC = () => {
                         value={binancePayIdDraft}
                         onChange={(e) => setBinancePayIdDraft(e.target.value)}
                         placeholder="Enter merchant Binance Pay ID"
-                        className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono font-bold text-slate-900"
+                        className="w-full px-3 py-2.5 rounded-xl bg-[#111117] border border-white/[0.09] font-mono font-bold text-zinc-100"
                       />
                     </div>
                     <div className="grid grid-cols-3 gap-2.5">
                       <div>
-                        <label className="text-[11px] font-bold text-slate-500 block mb-1">
+                        <label className="text-[11px] font-bold text-zinc-400 block mb-1">
                           Min Withdraw ৳
                         </label>
                         <input
                           type="number"
                           value={minWd}
                           onChange={(e) => setMinWd(e.target.value)}
-                          className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono font-bold text-slate-900"
+                          className="w-full px-3 py-2.5 rounded-xl bg-[#111117] border border-white/[0.09] font-mono font-bold text-zinc-100"
                         />
                       </div>
                       <div>
-                        <label className="text-[11px] font-bold text-slate-500 block mb-1">
+                        <label className="text-[11px] font-bold text-zinc-400 block mb-1">
                           First Dep Bonus ৳
                         </label>
                         <input
                           type="number"
                           value={firstDepBonusDraft}
                           onChange={(e) => setFirstDepBonusDraft(e.target.value)}
-                          className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono font-bold text-slate-900"
+                          className="w-full px-3 py-2.5 rounded-xl bg-[#111117] border border-white/[0.09] font-mono font-bold text-zinc-100"
                         />
                       </div>
                       <div>
-                        <label className="text-[11px] font-bold text-slate-500 block mb-1">
+                        <label className="text-[11px] font-bold text-zinc-400 block mb-1">
                           Refer Commission %
                         </label>
                         <input
                           type="number"
                           value={referPct}
                           onChange={(e) => setReferPct(e.target.value)}
-                          className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono font-bold text-slate-900"
+                          className="w-full px-3 py-2.5 rounded-xl bg-[#111117] border border-white/[0.09] font-mono font-bold text-zinc-100"
                         />
                       </div>
                     </div>
-                    <div className="grid grid-cols-2 gap-2.5 p-3 rounded-xl bg-cyan-50/70 border border-cyan-200">
+                    <div className="grid grid-cols-2 gap-2.5 p-3 rounded-xl bg-violet-500/15 border border-violet-500/28">
                       <div>
-                        <label className="text-[11px] font-bold text-cyan-800 block mb-1">
+                        <label className="text-[11px] font-bold text-violet-400 block mb-1">
                           USD Dollar Rate (1 USD = ৳ BDT)
                         </label>
                         <input
@@ -7402,11 +7426,11 @@ export const Admin: React.FC = () => {
                           step="0.01"
                           value={usdtRateDraft}
                           onChange={(e) => setUsdtRateDraft(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl bg-white border border-cyan-200 font-mono font-bold text-slate-900"
+                          className="w-full px-3 py-2 rounded-xl bg-[#0D0D12] border border-violet-500/28 font-mono font-bold text-zinc-100"
                         />
                       </div>
                       <div>
-                        <label className="text-[11px] font-bold text-cyan-800 block mb-1">
+                        <label className="text-[11px] font-bold text-violet-400 block mb-1">
                           PKR Rupee Rate (1 PKR = ৳ BDT)
                         </label>
                         <input
@@ -7414,22 +7438,22 @@ export const Admin: React.FC = () => {
                           step="0.01"
                           value={pkrRateDraft}
                           onChange={(e) => setPkrRateDraft(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl bg-white border border-cyan-200 font-mono font-bold text-slate-900"
+                          className="w-full px-3 py-2 rounded-xl bg-[#0D0D12] border border-violet-500/28 font-mono font-bold text-zinc-100"
                         />
                       </div>
-                      <p className="col-span-2 text-[10px] font-semibold text-cyan-700">
+                      <p className="col-span-2 text-[10px] font-semibold text-violet-400">
                         Used across Binary Pro &amp; Gold Market (BDT / USD / PKR) + Deposit/Withdraw conversions. Users pay ৳5 per trade currency switch.
                       </p>
                     </div>
                     <div>
-                      <label className="text-[11px] font-bold text-slate-500 block mb-1">
+                      <label className="text-[11px] font-bold text-zinc-400 block mb-1">
                         Deposit Instructions
                       </label>
                       <textarea
                         rows={2}
                         value={depositInstr}
                         onChange={(e) => setDepositInstr(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"
+                        className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-xs text-zinc-100"
                       />
                     </div>
                     <button
@@ -7456,16 +7480,16 @@ export const Admin: React.FC = () => {
                 </div>
 
                 {/* App Identity */}
-                <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
-                  <h3 className="text-xs font-black text-cyan-700 tracking-wider">APP IDENTITY</h3>
+                <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-5 space-y-3">
+                  <h3 className="text-xs font-black text-violet-400 tracking-wider">APP IDENTITY</h3>
                   <div className="space-y-2.5 text-xs">
                     <div>
-                      <label className="text-[11px] font-bold text-slate-500 block mb-1">APP NAME</label>
+                      <label className="text-[11px] font-bold text-zinc-400 block mb-1">APP NAME</label>
                       <input
                         type="text"
                         value={appNameDraft}
                         onChange={(e) => setAppNameDraft(e.target.value)}
-                        className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-slate-900"
+                        className="w-full px-3 py-2.5 rounded-xl bg-[#111117] border border-white/[0.09] font-bold text-zinc-100"
                       />
                     </div>
                     <ImageInputField
@@ -7500,7 +7524,7 @@ export const Admin: React.FC = () => {
                       onToast={showToast}
                     />
                     <div>
-                      <label className="text-[11px] font-bold text-slate-500 block mb-1">
+                      <label className="text-[11px] font-bold text-zinc-400 block mb-1">
                         SUPPORT LINK (Telegram)
                       </label>
                       <input
@@ -7508,18 +7532,18 @@ export const Admin: React.FC = () => {
                         value={supportLinkDraft}
                         onChange={(e) => setSupportLinkDraft(e.target.value)}
                         placeholder="https://t.me/..."
-                        className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900"
+                        className="w-full px-3 py-2.5 rounded-xl bg-[#111117] border border-white/[0.09] text-zinc-100"
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] font-bold text-slate-500 block mb-1">
+                      <label className="text-[11px] font-bold text-zinc-400 block mb-1">
                         PHONE / WHATSAPP
                       </label>
                       <input
                         type="text"
                         value={supportPhoneDraft}
                         onChange={(e) => setSupportPhoneDraft(e.target.value)}
-                        className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-slate-900"
+                        className="w-full px-3 py-2.5 rounded-xl bg-[#111117] border border-white/[0.09] font-mono text-zinc-100"
                       />
                     </div>
                     <button
@@ -7541,14 +7565,14 @@ export const Admin: React.FC = () => {
               </div>
 
               {/* Dynamic Unlimited Payment Channels & API Configuration */}
-              <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+              <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-xs font-black text-cyan-700 tracking-wider uppercase flex items-center gap-1.5">
+                    <h3 className="text-xs font-black text-violet-400 tracking-wider uppercase flex items-center gap-1.5">
                       <Globe className="w-4 h-4" />
                       <span>Dynamic Payment Channels &amp; API Manager</span>
                     </h3>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
+                    <p className="text-[11px] text-zinc-400 mt-0.5">
                       Add unlimited custom channels for bKash, Nagad, or USDT. Channel Names replace generic labels on the Deposit page and support Auto-Complete APIs.
                     </p>
                   </div>
@@ -7589,7 +7613,7 @@ export const Admin: React.FC = () => {
                         updateAdminSettings({ paymentGateways: gwSlots });
                         showToast(`Saved ${gwSlots.length} Payment Channel(s)!`);
                       }}
-                      className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-black text-xs"
+                      className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#13131C] to-[#21173D] text-white font-black text-xs"
                     >
                       SAVE CHANNELS
                     </button>
@@ -7597,13 +7621,13 @@ export const Admin: React.FC = () => {
                 </div>
 
                 {/* Unified Deposit + Withdraw Webhook URL Helper */}
-                <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs space-y-1.5">
+                <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-xs space-y-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="text-[10px] font-black text-emerald-800 uppercase">
+                      <div className="text-[10px] font-black text-emerald-400 uppercase">
                         Unified Deposit &amp; Withdraw Auto-Webhook URL (POST)
                       </div>
-                      <div className="font-mono text-[11px] text-emerald-900 truncate">
+                      <div className="font-mono text-[11px] text-emerald-400 truncate">
                         {`${window.location.origin}/api/channels/webhook`}
                       </div>
                     </div>
@@ -7618,20 +7642,20 @@ export const Admin: React.FC = () => {
                       COPY WEBHOOK
                     </button>
                   </div>
-                  <div className="text-[10px] text-emerald-800/80 font-mono">
+                  <div className="text-[10px] text-emerald-400/80 font-mono">
                     Supports: {`{ orderId, status: "Deposit Complete" | "completed" }`} or {`{ withdrawalId, status: "completed" | "rejected", rejectionReason }`}
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                   {gwSlots.map((slot, idx) => (
-                    <div key={slot.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                    <div key={slot.id} className="p-4 rounded-xl bg-[#111117] border border-white/[0.09] space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[10px] font-black text-[#0891B2] uppercase">
+                        <span className="text-[10px] font-black text-violet-300 uppercase">
                           Channel #{idx + 1}
                         </span>
                         <div className="flex items-center gap-3">
-                          <label className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 cursor-pointer">
+                          <label className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-400 cursor-pointer">
                             <input
                               type="checkbox"
                               checked={Boolean(slot.autoComplete)}
@@ -7643,7 +7667,7 @@ export const Admin: React.FC = () => {
                             />
                             <span>Auto-Complete</span>
                           </label>
-                          <label className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700 cursor-pointer">
+                          <label className="flex items-center gap-1.5 text-[11px] font-bold text-zinc-300 cursor-pointer">
                             <input
                               type="checkbox"
                               checked={slot.active}
@@ -7659,7 +7683,7 @@ export const Admin: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setGwSlots((prev) => prev.filter((_, gi) => gi !== idx))}
-                              className="p-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100"
+                              className="p-1 rounded-lg bg-rose-500/12 text-rose-400 hover:bg-rose-100"
                               title="Remove channel"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -7670,7 +7694,7 @@ export const Admin: React.FC = () => {
 
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <label className="text-[10px] font-bold text-slate-500 block mb-0.5">Channel Name (Shown to Users)</label>
+                          <label className="text-[10px] font-bold text-zinc-400 block mb-0.5">Channel Name (Shown to Users)</label>
                           <input
                             type="text"
                             value={slot.name}
@@ -7680,11 +7704,11 @@ export const Admin: React.FC = () => {
                               )
                             }
                             placeholder="e.g. bKash VIP API"
-                            className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-bold text-slate-900"
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-[#0D0D12] border border-white/[0.09] font-bold text-zinc-100"
                           />
                         </div>
                         <div>
-                          <label className="text-[10px] font-bold text-slate-500 block mb-0.5">Method Type</label>
+                          <label className="text-[10px] font-bold text-zinc-400 block mb-0.5">Method Type</label>
                           <select
                             value={slot.type}
                             onChange={(e) =>
@@ -7694,7 +7718,7 @@ export const Admin: React.FC = () => {
                                 )
                               )
                             }
-                            className="w-full px-2 py-1.5 rounded-lg bg-white border border-slate-200 font-bold text-slate-800"
+                            className="w-full px-2 py-1.5 rounded-lg bg-[#0D0D12] border border-white/[0.09] font-bold text-zinc-100"
                           >
                             <option value="bkash">bKash</option>
                             <option value="nagad">Nagad</option>
@@ -7705,7 +7729,7 @@ export const Admin: React.FC = () => {
                       </div>
 
                       <div>
-                        <label className="text-[10px] font-bold text-slate-500 block mb-0.5">
+                        <label className="text-[10px] font-bold text-zinc-400 block mb-0.5">
                           Account Number / Binance Pay ID (Optional if using Checkout API)
                         </label>
                         <input
@@ -7717,13 +7741,13 @@ export const Admin: React.FC = () => {
                             )
                           }
                           placeholder="Wallet number or Binance ID"
-                          className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono font-bold text-slate-900"
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-[#0D0D12] border border-white/[0.09] font-mono font-bold text-zinc-100"
                         />
                       </div>
 
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <label className="text-[10px] font-bold text-slate-500 block mb-0.5">Checkout Create API URL (POST)</label>
+                          <label className="text-[10px] font-bold text-zinc-400 block mb-0.5">Checkout Create API URL (POST)</label>
                           <input
                             type="text"
                             value={slot.apiUrl || ''}
@@ -7733,11 +7757,11 @@ export const Admin: React.FC = () => {
                               )
                             }
                             placeholder="https://.../checkout/create"
-                            className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-[11px] text-slate-900"
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-[#0D0D12] border border-white/[0.09] font-mono text-[11px] text-zinc-100"
                           />
                         </div>
                         <div>
-                          <label className="text-[10px] font-bold text-slate-500 block mb-0.5">Verify Deposit API URL (GET)</label>
+                          <label className="text-[10px] font-bold text-zinc-400 block mb-0.5">Verify Deposit API URL (GET)</label>
                           <input
                             type="text"
                             value={slot.statusApiUrl || ''}
@@ -7747,14 +7771,14 @@ export const Admin: React.FC = () => {
                               )
                             }
                             placeholder="https://.../status/:orderId"
-                            className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-[11px] text-slate-900"
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-[#0D0D12] border border-white/[0.09] font-mono text-[11px] text-zinc-100"
                           />
                         </div>
                       </div>
 
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <label className="text-[10px] font-bold text-amber-700 block mb-0.5">Withdraw Payout API URL (POST)</label>
+                          <label className="text-[10px] font-bold text-amber-400 block mb-0.5">Withdraw Payout API URL (POST)</label>
                           <input
                             type="text"
                             value={slot.withdrawApiUrl || ''}
@@ -7764,11 +7788,11 @@ export const Admin: React.FC = () => {
                               )
                             }
                             placeholder="https://.../withdraw/create"
-                            className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-amber-200 font-mono text-[11px] text-slate-900"
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-[#0D0D12] border border-amber-500/30 font-mono text-[11px] text-zinc-100"
                           />
                         </div>
                         <div>
-                          <label className="text-[10px] font-bold text-amber-700 block mb-0.5">Withdraw Status API URL (GET)</label>
+                          <label className="text-[10px] font-bold text-amber-400 block mb-0.5">Withdraw Status API URL (GET)</label>
                           <input
                             type="text"
                             value={slot.withdrawStatusApiUrl || ''}
@@ -7778,14 +7802,14 @@ export const Admin: React.FC = () => {
                               )
                             }
                             placeholder="https://.../withdraw/status/:withdrawalId"
-                            className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-amber-200 font-mono text-[11px] text-slate-900"
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-[#0D0D12] border border-amber-500/30 font-mono text-[11px] text-zinc-100"
                           />
                         </div>
                       </div>
 
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                         <div>
-                          <label className="text-[10px] font-bold text-slate-500 block mb-0.5">API Key</label>
+                          <label className="text-[10px] font-bold text-zinc-400 block mb-0.5">API Key</label>
                           <input
                             type="text"
                             value={slot.apiKey || ''}
@@ -7795,11 +7819,11 @@ export const Admin: React.FC = () => {
                               )
                             }
                             placeholder="x-api-key"
-                            className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-[11px]"
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-[#0D0D12] border border-white/[0.09] font-mono text-[11px]"
                           />
                         </div>
                         <div>
-                          <label className="text-[10px] font-bold text-slate-500 block mb-0.5">Webhook Secret</label>
+                          <label className="text-[10px] font-bold text-zinc-400 block mb-0.5">Webhook Secret</label>
                           <input
                             type="text"
                             value={slot.webhookSecret || ''}
@@ -7809,11 +7833,11 @@ export const Admin: React.FC = () => {
                               )
                             }
                             placeholder="Optional secret"
-                            className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-[11px]"
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-[#0D0D12] border border-white/[0.09] font-mono text-[11px]"
                           />
                         </div>
                         <div>
-                          <label className="text-[10px] font-bold text-slate-500 block mb-0.5">Min</label>
+                          <label className="text-[10px] font-bold text-zinc-400 block mb-0.5">Min</label>
                           <input
                             type="number"
                             value={slot.minAmount ?? 200}
@@ -7822,11 +7846,11 @@ export const Admin: React.FC = () => {
                                 prev.map((g, gi) => (gi === idx ? { ...g, minAmount: Number(e.target.value) || 0 } : g))
                               )
                             }
-                            className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono"
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-[#0D0D12] border border-white/[0.09] font-mono"
                           />
                         </div>
                         <div>
-                          <label className="text-[10px] font-bold text-slate-500 block mb-0.5">Max</label>
+                          <label className="text-[10px] font-bold text-zinc-400 block mb-0.5">Max</label>
                           <input
                             type="number"
                             value={slot.maxAmount ?? 50000}
@@ -7835,12 +7859,12 @@ export const Admin: React.FC = () => {
                                 prev.map((g, gi) => (gi === idx ? { ...g, maxAmount: Number(e.target.value) || 0 } : g))
                               )
                             }
-                            className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono"
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-[#0D0D12] border border-white/[0.09] font-mono"
                           />
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between gap-2 text-[10px] font-mono text-slate-500 bg-white px-2.5 py-1 rounded-lg border border-slate-200">
+                      <div className="flex items-center justify-between gap-2 text-[10px] font-mono text-zinc-400 bg-[#0D0D12] px-2.5 py-1 rounded-lg border border-white/[0.09]">
                         <span className="truncate">Channel Webhook: {`/api/channels/webhook/${slot.id}`}</span>
                         <button
                           type="button"
@@ -7848,7 +7872,7 @@ export const Admin: React.FC = () => {
                             navigator.clipboard?.writeText(`${window.location.origin}/api/channels/webhook/${slot.id}`).catch(() => {});
                             showToast(`Copied webhook for ${slot.name}`);
                           }}
-                          className="text-cyan-700 font-black whitespace-nowrap"
+                          className="text-violet-400 font-black whitespace-nowrap"
                         >
                           Copy
                         </button>
@@ -7863,7 +7887,7 @@ export const Admin: React.FC = () => {
                           )
                         }
                         placeholder="Short user instruction shown under channel"
-                        className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-[11px]"
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-[#0D0D12] border border-white/[0.09] text-[11px]"
                       />
                     </div>
                   ))}
@@ -7871,22 +7895,22 @@ export const Admin: React.FC = () => {
               </div>
 
               {/* Secret Admin Panel Credentials */}
-              <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
+              <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-xs font-black text-cyan-700 tracking-wider flex items-center gap-1.5">
+                  <h3 className="text-xs font-black text-violet-400 tracking-wider flex items-center gap-1.5">
                     <ShieldCheck className="w-4 h-4" />
                     <span>CHANGE ADMIN LOGIN CREDENTIALS</span>
                   </h3>
-                  <span className="text-[10px] font-mono px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-cyan-700">
+                  <span className="text-[10px] font-mono px-2.5 py-1 rounded-lg bg-[#111117] border border-white/[0.09] text-violet-400">
                     Protected Route Active • SHA-256 Hashed
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-[11px] text-zinc-400">
                   Leave blank to keep existing credentials. New values are hashed (SHA-256) before saving — zero plaintext numbers or passwords are ever exposed.
                 </p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                   <div>
-                    <label className="text-[11px] font-bold text-slate-500 block mb-1">
+                    <label className="text-[11px] font-bold text-zinc-400 block mb-1">
                       New Admin Phone Number (Optional)
                     </label>
                     <input
@@ -7894,11 +7918,11 @@ export const Admin: React.FC = () => {
                       value={adminLoginPhoneDraft}
                       onChange={(e) => setAdminLoginPhoneDraft(e.target.value)}
                       placeholder="Enter new admin phone"
-                      className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono font-bold text-slate-900"
+                      className="w-full px-3 py-2.5 rounded-xl bg-[#111117] border border-white/[0.09] font-mono font-bold text-zinc-100"
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] font-bold text-slate-500 block mb-1">
+                    <label className="text-[11px] font-bold text-zinc-400 block mb-1">
                       New Admin Password (Optional)
                     </label>
                     <input
@@ -7906,7 +7930,7 @@ export const Admin: React.FC = () => {
                       value={adminLoginPassDraft}
                       onChange={(e) => setAdminLoginPassDraft(e.target.value)}
                       placeholder="Enter new password (min 4 chars)"
-                      className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono font-bold text-slate-900"
+                      className="w-full px-3 py-2.5 rounded-xl bg-[#111117] border border-white/[0.09] font-mono font-bold text-zinc-100"
                     />
                   </div>
                 </div>
@@ -7972,18 +7996,18 @@ export const Admin: React.FC = () => {
               </div>
 
               {/* Global System Switches */}
-              <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
-                <h3 className="text-xs font-black text-cyan-700 tracking-wider">GLOBAL SYSTEM SWITCHES</h3>
+              <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-5 space-y-4">
+                <h3 className="text-xs font-black text-violet-400 tracking-wider">GLOBAL SYSTEM SWITCHES</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
                   <div>
-                    <label className="text-[11px] font-bold text-slate-500 block mb-1">Master Site Power</label>
+                    <label className="text-[11px] font-bold text-zinc-400 block mb-1">Master Site Power</label>
                     <select
                       value={siteEnabledDraft ? 'ON' : 'OFF'}
                       onChange={(e) => setSiteEnabledDraft(e.target.value === 'ON')}
-                      className={`w-full px-3 py-2.5 rounded-xl bg-slate-50 border font-black ${
+                      className={`w-full px-3 py-2.5 rounded-xl bg-[#111117] border font-black ${
                         siteEnabledDraft
-                          ? 'border-emerald-500/60 text-emerald-600'
-                          : 'border-rose-500/60 text-rose-600'
+                          ? 'border-emerald-500/60 text-emerald-400'
+                          : 'border-rose-500/60 text-rose-400'
                       }`}
                     >
                       <option value="ON">SITE ON (Live)</option>
@@ -7991,11 +8015,11 @@ export const Admin: React.FC = () => {
                     </select>
                   </div>
                   <div>
-                    <label className="text-[11px] font-bold text-slate-500 block mb-1">System Timezone</label>
+                    <label className="text-[11px] font-bold text-zinc-400 block mb-1">System Timezone</label>
                     <select
                       value={String(tzOffsetDraft)}
                       onChange={(e) => setTzOffsetDraft(Number(e.target.value))}
-                      className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-cyan-700"
+                      className="w-full px-3 py-2.5 rounded-xl bg-[#111117] border border-white/[0.09] font-bold text-violet-400"
                     >
                       <option value="360">UTC+6:00 Bangladesh (Dhaka)</option>
                       <option value="330">UTC+5:30 India (IST)</option>
@@ -8005,44 +8029,44 @@ export const Admin: React.FC = () => {
                     </select>
                   </div>
                   <div>
-                    <label className="text-[11px] font-bold text-slate-500 block mb-1">Deposit System</label>
+                    <label className="text-[11px] font-bold text-zinc-400 block mb-1">Deposit System</label>
                     <select
                       value={depEnabled ? 'ENABLED' : 'DISABLED'}
                       onChange={(e) => setDepEnabled(e.target.value === 'ENABLED')}
-                      className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-slate-900"
+                      className="w-full px-3 py-2.5 rounded-xl bg-[#111117] border border-white/[0.09] font-bold text-zinc-100"
                     >
                       <option value="ENABLED">ENABLED</option>
                       <option value="DISABLED">DISABLED</option>
                     </select>
                   </div>
                   <div>
-                    <label className="text-[11px] font-bold text-slate-500 block mb-1">Withdraw System</label>
+                    <label className="text-[11px] font-bold text-zinc-400 block mb-1">Withdraw System</label>
                     <select
                       value={wdEnabled ? 'ENABLED' : 'DISABLED'}
                       onChange={(e) => setWdEnabled(e.target.value === 'ENABLED')}
-                      className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-slate-900"
+                      className="w-full px-3 py-2.5 rounded-xl bg-[#111117] border border-white/[0.09] font-bold text-zinc-100"
                     >
                       <option value="ENABLED">ENABLED</option>
                       <option value="DISABLED">DISABLED</option>
                     </select>
                   </div>
                   <div>
-                    <label className="text-[11px] font-bold text-slate-500 block mb-1">Gift Code Claim</label>
+                    <label className="text-[11px] font-bold text-zinc-400 block mb-1">Gift Code Claim</label>
                     <select
                       value={giftEnabled ? 'ENABLED' : 'DISABLED'}
                       onChange={(e) => setGiftEnabled(e.target.value === 'ENABLED')}
-                      className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-slate-900"
+                      className="w-full px-3 py-2.5 rounded-xl bg-[#111117] border border-white/[0.09] font-bold text-zinc-100"
                     >
                       <option value="ENABLED">ENABLED</option>
                       <option value="DISABLED">DISABLED</option>
                     </select>
                   </div>
                   <div>
-                    <label className="text-[11px] font-bold text-slate-500 block mb-1">User Registration</label>
+                    <label className="text-[11px] font-bold text-zinc-400 block mb-1">User Registration</label>
                     <select
                       value={regEnabled ? 'ENABLED' : 'DISABLED'}
                       onChange={(e) => setRegEnabled(e.target.value === 'ENABLED')}
-                      className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-slate-900"
+                      className="w-full px-3 py-2.5 rounded-xl bg-[#111117] border border-white/[0.09] font-bold text-zinc-100"
                     >
                       <option value="ENABLED">ENABLED</option>
                       <option value="DISABLED">DISABLED</option>
@@ -8050,7 +8074,7 @@ export const Admin: React.FC = () => {
                   </div>
                 </div>
 
-                <label className="flex items-center gap-2 text-xs text-cyan-700 font-bold cursor-pointer">
+                <label className="flex items-center gap-2 text-xs text-violet-400 font-bold cursor-pointer">
                   <input
                     type="checkbox"
                     checked={maintMode}
@@ -8072,35 +8096,50 @@ export const Admin: React.FC = () => {
                       maintenanceMode: maintMode
                     })
                   }
-                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] hover:brightness-110 text-white font-black text-xs"
+                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] hover:brightness-110 text-white font-black text-xs"
                 >
                   SAVE GLOBAL SYSTEM
                 </button>
               </div>
 
               {/* Password Recovery Tickets */}
-              <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
+              <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-5 space-y-3">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-black text-cyan-700 tracking-wider flex items-center gap-1.5">
+                  <h3 className="text-xs font-black text-violet-400 tracking-wider flex items-center gap-1.5">
                     <KeyRound className="w-4 h-4" />
                     <span>PASSWORD RECOVERY REQUESTS</span>
                   </h3>
-                  <span className="text-[11px] font-mono text-slate-500">
+                  <span className="text-[11px] font-mono text-zinc-400">
                     {pwRequests.filter((r) => r.status === 'pending').length} pending
                   </span>
                 </div>
                 {pwRequests.length === 0 ? (
-                  <div className="text-xs text-slate-500 py-4 text-center">No recovery tickets submitted</div>
+                  <div className="text-xs text-zinc-400 py-4 text-center">No recovery tickets submitted</div>
                 ) : (
                   <div className="space-y-2">
                     {pwRequests.map((req) => (
                       <div
                         key={req.id}
-                        className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs"
+                        className="p-3 rounded-xl bg-[#111117] border border-white/[0.09] flex flex-wrap items-center justify-between gap-3 text-xs"
                       >
                         <div>
-                          <div className="font-mono font-bold text-slate-900">{req.phone}</div>
-                          <div className="text-[10px] text-slate-500">{req.note} • {req.time}</div>
+                          <div className="font-mono font-bold text-zinc-100">{req.phone}</div>
+                          <div className="text-[10px] text-zinc-400">{req.note} • {req.time}</div>
+                          {req.status === 'pending' && req.otpCode && (
+                            <div className="mt-1 inline-flex items-center gap-2 px-2 py-0.5 rounded bg-violet-500/12 border border-violet-500/28 text-violet-400 text-[11px] font-mono font-black">
+                              <span>OTP: {req.otpCode}</span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  navigator.clipboard?.writeText(String(req.otpCode));
+                                  showToast(`Copied OTP ${req.otpCode}`);
+                                }}
+                                className="text-[10px] underline text-violet-400"
+                              >
+                                Copy
+                              </button>
+                            </div>
+                          )}
                         </div>
                         {req.status === 'pending' ? (
                           <div className="flex items-center gap-2">
@@ -8111,7 +8150,7 @@ export const Admin: React.FC = () => {
                                 setTempPasswords((p) => ({ ...p, [req.id]: e.target.value }))
                               }
                               placeholder="Temp password"
-                              className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-mono text-slate-900 w-32"
+                              className="px-2.5 py-1.5 rounded-lg bg-[#0D0D12] border border-white/[0.09] text-xs font-mono text-zinc-100 w-32"
                             />
                             <button
                               onClick={() => handleResolvePwTicket(req.id, req.matchedPassword)}
@@ -8121,7 +8160,7 @@ export const Admin: React.FC = () => {
                             </button>
                           </div>
                         ) : (
-                          <span className="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-600 text-[10px] font-black">
+                          <span className="px-2 py-0.5 rounded bg-emerald-500/12 border border-emerald-500/30 text-emerald-400 text-[10px] font-black">
                             RESOLVED ({req.tempPassword})
                           </span>
                         )}
@@ -8131,17 +8170,17 @@ export const Admin: React.FC = () => {
                 )}
               </div>
               {/* Danger Zone: Full Member Reset (Keep Admin & Gateways Intact) */}
-              <div className="bg-rose-50/70 border border-rose-200 rounded-2xl p-5 space-y-3">
+              <div className="bg-rose-500/15 border border-rose-500/30 rounded-2xl p-5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-xs font-black text-rose-700 tracking-wider flex items-center gap-1.5 uppercase">
+                  <h3 className="text-xs font-black text-rose-400 tracking-wider flex items-center gap-1.5 uppercase">
                     <ShieldAlert className="w-4 h-4" />
                     <span>FULL MEMBER RESET (DANGER ZONE)</span>
                   </h3>
-                  <span className="text-[10px] font-mono px-2.5 py-1 rounded-lg bg-white border border-rose-200 text-rose-700 font-bold">
+                  <span className="text-[10px] font-mono px-2.5 py-1 rounded-lg bg-[#0D0D12] border border-rose-500/30 text-rose-400 font-bold">
                     Wipes All Non-Admin Members &amp; Records
                   </span>
                 </div>
-                <p className="text-[11px] text-rose-800">
+                <p className="text-[11px] text-rose-400">
                   Deletes every member account, deposit, withdraw, bet, ticket, USDT bind request, and signed-in session across server &amp; Firestore, while preserving Admin credentials and payment channels. Type <strong>RESET</strong> to confirm.
                 </p>
                 <div className="flex flex-wrap items-center gap-2.5">
@@ -8150,7 +8189,7 @@ export const Admin: React.FC = () => {
                     value={resetConfirmText}
                     onChange={(e) => setResetConfirmText(e.target.value)}
                     placeholder="Type RESET to confirm"
-                    className="px-3.5 py-2.5 rounded-xl bg-white border border-rose-300 text-xs font-mono font-black text-slate-900 w-48"
+                    className="px-3.5 py-2.5 rounded-xl bg-[#0D0D12] border border-rose-300 text-xs font-mono font-black text-zinc-100 w-48"
                   />
                   <button
                     type="button"
@@ -8182,55 +8221,55 @@ export const Admin: React.FC = () => {
             <div className="space-y-4">
               {/* Active Admin Single-Session Lock & Global IP Unblock Controls */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
-                <div className="bg-white border border-cyan-200 rounded-2xl p-4 space-y-2.5">
+                <div className="bg-[#0D0D12] border border-violet-500/28 rounded-2xl p-4 space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-black text-[#0891B2] uppercase tracking-wider flex items-center gap-1.5">
+                    <span className="text-[10px] font-black text-violet-300 uppercase tracking-wider flex items-center gap-1.5">
                       <Shield className="w-3.5 h-3.5" />
                       <span>Active Admin Session</span>
                     </span>
                     <button
                       type="button"
                       onClick={() => kickAdminSession()}
-                      className="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[10px] font-black hover:bg-rose-100"
+                      className="px-2.5 py-1 rounded-lg bg-rose-500/12 border border-rose-500/30 text-rose-400 text-[10px] font-black hover:bg-rose-100"
                     >
                       Kick Active Session
                     </button>
                   </div>
                   {adminSettings.activeAdminSession ? (
                     <div className="text-xs space-y-1 font-mono">
-                      <div className="font-bold text-slate-900">
+                      <div className="font-bold text-zinc-100">
                         {adminSettings.activeAdminSession.deviceName}
                       </div>
-                      <div className="text-[11px] text-[#0891B2]">
+                      <div className="text-[11px] text-violet-300">
                         IP: {adminSettings.activeAdminSession.ip}
                       </div>
-                      <div className="text-[10px] text-slate-500">
+                      <div className="text-[10px] text-zinc-400">
                         Active since {adminSettings.activeAdminSession.loggedInAt}
                       </div>
                     </div>
                   ) : (
-                    <div className="text-xs text-slate-500">No session record synced.</div>
+                    <div className="text-xs text-zinc-400">No session record synced.</div>
                   )}
                 </div>
 
-                <div className="bg-white border border-rose-200 rounded-2xl p-4 space-y-2">
-                  <div className="text-[10px] font-black text-rose-700 uppercase tracking-wider">
+                <div className="bg-[#0D0D12] border border-rose-500/30 rounded-2xl p-4 space-y-2">
+                  <div className="text-[10px] font-black text-rose-400 uppercase tracking-wider">
                     Global Banned IPs ({(adminSettings.bannedIps || []).length})
                   </div>
                   {(adminSettings.bannedIps || []).length === 0 ? (
-                    <div className="text-xs text-slate-500">No IPs globally banned.</div>
+                    <div className="text-xs text-zinc-400">No IPs globally banned.</div>
                   ) : (
                     <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
                       {(adminSettings.bannedIps || []).map((ipAddr) => (
                         <div
                           key={ipAddr}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-[11px] font-mono font-bold text-rose-700"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-500/12 border border-rose-500/30 text-[11px] font-mono font-bold text-rose-400"
                         >
                           <span>{ipAddr}</span>
                           <button
                             type="button"
                             onClick={() => unbanIpGlobally(ipAddr)}
-                            className="text-[10px] px-1.5 py-0.5 rounded bg-white text-emerald-700 font-black"
+                            className="text-[10px] px-1.5 py-0.5 rounded bg-[#0D0D12] text-emerald-400 font-black"
                           >
                             Unban
                           </button>
@@ -8243,63 +8282,63 @@ export const Admin: React.FC = () => {
 
               {/* Security KPI Strip + Refresh */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="bg-white border border-cyan-200 rounded-2xl p-3.5 flex items-center justify-between">
+                <div className="bg-[#0D0D12] border border-violet-500/28 rounded-2xl p-3.5 flex items-center justify-between">
                   <div>
-                    <div className="text-[10px] font-black text-cyan-700 uppercase tracking-wider">
+                    <div className="text-[10px] font-black text-violet-400 uppercase tracking-wider">
                       Same-IP Multi-Account Clusters
                     </div>
-                    <div className="text-2xl font-mono font-black text-slate-900 tabular-nums mt-1">
+                    <div className="text-2xl font-mono font-black text-zinc-100 tabular-nums mt-1">
                       {effectiveIpReport.multiIpGroups.length}
                     </div>
                   </div>
-                  <div className="w-10 h-10 rounded-xl bg-cyan-600/15 text-cyan-700 flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-xl bg-cyan-600/15 text-violet-400 flex items-center justify-center">
                     <Users className="w-5 h-5" />
                   </div>
                 </div>
 
-                <div className="bg-white border border-rose-500/35 rounded-2xl p-3.5 flex items-center justify-between">
+                <div className="bg-[#0D0D12] border border-rose-500/35 rounded-2xl p-3.5 flex items-center justify-between">
                   <div>
-                    <div className="text-[10px] font-black text-rose-700 uppercase tracking-wider">
+                    <div className="text-[10px] font-black text-rose-400 uppercase tracking-wider">
                       VPN / Proxy Flagged Accounts
                     </div>
-                    <div className="text-2xl font-mono font-black text-slate-900 tabular-nums mt-1">
+                    <div className="text-2xl font-mono font-black text-zinc-100 tabular-nums mt-1">
                       {effectiveIpReport.vpnUsers.length}
                     </div>
                   </div>
-                  <div className="w-10 h-10 rounded-xl bg-rose-500/15 text-rose-700 flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center">
                     <ShieldAlert className="w-5 h-5" />
                   </div>
                 </div>
 
-                <div className="bg-white border border-cyan-500/30 rounded-2xl p-3.5 flex items-center justify-between">
+                <div className="bg-[#0D0D12] border border-cyan-500/30 rounded-2xl p-3.5 flex items-center justify-between">
                   <div>
-                    <div className="text-[10px] font-black text-cyan-700 uppercase tracking-wider">
+                    <div className="text-[10px] font-black text-violet-400 uppercase tracking-wider">
                       Tracked Accounts / IP Logs
                     </div>
-                    <div className="text-2xl font-mono font-black text-slate-900 tabular-nums mt-1">
+                    <div className="text-2xl font-mono font-black text-zinc-100 tabular-nums mt-1">
                       {effectiveIpReport.totalTrackedUsers} / {adminAccessLogs.length}
                     </div>
                   </div>
-                  <div className="w-10 h-10 rounded-xl bg-cyan-500/15 text-cyan-700 flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-xl bg-cyan-500/15 text-violet-400 flex items-center justify-center">
                     <Wifi className="w-5 h-5" />
                   </div>
                 </div>
               </div>
 
               {/* Search & Scan Controls */}
-              <div className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3 flex-1 min-w-[220px]">
                   <div className="relative flex-1 max-w-sm">
-                    <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       value={ipSearch}
                       onChange={(e) => setIpSearch(e.target.value)}
                       placeholder="Search by IP, ISP, Country, UID or Phone..."
-                      className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 outline-none focus:border-cyan-400"
+                      className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-xs text-zinc-100 outline-none focus:border-cyan-400"
                     />
                   </div>
-                  <span className="text-xs font-mono text-slate-500 whitespace-nowrap">
+                  <span className="text-xs font-mono text-zinc-400 whitespace-nowrap">
                     {adminAccessLogs.length} entries
                   </span>
                 </div>
@@ -8319,20 +8358,20 @@ export const Admin: React.FC = () => {
               </div>
 
               {/* 1. SAME-IP MULTI-ACCOUNT CLUSTERS */}
-              <div className="bg-white border border-cyan-200 rounded-2xl p-4 space-y-3">
+              <div className="bg-[#0D0D12] border border-violet-500/28 rounded-2xl p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-xs font-black text-cyan-700 uppercase tracking-wider">
+                    <h3 className="text-xs font-black text-violet-400 uppercase tracking-wider">
                       Same-IP Multi-Account Clusters ({effectiveIpReport.multiIpGroups.length})
                     </h3>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
+                    <p className="text-[11px] text-zinc-400 mt-0.5">
                       IP addresses used by 2 or more registered member accounts. Inspect individual accounts or ban an entire cluster.
                     </p>
                   </div>
                 </div>
 
                 {effectiveIpReport.multiIpGroups.length === 0 ? (
-                  <div className="p-6 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs text-slate-500">
+                  <div className="p-6 rounded-xl bg-[#111117] border border-white/[0.09] text-center text-xs text-zinc-400">
                     No multi-account IP clusters detected across tracked accounts.
                   </div>
                 ) : (
@@ -8361,21 +8400,21 @@ export const Admin: React.FC = () => {
                         return (
                           <div
                             key={grp.ip}
-                            className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5"
+                            className="p-3.5 rounded-2xl bg-[#111117] border border-white/[0.09] space-y-2.5"
                           >
-                            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
+                            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/[0.09]">
                               <div className="flex flex-wrap items-center gap-2 text-xs">
-                                <span className="font-mono font-black text-cyan-700">{grp.ip}</span>
-                                <span className="px-2 py-0.5 rounded-md bg-cyan-50 text-cyan-700 font-black text-[10px] tabular-nums">
+                                <span className="font-mono font-black text-violet-400">{grp.ip}</span>
+                                <span className="px-2 py-0.5 rounded-md bg-violet-500/12 text-violet-400 font-black text-[10px] tabular-nums">
                                   {grp.count} accounts
                                 </span>
                                 {grp.hasVpn && (
-                                  <span className="px-2 py-0.5 rounded-md bg-rose-50 border border-rose-200 text-rose-700 font-black text-[10px]">
+                                  <span className="px-2 py-0.5 rounded-md bg-rose-500/12 border border-rose-500/30 text-rose-400 font-black text-[10px]">
                                     VPN DETECTED
                                   </span>
                                 )}
                                 {(grp.isp || grp.country) && (
-                                  <span className="text-[11px] text-slate-500">
+                                  <span className="text-[11px] text-zinc-400">
                                     {[grp.isp, grp.country].filter(Boolean).join(' · ')}
                                   </span>
                                 )}
@@ -8394,7 +8433,7 @@ export const Admin: React.FC = () => {
                                     <button
                                       type="button"
                                       onClick={() => setConfirmBanIp(null)}
-                                      className="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold whitespace-nowrap"
+                                      className="px-2.5 py-1.5 rounded-lg bg-[#16161F] text-zinc-300 text-[11px] font-bold whitespace-nowrap"
                                     >
                                       Cancel
                                     </button>
@@ -8404,7 +8443,7 @@ export const Admin: React.FC = () => {
                                     type="button"
                                     disabled={unbannedCount === 0}
                                     onClick={() => setConfirmBanIp(grp.ip)}
-                                    className="px-3 py-1.5 rounded-lg bg-rose-600/90 hover:bg-rose-500 disabled:bg-slate-100 disabled:text-slate-500 text-white text-[11px] font-black flex items-center gap-1 whitespace-nowrap"
+                                    className="px-3 py-1.5 rounded-lg bg-rose-600/90 hover:bg-rose-500 disabled:bg-white/[0.08] disabled:text-zinc-500 text-white text-[11px] font-black flex items-center gap-1 whitespace-nowrap"
                                   >
                                     <Ban className="w-3 h-3" />
                                     <span>
@@ -8423,13 +8462,13 @@ export const Admin: React.FC = () => {
                                 return (
                                   <div
                                     key={m.id}
-                                    className="px-3 py-2 rounded-xl bg-white border border-slate-200 flex items-center justify-between gap-2 text-xs"
+                                    className="px-3 py-2 rounded-xl bg-[#0D0D12] border border-white/[0.09] flex items-center justify-between gap-2 text-xs"
                                   >
                                     <div className="min-w-0">
-                                      <div className="font-bold text-slate-900 flex items-center gap-1.5 truncate">
+                                      <div className="font-bold text-zinc-100 flex items-center gap-1.5 truncate">
                                         <span className="truncate">{m.nickname}</span>
                                         {isMemberVpn && (
-                                          <span className="px-1.5 py-0.2 rounded bg-rose-50 border border-rose-200 text-rose-700 text-[9px] font-black">
+                                          <span className="px-1.5 py-0.2 rounded bg-rose-500/12 border border-rose-500/30 text-rose-400 text-[9px] font-black">
                                             VPN
                                           </span>
                                         )}
@@ -8439,7 +8478,7 @@ export const Admin: React.FC = () => {
                                           </span>
                                         )}
                                       </div>
-                                      <div className="text-[10px] font-mono text-slate-500 truncate">
+                                      <div className="text-[10px] font-mono text-zinc-400 truncate">
                                         UID: {m.uid} · {m.phone || 'N/A'} · ৳{Number(m.balance || 0).toFixed(0)}
                                       </div>
                                     </div>
@@ -8462,24 +8501,24 @@ export const Admin: React.FC = () => {
               </div>
 
               {/* 2. VPN / PROXY FLAGGED ACCOUNTS */}
-              <div className="bg-white border border-rose-500/30 rounded-2xl p-4 space-y-3">
+              <div className="bg-[#0D0D12] border border-rose-500/30 rounded-2xl p-4 space-y-3">
                 <div>
-                  <h3 className="text-xs font-black text-rose-700 uppercase tracking-wider">
+                  <h3 className="text-xs font-black text-rose-400 uppercase tracking-wider">
                     VPN / Proxy Flagged Accounts ({effectiveIpReport.vpnUsers.length})
                   </h3>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
+                  <p className="text-[11px] text-zinc-400 mt-0.5">
                     Members flagged for VPN, datacenter proxy, or Tor/relay traffic based on network heuristics.
                   </p>
                 </div>
 
                 {effectiveIpReport.vpnUsers.length === 0 ? (
-                  <div className="p-6 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs text-slate-500">
+                  <div className="p-6 rounded-xl bg-[#111117] border border-white/[0.09] text-center text-xs text-zinc-400">
                     No VPN or proxy-flagged accounts detected right now.
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
-                      <thead className="bg-slate-50 text-[10px] font-black text-slate-500 uppercase tracking-wider border-b border-slate-200">
+                      <thead className="bg-[#111117] text-[10px] font-black text-zinc-400 uppercase tracking-wider border-b border-white/[0.09]">
                         <tr>
                           <th className="px-3 py-2.5">MEMBER</th>
                           <th className="px-3 py-2.5">IP &amp; NETWORK</th>
@@ -8487,7 +8526,7 @@ export const Admin: React.FC = () => {
                           <th className="px-3 py-2.5 text-right">ACTIONS</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-200">
+                      <tbody className="divide-y divide-white/[0.08]">
                         {effectiveIpReport.vpnUsers
                           .filter((vu) => {
                             const q = ipSearch.trim().toLowerCase();
@@ -8506,9 +8545,9 @@ export const Admin: React.FC = () => {
                             const liveMatch = allUsers.find((u) => u.id === vu.id || (vu.uid && u.uid === vu.uid));
                             const isVpnBanned = Boolean(liveMatch ? liveMatch.isBanned : vu.isBanned);
                             return (
-                              <tr key={vu.id} className="hover:bg-slate-50">
+                              <tr key={vu.id} className="hover:bg-white/[0.06]">
                                 <td className="px-3 py-2.5">
-                                  <div className="font-bold text-slate-900 flex items-center gap-1.5">
+                                  <div className="font-bold text-zinc-100 flex items-center gap-1.5">
                                     <span>{vu.nickname}</span>
                                     {isVpnBanned && (
                                       <span className="px-1.5 py-0.2 rounded bg-rose-600 text-[9px] text-white font-black">
@@ -8516,18 +8555,18 @@ export const Admin: React.FC = () => {
                                       </span>
                                     )}
                                   </div>
-                                  <div className="text-[10px] font-mono text-slate-500">
+                                  <div className="text-[10px] font-mono text-zinc-400">
                                     UID: {vu.uid} · {vu.phone || 'N/A'}
                                   </div>
                                 </td>
                                 <td className="px-3 py-2.5 font-mono">
-                                  <div className="text-cyan-700 font-bold">{vu.lastIp || vu.registeredIp}</div>
-                                  <div className="text-[10px] text-slate-500">
+                                  <div className="text-violet-400 font-bold">{vu.lastIp || vu.registeredIp}</div>
+                                  <div className="text-[10px] text-zinc-400">
                                     {[vu.ipIsp, vu.ipCountry].filter(Boolean).join(' · ') || 'Network unknown'}
                                   </div>
                                 </td>
                                 <td className="px-3 py-2.5">
-                                  <span className="inline-block px-2 py-0.5 rounded bg-rose-500/15 border border-rose-500/30 text-rose-700 text-[10px] font-bold">
+                                  <span className="inline-block px-2 py-0.5 rounded bg-rose-500/15 border border-rose-500/30 text-rose-400 text-[10px] font-bold">
                                     {vu.vpnReason || 'VPN / Proxy Flagged'}
                                   </span>
                                 </td>
@@ -8570,10 +8609,10 @@ export const Admin: React.FC = () => {
               </div>
 
               {/* 3. ACCESS LOGS TIMELINE TABLE */}
-              <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+              <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50 text-[10px] font-black text-slate-500 uppercase tracking-wider border-b border-slate-200">
+                    <thead className="bg-[#111117] text-[10px] font-black text-zinc-400 uppercase tracking-wider border-b border-white/[0.09]">
                       <tr>
                         <th className="px-4 py-3">IP &amp; VPN SECURITY</th>
                         <th className="px-4 py-3">STATUS / ACTION</th>
@@ -8583,7 +8622,7 @@ export const Admin: React.FC = () => {
                         <th className="px-4 py-3">DEVICE / BROWSER</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-200">
+                    <tbody className="divide-y divide-white/[0.08]">
                       {(() => {
                         const q = ipSearch.trim().toLowerCase();
                         const filtered = adminAccessLogs.filter(
@@ -8599,7 +8638,7 @@ export const Admin: React.FC = () => {
                         if (filtered.length === 0) {
                           return (
                             <tr>
-                              <td colSpan={6} className="py-10 text-center text-slate-500">
+                              <td colSpan={6} className="py-10 text-center text-zinc-400">
                                 No admin panel access logs match your filter.
                               </td>
                             </tr>
@@ -8610,27 +8649,27 @@ export const Admin: React.FC = () => {
                           accessLogsPage * ADMIN_PAGE_SIZE
                         );
                         return pagedLogs.map((log) => (
-                          <tr key={log.id} className="hover:bg-slate-50">
+                          <tr key={log.id} className="hover:bg-white/[0.06]">
                             <td className="px-4 py-3">
                               <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="font-mono font-black text-cyan-700">
+                                <span className="font-mono font-black text-violet-400">
                                   {log.ip || 'Unknown'}
                                 </span>
                                 {log.isVpn ? (
                                   <span
                                     title={log.vpnReason || 'VPN / Proxy Detected'}
-                                    className="px-1.5 py-0.5 rounded bg-rose-50 border border-rose-200 border border-rose-500/40 text-rose-700 text-[9px] font-black uppercase"
+                                    className="px-1.5 py-0.5 rounded bg-rose-500/12 border border-rose-500/30 border border-rose-500/40 text-rose-400 text-[9px] font-black uppercase"
                                   >
                                     VPN / PROXY
                                   </span>
                                 ) : (
-                                  <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 text-[9px] font-black uppercase">
+                                  <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[9px] font-black uppercase">
                                     CLEAN
                                   </span>
                                 )}
                               </div>
                               {(log.isp || log.country || log.vpnReason) && (
-                                <div className="text-[10px] text-slate-500 mt-0.5">
+                                <div className="text-[10px] text-zinc-400 mt-0.5">
                                   {[log.isp, log.country].filter(Boolean).join(' · ')}
                                   {log.isVpn && log.vpnReason ? ` (${log.vpnReason})` : ''}
                                 </div>
@@ -8640,33 +8679,33 @@ export const Admin: React.FC = () => {
                               <span
                                 className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${
                                   log.action === 'login_success'
-                                    ? 'bg-emerald-50 border border-emerald-200 text-emerald-600'
+                                    ? 'bg-emerald-500/12 border border-emerald-500/30 text-emerald-400'
                                     : log.action === 'login_failed'
-                                    ? 'bg-rose-50 border border-rose-200 text-rose-600'
+                                    ? 'bg-rose-500/12 border border-rose-500/30 text-rose-400'
                                     : log.action === 'login_step1'
-                                    ? 'bg-cyan-50 text-cyan-700'
-                                    : 'bg-blue-500/20 text-cyan-700'
+                                    ? 'bg-violet-500/12 text-violet-400'
+                                    : 'bg-blue-500/20 text-violet-400'
                                 }`}
                               >
                                 {log.action.replace('_', ' ')}
                               </span>
                             </td>
-                            <td className="px-4 py-3 font-mono text-slate-800">
+                            <td className="px-4 py-3 font-mono text-zinc-100">
                               {log.enteredAt}
                             </td>
-                            <td className="px-4 py-3 font-mono font-black text-cyan-700">
+                            <td className="px-4 py-3 font-mono font-black text-violet-400">
                               <div className="inline-flex items-center gap-1">
-                                <Clock className="w-3.5 h-3.5 text-cyan-700" />
+                                <Clock className="w-3.5 h-3.5 text-violet-400" />
                                 <span>{formatElapsedDuration(log.enteredAtMs, nowMs)}</span>
                               </div>
-                              <div className="text-[10px] text-emerald-600 font-mono mt-0.5">
+                              <div className="text-[10px] text-emerald-400 font-mono mt-0.5">
                                 Stayed: {formatStaySeconds(log.staySeconds, log.lastSeenAtMs, log.enteredAtMs)}
                               </div>
                             </td>
-                            <td className="px-4 py-3 font-mono text-slate-700">
+                            <td className="px-4 py-3 font-mono text-zinc-300">
                               {log.phoneAttempt || 'Visitor'}
                             </td>
-                            <td className="px-4 py-3 text-[11px] text-slate-500 max-w-xs truncate">
+                            <td className="px-4 py-3 text-[11px] text-zinc-400 max-w-xs truncate">
                               {log.userAgent || 'Browser'}
                             </td>
                           </tr>
@@ -8691,8 +8730,8 @@ export const Admin: React.FC = () => {
                   const totalPages = Math.max(1, Math.ceil(filteredCount / ADMIN_PAGE_SIZE));
                   const safePage = Math.min(accessLogsPage, totalPages);
                   return (
-                    <div className="flex items-center justify-between px-4 py-3 border-t border-slate-200 bg-slate-50/70 text-xs">
-                      <span className="text-slate-500 font-mono">
+                    <div className="flex items-center justify-between px-4 py-3 border-t border-white/[0.09] bg-[#111117]/70 text-xs">
+                      <span className="text-zinc-400 font-mono">
                         Page {safePage} of {totalPages} ({filteredCount} logs)
                       </span>
                       <div className="flex items-center gap-2">
@@ -8700,7 +8739,7 @@ export const Admin: React.FC = () => {
                           type="button"
                           disabled={safePage <= 1}
                           onClick={() => setAccessLogsPage((p) => Math.max(1, p - 1))}
-                          className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold disabled:opacity-40"
+                          className="px-3 py-1.5 rounded-lg bg-[#0D0D12] border border-white/[0.09] text-zinc-300 font-bold disabled:opacity-40"
                         >
                           Previous
                         </button>
@@ -8755,16 +8794,16 @@ export const Admin: React.FC = () => {
                   adminToggleUserMentor(matched.id, true);
                   setAssignMentorQuery('');
                 }}
-                className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3"
+                className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-5 space-y-3"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-xs font-black text-cyan-700 uppercase tracking-wider">
+                    <h3 className="text-xs font-black text-violet-400 uppercase tracking-wider">
                       User-ID Restricted Mentor Access (No IP Lock)
                     </h3>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
+                    <p className="text-[11px] text-zinc-400 mt-0.5">
                       Only assigned user IDs (plus Super Admin) can see and enter{' '}
-                      <span className="font-mono font-bold text-[#0891B2]">/#/mentor-ewi777-panel</span> from Account.
+                      <span className="font-mono font-bold text-violet-300">/#/mentor-ewi777-panel</span> from Account.
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -8774,7 +8813,7 @@ export const Admin: React.FC = () => {
                         setActiveTab('mentor');
                         window.location.hash = '#/mentor-ewi777-panel';
                       }}
-                      className="px-3 py-1.5 rounded-lg bg-[#0891B2] text-white text-[11px] font-black"
+                      className="px-3 py-1.5 rounded-lg bg-[#13131C] text-white text-[11px] font-black"
                     >
                       Open Mentor Portal
                     </button>
@@ -8794,11 +8833,11 @@ export const Admin: React.FC = () => {
                     value={assignMentorQuery}
                     onChange={(e) => setAssignMentorQuery(e.target.value)}
                     placeholder="Enter Member UID (e.g. 100425), Phone, or Nickname..."
-                    className="flex-1 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono font-bold text-slate-900"
+                    className="flex-1 px-3 py-2.5 rounded-xl bg-[#111117] border border-white/[0.09] font-mono font-bold text-zinc-100"
                   />
                   <button
                     type="submit"
-                    className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-black text-xs whitespace-nowrap"
+                    className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#13131C] to-[#21173D] text-white font-black text-xs whitespace-nowrap"
                   >
                     + GRANT MENTOR ACCESS
                   </button>
@@ -8806,18 +8845,18 @@ export const Admin: React.FC = () => {
               </form>
 
               {/* Assigned Mentor Users Table */}
-              <div className="bg-white border border-teal-200 rounded-2xl overflow-hidden">
-                <div className="px-4 py-3 border-b border-teal-100 bg-teal-50/50 flex items-center justify-between gap-2">
-                  <span className="font-black text-xs text-teal-900 uppercase">
+              <div className="bg-[#0D0D12] border border-violet-500/28 rounded-2xl overflow-hidden">
+                <div className="px-4 py-3 border-b border-violet-500/20 bg-violet-500/15 flex items-center justify-between gap-2">
+                  <span className="font-black text-xs text-violet-400 uppercase">
                     Assigned Mentor Accounts ({realUsers.filter((u) => u.isMentor).length})
                   </span>
-                  <span className="text-[10px] font-bold text-teal-700">
+                  <span className="text-[10px] font-bold text-violet-400">
                     Access tied directly to Member Account ID
                   </span>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50 text-[10px] font-black text-slate-500 uppercase border-b border-slate-200">
+                    <thead className="bg-[#111117] text-[10px] font-black text-zinc-400 uppercase border-b border-white/[0.09]">
                       <tr>
                         <th className="px-4 py-3">MEMBER &amp; UID</th>
                         <th className="px-4 py-3">PHONE / EMAIL</th>
@@ -8826,10 +8865,10 @@ export const Admin: React.FC = () => {
                         <th className="px-4 py-3 text-right">CONTROLS</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-200">
+                    <tbody className="divide-y divide-white/[0.08]">
                       {realUsers.filter((u) => u.isMentor).length === 0 ? (
                         <tr>
-                          <td colSpan={5} className="py-8 text-center text-slate-500">
+                          <td colSpan={5} className="py-8 text-center text-zinc-400">
                             No members assigned as Mentor yet. Grant access by UID/Phone above or inside All Users.
                           </td>
                         </tr>
@@ -8837,28 +8876,28 @@ export const Admin: React.FC = () => {
                         realUsers
                           .filter((u) => u.isMentor)
                           .map((mu) => (
-                            <tr key={mu.id} className="hover:bg-slate-50">
+                            <tr key={mu.id} className="hover:bg-white/[0.06]">
                               <td className="px-4 py-3">
-                                <div className="font-black text-slate-900">{mu.nickname || 'Member'}</div>
-                                <div className="font-mono text-[10px] text-[#0891B2] font-bold">
+                                <div className="font-black text-zinc-100">{mu.nickname || 'Member'}</div>
+                                <div className="font-mono text-[10px] text-violet-300 font-bold">
                                   UID: {mu.uid || mu.id}
                                 </div>
                               </td>
                               <td className="px-4 py-3">
-                                <div className="font-mono text-xs font-bold text-slate-800">{mu.phone || '—'}</div>
+                                <div className="font-mono text-xs font-bold text-zinc-100">{mu.phone || '—'}</div>
                                 {mu.verifiedEmail && (
-                                  <div className="text-[10px] text-emerald-700 font-medium">{mu.verifiedEmail}</div>
+                                  <div className="text-[10px] text-emerald-400 font-medium">{mu.verifiedEmail}</div>
                                 )}
                               </td>
-                              <td className="px-4 py-3 font-mono font-bold text-slate-900 tabular-nums">
+                              <td className="px-4 py-3 font-mono font-bold text-zinc-100 tabular-nums">
                                 ৳{Number(mu.balance || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                               </td>
                               <td className="px-4 py-3">
                                 <span
                                   className={`px-2 py-0.5 rounded text-[10px] font-black uppercase ${
                                     mu.isBanned
-                                      ? 'bg-rose-50 text-rose-700 border border-rose-200'
-                                      : 'bg-teal-50 text-teal-800 border border-teal-200'
+                                      ? 'bg-rose-500/12 text-rose-400 border border-rose-500/30'
+                                      : 'bg-violet-500/12 text-violet-400 border border-violet-500/28'
                                   }`}
                                 >
                                   {mu.isBanned ? 'BANNED' : 'MENTOR ACTIVE'}
@@ -8869,14 +8908,14 @@ export const Admin: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={() => setControlUser(mu)}
-                                    className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-black"
+                                    className="px-2.5 py-1 rounded-lg bg-[#16161F] hover:bg-white/[0.12] text-zinc-300 text-[10px] font-black"
                                   >
                                     Inspect
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => adminToggleUserMentor(mu.id, false)}
-                                    className="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-[10px] font-black"
+                                    className="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-200 text-rose-400 text-[10px] font-black"
                                   >
                                     Revoke Mentor
                                   </button>
@@ -8891,13 +8930,13 @@ export const Admin: React.FC = () => {
               </div>
 
               {/* A-to-Z Mentor Activity Audit Trail */}
-              <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-                <div className="px-4 py-3 border-b border-slate-200 font-black text-xs text-slate-700 uppercase">
+              <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl overflow-hidden">
+                <div className="px-4 py-3 border-b border-white/[0.09] font-black text-xs text-zinc-300 uppercase">
                   A-to-Z Mentor Activity &amp; Gift Code Audit ({(adminSettings.mentorLogs || []).length})
                 </div>
                 <div className="overflow-x-auto max-h-[380px]">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50 text-[10px] font-black text-slate-500 uppercase border-b border-slate-200">
+                    <thead className="bg-[#111117] text-[10px] font-black text-zinc-400 uppercase border-b border-white/[0.09]">
                       <tr>
                         <th className="px-4 py-2.5">MENTOR</th>
                         <th className="px-4 py-2.5">ACTION</th>
@@ -8905,33 +8944,33 @@ export const Admin: React.FC = () => {
                         <th className="px-4 py-2.5">TIME</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-200">
+                    <tbody className="divide-y divide-white/[0.08]">
                       {(adminSettings.mentorLogs || []).length === 0 ? (
                         <tr>
-                          <td colSpan={4} className="py-8 text-center text-slate-500">
+                          <td colSpan={4} className="py-8 text-center text-zinc-400">
                             No Mentor audit logs recorded yet.
                           </td>
                         </tr>
                       ) : (
                         (adminSettings.mentorLogs || []).map((log) => (
-                          <tr key={log.id} className="hover:bg-slate-50">
-                            <td className="px-4 py-2.5 font-bold text-slate-900">
+                          <tr key={log.id} className="hover:bg-white/[0.06]">
+                            <td className="px-4 py-2.5 font-bold text-zinc-100">
                               {log.mentorName}
-                              <div className="text-[10px] font-mono text-slate-500">@{log.mentorUsername}</div>
+                              <div className="text-[10px] font-mono text-zinc-400">@{log.mentorUsername}</div>
                             </td>
                             <td className="px-4 py-2.5">
                               <span
                                 className={`px-2 py-0.5 rounded text-[10px] font-black uppercase ${
                                   log.action.includes('failed') || log.action.includes('blocked')
-                                    ? 'bg-rose-50 text-rose-700'
-                                    : 'bg-cyan-50 text-[#0891B2]'
+                                    ? 'bg-rose-500/12 text-rose-400'
+                                    : 'bg-violet-500/12 text-violet-300'
                                 }`}
                               >
                                 {log.action.replace(/_/g, ' ')}
                               </span>
                             </td>
-                            <td className="px-4 py-2.5 text-slate-700">{log.detail}</td>
-                            <td className="px-4 py-2.5 font-mono text-[11px] text-slate-500">{log.time}</td>
+                            <td className="px-4 py-2.5 text-zinc-300">{log.detail}</td>
+                            <td className="px-4 py-2.5 font-mono text-[11px] text-zinc-400">{log.time}</td>
                           </tr>
                         ))
                       )}
@@ -8945,14 +8984,14 @@ export const Admin: React.FC = () => {
           {/* ---------------- ISOLATED DEMO ACCOUNTS GENERATOR ---------------- */}
           {navTab === 'demo' && (
             <div className="space-y-4">
-              <div className="bg-white border border-cyan-200 rounded-2xl p-5 space-y-4 shadow-2xs">
+              <div className="bg-[#0D0D12] border border-violet-500/28 rounded-2xl p-5 space-y-4 shadow-2xs">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
-                      <KeyRound className="w-4 h-4 text-cyan-700" />
+                    <h3 className="text-sm font-black text-zinc-100 flex items-center gap-2">
+                      <KeyRound className="w-4 h-4 text-violet-400" />
                       <span>Isolated Demo Account Generator</span>
                     </h3>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
+                    <p className="text-[11px] text-zinc-400 mt-0.5">
                       Demo accounts have full app &amp; game access, auto-credit deposits on Pay, auto-complete withdrawals instantly, and stay 100% hidden from real KPIs, leaderboards, and IP audits.
                     </p>
                   </div>
@@ -8960,7 +8999,7 @@ export const Admin: React.FC = () => {
                     <button
                       type="button"
                       onClick={fetchAdminDemoUsers}
-                      className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black flex items-center gap-1.5"
+                      className="px-3 py-2 rounded-xl bg-[#16161F] hover:bg-white/[0.12] text-zinc-300 text-xs font-black flex items-center gap-1.5"
                     >
                       <RefreshCw className="w-3.5 h-3.5" />
                       <span>Refresh</span>
@@ -8969,7 +9008,7 @@ export const Admin: React.FC = () => {
                       type="button"
                       disabled={demoBusy}
                       onClick={() => handleCreateDemoAccount(undefined, true)}
-                      className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white text-xs font-black flex items-center gap-1.5 shadow-sm hover:brightness-105 active:scale-95 disabled:opacity-60"
+                      className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#13131C] to-[#21173D] text-white text-xs font-black flex items-center gap-1.5 shadow-sm hover:brightness-105 active:scale-95 disabled:opacity-60"
                     >
                       <Dices className="w-4 h-4" />
                       <span>INSTANT RANDOM CREATE</span>
@@ -8982,7 +9021,7 @@ export const Admin: React.FC = () => {
                   className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end pt-1"
                 >
                   <div>
-                    <label className="block text-[10px] font-black text-slate-500 uppercase mb-1">
+                    <label className="block text-[10px] font-black text-zinc-400 uppercase mb-1">
                       Phone Number (Blank = Auto)
                     </label>
                     <input
@@ -8990,11 +9029,11 @@ export const Admin: React.FC = () => {
                       value={demoPhoneInput}
                       onChange={(e) => setDemoPhoneInput(e.target.value)}
                       placeholder="017XXXXXXXX"
-                      className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-xs font-bold text-slate-900"
+                      className="w-full px-3 py-2.5 rounded-xl bg-[#111117] border border-white/[0.09] font-mono text-xs font-bold text-zinc-100"
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-black text-slate-500 uppercase mb-1">
+                    <label className="block text-[10px] font-black text-zinc-400 uppercase mb-1">
                       Password (Blank = Auto)
                     </label>
                     <input
@@ -9002,11 +9041,11 @@ export const Admin: React.FC = () => {
                       value={demoPassInput}
                       onChange={(e) => setDemoPassInput(e.target.value)}
                       placeholder="Auto 8-char password"
-                      className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-xs font-bold text-slate-900"
+                      className="w-full px-3 py-2.5 rounded-xl bg-[#111117] border border-white/[0.09] font-mono text-xs font-bold text-zinc-100"
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-black text-slate-500 uppercase mb-1">
+                    <label className="block text-[10px] font-black text-zinc-400 uppercase mb-1">
                       Initial Balance (৳)
                     </label>
                     <input
@@ -9015,11 +9054,11 @@ export const Admin: React.FC = () => {
                       value={demoInitBalInput}
                       onChange={(e) => setDemoInitBalInput(e.target.value)}
                       placeholder="5000"
-                      className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-xs font-bold text-slate-900"
+                      className="w-full px-3 py-2.5 rounded-xl bg-[#111117] border border-white/[0.09] font-mono text-xs font-bold text-zinc-100"
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-black text-slate-500 uppercase mb-1">
+                    <label className="block text-[10px] font-black text-zinc-400 uppercase mb-1">
                       Nickname (Optional)
                     </label>
                     <input
@@ -9027,14 +9066,14 @@ export const Admin: React.FC = () => {
                       value={demoNicknameInput}
                       onChange={(e) => setDemoNicknameInput(e.target.value)}
                       placeholder="Demo Tester"
-                      className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-900"
+                      className="w-full px-3 py-2.5 rounded-xl bg-[#111117] border border-white/[0.09] text-xs font-bold text-zinc-100"
                     />
                   </div>
                   <div className="flex gap-2">
                     <button
                       type="button"
                       onClick={handleGenerateRandomDemoInputs}
-                      className="px-3 py-2.5 rounded-xl bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 text-cyan-800 text-xs font-black flex items-center justify-center gap-1"
+                      className="px-3 py-2.5 rounded-xl bg-violet-500/12 hover:bg-violet-500/25 border border-violet-500/28 text-violet-400 text-xs font-black flex items-center justify-center gap-1"
                       title="Fill random phone and password"
                     >
                       <Dices className="w-4 h-4" />
@@ -9054,8 +9093,8 @@ export const Admin: React.FC = () => {
                   <div
                     className={`rounded-xl px-4 py-2.5 text-xs font-bold border flex items-center justify-between gap-2 ${
                       demoFeedback.type === 'success'
-                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                        : 'bg-rose-50 border-rose-200 text-rose-700'
+                        ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-400'
+                        : 'bg-rose-500/12 border-rose-500/30 text-rose-400'
                     }`}
                   >
                     <span>{demoFeedback.text}</span>
@@ -9070,23 +9109,23 @@ export const Admin: React.FC = () => {
                 )}
 
                 {latestCreatedDemo && (
-                  <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="rounded-2xl bg-emerald-500/12 border border-emerald-500/30 p-4 flex flex-wrap items-center justify-between gap-3">
                     <div className="space-y-1">
-                      <div className="text-[10px] font-black text-emerald-800 uppercase tracking-wider flex items-center gap-1.5">
+                      <div className="text-[10px] font-black text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         <span>Latest Demo Credentials Ready ({latestCreatedDemo.nickname} • UID {latestCreatedDemo.uid})</span>
                       </div>
-                      <div className="flex flex-wrap items-center gap-3 text-xs font-mono font-bold text-slate-900">
+                      <div className="flex flex-wrap items-center gap-3 text-xs font-mono font-bold text-zinc-100">
                         <span>Phone: {latestCreatedDemo.phone}</span>
                         <span>Password: {latestCreatedDemo.password}</span>
-                        <span className="text-emerald-700">Balance: ৳{latestCreatedDemo.balance.toLocaleString()}</span>
+                        <span className="text-emerald-400">Balance: ৳{latestCreatedDemo.balance.toLocaleString()}</span>
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
                         onClick={() => handleCopyTextSafe(latestCreatedDemo.phone, 'Demo phone copied!')}
-                        className="px-3 py-1.5 rounded-lg bg-white border border-emerald-300 text-emerald-800 text-[11px] font-black flex items-center gap-1"
+                        className="px-3 py-1.5 rounded-lg bg-[#0D0D12] border border-emerald-300 text-emerald-400 text-[11px] font-black flex items-center gap-1"
                       >
                         <Copy className="w-3.5 h-3.5" />
                         <span>Copy Phone</span>
@@ -9094,7 +9133,7 @@ export const Admin: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleCopyTextSafe(latestCreatedDemo.password, 'Demo password copied!')}
-                        className="px-3 py-1.5 rounded-lg bg-white border border-emerald-300 text-emerald-800 text-[11px] font-black flex items-center gap-1"
+                        className="px-3 py-1.5 rounded-lg bg-[#0D0D12] border border-emerald-300 text-emerald-400 text-[11px] font-black flex items-center gap-1"
                       >
                         <Copy className="w-3.5 h-3.5" />
                         <span>Copy Pass</span>
@@ -9118,18 +9157,18 @@ export const Admin: React.FC = () => {
               </div>
 
               {/* Demo Accounts Table */}
-              <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
-                <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
-                  <span className="text-xs font-black text-slate-800 uppercase">
+              <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl overflow-hidden shadow-2xs">
+                <div className="px-4 py-3 border-b border-white/[0.09] bg-[#111117] flex items-center justify-between gap-2">
+                  <span className="text-xs font-black text-zinc-100 uppercase">
                     Active Demo Accounts ({demoUsers.length})
                   </span>
-                  <span className="text-[10px] font-bold text-cyan-700">
+                  <span className="text-[10px] font-bold text-violet-400">
                     Excluded from Real Users, Real Top 10 &amp; Financial Profit
                   </span>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50 text-[10px] font-black text-slate-500 uppercase border-b border-slate-200">
+                    <thead className="bg-[#111117] text-[10px] font-black text-zinc-400 uppercase border-b border-white/[0.09]">
                       <tr>
                         <th className="px-4 py-3">ACCOUNT / UID</th>
                         <th className="px-4 py-3">LOGIN CREDENTIALS</th>
@@ -9138,10 +9177,10 @@ export const Admin: React.FC = () => {
                         <th className="px-4 py-3 text-right">ACTIONS</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-200">
+                    <tbody className="divide-y divide-white/[0.08]">
                       {demoUsers.length === 0 ? (
                         <tr>
-                          <td colSpan={5} className="py-10 text-center text-slate-500">
+                          <td colSpan={5} className="py-10 text-center text-zinc-400">
                             No demo accounts created yet. Click &quot;INSTANT RANDOM CREATE&quot; or enter a custom phone &amp; password above.
                           </td>
                         </tr>
@@ -9149,18 +9188,18 @@ export const Admin: React.FC = () => {
                         demoUsers.map((du) => {
                           const customBalVal = demoCustomBalMap[du.id] ?? '';
                           return (
-                            <tr key={du.id} className="hover:bg-slate-50/70">
+                            <tr key={du.id} className="hover:bg-white/[0.08]">
                               <td className="px-4 py-3">
-                                <div className="font-black text-slate-900 flex items-center gap-1.5">
+                                <div className="font-black text-zinc-100 flex items-center gap-1.5">
                                   <span>{du.nickname || 'Demo Tester'}</span>
-                                  <span className="px-1.5 py-0.5 rounded bg-cyan-50 border border-cyan-200 text-[9px] font-black text-cyan-700">
+                                  <span className="px-1.5 py-0.5 rounded bg-violet-500/12 border border-violet-500/28 text-[9px] font-black text-violet-400">
                                     DEMO
                                   </span>
                                 </div>
-                                <div className="font-mono text-[10px] text-slate-500">UID: {du.uid}</div>
+                                <div className="font-mono text-[10px] text-zinc-400">UID: {du.uid}</div>
                               </td>
                               <td className="px-4 py-3">
-                                <div className="flex items-center gap-2 font-mono text-xs font-bold text-slate-900">
+                                <div className="flex items-center gap-2 font-mono text-xs font-bold text-zinc-100">
                                   <span>{du.phone}</span>
                                   <button
                                     type="button"
@@ -9170,21 +9209,21 @@ export const Admin: React.FC = () => {
                                         'Demo credentials copied!'
                                       )
                                     }
-                                    className="px-2 py-0.5 rounded bg-slate-100 hover:bg-cyan-100 text-cyan-700 text-[10px] font-black inline-flex items-center gap-1"
+                                    className="px-2 py-0.5 rounded bg-[#16161F] hover:bg-violet-500/25 text-violet-400 text-[10px] font-black inline-flex items-center gap-1"
                                   >
                                     <Copy className="w-3 h-3" />
                                     <span>Copy</span>
                                   </button>
                                 </div>
-                                <div className="font-mono text-[11px] text-slate-500">
+                                <div className="font-mono text-[11px] text-zinc-400">
                                   Pass: {du.loginPassword || '—'}
                                 </div>
                               </td>
                               <td className="px-4 py-3 font-mono tabular-nums">
-                                <div className="text-sm font-black text-emerald-700">
+                                <div className="text-sm font-black text-emerald-400">
                                   ৳{Number(du.balance || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                                 </div>
-                                <div className="text-[10px] text-slate-500">
+                                <div className="text-[10px] text-zinc-400">
                                   Dep: ৳{Number(du.totalDeposited || 0).toLocaleString()} • Wd: ৳{Number(du.totalWithdrawn || 0).toLocaleString()}
                                 </div>
                               </td>
@@ -9198,7 +9237,7 @@ export const Admin: React.FC = () => {
                                       setDemoCustomBalMap((m) => ({ ...m, [du.id]: e.target.value }))
                                     }
                                     placeholder="Set ৳"
-                                    className="w-24 px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-200 font-mono text-xs font-bold text-slate-900"
+                                    className="w-24 px-2 py-1.5 rounded-lg bg-[#111117] border border-white/[0.09] font-mono text-xs font-bold text-zinc-100"
                                   />
                                   <button
                                     type="button"
@@ -9225,7 +9264,7 @@ export const Admin: React.FC = () => {
                                         +(Number(du.balance || 0) + 5000).toFixed(2)
                                       )
                                     }
-                                    className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[10px] font-black"
+                                    className="px-2.5 py-1.5 rounded-lg bg-emerald-500/12 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-400 text-[10px] font-black"
                                   >
                                     +৳5k
                                   </button>
@@ -9233,7 +9272,7 @@ export const Admin: React.FC = () => {
                                     type="button"
                                     disabled={demoBusy}
                                     onClick={() => handleDemoUserAction(du.id, 'set_balance', 0)}
-                                    className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-black"
+                                    className="px-2.5 py-1.5 rounded-lg bg-[#16161F] hover:bg-white/[0.12] text-zinc-300 text-[10px] font-black"
                                   >
                                     ৳0
                                   </button>
@@ -9241,7 +9280,7 @@ export const Admin: React.FC = () => {
                                     type="button"
                                     disabled={demoBusy}
                                     onClick={() => handleDemoUserAction(du.id, 'delete')}
-                                    className="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-[10px] font-black inline-flex items-center gap-1"
+                                    className="px-2.5 py-1.5 rounded-lg bg-rose-500/12 hover:bg-rose-100 border border-rose-500/30 text-rose-400 text-[10px] font-black inline-flex items-center gap-1"
                                   >
                                     <Trash2 className="w-3 h-3" />
                                     <span>Delete</span>
@@ -9262,15 +9301,15 @@ export const Admin: React.FC = () => {
           {/* ---------------- SUPPORT TICKETS & LIVE CHAT ---------------- */}
           {navTab === 'support' && (
             <div className="space-y-4">
-              <div className="bg-white border border-slate-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap gap-1.5">
                   <button
                     type="button"
                     onClick={() => setSupportSubTab('tickets')}
                     className={`px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 border transition-all ${
                       supportSubTab === 'tickets'
-                        ? 'bg-cyan-50 border-cyan-500 text-cyan-800'
-                        : 'bg-slate-50 border-slate-200 text-slate-600'
+                        ? 'bg-violet-500/12 border-cyan-500 text-violet-400'
+                        : 'bg-[#111117] border-white/[0.09] text-zinc-400'
                     }`}
                   >
                     <TicketCheck className="w-3.5 h-3.5" />
@@ -9281,8 +9320,8 @@ export const Admin: React.FC = () => {
                     onClick={() => setSupportSubTab('chat')}
                     className={`px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 border transition-all ${
                       supportSubTab === 'chat'
-                        ? 'bg-cyan-50 border-cyan-500 text-cyan-800'
-                        : 'bg-slate-50 border-slate-200 text-slate-600'
+                        ? 'bg-violet-500/12 border-cyan-500 text-violet-400'
+                        : 'bg-[#111117] border-white/[0.09] text-zinc-400'
                     }`}
                   >
                     <MessageSquare className="w-3.5 h-3.5" />
@@ -9293,8 +9332,8 @@ export const Admin: React.FC = () => {
                     onClick={() => setSupportSubTab('password')}
                     className={`px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 border transition-all ${
                       supportSubTab === 'password'
-                        ? 'bg-cyan-50 border-cyan-500 text-cyan-800'
-                        : 'bg-slate-50 border-slate-200 text-slate-600'
+                        ? 'bg-violet-500/12 border-cyan-500 text-violet-400'
+                        : 'bg-[#111117] border-white/[0.09] text-zinc-400'
                     }`}
                   >
                     <KeyRound className="w-3.5 h-3.5" />
@@ -9305,8 +9344,8 @@ export const Admin: React.FC = () => {
                     onClick={() => setSupportSubTab('usdt_bind')}
                     className={`px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 border transition-all ${
                       supportSubTab === 'usdt_bind'
-                        ? 'bg-cyan-50 border-cyan-500 text-cyan-800'
-                        : 'bg-slate-50 border-slate-200 text-slate-600'
+                        ? 'bg-violet-500/12 border-cyan-500 text-violet-400'
+                        : 'bg-[#111117] border-white/[0.09] text-zinc-400'
                     }`}
                   >
                     <ShieldCheck className="w-3.5 h-3.5" />
@@ -9322,8 +9361,8 @@ export const Admin: React.FC = () => {
                     onClick={() => setSupportSubTab('ewallet_modify')}
                     className={`px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 border transition-all ${
                       supportSubTab === 'ewallet_modify'
-                        ? 'bg-cyan-50 border-cyan-500 text-cyan-800'
-                        : 'bg-slate-50 border-slate-200 text-slate-600'
+                        ? 'bg-violet-500/12 border-cyan-500 text-violet-400'
+                        : 'bg-[#111117] border-white/[0.09] text-zinc-400'
                     }`}
                   >
                     <CreditCard className="w-3.5 h-3.5" />
@@ -9348,32 +9387,32 @@ export const Admin: React.FC = () => {
               {supportSubTab === 'ewallet_modify' && (
                 <div className="space-y-3">
                   {ewalletModifyRequests.length === 0 ? (
-                    <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center text-xs text-slate-500">
+                    <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-10 text-center text-xs text-zinc-400">
                       No Modify E-Wallet Information requests submitted yet.
                     </div>
                   ) : (
                     ewalletModifyRequests.map((req) => (
-                      <div key={req.id} className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 text-xs">
-                        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+                      <div key={req.id} className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4 space-y-3 text-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/[0.06]">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="px-2.5 py-0.5 rounded-md bg-cyan-50 border border-cyan-200 text-cyan-800 font-black font-mono">
+                            <span className="px-2.5 py-0.5 rounded-md bg-violet-500/12 border border-violet-500/28 text-violet-400 font-black font-mono">
                               UID: {req.uid || req.userId}
                             </span>
-                            <span className="font-bold text-slate-800">
+                            <span className="font-bold text-zinc-100">
                               {req.userNickname || req.userPhone || req.userId}
                             </span>
-                            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px]">
+                            <span className="px-2 py-0.5 rounded-full bg-[#16161F] text-zinc-300 font-bold text-[10px]">
                               {req.modificationCategory}
                             </span>
-                            <span className="text-[11px] text-slate-500">{req.time}</span>
+                            <span className="text-[11px] text-zinc-400">{req.time}</span>
                           </div>
                           <span
                             className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
                               req.status === 'approved'
-                                ? 'bg-emerald-100 text-emerald-700'
+                                ? 'bg-emerald-500/20 text-emerald-400'
                                 : req.status === 'rejected'
-                                ? 'bg-rose-100 text-rose-700'
-                                : 'bg-amber-100 text-amber-800'
+                                ? 'bg-rose-500/20 text-rose-400'
+                                : 'bg-amber-500/20 text-amber-400'
                             }`}
                           >
                             {req.status}
@@ -9381,15 +9420,15 @@ export const Admin: React.FC = () => {
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                          <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-0.5">
-                            <div className="text-[10px] font-black text-slate-500 uppercase">OLD E-Wallet</div>
-                            <div className="font-bold text-slate-800">{req.oldWalletType} • {req.oldBeneficiaryName}</div>
-                            <div className="font-mono font-black text-slate-900">{req.oldWalletNo}</div>
+                          <div className="p-2.5 rounded-xl bg-[#111117] border border-white/[0.09] space-y-0.5">
+                            <div className="text-[10px] font-black text-zinc-400 uppercase">OLD E-Wallet</div>
+                            <div className="font-bold text-zinc-100">{req.oldWalletType} • {req.oldBeneficiaryName}</div>
+                            <div className="font-mono font-black text-zinc-100">{req.oldWalletNo}</div>
                           </div>
-                          <div className="p-2.5 rounded-xl bg-cyan-50/70 border border-cyan-200 space-y-0.5">
-                            <div className="text-[10px] font-black text-cyan-700 uppercase">NEW E-Wallet</div>
-                            <div className="font-bold text-slate-900">{req.newWalletType} • {req.newBeneficiaryName}</div>
-                            <div className="font-mono font-black text-cyan-900">{req.newWalletNo}</div>
+                          <div className="p-2.5 rounded-xl bg-violet-500/15 border border-violet-500/28 space-y-0.5">
+                            <div className="text-[10px] font-black text-violet-400 uppercase">NEW E-Wallet</div>
+                            <div className="font-bold text-zinc-100">{req.newWalletType} • {req.newBeneficiaryName}</div>
+                            <div className="font-mono font-black text-violet-400">{req.newWalletNo}</div>
                           </div>
                         </div>
 
@@ -9404,12 +9443,12 @@ export const Admin: React.FC = () => {
                               key={imgItem.label}
                               type="button"
                               onClick={() => imgItem.src && setZoomImageUrl(imgItem.src)}
-                              className="group text-left bg-slate-50 border border-slate-200 rounded-xl p-1.5 hover:border-cyan-400 transition-all"
+                              className="group text-left bg-[#111117] border border-white/[0.09] rounded-xl p-1.5 hover:border-cyan-400 transition-all"
                             >
-                              <div className="text-[9px] font-black text-slate-500 mb-1 truncate">
+                              <div className="text-[9px] font-black text-zinc-400 mb-1 truncate">
                                 {imgItem.label}
                               </div>
-                              <div className="h-24 rounded-lg overflow-hidden bg-slate-100 flex items-center justify-center">
+                              <div className="h-24 rounded-lg overflow-hidden bg-[#16161F] flex items-center justify-center">
                                 {imgItem.src ? (
                                   <img
                                     src={imgItem.src}
@@ -9425,7 +9464,7 @@ export const Admin: React.FC = () => {
                         </div>
 
                         {req.status === 'rejected' && req.rejectionReason && (
-                          <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold">
+                          <div className="p-2.5 rounded-xl bg-rose-500/12 border border-rose-500/30 text-rose-400 font-semibold">
                             Rejection Reason: {req.rejectionReason}
                           </div>
                         )}
@@ -9471,36 +9510,36 @@ export const Admin: React.FC = () => {
               {supportSubTab === 'usdt_bind' && (
                 <div className="space-y-3">
                   {usdtBindRequests.length === 0 ? (
-                    <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center text-xs text-slate-500">
+                    <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-10 text-center text-xs text-zinc-400">
                       No ADD USDT ADDRESS verification requests submitted yet.
                     </div>
                   ) : (
                     usdtBindRequests.map((req) => (
-                      <div key={req.id} className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 text-xs">
-                        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+                      <div key={req.id} className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4 space-y-3 text-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/[0.06]">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="px-2.5 py-0.5 rounded-md bg-cyan-50 border border-cyan-200 text-cyan-800 font-black font-mono">
+                            <span className="px-2.5 py-0.5 rounded-md bg-violet-500/12 border border-violet-500/28 text-violet-400 font-black font-mono">
                               Game ID: {req.gameId || req.uid}
                             </span>
-                            <span className="font-bold text-slate-800">
+                            <span className="font-bold text-zinc-100">
                               {req.userNickname || req.userPhone || req.userId}
                             </span>
-                            <span className="text-[11px] text-slate-500">{req.time}</span>
+                            <span className="text-[11px] text-zinc-400">{req.time}</span>
                           </div>
                           <span
                             className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
                               req.status === 'approved'
-                                ? 'bg-emerald-100 text-emerald-700'
+                                ? 'bg-emerald-500/20 text-emerald-400'
                                 : req.status === 'rejected'
-                                ? 'bg-rose-100 text-rose-700'
-                                : 'bg-amber-100 text-amber-800'
+                                ? 'bg-rose-500/20 text-rose-400'
+                                : 'bg-amber-500/20 text-amber-400'
                             }`}
                           >
                             {req.status}
                           </span>
                         </div>
 
-                        <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono font-bold text-slate-900 break-all">
+                        <div className="p-2.5 rounded-xl bg-[#111117] border border-white/[0.09] font-mono font-bold text-zinc-100 break-all">
                           USDT ({req.network || 'TRC20'}): {req.usdtAddress}
                         </div>
 
@@ -9514,12 +9553,12 @@ export const Admin: React.FC = () => {
                               key={imgItem.label}
                               type="button"
                               onClick={() => imgItem.src && setZoomImageUrl(imgItem.src)}
-                              className="group text-left bg-slate-50 border border-slate-200 rounded-xl p-1.5 hover:border-cyan-400 transition-all"
+                              className="group text-left bg-[#111117] border border-white/[0.09] rounded-xl p-1.5 hover:border-cyan-400 transition-all"
                             >
-                              <div className="text-[9px] font-black text-slate-500 mb-1 truncate">
+                              <div className="text-[9px] font-black text-zinc-400 mb-1 truncate">
                                 {imgItem.label}
                               </div>
-                              <div className="h-24 rounded-lg overflow-hidden bg-slate-100 flex items-center justify-center">
+                              <div className="h-24 rounded-lg overflow-hidden bg-[#16161F] flex items-center justify-center">
                                 {imgItem.src ? (
                                   <img
                                     src={imgItem.src}
@@ -9535,7 +9574,7 @@ export const Admin: React.FC = () => {
                         </div>
 
                         {req.status === 'rejected' && req.rejectionReason && (
-                          <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold">
+                          <div className="p-2.5 rounded-xl bg-rose-500/12 border border-rose-500/30 text-rose-400 font-semibold">
                             Rejection Reason: {req.rejectionReason}
                           </div>
                         )}
@@ -9576,7 +9615,7 @@ export const Admin: React.FC = () => {
                       );
                 return (
                 <div className="space-y-3">
-                  <div className="flex flex-wrap gap-1.5 bg-white border border-slate-200 rounded-2xl p-2.5">
+                  <div className="flex flex-wrap gap-1.5 bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-2.5">
                     {(['all', 'salary', 'deposit_problem', 'withdraw_problem', 'usdt_kyc', 'account_password', 'general'] as const).map(
                       (catKey) => {
                         const count =
@@ -9593,8 +9632,8 @@ export const Admin: React.FC = () => {
                             onClick={() => setSupportCategoryFilter(catKey)}
                             className={`px-2.5 py-1 rounded-full text-[10px] font-black border transition-all ${
                               supportCategoryFilter === catKey
-                                ? 'bg-[#0891B2] text-white border-[#0891B2]'
-                                : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                                ? 'bg-[#13131C] text-white border-[#13131C]'
+                                : 'bg-[#111117] text-zinc-400 border-white/[0.09] hover:bg-white/[0.09]'
                             }`}
                           >
                             {label} ({count})
@@ -9604,7 +9643,7 @@ export const Admin: React.FC = () => {
                     )}
                   </div>
                   {filteredTickets.length === 0 ? (
-                    <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center text-xs text-slate-500">
+                    <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-10 text-center text-xs text-zinc-400">
                       No Support Tickets in this category yet.
                     </div>
                   ) : (
@@ -9613,29 +9652,29 @@ export const Admin: React.FC = () => {
                       const cat = inferAdminSupportCategory({ topic: t.topic, text: t.message });
                       const badge = ADMIN_SUPPORT_CAT_META[cat];
                       return (
-                        <div key={t.id} className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 text-xs">
-                          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+                        <div key={t.id} className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4 space-y-3 text-xs">
+                          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/[0.06]">
                             <div className="flex items-center gap-2 flex-wrap">
                               <span className={`px-2 py-0.5 rounded-full border text-[9px] font-black uppercase ${badge.cls}`}>
                                 {badge.label}
                               </span>
-                              <span className="px-2.5 py-0.5 rounded-md bg-cyan-50 border border-cyan-200 text-cyan-800 font-black font-mono">
+                              <span className="px-2.5 py-0.5 rounded-md bg-violet-500/12 border border-violet-500/28 text-violet-400 font-black font-mono">
                                 UID: {t.uid || t.userId}
                               </span>
-                              <span className="font-black text-slate-900 uppercase">
+                              <span className="font-black text-zinc-100 uppercase">
                                 {t.topic.replace(/_/g, ' ')}
                               </span>
-                              <span className="text-slate-500 font-mono">
+                              <span className="text-zinc-400 font-mono">
                                 {t.userPhone} ({t.userNickname})
                               </span>
                             </div>
                             <span
                               className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
                                 t.status === 'resolved'
-                                  ? 'bg-emerald-100 text-emerald-700'
+                                  ? 'bg-emerald-500/20 text-emerald-400'
                                   : t.status === 'processing'
-                                  ? 'bg-sky-100 text-sky-700'
-                                  : 'bg-amber-100 text-amber-800'
+                                  ? 'bg-violet-500/20 text-violet-400'
+                                  : 'bg-amber-500/20 text-amber-400'
                               }`}
                             >
                               {t.status.replace('_', ' ')}
@@ -9643,7 +9682,7 @@ export const Admin: React.FC = () => {
                           </div>
 
                           {(t.trxId || t.orderId || t.amount) && (
-                            <div className="flex flex-wrap gap-3 text-[11px] font-mono text-slate-700 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                            <div className="flex flex-wrap gap-3 text-[11px] font-mono text-zinc-300 bg-[#111117] p-2.5 rounded-xl border border-white/[0.09]">
                               {(t.trxId || t.orderId) && (
                                 <span>
                                   <strong>TRX / Order:</strong> {t.trxId || t.orderId}
@@ -9660,7 +9699,7 @@ export const Admin: React.FC = () => {
                             </div>
                           )}
 
-                          <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 font-semibold whitespace-pre-line">
+                          <div className="p-3 rounded-xl bg-[#111117] border border-white/[0.09] text-zinc-100 font-semibold whitespace-pre-line">
                             {t.message}
                           </div>
 
@@ -9668,14 +9707,14 @@ export const Admin: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setZoomImageUrl(t.receiptImage!)}
-                              className="inline-flex items-center gap-2 p-2 rounded-xl bg-cyan-50 border border-cyan-200 hover:border-cyan-400"
+                              className="inline-flex items-center gap-2 p-2 rounded-xl bg-violet-500/12 border border-violet-500/28 hover:border-cyan-400"
                             >
                               <img
                                 src={t.receiptImage}
                                 alt="Deposit receipt"
-                                className="w-16 h-16 rounded-lg object-cover border border-slate-200"
+                                className="w-16 h-16 rounded-lg object-cover border border-white/[0.09]"
                               />
-                              <span className="text-[11px] font-black text-cyan-800">
+                              <span className="text-[11px] font-black text-violet-400">
                                 Tap to view Deposit Proof Receipt
                               </span>
                             </button>
@@ -9689,7 +9728,7 @@ export const Admin: React.FC = () => {
                                 setTicketReplyDrafts((prev) => ({ ...prev, [t.id]: e.target.value }))
                               }
                               placeholder="Write Admin reply shown to user..."
-                              className="flex-1 min-w-[200px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"
+                              className="flex-1 min-w-[200px] px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-xs text-zinc-100"
                             />
                             <button
                               type="button"
@@ -9744,13 +9783,13 @@ export const Admin: React.FC = () => {
                 return (
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                   {/* Thread List */}
-                  <div className="bg-white border border-slate-200 rounded-2xl p-3 space-y-2.5 max-h-[540px] overflow-y-auto">
+                  <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-3 space-y-2.5 max-h-[540px] overflow-y-auto">
                     <div className="flex items-center justify-between gap-2 px-1">
-                      <div className="text-[11px] font-black text-slate-500 uppercase">
+                      <div className="text-[11px] font-black text-zinc-400 uppercase">
                         Chat Threads ({filteredThreads.length})
                       </div>
                     </div>
-                    <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-100">
+                    <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-[#16161F]">
                       {[
                         { id: 'all' as const, label: `All (${supportThreads.length})` },
                         {
@@ -9772,8 +9811,8 @@ export const Admin: React.FC = () => {
                           onClick={() => setSupportChannelFilter(tab.id)}
                           className={`py-1 rounded-lg text-[10px] font-black transition-all ${
                             supportChannelFilter === tab.id
-                              ? 'bg-white text-cyan-800 shadow-2xs'
-                              : 'text-slate-600 hover:text-slate-900'
+                              ? 'bg-[#0D0D12] text-violet-400 shadow-2xs'
+                              : 'text-zinc-400 hover:text-slate-900'
                           }`}
                         >
                           {tab.label}
@@ -9795,8 +9834,8 @@ export const Admin: React.FC = () => {
                               onClick={() => setSupportCategoryFilter(catKey)}
                               className={`px-2 py-0.5 rounded-full text-[9px] font-black border transition-all ${
                                 supportCategoryFilter === catKey
-                                  ? 'bg-[#0891B2] text-white border-[#0891B2]'
-                                  : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                                  ? 'bg-[#13131C] text-white border-[#13131C]'
+                                  : 'bg-[#111117] text-zinc-400 border-white/[0.09] hover:bg-white/[0.09]'
                               }`}
                             >
                               {label} ({count})
@@ -9819,25 +9858,25 @@ export const Admin: React.FC = () => {
                             onClick={() => setActiveChatUserId(th.userId)}
                             className={`w-full text-left p-3 rounded-xl border transition-all space-y-1 ${
                               selected
-                                ? 'bg-cyan-50 border-cyan-500'
-                                : 'bg-slate-50 border-slate-200 hover:border-cyan-300'
+                                ? 'bg-violet-500/12 border-cyan-500'
+                                : 'bg-[#111117] border-white/[0.09] hover:border-cyan-300'
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="font-black text-xs text-slate-900 truncate">
+                              <span className="font-black text-xs text-zinc-100 truncate">
                                 {th.userNickname || th.userPhone || 'User'}
                               </span>
                               <div className="flex items-center gap-1 flex-shrink-0">
                                 <span className={`px-1.5 py-0.2 rounded-full border text-[8px] font-black uppercase ${catBadge.cls}`}>
                                   {catBadge.label}
                                 </span>
-                                <span className="px-1.5 py-0.5 rounded bg-cyan-100 text-cyan-800 text-[10px] font-mono font-black">
+                                <span className="px-1.5 py-0.5 rounded bg-violet-500/20 text-violet-400 text-[10px] font-mono font-black">
                                   UID: {th.userUid}
                                 </span>
                               </div>
                             </div>
                             <div className="flex items-center justify-between gap-1.5 text-[10px]">
-                              <span className="font-mono text-slate-500 truncate">{th.userPhone}</span>
+                              <span className="font-mono text-zinc-400 truncate">{th.userPhone}</span>
                               {th.hasMentorChat && (
                                 <span className="px-1.5 py-0.2 rounded bg-emerald-600 text-white font-black text-[9px] flex items-center gap-0.5 flex-shrink-0">
                                   <span>Mentor Chat</span>
@@ -9850,7 +9889,7 @@ export const Admin: React.FC = () => {
                                 </span>
                               )}
                             </div>
-                            <div className="text-[11px] text-slate-700 truncate">
+                            <div className="text-[11px] text-zinc-300 truncate">
                               {lastMsg?.imageUrl ? '[Photo]' : lastMsg?.text || ''}
                             </div>
                           </button>
@@ -9860,20 +9899,20 @@ export const Admin: React.FC = () => {
                   </div>
 
                   {/* Active Chat Thread */}
-                  <div className="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-4 flex flex-col min-h-[460px] max-h-[540px]">
+                  <div className="lg:col-span-2 bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4 flex flex-col min-h-[460px] max-h-[540px]">
                     {!activeThread ? (
                       <div className="flex-1 flex items-center justify-center text-xs text-slate-400">
                         Select a user chat thread to reply
                       </div>
                     ) : (
                       <>
-                        <div className="pb-3 border-b border-slate-100 flex items-center justify-between gap-2">
+                        <div className="pb-3 border-b border-white/[0.06] flex items-center justify-between gap-2">
                           <div>
-                            <div className="text-xs font-black text-slate-900 flex items-center gap-2">
+                            <div className="text-xs font-black text-zinc-100 flex items-center gap-2">
                               <span>
                                 {activeThread.userNickname} • {activeThread.userPhone}
                               </span>
-                              <span className="text-[10px] font-bold text-teal-700">
+                              <span className="text-[10px] font-bold text-violet-400">
                                 ({replyChannel === 'agent_line'
                                   ? 'Agent Line Desk'
                                   : replyChannel === 'mentor_chat'
@@ -9881,11 +9920,11 @@ export const Admin: React.FC = () => {
                                   : 'Live Support Desk'})
                               </span>
                             </div>
-                            <div className="text-[10px] font-mono font-bold text-cyan-700">
+                            <div className="text-[10px] font-mono font-bold text-violet-400">
                               DESHI WIN UID: {activeThread.userUid}
                             </div>
                           </div>
-                          <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-black">
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-black">
                             {activeThreadMessages.length} msgs
                           </span>
                         </div>
@@ -9896,7 +9935,7 @@ export const Admin: React.FC = () => {
                               key={m.id}
                               className={`flex flex-col ${m.sender === 'admin' ? 'items-end' : 'items-start'}`}
                             >
-                              <span className="text-[10px] font-bold text-slate-500 mb-0.5 px-1">
+                              <span className="text-[10px] font-bold text-zinc-400 mb-0.5 px-1">
                                 {m.sender === 'admin'
                                   ? m.repliedByRole === 'mentor'
                                     ? `Mentor (${m.repliedByName || 'Support'})`
@@ -9911,8 +9950,8 @@ export const Admin: React.FC = () => {
                               <div
                                 className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-xs font-semibold space-y-1.5 ${
                                   m.sender === 'admin'
-                                    ? 'bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white'
-                                    : 'bg-slate-100 text-slate-800 border border-slate-200'
+                                    ? 'bg-gradient-to-r from-[#13131C] to-[#21173D] text-white'
+                                    : 'bg-[#16161F] text-zinc-100 border border-white/[0.09]'
                                 }`}
                               >
                                 {m.imageUrl && (
@@ -9952,10 +9991,10 @@ export const Admin: React.FC = () => {
                               text: msg
                             });
                           }}
-                          className="flex items-center gap-2 pt-3 border-t border-slate-100"
+                          className="flex items-center gap-2 pt-3 border-t border-white/[0.06]"
                         >
                           <label
-                            className={`w-9 h-9 rounded-xl bg-cyan-50 border border-cyan-200 text-cyan-700 flex items-center justify-center cursor-pointer flex-shrink-0 ${
+                            className={`w-9 h-9 rounded-xl bg-violet-500/12 border border-violet-500/28 text-violet-400 flex items-center justify-center cursor-pointer flex-shrink-0 ${
                               isSendingAdminChatImg ? 'opacity-50 pointer-events-none' : ''
                             }`}
                           >
@@ -10007,11 +10046,11 @@ export const Admin: React.FC = () => {
                                 ? 'Mentor Chat'
                                 : 'Live Chat'
                             }) to UID ${activeThread.userUid}...`}
-                            className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-900"
+                            className="flex-1 bg-[#111117] border border-white/[0.09] rounded-xl px-3.5 py-2 text-xs text-zinc-100"
                           />
                           <button
                             type="submit"
-                            className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-black text-xs flex items-center gap-1"
+                            className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#13131C] to-[#21173D] text-white font-black text-xs flex items-center gap-1"
                           >
                             <Send className="w-3.5 h-3.5" />
                             <span>Send</span>
@@ -10027,18 +10066,33 @@ export const Admin: React.FC = () => {
               {supportSubTab === 'password' && (
                 <div className="space-y-2.5">
                   {pwRequests.length === 0 ? (
-                    <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center text-xs text-slate-500">
+                    <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-10 text-center text-xs text-zinc-400">
                       No Password Recovery requests pending.
                     </div>
                   ) : (
                     pwRequests.map((req: any, idx: number) => (
-                      <div key={req.id || idx} className="bg-white border border-slate-200 rounded-2xl p-4 text-xs flex flex-wrap items-center justify-between gap-2">
+                      <div key={req.id || idx} className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl p-4 text-xs flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <div className="font-black text-slate-900">{req.phone}</div>
-                          <div className="text-slate-600">{req.note}</div>
+                          <div className="font-black text-zinc-100">{req.phone}</div>
+                          <div className="text-zinc-400">{req.note}</div>
                           <div className="text-[10px] text-slate-400">{req.time || ''}</div>
+                          {req.status === 'pending' && req.otpCode && (
+                            <div className="mt-1.5 inline-flex items-center gap-2 px-2.5 py-0.5 rounded-lg bg-violet-500/12 border border-violet-500/28 text-violet-400 text-[11px] font-mono font-black">
+                              <span>Verification OTP: {req.otpCode}</span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  navigator.clipboard?.writeText(String(req.otpCode));
+                                  showToast(`Copied OTP ${req.otpCode}`);
+                                }}
+                                className="text-[10px] underline text-violet-400"
+                              >
+                                Copy
+                              </button>
+                            </div>
+                          )}
                         </div>
-                        <span className="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 font-black uppercase text-[10px]">
+                        <span className="px-2.5 py-1 rounded-full bg-amber-500/12 text-amber-400 font-black uppercase text-[10px]">
                           {req.status || 'Pending'}
                         </span>
                       </div>
@@ -10056,13 +10110,13 @@ export const Admin: React.FC = () => {
       {/* 1. USER CONTROL MODAL */}
       {controlUser && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
-          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-5 space-y-4 shadow-2xl">
+          <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-5 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-black text-cyan-700 tracking-wider">USER CONTROL &amp; FULL ACTIVITY DETAILS</h3>
+              <h3 className="text-sm font-black text-violet-400 tracking-wider">USER CONTROL &amp; FULL ACTIVITY DETAILS</h3>
               <button
                 type="button"
                 onClick={() => setControlUser(null)}
-                className="p-1.5 rounded-full bg-slate-100 text-slate-500 hover:text-slate-900"
+                className="p-1.5 rounded-full bg-[#16161F] text-zinc-400 hover:text-slate-900"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -10350,9 +10404,9 @@ export const Admin: React.FC = () => {
 
               return (
                 <>
-                  <div className="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-2xl p-3.5">
+                  <div className="flex items-center justify-between bg-[#111117] border border-white/[0.09] rounded-2xl p-3.5">
                     <div className="flex items-center gap-3">
-                      <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#0B2235] via-[#0E314A] to-[#0891B2] text-white font-black flex items-center justify-center overflow-hidden">
+                      <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#08080C] via-[#101018] to-[#13131C] text-white font-black flex items-center justify-center overflow-hidden">
                         {liveUser.avatar ? (
                           <img src={liveUser.avatar} alt="" className="w-full h-full object-cover" />
                         ) : (
@@ -10360,53 +10414,53 @@ export const Admin: React.FC = () => {
                         )}
                       </div>
                       <div>
-                        <div className="font-black text-sm text-slate-900">{liveUser.nickname}</div>
-                        <div className="text-[11px] text-slate-500 font-mono">
+                        <div className="font-black text-sm text-zinc-100">{liveUser.nickname}</div>
+                        <div className="text-[11px] text-zinc-400 font-mono">
                           {liveUser.phone || liveUser.email}
                         </div>
-                        <div className="text-[10px] text-slate-500 font-mono">
+                        <div className="text-[10px] text-zinc-400 font-mono">
                           UID: {liveUser.uid} · Today Logins: {todayLogins} · Total Logins: {totalLoginsRecorded}
                         </div>
                       </div>
                     </div>
-                    <span className="px-2.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-600 text-[10px] font-black">
+                    <span className="px-2.5 py-0.5 rounded-md bg-emerald-500/12 border border-emerald-500/30 text-emerald-400 text-[10px] font-black">
                       {role}
                     </span>
                   </div>
 
                   {/* 4 Stat Boxes */}
                   <div className="grid grid-cols-4 gap-2 text-center">
-                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                      <div className="text-[9px] font-bold text-slate-500">BAL (HOLD)</div>
-                      <div className="text-xs font-mono font-black text-cyan-700 mt-0.5">
+                    <div className="p-2.5 rounded-xl bg-[#111117] border border-white/[0.09]">
+                      <div className="text-[9px] font-bold text-zinc-400">BAL (HOLD)</div>
+                      <div className="text-xs font-mono font-black text-violet-400 mt-0.5">
                         ৳{Number(liveUser.balance || 0).toFixed(0)}
                         {Number(liveUser.lockedBalance || 0) > 0 && (
                           <span className="text-amber-600"> (৳{Number(liveUser.lockedBalance || 0).toFixed(0)})</span>
                         )}
                       </div>
                     </div>
-                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                      <div className="text-[9px] font-bold text-slate-500">DEP ({userDeps.length})</div>
-                      <div className="text-xs font-mono font-black text-emerald-600 mt-0.5">
+                    <div className="p-2.5 rounded-xl bg-[#111117] border border-white/[0.09]">
+                      <div className="text-[9px] font-bold text-zinc-400">DEP ({userDeps.length})</div>
+                      <div className="text-xs font-mono font-black text-emerald-400 mt-0.5">
                         ৳{Number(liveUser.totalDeposited || 0).toFixed(0)}
                       </div>
                     </div>
-                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                      <div className="text-[9px] font-bold text-slate-500">WD ({userWds.length})</div>
-                      <div className="text-xs font-mono font-black text-rose-600 mt-0.5">
+                    <div className="p-2.5 rounded-xl bg-[#111117] border border-white/[0.09]">
+                      <div className="text-[9px] font-bold text-zinc-400">WD ({userWds.length})</div>
+                      <div className="text-xs font-mono font-black text-rose-400 mt-0.5">
                         ৳{Number(liveUser.totalWithdrawn || 0).toFixed(0)}
                       </div>
                     </div>
-                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                      <div className="text-[9px] font-bold text-slate-500">REFS</div>
-                      <div className="text-xs font-mono font-black text-purple-700 mt-0.5">
+                    <div className="p-2.5 rounded-xl bg-[#111117] border border-white/[0.09]">
+                      <div className="text-[9px] font-bold text-zinc-400">REFS</div>
+                      <div className="text-xs font-mono font-black text-violet-300 mt-0.5">
                         {userRefs.length}
                       </div>
                     </div>
                   </div>
 
                   {/* Sub-Navigation Tabs inside User Control Modal */}
-                  <div className="grid grid-cols-5 gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200">
+                  <div className="grid grid-cols-5 gap-1 p-1 rounded-xl bg-[#16161F] border border-white/[0.09]">
                     {[
                       { id: 'controls' as const, label: 'Controls' },
                       { id: 'logins' as const, label: `Logins (${totalLoginsRecorded})` },
@@ -10420,8 +10474,8 @@ export const Admin: React.FC = () => {
                         onClick={() => setControlModalTab(tb.id)}
                         className={`py-1.5 px-1 rounded-lg text-[10px] font-black transition-all truncate ${
                           controlModalTab === tb.id
-                            ? 'bg-white text-cyan-800 shadow-2xs border border-cyan-200'
-                            : 'text-slate-600 hover:text-slate-900'
+                            ? 'bg-[#0D0D12] text-violet-400 shadow-2xs border border-violet-500/28'
+                            : 'text-zinc-400 hover:text-slate-900'
                         }`}
                       >
                         {tb.label}
@@ -10433,7 +10487,7 @@ export const Admin: React.FC = () => {
                     <div className="space-y-3">
                       {/* Assign Role & Mentor Access */}
                       <div>
-                        <div className="text-[10px] font-bold text-slate-500 uppercase mb-1.5">ASSIGN ROLE</div>
+                        <div className="text-[10px] font-bold text-zinc-400 uppercase mb-1.5">ASSIGN ROLE</div>
                         <div className="grid grid-cols-3 gap-2">
                           {(['USER', 'AGENT', 'LEADER'] as const).map((r) => (
                             <button
@@ -10442,8 +10496,8 @@ export const Admin: React.FC = () => {
                               onClick={() => adminUpdateUserRole(liveUser.id, r)}
                               className={`py-2 rounded-xl text-xs font-black border transition-all ${
                                 role === r
-                                  ? 'bg-cyan-50 border-blue-400 text-cyan-700'
-                                  : 'bg-slate-50 border-slate-200 text-slate-500 hover:text-slate-900'
+                                  ? 'bg-violet-500/12 border-blue-400 text-violet-400'
+                                  : 'bg-[#111117] border-white/[0.09] text-zinc-400 hover:text-slate-900'
                               }`}
                             >
                               {r}
@@ -10456,7 +10510,7 @@ export const Admin: React.FC = () => {
                           className={`mt-2 w-full py-2 rounded-xl text-xs font-black border flex items-center justify-center gap-1.5 transition-all ${
                             liveUser.isMentor
                               ? 'bg-teal-600 border-teal-600 text-white shadow-xs'
-                              : 'bg-teal-50 border-teal-200 text-teal-800 hover:bg-teal-100'
+                              : 'bg-violet-500/12 border-violet-500/28 text-violet-400 hover:bg-teal-100'
                           }`}
                         >
                           <UserCheck className="w-3.5 h-3.5" />
@@ -10469,9 +10523,9 @@ export const Admin: React.FC = () => {
                       </div>
 
                       {/* Meta Info & IP Security Telemetry */}
-                      <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-500 space-y-1 font-mono">
+                      <div className="p-3 rounded-xl bg-[#111117] border border-white/[0.09] text-[11px] text-zinc-400 space-y-1 font-mono">
                         <div>
-                          Ref Code: <span className="text-cyan-700 font-bold">{liveUser.inviteCode}</span> ·
+                          Ref Code: <span className="text-violet-400 font-bold">{liveUser.inviteCode}</span> ·
                           Referred By: {liveUser.referredBy || '—'}
                         </div>
                         <div>
@@ -10482,18 +10536,18 @@ export const Admin: React.FC = () => {
                           Turnover: ৳{Number(liveUser.turnoverCompleted || 0).toFixed(0)} / ৳
                           {Number(liveUser.turnoverRequired || 0).toFixed(0)}
                         </div>
-                        <div className="pt-1 border-t border-slate-200 mt-1 space-y-1">
+                        <div className="pt-1 border-t border-white/[0.09] mt-1 space-y-1">
                           <div className="flex flex-wrap items-center justify-between gap-1.5">
                             <span>
-                              Reg IP: <strong className="text-cyan-700">{liveUser.registeredIp || '—'}</strong> · Last IP:{' '}
-                              <strong className="text-cyan-700">{liveUser.lastIp || '—'}</strong>
+                              Reg IP: <strong className="text-violet-400">{liveUser.registeredIp || '—'}</strong> · Last IP:{' '}
+                              <strong className="text-violet-400">{liveUser.lastIp || '—'}</strong>
                             </span>
                             {liveUser.isVpn ? (
-                              <span className="px-1.5 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-700 text-[9px] font-black">
+                              <span className="px-1.5 py-0.5 rounded bg-rose-500/12 border border-rose-500/30 text-rose-400 text-[9px] font-black">
                                 VPN: {liveUser.vpnReason || 'FLAGGED'}
                               </span>
                             ) : (
-                              <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 text-[9px] font-black">
+                              <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 text-[9px] font-black">
                                 CLEAN IP
                               </span>
                             )}
@@ -10501,10 +10555,10 @@ export const Admin: React.FC = () => {
                           {(liveUser.ipIsp || liveUser.ipCountry || getUserIpClusterCount(liveUser) >= 2) && (
                             <div className="space-y-1.5">
                               <div className="flex flex-wrap items-center justify-between gap-2">
-                                <span className="text-[10px] text-slate-500">
+                                <span className="text-[10px] text-zinc-400">
                                   {[liveUser.ipIsp, liveUser.ipCountry].filter(Boolean).join(' · ') || 'Network'}
                                   {getUserIpClusterCount(liveUser) >= 2 && (
-                                    <span className="ml-1.5 text-cyan-700 font-bold">
+                                    <span className="ml-1.5 text-violet-400 font-bold">
                                       ({getUserIpClusterCount(liveUser)} IDs sharing this IP)
                                     </span>
                                   )}
@@ -10531,7 +10585,7 @@ export const Admin: React.FC = () => {
                                 if (cluster.count < 2) return null;
                                 return (
                                   <div className="flex flex-wrap items-center gap-1 pt-0.5">
-                                    <span className="text-[10px] font-bold text-amber-800">All UIDs on IP:</span>
+                                    <span className="text-[10px] font-bold text-amber-400">All UIDs on IP:</span>
                                     {cluster.peers.map((peer) => (
                                       <button
                                         key={peer.uid || peer.id}
@@ -10540,7 +10594,7 @@ export const Admin: React.FC = () => {
                                         className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${
                                           peer.uid === liveUser.uid
                                             ? 'bg-cyan-600 text-white border-cyan-600'
-                                            : 'bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100'
+                                            : 'bg-amber-500/12 text-amber-400 border-amber-500/30 hover:bg-amber-100'
                                         }`}
                                       >
                                         {peer.uid} ({peer.nickname})
@@ -10552,19 +10606,19 @@ export const Admin: React.FC = () => {
                             </div>
                           )}
                         </div>
-                        <div className="space-y-2 pt-1.5 border-t border-slate-200 mt-1">
+                        <div className="space-y-2 pt-1.5 border-t border-white/[0.09] mt-1">
                           <div className="flex items-center justify-between gap-2">
                             <div>
                               <div className="text-[11px]">
                                 Hold Balance:{' '}
-                                <strong className={Number(liveUser.lockedBalance || 0) > 0 ? 'text-amber-700' : 'text-slate-700'}>
+                                <strong className={Number(liveUser.lockedBalance || 0) > 0 ? 'text-amber-400' : 'text-zinc-300'}>
                                   ৳{Number(liveUser.lockedBalance || 0).toFixed(2)}
                                 </strong>
-                                <span className="ml-1.5 text-[10px] text-slate-500">
+                                <span className="ml-1.5 text-[10px] text-zinc-400">
                                   (Playable: ৳{Math.max(0, Number(liveUser.balance || 0) - Number(liveUser.lockedBalance || 0)).toFixed(2)})
                                 </span>
                               </div>
-                              <div className="text-[10px] text-slate-500">
+                              <div className="text-[10px] text-zinc-400">
                                 Hold amount cannot play games or withdraw until released by Admin.
                               </div>
                             </div>
@@ -10606,7 +10660,7 @@ export const Admin: React.FC = () => {
                                   value={releaseDraft}
                                   onChange={(e) => setReleaseDraft(e.target.value)}
                                   placeholder={`Release ৳ (max ৳${Number(liveUser.lockedBalance || 0).toFixed(2)})`}
-                                  className="flex-1 px-2.5 py-1.5 rounded-lg bg-white border border-emerald-300 text-[11px] font-mono text-slate-900"
+                                  className="flex-1 px-2.5 py-1.5 rounded-lg bg-[#0D0D12] border border-emerald-300 text-[11px] font-mono text-zinc-100"
                                 />
                                 <input
                                   type="number"
@@ -10615,7 +10669,7 @@ export const Admin: React.FC = () => {
                                   value={releaseTurnoverDraft}
                                   onChange={(e) => setReleaseTurnoverDraft(e.target.value)}
                                   placeholder="+ Turnover (৳)"
-                                  className="w-28 px-2.5 py-1.5 rounded-lg bg-white border border-cyan-300 text-[11px] font-mono text-slate-900"
+                                  className="w-28 px-2.5 py-1.5 rounded-lg bg-[#0D0D12] border border-cyan-300 text-[11px] font-mono text-zinc-100"
                                 />
                                 <button
                                   type="button"
@@ -10647,7 +10701,7 @@ export const Admin: React.FC = () => {
                                 </button>
                               </div>
                               <div className="flex items-center gap-1 text-[10px] font-black">
-                                <span className="text-slate-500 mr-1">Turnover:</span>
+                                <span className="text-zinc-400 mr-1">Turnover:</span>
                                 {[0, 1, 2, 3].map((mult) => {
                                   const baseAmt = Number(releaseDraft) > 0 ? Number(releaseDraft) : Number(liveUser.lockedBalance || 0);
                                   return (
@@ -10655,7 +10709,7 @@ export const Admin: React.FC = () => {
                                       key={mult}
                                       type="button"
                                       onClick={() => setReleaseTurnoverDraft(mult === 0 ? '0' : (baseAmt * mult).toFixed(0))}
-                                      className="px-2 py-0.5 rounded bg-cyan-50 border border-cyan-200 text-cyan-800 hover:bg-cyan-100"
+                                      className="px-2 py-0.5 rounded bg-violet-500/12 border border-violet-500/28 text-violet-400 hover:bg-violet-500/25"
                                     >
                                       {mult}x
                                     </button>
@@ -10673,7 +10727,7 @@ export const Admin: React.FC = () => {
                                 value={holdDraft}
                                 onChange={(e) => setHoldDraft(e.target.value)}
                                 placeholder={`Hold amount (empty = all ৳${Math.max(0, Number(liveUser.balance || 0) - Number(liveUser.lockedBalance || 0)).toFixed(0)})`}
-                                className="flex-1 px-2.5 py-1.5 rounded-lg bg-white border border-amber-300 text-[11px] font-mono text-slate-900"
+                                className="flex-1 px-2.5 py-1.5 rounded-lg bg-[#0D0D12] border border-amber-500/35 text-[11px] font-mono text-zinc-100"
                               />
                               <button
                                 type="button"
@@ -10707,7 +10761,7 @@ export const Admin: React.FC = () => {
                           value={turnoverDraft}
                           onChange={(e) => setTurnoverDraft(e.target.value)}
                           placeholder="Required turnover ৳"
-                          className="flex-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-900"
+                          className="flex-1 px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-xs font-mono text-zinc-100"
                         />
                         <button
                           type="button"
@@ -10738,17 +10792,17 @@ export const Admin: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setTxHistoryModalUser(liveUser)}
-                          className="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-black flex items-center justify-center gap-1.5"
+                          className="py-2.5 rounded-xl bg-[#16161F] hover:bg-white/[0.12] text-zinc-100 font-black flex items-center justify-center gap-1.5"
                         >
-                          <History className="w-3.5 h-3.5 text-cyan-700" />
+                          <History className="w-3.5 h-3.5 text-violet-400" />
                           <span>TXNS</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => setCardsModalUser(liveUser)}
-                          className="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-black flex items-center justify-center gap-1.5"
+                          className="py-2.5 rounded-xl bg-[#16161F] hover:bg-white/[0.12] text-zinc-100 font-black flex items-center justify-center gap-1.5"
                         >
-                          <CreditCard className="w-3.5 h-3.5 text-purple-700" />
+                          <CreditCard className="w-3.5 h-3.5 text-violet-300" />
                           <span>CARDS</span>
                         </button>
                         <button
@@ -10756,8 +10810,8 @@ export const Admin: React.FC = () => {
                           onClick={() => toggleUserBan(liveUser.id, 'Restricted by Super Controller')}
                           className={`py-2.5 rounded-xl font-black flex items-center justify-center gap-1.5 border ${
                             liveUser.isBanned
-                              ? 'bg-emerald-950/60 border-emerald-600/50 text-emerald-700'
-                              : 'bg-rose-50 border-rose-600/50 text-rose-700'
+                              ? 'bg-emerald-950/60 border-emerald-600/50 text-emerald-400'
+                              : 'bg-rose-500/12 border-rose-600/50 text-rose-400'
                           }`}
                         >
                           <Ban className="w-3.5 h-3.5" />
@@ -10776,8 +10830,8 @@ export const Admin: React.FC = () => {
                           }
                           className={`py-2.5 rounded-xl font-black flex items-center justify-center gap-1.5 border ${
                             liveUser.isLocked
-                              ? 'bg-emerald-50 border-emerald-500 text-emerald-700 hover:bg-emerald-100'
-                              : 'bg-amber-50 border-amber-400 text-amber-800 hover:bg-amber-100'
+                              ? 'bg-emerald-500/12 border-emerald-500 text-emerald-400 hover:bg-emerald-500/25'
+                              : 'bg-amber-500/12 border-amber-400 text-amber-400 hover:bg-amber-100'
                           }`}
                         >
                           {liveUser.isLocked ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
@@ -10789,17 +10843,17 @@ export const Admin: React.FC = () => {
                             setNoticeModalUser(liveUser);
                             setPersonalNoticeText('');
                           }}
-                          className="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-black flex items-center justify-center gap-1.5"
+                          className="py-2.5 rounded-xl bg-[#16161F] hover:bg-white/[0.12] text-zinc-100 font-black flex items-center justify-center gap-1.5"
                         >
-                          <Bell className="w-3.5 h-3.5 text-cyan-700" />
+                          <Bell className="w-3.5 h-3.5 text-violet-400" />
                           <span>NOTICE</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => copyTextSafely(liveUser.uid || liveUser.id, 'User UID copied!')}
-                          className="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-black flex items-center justify-center gap-1.5"
+                          className="py-2.5 rounded-xl bg-[#16161F] hover:bg-white/[0.12] text-zinc-100 font-black flex items-center justify-center gap-1.5"
                         >
-                          <Copy className="w-3.5 h-3.5 text-cyan-700" />
+                          <Copy className="w-3.5 h-3.5 text-violet-400" />
                           <span>COPY KEY</span>
                         </button>
                       </div>
@@ -10808,7 +10862,7 @@ export const Admin: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteUser(liveUser)}
-                        className="w-full py-2.5 rounded-xl bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-700 text-xs font-black flex items-center justify-center gap-1.5"
+                        className="w-full py-2.5 rounded-xl bg-rose-500/12 border border-rose-500/30 hover:bg-rose-100 text-rose-400 text-xs font-black flex items-center justify-center gap-1.5"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         <span>DELETE ACCOUNT</span>
@@ -10819,23 +10873,23 @@ export const Admin: React.FC = () => {
                   {controlModalTab === 'logins' && (
                     <div className="space-y-3 text-xs">
                       <div className="grid grid-cols-3 gap-2 text-center tabular-nums">
-                        <div className="p-2.5 rounded-xl bg-cyan-50 border border-cyan-200">
-                          <div className="text-[10px] font-bold text-cyan-800">Today Visits</div>
-                          <div className="text-base font-black text-cyan-900">{todayLogins}</div>
+                        <div className="p-2.5 rounded-xl bg-violet-500/12 border border-violet-500/28">
+                          <div className="text-[10px] font-bold text-violet-400">Today Visits</div>
+                          <div className="text-base font-black text-violet-400">{todayLogins}</div>
                         </div>
-                        <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                          <div className="text-[10px] font-bold text-slate-500">Total Visits</div>
-                          <div className="text-base font-black text-slate-900">{totalLoginsRecorded}</div>
+                        <div className="p-2.5 rounded-xl bg-[#111117] border border-white/[0.09]">
+                          <div className="text-[10px] font-bold text-zinc-400">Total Visits</div>
+                          <div className="text-base font-black text-zinc-100">{totalLoginsRecorded}</div>
                         </div>
-                        <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                          <div className="text-[10px] font-bold text-slate-500">Unique IPs</div>
-                          <div className="text-base font-black text-slate-900">{allKnownIps.length}</div>
+                        <div className="p-2.5 rounded-xl bg-[#111117] border border-white/[0.09]">
+                          <div className="text-[10px] font-bold text-zinc-400">Unique IPs</div>
+                          <div className="text-base font-black text-zinc-100">{allKnownIps.length}</div>
                         </div>
                       </div>
 
-                      <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-                        <div className="text-[10px] font-black uppercase text-slate-500">Recorded IPs &amp; Device</div>
-                        <div className="font-mono text-[11px] text-slate-700">
+                      <div className="p-3 rounded-xl bg-[#111117] border border-white/[0.09] space-y-1.5">
+                        <div className="text-[10px] font-black uppercase text-zinc-400">Recorded IPs &amp; Device</div>
+                        <div className="font-mono text-[11px] text-zinc-300">
                           Device: <strong>{liveUser.deviceName || 'Unknown'}</strong> · Country:{' '}
                           <strong>{liveUser.ipCountry || 'Unknown'}</strong> · ISP:{' '}
                           <strong>{liveUser.ipIsp || 'Unknown'}</strong>
@@ -10847,7 +10901,7 @@ export const Admin: React.FC = () => {
                             allKnownIps.map((ip) => (
                               <span
                                 key={ip}
-                                className="px-2 py-0.5 rounded bg-white border border-slate-200 font-mono text-[11px] font-bold text-cyan-800"
+                                className="px-2 py-0.5 rounded bg-[#0D0D12] border border-white/[0.09] font-mono text-[11px] font-bold text-violet-400"
                               >
                                 {ip}
                               </span>
@@ -10856,8 +10910,8 @@ export const Admin: React.FC = () => {
                         </div>
                       </div>
 
-                      <div className="p-3 rounded-xl bg-white border border-slate-200 space-y-2">
-                        <div className="text-[10px] font-black uppercase text-slate-500">
+                      <div className="p-3 rounded-xl bg-[#0D0D12] border border-white/[0.09] space-y-2">
+                        <div className="text-[10px] font-black uppercase text-zinc-400">
                           Daily Entry Counts (Date → Times Logged/Visited)
                         </div>
                         {dailyLoginEntries.length === 0 ? (
@@ -10867,18 +10921,18 @@ export const Admin: React.FC = () => {
                             {dailyLoginEntries.map(([dKey, cnt]) => (
                               <div
                                 key={dKey}
-                                className="px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between"
+                                className="px-2.5 py-1.5 rounded-lg bg-[#111117] border border-white/[0.09] flex items-center justify-between"
                               >
-                                <span className="text-slate-700">{dKey}</span>
-                                <span className="font-black text-cyan-700">{cnt}x</span>
+                                <span className="text-zinc-300">{dKey}</span>
+                                <span className="font-black text-violet-400">{cnt}x</span>
                               </div>
                             ))}
                           </div>
                         )}
                       </div>
 
-                      <div className="p-3 rounded-xl bg-white border border-slate-200 space-y-2">
-                        <div className="text-[10px] font-black uppercase text-slate-500">
+                      <div className="p-3 rounded-xl bg-[#0D0D12] border border-white/[0.09] space-y-2">
+                        <div className="text-[10px] font-black uppercase text-zinc-400">
                           Recent Login &amp; Visit Log ({loginHistList.length})
                         </div>
                         <div className="max-h-52 overflow-y-auto space-y-1.5">
@@ -10888,10 +10942,10 @@ export const Admin: React.FC = () => {
                             loginHistList.map((entry, idx) => (
                               <div
                                 key={`${entry.timestamp}_${idx}`}
-                                className="p-2 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-[11px]"
+                                className="p-2 rounded-lg bg-[#111117] border border-white/[0.09] flex items-center justify-between gap-2 text-[11px]"
                               >
                                 <div className="min-w-0">
-                                  <div className="font-mono font-bold text-slate-900">
+                                  <div className="font-mono font-bold text-zinc-100">
                                     {entry.ip}{' '}
                                     {entry.isVpn && (
                                       <span className="ml-1 px-1.5 py-0.2 rounded bg-rose-600 text-white text-[9px] font-black">
@@ -10899,11 +10953,11 @@ export const Admin: React.FC = () => {
                                       </span>
                                     )}
                                   </div>
-                                  <div className="text-[10px] text-slate-500 truncate">
+                                  <div className="text-[10px] text-zinc-400 truncate">
                                     {entry.deviceName || 'Device'} · {[entry.isp, entry.country].filter(Boolean).join(', ') || 'Network'}
                                   </div>
                                 </div>
-                                <span className="font-mono text-[10px] text-slate-500 flex-shrink-0">{entry.time}</span>
+                                <span className="font-mono text-[10px] text-zinc-400 flex-shrink-0">{entry.time}</span>
                               </div>
                             ))
                           )}
@@ -10914,8 +10968,8 @@ export const Admin: React.FC = () => {
 
                   {controlModalTab === 'wallets' && (
                     <div className="space-y-3 text-xs">
-                      <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-                        <div className="text-[10px] font-black uppercase text-slate-500">
+                      <div className="p-3 rounded-xl bg-[#111117] border border-white/[0.09] space-y-2">
+                        <div className="text-[10px] font-black uppercase text-zinc-400">
                           Bound Withdrawal Wallets
                         </div>
                         {(liveUser.boundWallets?.length || 0) === 0 && !liveUser.boundBkash && !liveUser.boundNagad ? (
@@ -10925,22 +10979,22 @@ export const Admin: React.FC = () => {
                             {(liveUser.boundWallets || []).map((w) => (
                               <div
                                 key={w.id}
-                                className="p-2 rounded-lg bg-white border border-slate-200 flex items-center justify-between font-mono text-[11px]"
+                                className="p-2 rounded-lg bg-[#0D0D12] border border-white/[0.09] flex items-center justify-between font-mono text-[11px]"
                               >
-                                <span className="font-black text-cyan-800">{w.type}</span>
-                                <span className="font-bold text-slate-900">{w.number}</span>
-                                <span className="text-slate-500">{w.accountName || '—'}</span>
+                                <span className="font-black text-violet-400">{w.type}</span>
+                                <span className="font-bold text-zinc-100">{w.number}</span>
+                                <span className="text-zinc-400">{w.accountName || '—'}</span>
                               </div>
                             ))}
                             {liveUser.boundBkash && !liveUser.boundWallets?.some((w) => w.number === liveUser.boundBkash) && (
-                              <div className="p-2 rounded-lg bg-white border border-slate-200 flex justify-between font-mono text-[11px]">
+                              <div className="p-2 rounded-lg bg-[#0D0D12] border border-white/[0.09] flex justify-between font-mono text-[11px]">
                                 <span className="font-black text-pink-700">bKash</span>
                                 <span>{liveUser.boundBkash}</span>
                               </div>
                             )}
                             {liveUser.boundNagad && !liveUser.boundWallets?.some((w) => w.number === liveUser.boundNagad) && (
-                              <div className="p-2 rounded-lg bg-white border border-slate-200 flex justify-between font-mono text-[11px]">
-                                <span className="font-black text-orange-700">Nagad</span>
+                              <div className="p-2 rounded-lg bg-[#0D0D12] border border-white/[0.09] flex justify-between font-mono text-[11px]">
+                                <span className="font-black text-amber-400">Nagad</span>
                                 <span>{liveUser.boundNagad}</span>
                               </div>
                             )}
@@ -10948,8 +11002,8 @@ export const Admin: React.FC = () => {
                         )}
                       </div>
 
-                      <div className="p-3 rounded-xl bg-white border border-slate-200 space-y-2">
-                        <div className="text-[10px] font-black uppercase text-slate-500">
+                      <div className="p-3 rounded-xl bg-[#0D0D12] border border-white/[0.09] space-y-2">
+                        <div className="text-[10px] font-black uppercase text-zinc-400">
                           Deposit History &amp; Channels ({userDeps.length})
                         </div>
                         <div className="max-h-44 overflow-y-auto space-y-1.5">
@@ -10959,14 +11013,14 @@ export const Admin: React.FC = () => {
                             userDeps.map((d) => (
                               <div
                                 key={d.id}
-                                className="p-2 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-[11px]"
+                                className="p-2 rounded-lg bg-[#111117] border border-white/[0.09] flex items-center justify-between gap-2 text-[11px]"
                               >
                                 <div className="min-w-0">
-                                  <div className="font-black text-slate-900">
+                                  <div className="font-black text-zinc-100">
                                     {d.method} · ৳{Number(d.amount || 0).toFixed(2)}
                                     {d.usdAmount ? ` ($${d.usdAmount})` : ''}
                                   </div>
-                                  <div className="text-[10px] font-mono text-slate-500 truncate">
+                                  <div className="text-[10px] font-mono text-zinc-400 truncate">
                                     Sender: {d.senderNumber || '—'} · TrxID: {d.trxId || '—'}
                                   </div>
                                 </div>
@@ -10974,10 +11028,10 @@ export const Admin: React.FC = () => {
                                   <span
                                     className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${
                                       d.status === 'approved'
-                                        ? 'bg-emerald-100 text-emerald-700'
+                                        ? 'bg-emerald-500/20 text-emerald-400'
                                         : d.status === 'rejected'
-                                        ? 'bg-rose-100 text-rose-700'
-                                        : 'bg-cyan-100 text-cyan-700'
+                                        ? 'bg-rose-500/20 text-rose-400'
+                                        : 'bg-violet-500/20 text-violet-400'
                                     }`}
                                   >
                                     {d.status === 'approved' ? 'COMPLETE' : d.status}
@@ -10990,8 +11044,8 @@ export const Admin: React.FC = () => {
                         </div>
                       </div>
 
-                      <div className="p-3 rounded-xl bg-white border border-slate-200 space-y-2">
-                        <div className="text-[10px] font-black uppercase text-slate-500">
+                      <div className="p-3 rounded-xl bg-[#0D0D12] border border-white/[0.09] space-y-2">
+                        <div className="text-[10px] font-black uppercase text-zinc-400">
                           Withdraw Requests ({userWds.length})
                         </div>
                         <div className="max-h-44 overflow-y-auto space-y-1.5">
@@ -11001,13 +11055,13 @@ export const Admin: React.FC = () => {
                             userWds.map((w) => (
                               <div
                                 key={w.id}
-                                className="p-2 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-[11px]"
+                                className="p-2 rounded-lg bg-[#111117] border border-white/[0.09] flex items-center justify-between gap-2 text-[11px]"
                               >
                                 <div className="min-w-0">
-                                  <div className="font-black text-slate-900">
+                                  <div className="font-black text-zinc-100">
                                     {w.method} · ৳{Number(w.amount || 0).toFixed(2)}
                                   </div>
-                                  <div className="text-[10px] font-mono text-slate-500 truncate">
+                                  <div className="text-[10px] font-mono text-zinc-400 truncate">
                                     To: {w.number} ({w.accountName || w.userName || '—'})
                                   </div>
                                 </div>
@@ -11015,10 +11069,10 @@ export const Admin: React.FC = () => {
                                   <span
                                     className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${
                                       w.status === 'completed'
-                                        ? 'bg-emerald-100 text-emerald-700'
+                                        ? 'bg-emerald-500/20 text-emerald-400'
                                         : w.status === 'rejected'
-                                        ? 'bg-rose-100 text-rose-700'
-                                        : 'bg-cyan-100 text-cyan-700'
+                                        ? 'bg-rose-500/20 text-rose-400'
+                                        : 'bg-violet-500/20 text-violet-400'
                                     }`}
                                   >
                                     {w.status}
@@ -11036,46 +11090,46 @@ export const Admin: React.FC = () => {
                   {controlModalTab === 'bonuses' && (
                     <div className="space-y-3 text-xs">
                       <div className="grid grid-cols-3 gap-2 text-center tabular-nums">
-                        <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
-                          <div className="text-[10px] font-bold text-emerald-800">Total Bonuses</div>
-                          <div className="text-base font-black text-emerald-700">৳{totalBonusCredited.toFixed(2)}</div>
+                        <div className="p-2.5 rounded-xl bg-emerald-500/12 border border-emerald-500/30">
+                          <div className="text-[10px] font-bold text-emerald-400">Total Bonuses</div>
+                          <div className="text-base font-black text-emerald-400">৳{totalBonusCredited.toFixed(2)}</div>
                         </div>
-                        <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                          <div className="text-[10px] font-bold text-slate-500">Attendance Streak</div>
-                          <div className="text-base font-black text-slate-900">
+                        <div className="p-2.5 rounded-xl bg-[#111117] border border-white/[0.09]">
+                          <div className="text-[10px] font-bold text-zinc-400">Attendance Streak</div>
+                          <div className="text-base font-black text-zinc-100">
                             {liveUser.attendanceState?.streak || 0} days
                           </div>
                         </div>
-                        <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                          <div className="text-[10px] font-bold text-slate-500">Gift Codes Used</div>
-                          <div className="text-base font-black text-cyan-700">{claimedGiftList.length}</div>
+                        <div className="p-2.5 rounded-xl bg-[#111117] border border-white/[0.09]">
+                          <div className="text-[10px] font-bold text-zinc-400">Gift Codes Used</div>
+                          <div className="text-base font-black text-violet-400">{claimedGiftList.length}</div>
                         </div>
                       </div>
 
                       {liveUser.pendingDepositBonusCode && (
-                        <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-800">
+                        <div className="p-2.5 rounded-xl bg-amber-500/12 border border-amber-500/30 text-[11px] font-bold text-amber-400">
                           Pending Deposit Bonus Code: {liveUser.pendingDepositBonusCode}
                         </div>
                       )}
 
                       {claimedGiftList.length > 0 && (
-                        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-                          <div className="text-[10px] font-black uppercase text-slate-500">Claimed Gift Codes</div>
+                        <div className="p-3 rounded-xl bg-[#111117] border border-white/[0.09] space-y-1.5">
+                          <div className="text-[10px] font-black uppercase text-zinc-400">Claimed Gift Codes</div>
                           {claimedGiftList.map((g, i) => (
                             <div
                               key={`${g.code}_${i}`}
-                              className="flex items-center justify-between text-[11px] font-mono bg-white px-2.5 py-1.5 rounded-lg border border-slate-200"
+                              className="flex items-center justify-between text-[11px] font-mono bg-[#0D0D12] px-2.5 py-1.5 rounded-lg border border-white/[0.09]"
                             >
-                              <span className="font-bold text-cyan-800">{g.code}</span>
-                              <span className="font-black text-emerald-600">+৳{g.amount.toFixed(2)}</span>
+                              <span className="font-bold text-violet-400">{g.code}</span>
+                              <span className="font-black text-emerald-400">+৳{g.amount.toFixed(2)}</span>
                               <span className="text-[10px] text-slate-400">{g.time}</span>
                             </div>
                           ))}
                         </div>
                       )}
 
-                      <div className="p-3 rounded-xl bg-white border border-slate-200 space-y-2">
-                        <div className="text-[10px] font-black uppercase text-slate-500">
+                      <div className="p-3 rounded-xl bg-[#0D0D12] border border-white/[0.09] space-y-2">
+                        <div className="text-[10px] font-black uppercase text-zinc-400">
                           All Credited Bonuses / VIP / Rebates / Salary ({bonusTxns.length})
                         </div>
                         <div className="max-h-56 overflow-y-auto space-y-1.5">
@@ -11085,14 +11139,14 @@ export const Admin: React.FC = () => {
                             bonusTxns.map((tx) => (
                               <div
                                 key={tx.id}
-                                className="p-2 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-[11px]"
+                                className="p-2 rounded-lg bg-[#111117] border border-white/[0.09] flex items-center justify-between gap-2 text-[11px]"
                               >
                                 <div className="min-w-0">
-                                  <div className="font-black text-slate-900 truncate">{tx.title}</div>
-                                  <div className="text-[10px] text-slate-500 truncate">{tx.detail || tx.type}</div>
+                                  <div className="font-black text-zinc-100 truncate">{tx.title}</div>
+                                  <div className="text-[10px] text-zinc-400 truncate">{tx.detail || tx.type}</div>
                                 </div>
                                 <div className="text-right tabular-nums flex-shrink-0">
-                                  <div className="font-black text-emerald-600 font-mono">
+                                  <div className="font-black text-emerald-400 font-mono">
                                     +৳{Math.abs(Number(tx.amount) || 0).toFixed(2)}
                                   </div>
                                   <div className="text-[9px] text-slate-400">{tx.time}</div>
@@ -11107,8 +11161,8 @@ export const Admin: React.FC = () => {
 
                   {controlModalTab === 'trades' && (
                     <div className="space-y-3 text-xs">
-                      <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-                        <div className="text-[10px] font-black uppercase text-slate-500">
+                      <div className="p-3 rounded-xl bg-[#111117] border border-white/[0.09] space-y-2">
+                        <div className="text-[10px] font-black uppercase text-zinc-400">
                           Games &amp; Markets Breakdown
                         </div>
                         {gameBreakdownList.length === 0 ? (
@@ -11120,15 +11174,15 @@ export const Admin: React.FC = () => {
                               return (
                                 <div
                                   key={g.game}
-                                  className="p-2.5 rounded-lg bg-white border border-slate-200 flex items-center justify-between text-[11px]"
+                                  className="p-2.5 rounded-lg bg-[#0D0D12] border border-white/[0.09] flex items-center justify-between text-[11px]"
                                 >
                                   <div>
-                                    <div className="font-black text-slate-900">{g.game}</div>
-                                    <div className="text-[10px] text-slate-500">{g.count} entries</div>
+                                    <div className="font-black text-zinc-100">{g.game}</div>
+                                    <div className="text-[10px] text-zinc-400">{g.count} entries</div>
                                   </div>
                                   <div className="text-right font-mono">
-                                    <div className="text-slate-700">Bet: ৳{g.wagered.toFixed(0)}</div>
-                                    <div className={net >= 0 ? 'text-emerald-600 font-black' : 'text-rose-600 font-black'}>
+                                    <div className="text-zinc-300">Bet: ৳{g.wagered.toFixed(0)}</div>
+                                    <div className={net >= 0 ? 'text-emerald-400 font-black' : 'text-rose-400 font-black'}>
                                       Win: ৳{g.won.toFixed(0)}
                                     </div>
                                   </div>
@@ -11139,8 +11193,8 @@ export const Admin: React.FC = () => {
                         )}
                       </div>
 
-                      <div className="p-3 rounded-xl bg-white border border-slate-200 space-y-2">
-                        <div className="text-[10px] font-black uppercase text-slate-500">
+                      <div className="p-3 rounded-xl bg-[#0D0D12] border border-white/[0.09] space-y-2">
+                        <div className="text-[10px] font-black uppercase text-zinc-400">
                           Recent Game Bets &amp; Trades ({allTradeItems.length})
                         </div>
                         <div className="max-h-56 overflow-y-auto space-y-1.5">
@@ -11150,17 +11204,17 @@ export const Admin: React.FC = () => {
                             allTradeItems.slice(0, 60).map((r) => (
                               <div
                                 key={r.id}
-                                className="p-2 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-[11px]"
+                                className="p-2 rounded-lg bg-[#111117] border border-white/[0.09] flex items-center justify-between gap-2 text-[11px]"
                               >
                                 <div className="min-w-0">
-                                  <div className="font-black text-slate-900 truncate">{r.game}</div>
-                                  <div className="text-[10px] text-slate-500 truncate">{r.side}</div>
+                                  <div className="font-black text-zinc-100 truncate">{r.game}</div>
+                                  <div className="text-[10px] text-zinc-400 truncate">{r.side}</div>
                                 </div>
                                 <div className="text-right font-mono tabular-nums flex-shrink-0">
                                   {r.payout > 0 ? (
-                                    <div className="font-black text-emerald-600">+৳{r.payout.toFixed(2)}</div>
+                                    <div className="font-black text-emerald-400">+৳{r.payout.toFixed(2)}</div>
                                   ) : (
-                                    <div className="font-bold text-rose-600">-৳{r.stake.toFixed(2)}</div>
+                                    <div className="font-bold text-rose-400">-৳{r.stake.toFixed(2)}</div>
                                   )}
                                   <div className="text-[9px] text-slate-400">{r.time}</div>
                                 </div>
@@ -11181,13 +11235,13 @@ export const Admin: React.FC = () => {
       {/* 2. MODIFY BALANCE MODAL (z-[60] so it renders cleanly ABOVE User Control modal) */}
       {balanceModalUser && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
-          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-md p-5 space-y-4 shadow-2xl">
+          <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl w-full max-w-md p-5 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-black text-cyan-700 tracking-wider">MODIFY BALANCE</h3>
-                <div className="text-xs text-slate-700 mt-0.5">
+                <h3 className="text-sm font-black text-violet-400 tracking-wider">MODIFY BALANCE</h3>
+                <div className="text-xs text-zinc-300 mt-0.5">
                   {balanceModalUser.nickname} — Current{' '}
-                  <span className="text-emerald-600 font-mono font-black">
+                  <span className="text-emerald-400 font-mono font-black">
                     ৳{Number(balanceModalUser.balance || 0).toFixed(2)}
                   </span>
                 </div>
@@ -11195,7 +11249,7 @@ export const Admin: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setBalanceModalUser(null)}
-                className="p-1.5 rounded-full bg-slate-100 text-slate-500 hover:text-slate-900"
+                className="p-1.5 rounded-full bg-[#16161F] text-zinc-400 hover:text-slate-900"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -11203,11 +11257,11 @@ export const Admin: React.FC = () => {
 
             <div className="space-y-3 text-xs">
               <div>
-                <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">ACTION</label>
+                <label className="text-[10px] font-bold text-zinc-400 uppercase block mb-1">ACTION</label>
                 <select
                   value={balAction}
                   onChange={(e) => setBalAction(e.target.value as any)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-cyan-500 font-bold text-slate-900"
+                  className="w-full px-3 py-2.5 rounded-xl bg-[#111117] border border-cyan-500 font-bold text-zinc-100"
                 >
                   <option value="add">+ ADD BALANCE</option>
                   <option value="deduct">- DEDUCT BALANCE</option>
@@ -11215,17 +11269,17 @@ export const Admin: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">AMOUNT ৳</label>
+                <label className="text-[10px] font-bold text-zinc-400 uppercase block mb-1">AMOUNT ৳</label>
                 <input
                   type="number"
                   value={balAmount}
                   onChange={(e) => setBalAmount(e.target.value)}
                   placeholder="Enter amount"
-                  className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono font-bold text-slate-900"
+                  className="w-full px-3 py-2.5 rounded-xl bg-[#111117] border border-white/[0.09] font-mono font-bold text-zinc-100"
                 />
               </div>
               <div>
-                <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
+                <label className="text-[10px] font-bold text-zinc-400 uppercase block mb-1">
                   CUSTOM TURNOVER REQUIREMENT (৳ OPTIONAL)
                 </label>
                 <input
@@ -11234,10 +11288,10 @@ export const Admin: React.FC = () => {
                   value={balTurnover}
                   onChange={(e) => setBalTurnover(e.target.value)}
                   placeholder="0 (adds extra turnover target)"
-                  className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono font-bold text-slate-900"
+                  className="w-full px-3 py-2.5 rounded-xl bg-[#111117] border border-white/[0.09] font-mono font-bold text-zinc-100"
                 />
               </div>
-              <label className="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer select-none">
+              <label className="flex items-start gap-2.5 p-2.5 rounded-xl bg-[#111117] border border-white/[0.09] cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={balLocked}
@@ -11245,20 +11299,20 @@ export const Admin: React.FC = () => {
                   className="mt-0.5 h-4 w-4 rounded accent-cyan-600"
                 />
                 <div>
-                  <div className="text-[11px] font-black text-amber-700">Hold Balance (Play &amp; Withdraw Blocked)</div>
-                  <div className="text-[10px] text-slate-500">
+                  <div className="text-[11px] font-black text-amber-400">Hold Balance (Play &amp; Withdraw Blocked)</div>
+                  <div className="text-[10px] text-zinc-400">
                     User CANNOT play games or withdraw this amount until released by Admin.
                   </div>
                 </div>
               </label>
               <div>
-                <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">REASON</label>
+                <label className="text-[10px] font-bold text-zinc-400 uppercase block mb-1">REASON</label>
                 <input
                   type="text"
                   value={balReason}
                   onChange={(e) => setBalReason(e.target.value)}
                   placeholder="Optional admin note..."
-                  className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900"
+                  className="w-full px-3 py-2.5 rounded-xl bg-[#111117] border border-white/[0.09] text-zinc-100"
                 />
               </div>
               <button
@@ -11320,11 +11374,11 @@ export const Admin: React.FC = () => {
       {/* 3. USER TXNS SUB-MODAL */}
       {txHistoryModalUser && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/80">
-          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-md p-5 space-y-3 shadow-2xl">
+          <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl w-full max-w-md p-5 space-y-3 shadow-2xl">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-black text-cyan-700">TRANSACTION HISTORY</h3>
-                <div className="text-[11px] text-slate-500">
+                <h3 className="text-sm font-black text-violet-400">TRANSACTION HISTORY</h3>
+                <div className="text-[11px] text-zinc-400">
                   {txHistoryModalUser.nickname} — Total{' '}
                   {transactions.filter((t) => t.userId === txHistoryModalUser.id).length}
                 </div>
@@ -11332,14 +11386,14 @@ export const Admin: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setTxHistoryModalUser(null)}
-                className="p-1.5 rounded-full bg-slate-100 text-slate-500"
+                className="p-1.5 rounded-full bg-[#16161F] text-zinc-400"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <div className="max-h-72 overflow-y-auto space-y-2">
               {transactions.filter((t) => t.userId === txHistoryModalUser.id).length === 0 ? (
-                <div className="py-8 text-center text-xs text-slate-500">No Transactions Recorded</div>
+                <div className="py-8 text-center text-xs text-zinc-400">No Transactions Recorded</div>
               ) : (
                 transactions
                   .filter((t) => t.userId === txHistoryModalUser.id)
@@ -11347,16 +11401,16 @@ export const Admin: React.FC = () => {
                   .map((t) => (
                     <div
                       key={t.id}
-                      className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs"
+                      className="p-2.5 rounded-xl bg-[#111117] border border-white/[0.09] flex items-center justify-between text-xs"
                     >
                       <div>
-                        <div className="font-bold text-slate-900">{t.title}</div>
-                        <div className="text-[10px] text-slate-500">{t.detail}</div>
-                        <div className="text-[9px] text-slate-500 font-mono">{t.time}</div>
+                        <div className="font-bold text-zinc-100">{t.title}</div>
+                        <div className="text-[10px] text-zinc-400">{t.detail}</div>
+                        <div className="text-[9px] text-zinc-400 font-mono">{t.time}</div>
                       </div>
                       <span
                         className={`font-mono font-black ${
-                          t.amount >= 0 ? 'text-emerald-600' : 'text-rose-600'
+                          t.amount >= 0 ? 'text-emerald-400' : 'text-rose-400'
                         }`}
                       >
                         {t.amount >= 0 ? '+' : ''}৳{t.amount.toFixed(2)}
@@ -11372,13 +11426,13 @@ export const Admin: React.FC = () => {
       {/* 4. USER BOUND CARDS SUB-MODAL */}
       {cardsModalUser && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/80">
-          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-sm p-5 space-y-3 shadow-2xl">
+          <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl w-full max-w-sm p-5 space-y-3 shadow-2xl">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-black text-cyan-700">BOUND WALLETS / CARDS</h3>
+              <h3 className="text-sm font-black text-violet-400">BOUND WALLETS / CARDS</h3>
               <button
                 type="button"
                 onClick={() => setCardsModalUser(null)}
-                className="p-1.5 rounded-full bg-slate-100 text-slate-500"
+                className="p-1.5 rounded-full bg-[#16161F] text-zinc-400"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -11399,21 +11453,21 @@ export const Admin: React.FC = () => {
                 pushW('ng_legacy', 'Nagad', cardsModalUser.boundNagad);
                 if (merged.length === 0) {
                   return (
-                    <div className="text-slate-500 text-center py-4">
+                    <div className="text-zinc-400 text-center py-4">
                       No E-Wallet bound yet
                     </div>
                   );
                 }
                 return merged.map((w) => (
-                  <div key={w.id} className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                  <div key={w.id} className="p-3 rounded-xl bg-[#111117] border border-white/[0.09] flex items-center justify-between gap-2">
                     <div>
-                      <span className={`font-black ${w.type === 'bKash' ? 'text-[#E2136E]' : w.type === 'Nagad' ? 'text-orange-600' : 'text-cyan-700'}`}>{w.type}</span>
-                      {w.accountName && <div className="text-[10px] text-slate-500">{w.accountName}</div>}
+                      <span className={`font-black ${w.type === 'bKash' ? 'text-[#E2136E]' : w.type === 'Nagad' ? 'text-orange-600' : 'text-violet-400'}`}>{w.type}</span>
+                      {w.accountName && <div className="text-[10px] text-zinc-400">{w.accountName}</div>}
                     </div>
                     <button
                       type="button"
                       onClick={() => copyTextSafely(w.number, `Copied ${w.type}: ${w.number}`)}
-                      className="inline-flex items-center gap-1.5 font-mono text-slate-900 hover:text-cyan-700"
+                      className="inline-flex items-center gap-1.5 font-mono text-zinc-100 hover:text-violet-300"
                     >
                       <span>{w.number}</span>
                       <Copy className="w-3.5 h-3.5 text-slate-400" />
@@ -11422,9 +11476,9 @@ export const Admin: React.FC = () => {
                 ));
               })()}
               {cardsModalUser.boundUsdt && (
-                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2">
-                  <span className="font-black text-emerald-700">USDT ({cardsModalUser.usdtNetwork || 'TRC20'})</span>
-                  <span className="font-mono text-[11px] text-slate-900 truncate max-w-[180px]">{cardsModalUser.boundUsdt}</span>
+                <div className="p-3 rounded-xl bg-emerald-500/12 border border-emerald-500/30 flex items-center justify-between gap-2">
+                  <span className="font-black text-emerald-400">USDT ({cardsModalUser.usdtNetwork || 'TRC20'})</span>
+                  <span className="font-mono text-[11px] text-zinc-100 truncate max-w-[180px]">{cardsModalUser.boundUsdt}</span>
                 </div>
               )}
             </div>
@@ -11435,24 +11489,24 @@ export const Admin: React.FC = () => {
       {/* 5. PERSONAL NOTICE SUB-MODAL */}
       {noticeModalUser && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/80">
-          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-sm p-5 space-y-3 shadow-2xl">
+          <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl w-full max-w-sm p-5 space-y-3 shadow-2xl">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-black text-cyan-700">PERSONAL NOTICE</h3>
+              <h3 className="text-sm font-black text-violet-400">PERSONAL NOTICE</h3>
               <button
                 type="button"
                 onClick={() => setNoticeModalUser(null)}
-                className="p-1.5 rounded-full bg-slate-100 text-slate-500"
+                className="p-1.5 rounded-full bg-[#16161F] text-zinc-400"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="text-xs text-slate-500">Send to: {noticeModalUser.nickname}</div>
+            <div className="text-xs text-zinc-400">Send to: {noticeModalUser.nickname}</div>
             <textarea
               rows={3}
               value={personalNoticeText}
               onChange={(e) => setPersonalNoticeText(e.target.value)}
               placeholder="Write personal message..."
-              className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"
+              className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-xs text-zinc-100"
             />
             <button
               type="button"
@@ -11475,16 +11529,16 @@ export const Admin: React.FC = () => {
       {/* 6. DELETE USER CONFIRM MODAL */}
       {confirmDeleteUser && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/80">
-          <div className="bg-white border border-rose-700/60 rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
-            <h3 className="text-sm font-black text-rose-600">DELETE USER ACCOUNT?</h3>
-            <p className="text-xs text-slate-700">
+          <div className="bg-[#0D0D12] border border-rose-700/60 rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
+            <h3 className="text-sm font-black text-rose-400">DELETE USER ACCOUNT?</h3>
+            <p className="text-xs text-zinc-300">
               Permanently remove <strong>{confirmDeleteUser.nickname}</strong> ({confirmDeleteUser.phone || confirmDeleteUser.email})?
             </p>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setConfirmDeleteUser(null)}
-                className="py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs"
+                className="py-2.5 rounded-xl bg-[#16161F] text-zinc-300 font-bold text-xs"
               >
                 Cancel
               </button>
@@ -11512,42 +11566,42 @@ export const Admin: React.FC = () => {
         const curPlayable = Math.max(0, +(curBal - curLocked).toFixed(2));
         return (
           <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/80">
-            <div className="bg-white border border-emerald-200 rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
+            <div className="bg-[#0D0D12] border border-emerald-500/30 rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-black text-emerald-700 flex items-center gap-1.5">
+                <h3 className="text-sm font-black text-emerald-400 flex items-center gap-1.5">
                   <Unlock className="w-4 h-4" />
                   <span>RELEASE HOLD BALANCE</span>
                 </h3>
                 <button
                   type="button"
                   onClick={() => setReleaseModalUser(null)}
-                  className="p-1.5 rounded-full bg-slate-100 text-slate-500"
+                  className="p-1.5 rounded-full bg-[#16161F] text-zinc-400"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="text-xs text-slate-600">
-                User: <strong className="text-slate-900">{liveRelUser.nickname}</strong> (UID {liveRelUser.uid})
+              <div className="text-xs text-zinc-400">
+                User: <strong className="text-zinc-100">{liveRelUser.nickname}</strong> (UID {liveRelUser.uid})
               </div>
 
-              <div className="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-center text-[11px] tabular-nums">
+              <div className="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-[#111117] border border-white/[0.09] text-center text-[11px] tabular-nums">
                 <div>
-                  <div className="text-slate-500 text-[10px]">Total</div>
-                  <div className="font-black text-slate-900">৳{curBal.toFixed(2)}</div>
+                  <div className="text-zinc-400 text-[10px]">Total</div>
+                  <div className="font-black text-zinc-100">৳{curBal.toFixed(2)}</div>
                 </div>
                 <div>
-                  <div className="text-amber-700 text-[10px]">On Hold</div>
-                  <div className="font-black text-amber-700">৳{curLocked.toFixed(2)}</div>
+                  <div className="text-amber-400 text-[10px]">On Hold</div>
+                  <div className="font-black text-amber-400">৳{curLocked.toFixed(2)}</div>
                 </div>
                 <div>
-                  <div className="text-emerald-700 text-[10px]">Playable</div>
-                  <div className="font-black text-emerald-700">৳{curPlayable.toFixed(2)}</div>
+                  <div className="text-emerald-400 text-[10px]">Playable</div>
+                  <div className="font-black text-emerald-400">৳{curPlayable.toFixed(2)}</div>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <label className="block text-xs font-bold text-slate-700">
+                <label className="block text-xs font-bold text-zinc-300">
                   Release Custom Amount (৳)
                 </label>
                 <input
@@ -11557,7 +11611,7 @@ export const Admin: React.FC = () => {
                   value={releaseDraft}
                   onChange={(e) => setReleaseDraft(e.target.value)}
                   placeholder={`Enter amount up to ৳${curLocked.toFixed(2)}`}
-                  className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full px-3 py-2.5 rounded-xl bg-[#111117] border border-white/[0.09] text-xs font-mono font-bold text-zinc-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
                 <div className="grid grid-cols-4 gap-1.5 text-[10px] font-black">
                   {[0.25, 0.5, 0.75, 1].map((pct) => (
@@ -11565,7 +11619,7 @@ export const Admin: React.FC = () => {
                       key={pct}
                       type="button"
                       onClick={() => setReleaseDraft((curLocked * pct).toFixed(2))}
-                      className="py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 hover:bg-emerald-100"
+                      className="py-1.5 rounded-lg bg-emerald-500/12 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/25"
                     >
                       {pct === 1 ? '100%' : `${pct * 100}%`}
                     </button>
@@ -11574,7 +11628,7 @@ export const Admin: React.FC = () => {
               </div>
 
               <div className="space-y-2">
-                <label className="block text-xs font-bold text-cyan-800">
+                <label className="block text-xs font-bold text-violet-400">
                   Add Turnover Requirement on Release (৳ Optional)
                 </label>
                 <input
@@ -11584,7 +11638,7 @@ export const Admin: React.FC = () => {
                   value={releaseTurnoverDraft}
                   onChange={(e) => setReleaseTurnoverDraft(e.target.value)}
                   placeholder="0 (No extra turnover)"
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-cyan-200 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                  className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-violet-500/28 text-xs font-mono font-bold text-zinc-100 focus:outline-none focus:ring-2 focus:ring-violet-500"
                 />
                 <div className="grid grid-cols-4 gap-1.5 text-[10px] font-black">
                   {[0, 1, 2, 3].map((mult) => {
@@ -11594,7 +11648,7 @@ export const Admin: React.FC = () => {
                         key={mult}
                         type="button"
                         onClick={() => setReleaseTurnoverDraft(mult === 0 ? '0' : (baseAmt * mult).toFixed(0))}
-                        className="py-1.5 rounded-lg bg-cyan-50 border border-cyan-200 text-cyan-800 hover:bg-cyan-100"
+                        className="py-1.5 rounded-lg bg-violet-500/12 border border-violet-500/28 text-violet-400 hover:bg-violet-500/25"
                       >
                         {mult}x Turnover
                       </button>
@@ -11648,21 +11702,21 @@ export const Admin: React.FC = () => {
       {/* 7. HTML SOURCE MODAL */}
       {htmlModalGame && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
-          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-lg p-5 space-y-3 shadow-2xl">
+          <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl w-full max-w-lg p-5 space-y-3 shadow-2xl">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-black text-cyan-700">HTML SOURCE</h3>
-                <div className="text-[11px] text-slate-500">{htmlModalGame.title}</div>
+                <h3 className="text-sm font-black text-violet-400">HTML SOURCE</h3>
+                <div className="text-[11px] text-zinc-400">{htmlModalGame.title}</div>
               </div>
               <button
                 type="button"
                 onClick={() => setHtmlModalGame(null)}
-                className="p-1.5 rounded-full bg-slate-100 text-slate-500"
+                className="p-1.5 rounded-full bg-[#16161F] text-zinc-400"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <pre className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] font-mono text-emerald-700 max-h-64 overflow-auto whitespace-pre-wrap">
+            <pre className="p-3 rounded-xl bg-[#111117] border border-white/[0.09] text-[11px] font-mono text-emerald-400 max-h-64 overflow-auto whitespace-pre-wrap">
               {htmlModalGame.htmlCode || `<!-- No custom HTML code configured for ${htmlModalGame.title} -->`}
             </pre>
             <div className="grid grid-cols-2 gap-2">
@@ -11676,7 +11730,7 @@ export const Admin: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setHtmlModalGame(null)}
-                className="py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs"
+                className="py-2.5 rounded-xl bg-[#16161F] text-zinc-300 font-bold text-xs"
               >
                 CLOSE
               </button>
@@ -11690,28 +11744,28 @@ export const Admin: React.FC = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
           <form
             onSubmit={handleSaveGame}
-            className="bg-white border border-slate-200 rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-5 space-y-3 shadow-2xl text-xs"
+            className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-5 space-y-3 shadow-2xl text-xs"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-black text-cyan-700">
+              <h3 className="text-sm font-black text-violet-400">
                 {editGameModal.id ? 'EDIT GAME' : 'ADD NEW GAME'}
               </h3>
               <button
                 type="button"
                 onClick={() => setEditGameModal(null)}
-                className="p-1.5 rounded-full bg-slate-100 text-slate-500"
+                className="p-1.5 rounded-full bg-[#16161F] text-zinc-400"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <div>
-              <label className="text-[10px] font-bold text-slate-500 block mb-1">TITLE *</label>
+              <label className="text-[10px] font-bold text-zinc-400 block mb-1">TITLE *</label>
               <input
                 type="text"
                 required
                 value={editGameModal.title || ''}
                 onChange={(e) => setEditGameModal({ ...editGameModal, title: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900"
+                className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-zinc-100"
               />
             </div>
             <div>
@@ -11726,11 +11780,11 @@ export const Admin: React.FC = () => {
               />
             </div>
             <div>
-              <label className="text-[10px] font-bold text-slate-500 block mb-1">CATEGORY</label>
+              <label className="text-[10px] font-bold text-zinc-400 block mb-1">CATEGORY</label>
               <select
                 value={editGameModal.category || 'Slots'}
                 onChange={(e) => setEditGameModal({ ...editGameModal, category: e.target.value as any })}
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900"
+                className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-zinc-100"
               >
                 <option value="Lottery">Lottery</option>
                 <option value="Crash">Crash</option>
@@ -11741,56 +11795,56 @@ export const Admin: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="text-[10px] font-bold text-slate-500 block mb-1">URL</label>
+              <label className="text-[10px] font-bold text-zinc-400 block mb-1">URL</label>
               <input
                 type="text"
                 value={editGameModal.url || ''}
                 onChange={(e) => setEditGameModal({ ...editGameModal, url: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900"
+                className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-zinc-100"
               />
             </div>
             <div>
-              <label className="text-[10px] font-bold text-slate-500 block mb-1">HTML CODE</label>
+              <label className="text-[10px] font-bold text-zinc-400 block mb-1">HTML CODE</label>
               <textarea
                 rows={3}
                 value={editGameModal.htmlCode || ''}
                 onChange={(e) => setEditGameModal({ ...editGameModal, htmlCode: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono text-slate-900"
+                className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] font-mono text-zinc-100"
               />
             </div>
             <div className="grid grid-cols-3 gap-2">
               <div>
-                <label className="text-[10px] font-bold text-slate-500 block mb-1">BADGE</label>
+                <label className="text-[10px] font-bold text-zinc-400 block mb-1">BADGE</label>
                 <input
                   type="text"
                   value={editGameModal.badge || ''}
                   onChange={(e) => setEditGameModal({ ...editGameModal, badge: e.target.value })}
-                  className="w-full px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900"
+                  className="w-full px-2.5 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-zinc-100"
                 />
               </div>
               <div>
-                <label className="text-[10px] font-bold text-slate-500 block mb-1">PRICE / X</label>
+                <label className="text-[10px] font-bold text-zinc-400 block mb-1">PRICE / X</label>
                 <input
                   type="text"
                   value={editGameModal.price || ''}
                   onChange={(e) => setEditGameModal({ ...editGameModal, price: e.target.value })}
-                  className="w-full px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900"
+                  className="w-full px-2.5 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-zinc-100"
                 />
               </div>
               <div>
-                <label className="text-[10px] font-bold text-slate-500 block mb-1">SORT ORDER</label>
+                <label className="text-[10px] font-bold text-zinc-400 block mb-1">SORT ORDER</label>
                 <input
                   type="number"
                   value={editGameModal.sortOrder ?? 0}
                   onChange={(e) =>
                     setEditGameModal({ ...editGameModal, sortOrder: Number(e.target.value) })
                   }
-                  className="w-full px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900"
+                  className="w-full px-2.5 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-zinc-100"
                 />
               </div>
             </div>
             <div className="flex items-center gap-5 pt-1">
-              <label className="flex items-center gap-2 text-slate-700">
+              <label className="flex items-center gap-2 text-zinc-300">
                 <input
                   type="checkbox"
                   checked={editGameModal.active !== false}
@@ -11798,7 +11852,7 @@ export const Admin: React.FC = () => {
                 />
                 <span>Active</span>
               </label>
-              <label className="flex items-center gap-2 text-slate-700">
+              <label className="flex items-center gap-2 text-zinc-300">
                 <input
                   type="checkbox"
                   checked={Boolean(editGameModal.featured)}
@@ -11806,7 +11860,7 @@ export const Admin: React.FC = () => {
                 />
                 <span>Featured</span>
               </label>
-              <label className="flex items-center gap-2 text-amber-700 font-bold">
+              <label className="flex items-center gap-2 text-amber-400 font-bold">
                 <input
                   type="checkbox"
                   checked={Boolean(editGameModal.maintenance)}
@@ -11827,28 +11881,28 @@ export const Admin: React.FC = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
           <form
             onSubmit={handleSaveBanner}
-            className="bg-white border border-slate-200 rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-5 space-y-3 shadow-2xl text-xs"
+            className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-5 space-y-3 shadow-2xl text-xs"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-black text-cyan-700">
+              <h3 className="text-sm font-black text-violet-400">
                 {bannerModal.id ? 'EDIT BANNER' : `ADD NEW BANNER (${(adminSettings.banners || []).length}/10)`}
               </h3>
               <button
                 type="button"
                 onClick={() => setBannerModal(null)}
-                className="p-1.5 rounded-full bg-slate-100 text-slate-500"
+                className="p-1.5 rounded-full bg-[#16161F] text-zinc-400"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <div>
-              <label className="text-[10px] font-bold text-slate-500 block mb-1">BANNER TITLE</label>
+              <label className="text-[10px] font-bold text-zinc-400 block mb-1">BANNER TITLE</label>
               <input
                 type="text"
                 value={bannerModal.title}
                 onChange={(e) => setBannerModal({ ...bannerModal, title: e.target.value })}
                 placeholder="Official Banner"
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 mb-3"
+                className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-zinc-100 mb-3"
               />
               <ImageInputField
                 label="BANNER IMAGE (UPLOAD, COPY-PASTE OR URL) *"
@@ -11862,7 +11916,7 @@ export const Admin: React.FC = () => {
               />
             </div>
             <div>
-              <label className="text-[10px] font-bold text-slate-500 block mb-1">
+              <label className="text-[10px] font-bold text-zinc-400 block mb-1">
                 TARGET PAGE OR ANY EXTERNAL LINK (URL, Telegram, or App Tab)
               </label>
               <input
@@ -11870,7 +11924,7 @@ export const Admin: React.FC = () => {
                 value={bannerModal.link}
                 onChange={(e) => setBannerModal({ ...bannerModal, link: e.target.value })}
                 placeholder="https://t.me/..., https://example.com, or #/wingo"
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900"
+                className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-zinc-100"
               />
               <div className="flex flex-wrap gap-1 mt-1.5">
                 {[
@@ -11889,8 +11943,8 @@ export const Admin: React.FC = () => {
                     onClick={() => setBannerModal({ ...bannerModal, link: preset.href })}
                     className={`px-2 py-1 rounded-md text-[10px] font-bold border ${
                       bannerModal.link === preset.href
-                        ? 'bg-cyan-500/20 border-cyan-400 text-cyan-700'
-                        : 'bg-slate-50 border-slate-200 text-slate-500'
+                        ? 'bg-cyan-500/20 border-cyan-400 text-violet-400'
+                        : 'bg-[#111117] border-white/[0.09] text-zinc-400'
                     }`}
                   >
                     {preset.label}
@@ -11899,15 +11953,15 @@ export const Admin: React.FC = () => {
               </div>
             </div>
             <div>
-              <label className="text-[10px] font-bold text-slate-500 block mb-1">SORT ORDER</label>
+              <label className="text-[10px] font-bold text-zinc-400 block mb-1">SORT ORDER</label>
               <input
                 type="number"
                 value={bannerModal.sortOrder}
                 onChange={(e) => setBannerModal({ ...bannerModal, sortOrder: Number(e.target.value) })}
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900"
+                className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-zinc-100"
               />
             </div>
-            <label className="flex items-center gap-2 text-slate-700">
+            <label className="flex items-center gap-2 text-zinc-300">
               <input
                 type="checkbox"
                 checked={bannerModal.active}
@@ -11927,16 +11981,16 @@ export const Admin: React.FC = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
           <form
             onSubmit={handleSaveGiftCode}
-            className="bg-white border border-slate-200 rounded-2xl w-full max-w-md max-h-[92vh] overflow-y-auto p-5 space-y-3 shadow-2xl text-xs"
+            className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl w-full max-w-md max-h-[92vh] overflow-y-auto p-5 space-y-3 shadow-2xl text-xs"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-black text-cyan-700">
+              <h3 className="text-sm font-black text-violet-400">
                 {giftModal.isEdit ? 'EDIT GIFT CODE' : 'CREATE GIFT CODE'}
               </h3>
               <button
                 type="button"
                 onClick={() => setGiftModal(null)}
-                className="p-1.5 rounded-full bg-slate-100 text-slate-500"
+                className="p-1.5 rounded-full bg-[#16161F] text-zinc-400"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -11944,15 +11998,15 @@ export const Admin: React.FC = () => {
 
             {/* Reward Type Selector */}
             <div>
-              <label className="text-[10px] font-bold text-slate-500 block mb-1">REWARD MODE</label>
+              <label className="text-[10px] font-bold text-zinc-400 block mb-1">REWARD MODE</label>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => setGiftModal({ ...giftModal, rewardType: 'fixed' })}
                   className={`py-2 rounded-xl font-black border text-[11px] ${
                     giftModal.rewardType === 'fixed'
-                      ? 'bg-cyan-50 border-blue-400 text-cyan-700'
-                      : 'bg-slate-50 border-slate-200 text-slate-500'
+                      ? 'bg-violet-500/12 border-blue-400 text-violet-400'
+                      : 'bg-[#111117] border-white/[0.09] text-zinc-400'
                   }`}
                 >
                   Fixed Bonus (৳)
@@ -11969,8 +12023,8 @@ export const Admin: React.FC = () => {
                   }
                   className={`py-2 rounded-xl font-black border text-[11px] ${
                     giftModal.rewardType === 'deposit_percent'
-                      ? 'bg-cyan-100 border-cyan-500 text-cyan-700'
-                      : 'bg-slate-50 border-slate-200 text-slate-500'
+                      ? 'bg-violet-500/20 border-cyan-500 text-violet-400'
+                      : 'bg-[#111117] border-white/[0.09] text-zinc-400'
                   }`}
                 >
                   Deposit Bonus (%)
@@ -11979,19 +12033,19 @@ export const Admin: React.FC = () => {
             </div>
 
             <div>
-              <label className="text-[10px] font-bold text-slate-500 block mb-1">GIFT CODE *</label>
+              <label className="text-[10px] font-bold text-zinc-400 block mb-1">GIFT CODE *</label>
               <div className="flex gap-2">
                 <input
                   type="text"
                   required
                   value={giftModal.code}
                   onChange={(e) => setGiftModal({ ...giftModal, code: e.target.value.toUpperCase() })}
-                  className="flex-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono font-black text-slate-900 uppercase"
+                  className="flex-1 px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] font-mono font-black text-zinc-100 uppercase"
                 />
                 <button
                   type="button"
                   onClick={() => setGiftModal({ ...giftModal, code: generateGiftCodeName() })}
-                  className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-cyan-700 font-black"
+                  className="px-3 py-2 rounded-xl bg-[#16161F] hover:bg-white/[0.12] text-violet-400 font-black"
                 >
                   GEN
                 </button>
@@ -12001,14 +12055,14 @@ export const Admin: React.FC = () => {
             <div className="grid grid-cols-2 gap-2.5">
               {giftModal.rewardType === 'deposit_percent' ? (
                 <div>
-                  <label className="text-[10px] font-bold text-cyan-700 block mb-1">DEPOSIT BONUS %</label>
+                  <label className="text-[10px] font-bold text-violet-400 block mb-1">DEPOSIT BONUS %</label>
                   <input
                     type="number"
                     required
                     min={1}
                     value={giftModal.depositBonusPercent}
                     onChange={(e) => setGiftModal({ ...giftModal, depositBonusPercent: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-cyan-400 font-mono font-black text-cyan-700"
+                    className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-cyan-400 font-mono font-black text-violet-400"
                   />
                   <div className="flex gap-1 mt-1">
                     {['100', '150', '200', '300'].map((pct) => (
@@ -12019,7 +12073,7 @@ export const Admin: React.FC = () => {
                         className={`px-1.5 py-0.5 rounded text-[9px] font-black border ${
                           giftModal.depositBonusPercent === pct
                             ? 'bg-cyan-600 text-white border-cyan-600'
-                            : 'bg-slate-50 text-slate-500 border-slate-200'
+                            : 'bg-[#111117] text-zinc-400 border-white/[0.09]'
                         }`}
                       >
                         {pct}%
@@ -12029,74 +12083,74 @@ export const Admin: React.FC = () => {
                 </div>
               ) : (
                 <div>
-                  <label className="text-[10px] font-bold text-slate-500 block mb-1">AMOUNT ৳</label>
+                  <label className="text-[10px] font-bold text-zinc-400 block mb-1">AMOUNT ৳</label>
                   <input
                     type="number"
                     required
                     value={giftModal.amount}
                     onChange={(e) => setGiftModal({ ...giftModal, amount: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono font-bold text-slate-900"
+                    className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] font-mono font-bold text-zinc-100"
                   />
                 </div>
               )}
               <div>
-                <label className="text-[10px] font-bold text-slate-500 block mb-1">MAX USES</label>
+                <label className="text-[10px] font-bold text-zinc-400 block mb-1">MAX USES</label>
                 <input
                   type="number"
                   required
                   value={giftModal.maxClaims}
                   onChange={(e) => setGiftModal({ ...giftModal, maxClaims: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono font-bold text-slate-900"
+                  className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] font-mono font-bold text-zinc-100"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="text-[10px] font-bold text-slate-500 block mb-1">
+                <label className="text-[10px] font-bold text-zinc-400 block mb-1">
                   TURNOVER ৳ {giftModal.rewardType === 'deposit_percent' ? '(0 = Auto 1x)' : ''}
                 </label>
                 <input
                   type="number"
                   value={giftModal.turnoverAmount}
                   onChange={(e) => setGiftModal({ ...giftModal, turnoverAmount: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono font-bold text-slate-900"
+                  className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] font-mono font-bold text-zinc-100"
                 />
               </div>
               <div>
-                <label className="text-[10px] font-bold text-slate-500 block mb-1">
+                <label className="text-[10px] font-bold text-zinc-400 block mb-1">
                   MIN REQUIRED BALANCE
                 </label>
                 <input
                   type="number"
                   value={giftModal.minRequiredBalance}
                   onChange={(e) => setGiftModal({ ...giftModal, minRequiredBalance: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono font-bold text-slate-900"
+                  className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] font-mono font-bold text-zinc-100"
                 />
               </div>
             </div>
 
             <div>
-              <label className="text-[10px] font-bold text-slate-500 block mb-1">EXPIRY DATE</label>
+              <label className="text-[10px] font-bold text-zinc-400 block mb-1">EXPIRY DATE</label>
               <input
                 type="datetime-local"
                 value={giftModal.expiryDate}
                 onChange={(e) => setGiftModal({ ...giftModal, expiryDate: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono text-slate-900"
+                className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] font-mono text-zinc-100"
               />
             </div>
 
             {/* Select Target User Dropdown + Manual UID */}
-            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <div className="p-3 rounded-xl bg-[#111117] border border-white/[0.09] space-y-2">
               <div className="flex items-center justify-between">
-                <label className="text-[10px] font-bold text-cyan-700 uppercase">
+                <label className="text-[10px] font-bold text-violet-400 uppercase">
                   SELECT TARGET USER (OPTIONAL)
                 </label>
                 {giftModal.targetUid && (
                   <button
                     type="button"
                     onClick={() => setGiftModal({ ...giftModal, targetUid: '' })}
-                    className="text-[10px] font-bold text-cyan-700 hover:underline"
+                    className="text-[10px] font-bold text-violet-400 hover:underline"
                   >
                     Reset to ALL
                   </button>
@@ -12107,12 +12161,12 @@ export const Admin: React.FC = () => {
                 value={targetUserSearch}
                 onChange={(e) => setTargetUserSearch(e.target.value)}
                 placeholder="Search user by Nickname, UID or Phone..."
-                className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-[11px] text-slate-900"
+                className="w-full px-2.5 py-1.5 rounded-lg bg-[#0D0D12] border border-white/[0.09] text-[11px] text-zinc-100"
               />
               <select
                 value={giftModal.targetUid}
                 onChange={(e) => setGiftModal({ ...giftModal, targetUid: e.target.value })}
-                className="w-full px-2.5 py-2 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-slate-900"
+                className="w-full px-2.5 py-2 rounded-lg bg-[#0D0D12] border border-white/[0.09] text-[11px] font-bold text-zinc-100"
               >
                 <option value="">ALL USERS (Anyone can redeem)</option>
                 {allUsers
@@ -12137,12 +12191,12 @@ export const Admin: React.FC = () => {
                 value={giftModal.targetUid}
                 onChange={(e) => setGiftModal({ ...giftModal, targetUid: e.target.value.toUpperCase() })}
                 placeholder="Or enter UID(s): e.g. EWI700012 (Blank = ALL)"
-                className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-[11px] text-cyan-700 uppercase"
+                className="w-full px-2.5 py-1.5 rounded-lg bg-[#0D0D12] border border-white/[0.09] font-mono text-[11px] text-violet-400 uppercase"
               />
             </div>
 
             <div>
-              <label className="text-[10px] font-bold text-cyan-700 block mb-1">
+              <label className="text-[10px] font-bold text-violet-400 block mb-1">
                 GIFT REASON (SHOWN TO USER WHEN CLAIMING) *
               </label>
               <input
@@ -12150,7 +12204,7 @@ export const Admin: React.FC = () => {
                 value={giftModal.reason}
                 onChange={(e) => setGiftModal({ ...giftModal, reason: e.target.value, note: e.target.value })}
                 placeholder="e.g. 200% Deposit Bonus Reward / VIP Compensation"
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900"
+                className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-zinc-100"
               />
               <div className="flex flex-wrap gap-1 mt-1.5">
                 {['200% Deposit Bonus', 'VIP Loyalty Gift', 'Loss Recovery Bonus', 'Special Event Gift'].map((preset) => (
@@ -12158,7 +12212,7 @@ export const Admin: React.FC = () => {
                     key={preset}
                     type="button"
                     onClick={() => setGiftModal({ ...giftModal, reason: preset, note: preset })}
-                    className="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-[9px] text-slate-700 font-bold"
+                    className="px-2 py-0.5 rounded bg-[#16161F] hover:bg-white/[0.12] text-[9px] text-zinc-300 font-bold"
                   >
                     {preset}
                   </button>
@@ -12166,7 +12220,7 @@ export const Admin: React.FC = () => {
               </div>
             </div>
 
-            <label className="flex items-center gap-2 text-slate-700">
+            <label className="flex items-center gap-2 text-zinc-300">
               <input
                 type="checkbox"
                 checked={giftModal.active}
@@ -12184,15 +12238,15 @@ export const Admin: React.FC = () => {
       {/* 11. GIFT CODE CLAIM HISTORY MODAL */}
       {claimHistoryCode && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
-          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-md p-5 space-y-3 shadow-2xl">
+          <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl w-full max-w-md p-5 space-y-3 shadow-2xl">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-black text-cyan-700">CLAIM HISTORY &amp; CLAIMANTS</h3>
-                <div className="text-[11px] text-slate-700 font-mono">
+                <h3 className="text-sm font-black text-violet-400">CLAIM HISTORY &amp; CLAIMANTS</h3>
+                <div className="text-[11px] text-zinc-300 font-mono">
                   {claimHistoryCode.code} — {Math.max(claimHistoryCode.claimedCount || 0, (claimHistoryCode.claimRecords || []).length)} / {claimHistoryCode.maxClaims} Claimed
                 </div>
                 {(claimHistoryCode.reason || claimHistoryCode.note) && (
-                  <div className="text-[10px] text-cyan-700 font-semibold mt-0.5">
+                  <div className="text-[10px] text-violet-400 font-semibold mt-0.5">
                     Reason: {claimHistoryCode.reason || claimHistoryCode.note}
                   </div>
                 )}
@@ -12200,40 +12254,40 @@ export const Admin: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setClaimHistoryCode(null)}
-                className="p-1.5 rounded-full bg-slate-100 text-slate-500"
+                className="p-1.5 rounded-full bg-[#16161F] text-zinc-400"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <div className="max-h-72 overflow-y-auto space-y-2">
               {(claimHistoryCode.claimRecords || []).length === 0 ? (
-                <div className="py-8 text-center text-xs text-slate-500">No one has claimed this code yet</div>
+                <div className="py-8 text-center text-xs text-zinc-400">No one has claimed this code yet</div>
               ) : (
                 claimHistoryCode.claimRecords!.map((rec, i) => (
                   <div
                     key={i}
-                    className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs gap-2"
+                    className="p-3 rounded-xl bg-[#111117] border border-white/[0.09] flex items-center justify-between text-xs gap-2"
                   >
                     <div className="min-w-0">
-                      <div className="font-bold text-slate-900 flex items-center gap-1.5">
+                      <div className="font-bold text-zinc-100 flex items-center gap-1.5">
                         <span>{rec.nickname}</span>
                         {rec.uid && (
-                          <span className="px-1.5 py-0.2 rounded bg-slate-100 text-[9px] font-mono text-cyan-700">
+                          <span className="px-1.5 py-0.2 rounded bg-[#16161F] text-[9px] font-mono text-violet-400">
                             {rec.uid}
                           </span>
                         )}
                       </div>
-                      <div className="text-[10px] text-slate-500 font-mono">{rec.contact}</div>
+                      <div className="text-[10px] text-zinc-400 font-mono">{rec.contact}</div>
                       {rec.depositAmount ? (
-                        <div className="text-[10px] text-cyan-700 font-mono">
+                        <div className="text-[10px] text-violet-400 font-mono">
                           On ৳{Number(rec.depositAmount).toFixed(0)} Deposit
                         </div>
                       ) : null}
-                      <div className="text-[10px] text-slate-500">{rec.time}</div>
+                      <div className="text-[10px] text-zinc-400">{rec.time}</div>
                     </div>
                     <div className="text-right flex-shrink-0">
-                      <div className="font-mono font-black text-emerald-600">+৳{rec.amount.toFixed(2)}</div>
-                      <span className="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-600 text-[9px] font-black">
+                      <div className="font-mono font-black text-emerald-400">+৳{rec.amount.toFixed(2)}</div>
+                      <span className="px-2 py-0.5 rounded bg-emerald-500/12 border border-emerald-500/30 text-emerald-400 text-[9px] font-black">
                         CLAIMED
                       </span>
                     </div>
@@ -12250,14 +12304,14 @@ export const Admin: React.FC = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
           <form
             onSubmit={handleBulkGenerateCodes}
-            className="bg-white border border-slate-200 rounded-2xl w-full max-w-sm p-5 space-y-3 shadow-2xl text-xs"
+            className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl w-full max-w-sm p-5 space-y-3 shadow-2xl text-xs"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-black text-cyan-700">BULK GENERATE CODES</h3>
+              <h3 className="text-sm font-black text-violet-400">BULK GENERATE CODES</h3>
               <button
                 type="button"
                 onClick={() => setBulkModalOpen(false)}
-                className="p-1.5 rounded-full bg-slate-100 text-slate-500"
+                className="p-1.5 rounded-full bg-[#16161F] text-zinc-400"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -12268,8 +12322,8 @@ export const Admin: React.FC = () => {
                 onClick={() => setBulkRewardType('fixed')}
                 className={`py-2 rounded-xl font-black border text-[11px] ${
                   bulkRewardType === 'fixed'
-                    ? 'bg-cyan-50 border-blue-400 text-cyan-700'
-                    : 'bg-slate-50 border-slate-200 text-slate-500'
+                    ? 'bg-violet-500/12 border-blue-400 text-violet-400'
+                    : 'bg-[#111117] border-white/[0.09] text-zinc-400'
                 }`}
               >
                 Fixed ৳
@@ -12279,8 +12333,8 @@ export const Admin: React.FC = () => {
                 onClick={() => setBulkRewardType('deposit_percent')}
                 className={`py-2 rounded-xl font-black border text-[11px] ${
                   bulkRewardType === 'deposit_percent'
-                    ? 'bg-cyan-100 border-cyan-500 text-cyan-700'
-                    : 'bg-slate-50 border-slate-200 text-slate-500'
+                    ? 'bg-violet-500/20 border-cyan-500 text-violet-400'
+                    : 'bg-[#111117] border-white/[0.09] text-zinc-400'
                 }`}
               >
                 Deposit % (200%)
@@ -12288,16 +12342,16 @@ export const Admin: React.FC = () => {
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="text-[10px] font-bold text-slate-500 block mb-1">QUANTITY (MAX 50)</label>
+                <label className="text-[10px] font-bold text-zinc-400 block mb-1">QUANTITY (MAX 50)</label>
                 <input
                   type="number"
                   value={bulkCount}
                   onChange={(e) => setBulkCount(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono text-slate-900"
+                  className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] font-mono text-zinc-100"
                 />
               </div>
               <div>
-                <label className="text-[10px] font-bold text-slate-500 block mb-1">
+                <label className="text-[10px] font-bold text-zinc-400 block mb-1">
                   {bulkRewardType === 'deposit_percent' ? 'BONUS %' : 'AMOUNT ৳'}
                 </label>
                 <input
@@ -12308,32 +12362,32 @@ export const Admin: React.FC = () => {
                       ? setBulkDepositPercent(e.target.value)
                       : setBulkAmount(e.target.value)
                   }
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono text-slate-900"
+                  className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] font-mono text-zinc-100"
                 />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="text-[10px] font-bold text-slate-500 block mb-1">USES PER CODE</label>
+                <label className="text-[10px] font-bold text-zinc-400 block mb-1">USES PER CODE</label>
                 <input
                   type="number"
                   value={bulkMaxClaims}
                   onChange={(e) => setBulkMaxClaims(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono text-slate-900"
+                  className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] font-mono text-zinc-100"
                 />
               </div>
               <div>
-                <label className="text-[10px] font-bold text-slate-500 block mb-1">TURNOVER ৳</label>
+                <label className="text-[10px] font-bold text-zinc-400 block mb-1">TURNOVER ৳</label>
                 <input
                   type="number"
                   value={bulkTurnover}
                   onChange={(e) => setBulkTurnover(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono text-slate-900"
+                  className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] font-mono text-zinc-100"
                 />
               </div>
             </div>
             <div>
-              <label className="text-[10px] font-bold text-slate-500 block mb-1">GIFT REASON (SHOWN TO USER)</label>
+              <label className="text-[10px] font-bold text-zinc-400 block mb-1">GIFT REASON (SHOWN TO USER)</label>
               <input
                 type="text"
                 value={bulkReason}
@@ -12341,7 +12395,7 @@ export const Admin: React.FC = () => {
                   setBulkReason(e.target.value);
                   setBulkNote(e.target.value);
                 }}
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900"
+                className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-zinc-100"
               />
             </div>
             <button type="submit" className="w-full py-2.5 rounded-xl bg-cyan-600 text-white font-black">
@@ -12354,17 +12408,17 @@ export const Admin: React.FC = () => {
       {/* 13. WINGO LIVE SYNC DATA MODAL */}
       {showSyncDataModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
-          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-md p-5 space-y-3 shadow-2xl">
+          <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl w-full max-w-md p-5 space-y-3 shadow-2xl">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-black text-cyan-700">WINGO LIVE SYNC JSON</h3>
+              <h3 className="text-sm font-black text-violet-400">WINGO LIVE SYNC JSON</h3>
               <button
                 onClick={() => setShowSyncDataModal(false)}
-                className="p-1.5 rounded-full bg-slate-100 text-slate-500"
+                className="p-1.5 rounded-full bg-[#16161F] text-zinc-400"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <pre className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] font-mono text-cyan-700 max-h-72 overflow-auto">
+            <pre className="p-3 rounded-xl bg-[#111117] border border-white/[0.09] text-[11px] font-mono text-violet-400 max-h-72 overflow-auto">
               {JSON.stringify(
                 {
                   path: wingoSyncPath,
@@ -12386,30 +12440,30 @@ export const Admin: React.FC = () => {
       {/* 14. REJECT WITHDRAWAL WITH REASON MODAL */}
       {rejectWithdrawModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
-          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
+          <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-black text-rose-600">REJECT WITHDRAWAL</h3>
+              <h3 className="text-sm font-black text-rose-400">REJECT WITHDRAWAL</h3>
               <button
                 type="button"
                 onClick={() => setRejectWithdrawModal(null)}
-                className="p-1.5 rounded-full bg-slate-100 text-slate-500"
+                className="p-1.5 rounded-full bg-[#16161F] text-zinc-400"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="text-xs text-slate-700 space-y-1">
+            <div className="text-xs text-zinc-300 space-y-1">
               <div>
-                User: <strong className="text-slate-900">{rejectWithdrawModal.userName}</strong>
+                User: <strong className="text-zinc-100">{rejectWithdrawModal.userName}</strong>
               </div>
               <div>
-                Withdraw Amount: <strong className="font-mono text-rose-600">৳{rejectWithdrawModal.amount.toFixed(2)}</strong>
+                Withdraw Amount: <strong className="font-mono text-rose-400">৳{rejectWithdrawModal.amount.toFixed(2)}</strong>
               </div>
-              <div className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+              <div className="text-[11px] text-amber-400 bg-amber-500/12 border border-amber-500/30 rounded-lg px-2.5 py-1.5">
                 Auto-refund is disabled. After rejecting, use the <strong>+</strong> or <strong>-</strong> button on the rejected row to add or deduct balance.
               </div>
             </div>
             <div>
-              <label className="text-[10px] font-bold text-slate-500 block mb-1.5 uppercase">
+              <label className="text-[10px] font-bold text-zinc-400 block mb-1.5 uppercase">
                 Rejection Reason (Shown to User)
               </label>
               <textarea
@@ -12417,11 +12471,11 @@ export const Admin: React.FC = () => {
                 value={rejectWithdrawReason}
                 onChange={(e) => setRejectWithdrawReason(e.target.value)}
                 placeholder="আপনি কিছুক্ষণ পর আবার চেষ্টা করুন ধন্যবাদ"
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-rose-400"
+                className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-xs text-zinc-100 focus:outline-none focus:border-rose-400"
               />
             </div>
             <div>
-              <label className="text-[10px] font-bold text-slate-500 block mb-1.5 uppercase">
+              <label className="text-[10px] font-bold text-zinc-400 block mb-1.5 uppercase">
                 Add Turnover Penalty (৳ Optional)
               </label>
               <input
@@ -12430,14 +12484,14 @@ export const Admin: React.FC = () => {
                 value={rejectTurnoverPenalty}
                 onChange={(e) => setRejectTurnoverPenalty(e.target.value)}
                 placeholder="0 (no extra turnover)"
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-900 focus:outline-none focus:border-cyan-500"
+                className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-xs font-mono text-zinc-100 focus:outline-none focus:border-cyan-500"
               />
             </div>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setRejectWithdrawModal(null)}
-                className="py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs"
+                className="py-2.5 rounded-xl bg-[#16161F] text-zinc-300 font-bold text-xs"
               >
                 Cancel
               </button>
@@ -12463,24 +12517,24 @@ export const Admin: React.FC = () => {
       {/* 15. REJECT DEPOSIT WITH REASON MODAL */}
       {rejectDepositModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
-          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
+          <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-black text-rose-600">REJECT DEPOSIT</h3>
+              <h3 className="text-sm font-black text-rose-400">REJECT DEPOSIT</h3>
               <button
                 type="button"
                 onClick={() => setRejectDepositModal(null)}
-                className="p-1.5 rounded-full bg-slate-100 text-slate-500"
+                className="p-1.5 rounded-full bg-[#16161F] text-zinc-400"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="text-xs text-slate-700 space-y-1">
+            <div className="text-xs text-zinc-300 space-y-1">
               <div>
-                User: <strong className="text-slate-900">{rejectDepositModal.userPhone}</strong>
+                User: <strong className="text-zinc-100">{rejectDepositModal.userPhone}</strong>
               </div>
               <div>
                 Amount:{' '}
-                <strong className="font-mono text-rose-600">
+                <strong className="font-mono text-rose-400">
                   {rejectDepositModal.usdAmount
                     ? `$${rejectDepositModal.usdAmount} USDT (৳${rejectDepositModal.amount.toFixed(2)})`
                     : `৳${rejectDepositModal.amount.toFixed(2)}`}
@@ -12488,7 +12542,7 @@ export const Admin: React.FC = () => {
               </div>
             </div>
             <div>
-              <label className="text-[10px] font-bold text-slate-500 block mb-1.5 uppercase">
+              <label className="text-[10px] font-bold text-zinc-400 block mb-1.5 uppercase">
                 Rejection Reason (Shown to User)
               </label>
               <textarea
@@ -12496,14 +12550,14 @@ export const Admin: React.FC = () => {
                 value={rejectDepositReason}
                 onChange={(e) => setRejectDepositReason(e.target.value)}
                 placeholder="Write clear reason why deposit was rejected..."
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-rose-400"
+                className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-xs text-zinc-100 focus:outline-none focus:border-rose-400"
               />
             </div>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setRejectDepositModal(null)}
-                className="py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs"
+                className="py-2.5 rounded-xl bg-[#16161F] text-zinc-300 font-bold text-xs"
               >
                 Cancel
               </button>
@@ -12526,33 +12580,33 @@ export const Admin: React.FC = () => {
       {/* 16. REJECT USDT BIND REQUEST MODAL */}
       {usdtRejectModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
-          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
+          <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-black text-rose-600">REJECT USDT BIND REQUEST</h3>
+              <h3 className="text-sm font-black text-rose-400">REJECT USDT BIND REQUEST</h3>
               <button
                 type="button"
                 onClick={() => setUsdtRejectModal(null)}
-                className="p-1.5 rounded-full bg-slate-100 text-slate-500"
+                className="p-1.5 rounded-full bg-[#16161F] text-zinc-400"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="text-xs text-slate-700 space-y-1">
+            <div className="text-xs text-zinc-300 space-y-1">
               <div>Game ID: <strong className="font-mono">{usdtRejectModal.gameId}</strong></div>
-              <div className="font-mono text-[11px] break-all text-slate-600">{usdtRejectModal.usdtAddress}</div>
+              <div className="font-mono text-[11px] break-all text-zinc-400">{usdtRejectModal.usdtAddress}</div>
             </div>
             <textarea
               rows={3}
               value={usdtRejectReason}
               onChange={(e) => setUsdtRejectReason(e.target.value)}
               placeholder="Write rejection reason shown to user..."
-              className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"
+              className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-xs text-zinc-100"
             />
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setUsdtRejectModal(null)}
-                className="py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs"
+                className="py-2.5 rounded-xl bg-[#16161F] text-zinc-300 font-bold text-xs"
               >
                 Cancel
               </button>
@@ -12578,20 +12632,20 @@ export const Admin: React.FC = () => {
       {/* 16B. REJECT E-WALLET MODIFY REQUEST MODAL */}
       {ewalletRejectModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
-          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
+          <div className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-black text-rose-600">REJECT E-WALLET MODIFY REQUEST</h3>
+              <h3 className="text-sm font-black text-rose-400">REJECT E-WALLET MODIFY REQUEST</h3>
               <button
                 type="button"
                 onClick={() => setEwalletRejectModal(null)}
-                className="p-1.5 rounded-full bg-slate-100 text-slate-500"
+                className="p-1.5 rounded-full bg-[#16161F] text-zinc-400"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="text-xs text-slate-700 space-y-1">
+            <div className="text-xs text-zinc-300 space-y-1">
               <div>UID: <strong className="font-mono">{ewalletRejectModal.uid || ewalletRejectModal.userId}</strong></div>
-              <div className="font-mono text-[11px] text-slate-600">
+              <div className="font-mono text-[11px] text-zinc-400">
                 {ewalletRejectModal.oldWalletType} ({ewalletRejectModal.oldWalletNo}) → {ewalletRejectModal.newWalletType} ({ewalletRejectModal.newWalletNo})
               </div>
             </div>
@@ -12600,13 +12654,13 @@ export const Admin: React.FC = () => {
               value={ewalletRejectReason}
               onChange={(e) => setEwalletRejectReason(e.target.value)}
               placeholder="Write rejection reason shown to user..."
-              className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"
+              className="w-full px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-xs text-zinc-100"
             />
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setEwalletRejectModal(null)}
-                className="py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs"
+                className="py-2.5 rounded-xl bg-[#16161F] text-zinc-300 font-bold text-xs"
               >
                 Cancel
               </button>
@@ -12637,22 +12691,22 @@ export const Admin: React.FC = () => {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white border border-slate-200 rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden"
+            className="bg-[#0D0D12] border border-white/[0.09] rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden"
           >
-            <div className="p-4 border-b border-slate-200 flex items-center justify-between gap-3 bg-slate-50">
+            <div className="p-4 border-b border-white/[0.09] flex items-center justify-between gap-3 bg-[#111117]">
               <div>
-                <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
+                <h3 className="text-sm font-black text-zinc-100 flex items-center gap-2">
                   <Globe className="w-4 h-4 text-amber-600" />
-                  <span>All Accounts on IP: <span className="font-mono text-cyan-800">{sameIpModalGroup.ip}</span></span>
+                  <span>All Accounts on IP: <span className="font-mono text-violet-400">{sameIpModalGroup.ip}</span></span>
                 </h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">
+                <p className="text-[11px] text-zinc-400 mt-0.5">
                   {sameIpModalGroup.users.length} account(s) linked to this IP address
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setSameIpModalGroup(null)}
-                className="p-1.5 rounded-full bg-white border border-slate-200 text-slate-500 hover:text-slate-900"
+                className="p-1.5 rounded-full bg-[#0D0D12] border border-white/[0.09] text-zinc-400 hover:text-slate-900"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -12667,13 +12721,13 @@ export const Admin: React.FC = () => {
                 return (
                   <div
                     key={cu.id || cu.uid}
-                    className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs"
+                    className="p-3 rounded-xl bg-[#111117] border border-white/[0.09] flex flex-wrap items-center justify-between gap-3 text-xs"
                   >
                     <div className="space-y-0.5 min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5 font-black text-slate-900">
-                        <span className="font-mono text-cyan-800">UID: {full?.uid || cu.uid || cu.id}</span>
+                      <div className="flex flex-wrap items-center gap-1.5 font-black text-zinc-100">
+                        <span className="font-mono text-violet-400">UID: {full?.uid || cu.uid || cu.id}</span>
                         <span>· {full?.nickname || cu.nickname || 'Member'}</span>
-                        <span className="px-1.5 py-0.2 rounded bg-white border border-slate-200 text-[9px] font-black text-slate-600">
+                        <span className="px-1.5 py-0.2 rounded bg-[#0D0D12] border border-white/[0.09] text-[9px] font-black text-zinc-400">
                           {roleLabel}
                         </span>
                         {isBanned && (
@@ -12682,11 +12736,11 @@ export const Admin: React.FC = () => {
                           </span>
                         )}
                       </div>
-                      <div className="text-[11px] font-mono text-slate-600">
+                      <div className="text-[11px] font-mono text-zinc-400">
                         Number: {full?.phone || cu.phone || '—'} · Bal: ৳{Number(full?.balance ?? cu.balance ?? 0).toFixed(2)}
                       </div>
                       {depAudit && (
-                        <div className="text-[10px] font-mono text-emerald-700">
+                        <div className="text-[10px] font-mono text-emerald-400">
                           Today Dep: ৳{depAudit.todayDepositAmount.toLocaleString()} · Last Dep: ৳{depAudit.lastDepositAmount.toLocaleString()} ({depAudit.lastDepositTime})
                         </div>
                       )}
@@ -12708,7 +12762,7 @@ export const Admin: React.FC = () => {
               })}
             </div>
 
-            <div className="p-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+            <div className="p-3.5 border-t border-white/[0.09] bg-[#111117] flex items-center justify-between gap-2">
               {sameIpModalGroup.users.length >= 2 ? (
                 <button
                   type="button"
@@ -12724,12 +12778,12 @@ export const Admin: React.FC = () => {
                   <span>Ban All {sameIpModalGroup.users.length} IDs on IP</span>
                 </button>
               ) : (
-                <span className="text-[11px] text-slate-500 font-semibold">Single account on this IP</span>
+                <span className="text-[11px] text-zinc-400 font-semibold">Single account on this IP</span>
               )}
               <button
                 type="button"
                 onClick={() => setSameIpModalGroup(null)}
-                className="px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-black"
+                className="px-4 py-2 rounded-xl bg-[#0D0D12] border border-white/[0.09] text-zinc-300 text-xs font-black"
               >
                 Close
               </button>

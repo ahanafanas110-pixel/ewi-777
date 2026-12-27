@@ -20,7 +20,7 @@ const TEAM_PALETTES: Array<{ primary: string; secondary: string; accent: string 
   { primary: '#1D4ED8', secondary: '#1E3A8A', accent: '#60A5FA' },
   { primary: '#B91C1C', secondary: '#7F1D1D', accent: '#F87171' },
   { primary: '#B45309', secondary: '#78350F', accent: '#FBBF24' },
-  { primary: '#0369A1', secondary: '#0C4A6E', accent: '#38BDF8' },
+  { primary: '#1F2847', secondary: '#08080C', accent: '#4A5B8D' },
   { primary: '#6D28D9', secondary: '#4C1D95', accent: '#A78BFA' }
 ];
 
@@ -32,9 +32,9 @@ function getTeamTheme(name: string) {
   if (lower.includes('england')) return { primary: '#1E40AF', secondary: '#0F172A', accent: '#EF4444' };
   if (lower.includes('real madrid')) return { primary: '#334155', secondary: '#0F172A', accent: '#FBBF24' };
   if (lower.includes('barcelona')) return { primary: '#991B1B', secondary: '#1E3A8A', accent: '#F59E0B' };
-  if (lower.includes('manchester')) return { primary: '#0284C7', secondary: '#075985', accent: '#BAE6FD' };
+  if (lower.includes('manchester')) return { primary: '#2B3B6B', secondary: '#101018', accent: '#D1D7E9' };
   if (lower.includes('arsenal')) return { primary: '#DC2626', secondary: '#7F1D1D', accent: '#FDE68A' };
-  if (lower.includes('argentina')) return { primary: '#0EA5E9', secondary: '#0369A1', accent: '#F8FAFC' };
+  if (lower.includes('argentina')) return { primary: '#2C375D', secondary: '#1F2847', accent: '#F8FAFC' };
   if (lower.includes('brazil')) return { primary: '#EAB308', secondary: '#15803D', accent: '#FEF08A' };
   if (lower.includes('comilla')) return { primary: '#DC2626', secondary: '#7F1D1D', accent: '#FBBF24' };
   if (lower.includes('sylhet')) return { primary: '#059669', secondary: '#064E3B', accent: '#6EE7B7' };
@@ -327,41 +327,41 @@ export const SportsBetting: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-28">
+    <div className="min-h-screen bg-[#050507] text-zinc-100 pb-28">
       {/* Broadcast Top Header */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-xl border-b border-cyan-100 px-3 py-2.5 flex items-center justify-between gap-2 shadow-2xs">
+      <header className="sticky top-0 z-30 bg-[#0C0C11]/95 backdrop-blur-xl border-b border-violet-500/20 px-3 py-2.5 flex items-center justify-between gap-2 shadow-2xs">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={() => goBack('home')}
-            className="relative z-20 w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-200 flex items-center justify-center text-slate-700 active:scale-95 transition-all cursor-pointer flex-shrink-0"
+            className="relative z-20 w-10 h-10 rounded-full bg-[#16161F] hover:bg-white/[0.12] border border-white/[0.09] flex items-center justify-center text-zinc-300 active:scale-95 transition-all cursor-pointer flex-shrink-0"
             aria-label="Back"
           >
             <ArrowLeft className="w-4 h-4 stroke-[2.5]" />
           </button>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <h1 className="text-sm font-black text-slate-900 truncate tracking-tight">DESHI SPORTSBOOK</h1>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-600 text-[9px] font-black uppercase">
+              <h1 className="text-sm font-black text-zinc-100 truncate tracking-tight">DESHI SPORTSBOOK</h1>
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500/12 border border-rose-500/30 text-rose-600 text-[9px] font-black uppercase">
                 <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
                 {liveCount} Live
               </span>
             </div>
-            <p className="text-[10px] font-semibold text-slate-500 truncate">
+            <p className="text-[10px] font-semibold text-zinc-400 truncate">
               Cricket &amp; Football • Team Win Auto-Payout
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-1.5 flex-shrink-0">
-          <div className="flex items-center gap-1 pl-2.5 pr-1 py-1 rounded-full bg-cyan-50 border border-cyan-200">
-            <span className="text-[11px] font-black text-cyan-800 tabular-nums">
+          <div className="flex items-center gap-1 pl-2.5 pr-1 py-1 rounded-full bg-violet-500/12 border border-violet-500/28">
+            <span className="text-[11px] font-black text-violet-400 tabular-nums">
               ৳{Math.max(0, Number(user.balance || 0) - Math.max(0, Number(user.lockedBalance || 0))).toFixed(2)}
             </span>
             <button
               type="button"
               onClick={() => setActiveTab('deposit')}
-              className="w-5 h-5 rounded-full bg-[#0891B2] text-white flex items-center justify-center active:scale-90"
+              className="w-5 h-5 rounded-full bg-[#13131C] text-white flex items-center justify-center active:scale-90"
               aria-label="Deposit"
             >
               <Plus className="w-3 h-3 stroke-[3]" />
@@ -381,12 +381,12 @@ export const SportsBetting: React.FC = () => {
                   {featuredLiveMatch.sport === 'cricket' ? <CricketIcon className="w-3 h-3" /> : <FootballIcon className="w-3 h-3" />}
                   <span>Featured {featuredLiveMatch.sport}</span>
                 </span>
-                <span className="text-[11px] font-bold text-cyan-100/90 truncate">{featuredLiveMatch.league}</span>
+                <span className="text-[11px] font-bold text-zinc-300/90 truncate">{featuredLiveMatch.league}</span>
               </div>
 
               {featuredLiveMatch.status === 'live' ? (
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-500 text-white text-[9px] font-black uppercase tracking-wider shadow-xs">
-                  <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#0D0D12] animate-ping" />
                   LIVE TV
                 </span>
               ) : (
@@ -407,7 +407,7 @@ export const SportsBetting: React.FC = () => {
                   isWinner={featuredLiveMatch.winner === 'teamA'}
                 />
                 <div className="text-xs font-black leading-tight line-clamp-2">{featuredLiveMatch.teamA}</div>
-                <div className="text-sm font-mono font-black text-cyan-300 tabular-nums">
+                <div className="text-sm font-mono font-black text-violet-300 tabular-nums">
                   {featuredLiveMatch.scoreA || '-'}
                 </div>
               </div>
@@ -426,7 +426,7 @@ export const SportsBetting: React.FC = () => {
                   isWinner={featuredLiveMatch.winner === 'teamB'}
                 />
                 <div className="text-xs font-black leading-tight line-clamp-2">{featuredLiveMatch.teamB}</div>
-                <div className="text-sm font-mono font-black text-cyan-300 tabular-nums">
+                <div className="text-sm font-mono font-black text-violet-300 tabular-nums">
                   {featuredLiveMatch.scoreB || '-'}
                 </div>
               </div>
@@ -464,14 +464,14 @@ export const SportsBetting: React.FC = () => {
         )}
 
         {/* Markets vs My Slips Switcher */}
-        <div className="grid grid-cols-2 gap-2 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-2xs">
+        <div className="grid grid-cols-2 gap-2 bg-[#0D0D12] p-1.5 rounded-2xl border border-white/[0.09] shadow-2xs">
           <button
             type="button"
             onClick={() => setSectionTab('markets')}
             className={`py-2.5 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all ${
               sectionTab === 'markets'
-                ? 'bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white shadow-xs'
-                : 'text-slate-600 hover:bg-slate-50'
+                ? 'bg-gradient-to-r from-[#13131C] to-[#21173D] text-white shadow-xs'
+                : 'text-zinc-400 hover:bg-white/[0.06]'
             }`}
           >
             <Flame className="w-3.5 h-3.5" />
@@ -482,14 +482,14 @@ export const SportsBetting: React.FC = () => {
             onClick={() => setSectionTab('slips')}
             className={`py-2.5 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all ${
               sectionTab === 'slips'
-                ? 'bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white shadow-xs'
-                : 'text-slate-600 hover:bg-slate-50'
+                ? 'bg-gradient-to-r from-[#13131C] to-[#21173D] text-white shadow-xs'
+                : 'text-zinc-400 hover:bg-white/[0.06]'
             }`}
           >
             <Ticket className="w-3.5 h-3.5" />
             <span>My Slips ({userBets.length})</span>
             {pendingBetsCount > 0 && (
-              <span className={`px-1.5 py-0.5 rounded-full text-[9px] ${sectionTab === 'slips' ? 'bg-white text-cyan-800' : 'bg-amber-100 text-amber-700'}`}>
+              <span className={`px-1.5 py-0.5 rounded-full text-[9px] ${sectionTab === 'slips' ? 'bg-[#0D0D12] text-violet-400' : 'bg-amber-500/20 text-amber-400'}`}>
                 {pendingBetsCount}
               </span>
             )}
@@ -506,7 +506,7 @@ export const SportsBetting: React.FC = () => {
                 className={`py-2.5 px-2 rounded-2xl border text-xs font-black flex items-center justify-center gap-1.5 transition-all ${
                   sportFilter === 'all'
                     ? 'bg-slate-900 border-slate-900 text-white shadow-xs'
-                    : 'bg-white border-slate-200 text-slate-600 hover:border-cyan-300'
+                    : 'bg-[#0D0D12] border-white/[0.09] text-zinc-400 hover:border-cyan-300'
                 }`}
               >
                 <Shield className="w-3.5 h-3.5" />
@@ -518,7 +518,7 @@ export const SportsBetting: React.FC = () => {
                 className={`py-2.5 px-2 rounded-2xl border text-xs font-black flex items-center justify-center gap-1.5 transition-all ${
                   sportFilter === 'cricket'
                     ? 'bg-emerald-700 border-emerald-700 text-white shadow-xs'
-                    : 'bg-white border-slate-200 text-slate-600 hover:border-emerald-300'
+                    : 'bg-[#0D0D12] border-white/[0.09] text-zinc-400 hover:border-emerald-300'
                 }`}
               >
                 <CricketIcon className="w-3.5 h-3.5" />
@@ -530,7 +530,7 @@ export const SportsBetting: React.FC = () => {
                 className={`py-2.5 px-2 rounded-2xl border text-xs font-black flex items-center justify-center gap-1.5 transition-all ${
                   sportFilter === 'football'
                     ? 'bg-sky-700 border-sky-700 text-white shadow-xs'
-                    : 'bg-white border-slate-200 text-slate-600 hover:border-sky-300'
+                    : 'bg-[#0D0D12] border-white/[0.09] text-zinc-400 hover:border-sky-300'
                 }`}
               >
                 <FootballIcon className="w-3.5 h-3.5" />
@@ -541,7 +541,7 @@ export const SportsBetting: React.FC = () => {
             {/* Match Cards Feed */}
             <div className="space-y-3">
               {filteredMatches.length === 0 ? (
-                <div className="bg-white rounded-3xl border border-slate-200 p-8 text-center text-xs text-slate-500 font-semibold">
+                <div className="bg-[#0D0D12] rounded-3xl border border-white/[0.09] p-8 text-center text-xs text-zinc-400 font-semibold">
                   No matches available right now. Check back soon!
                 </div>
               ) : (
@@ -557,10 +557,10 @@ export const SportsBetting: React.FC = () => {
                   return (
                     <div
                       key={m.id}
-                      className={`bg-white rounded-3xl border p-3.5 shadow-xs space-y-3 transition-all ${
+                      className={`bg-[#0D0D12] rounded-3xl border p-3.5 shadow-xs space-y-3 transition-all ${
                         m.status === 'live'
-                          ? 'border-cyan-200 ring-1 ring-cyan-100/80'
-                          : 'border-slate-200'
+                          ? 'border-violet-500/28 ring-1 ring-violet-500/35'
+                          : 'border-white/[0.09]'
                       }`}
                     >
                       {/* League & Status Row */}
@@ -569,8 +569,8 @@ export const SportsBetting: React.FC = () => {
                           <span
                             className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase ${
                               m.sport === 'cricket'
-                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                : 'bg-sky-50 text-sky-700 border border-sky-200'
+                                ? 'bg-emerald-500/12 text-emerald-400 border border-emerald-500/30'
+                                : 'bg-violet-500/12 text-violet-400 border border-violet-500/28'
                             }`}
                           >
                             {m.sport === 'cricket' ? (
@@ -580,7 +580,7 @@ export const SportsBetting: React.FC = () => {
                             )}
                             {m.sport}
                           </span>
-                          <span className="text-[11px] font-bold text-slate-600 truncate">{m.league}</span>
+                          <span className="text-[11px] font-bold text-zinc-400 truncate">{m.league}</span>
                         </div>
 
                         <div className="flex items-center gap-1.5 flex-shrink-0">
@@ -594,17 +594,17 @@ export const SportsBetting: React.FC = () => {
                             </button>
                           )}
                           {m.status === 'live' ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200 text-[9px] font-black uppercase">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500/12 text-rose-600 border border-rose-500/30 text-[9px] font-black uppercase">
                               <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-ping" />
                               LIVE
                             </span>
                           ) : m.status === 'upcoming' ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[9px] font-black uppercase">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/12 text-amber-400 border border-amber-500/30 text-[9px] font-black uppercase">
                               <Clock className="w-2.5 h-2.5" />
                               {m.startTime}
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9px] font-black uppercase">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/12 text-emerald-400 border border-emerald-500/30 text-[9px] font-black uppercase">
                               <CheckCircle2 className="w-2.5 h-2.5" />
                               FINAL
                             </span>
@@ -613,7 +613,7 @@ export const SportsBetting: React.FC = () => {
                       </div>
 
                       {/* Broadcast Match Scoreboard Box */}
-                      <div className="rounded-2xl bg-gradient-to-br from-slate-50 to-cyan-50/40 border border-slate-200/80 p-3 space-y-2.5">
+                      <div className="rounded-2xl bg-gradient-to-br from-[#0A0A0F] to-cyan-50/40 border border-white/[0.09] p-3 space-y-2.5">
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2.5 min-w-0">
                             <TeamCrest
@@ -623,11 +623,11 @@ export const SportsBetting: React.FC = () => {
                               isWinner={m.winner === 'teamA'}
                             />
                             <div className="min-w-0">
-                              <div className="text-xs font-black text-slate-900 truncate">{m.teamA}</div>
-                              <div className="text-[10px] font-semibold text-slate-500">Home / Team A</div>
+                              <div className="text-xs font-black text-zinc-100 truncate">{m.teamA}</div>
+                              <div className="text-[10px] font-semibold text-zinc-400">Home / Team A</div>
                             </div>
                           </div>
-                          <span className="px-2.5 py-1 rounded-xl bg-white border border-slate-200 text-xs font-mono font-black text-[#0891B2] tabular-nums flex-shrink-0">
+                          <span className="px-2.5 py-1 rounded-xl bg-[#0D0D12] border border-white/[0.09] text-xs font-mono font-black text-violet-300 tabular-nums flex-shrink-0">
                             {m.scoreA || '-'}
                           </span>
                         </div>
@@ -641,32 +641,32 @@ export const SportsBetting: React.FC = () => {
                               isWinner={m.winner === 'teamB'}
                             />
                             <div className="min-w-0">
-                              <div className="text-xs font-black text-slate-900 truncate">{m.teamB}</div>
-                              <div className="text-[10px] font-semibold text-slate-500">Away / Team B</div>
+                              <div className="text-xs font-black text-zinc-100 truncate">{m.teamB}</div>
+                              <div className="text-[10px] font-semibold text-zinc-400">Away / Team B</div>
                             </div>
                           </div>
-                          <span className="px-2.5 py-1 rounded-xl bg-white border border-slate-200 text-xs font-mono font-black text-[#0891B2] tabular-nums flex-shrink-0">
+                          <span className="px-2.5 py-1 rounded-xl bg-[#0D0D12] border border-white/[0.09] text-xs font-mono font-black text-violet-300 tabular-nums flex-shrink-0">
                             {m.scoreB || '-'}
                           </span>
                         </div>
 
                         {/* Implied Win Probability Bar */}
-                        <div className="space-y-1 pt-1 border-t border-slate-200/70">
-                          <div className="flex items-center justify-between text-[9px] font-black text-slate-500 uppercase">
-                            <span className="text-cyan-800">{getTeamCode(m.teamA)} {pctA}%</span>
-                            <span className="flex items-center gap-1 text-slate-500">
-                              <TrendingUp className="w-2.5 h-2.5 text-cyan-600" />
+                        <div className="space-y-1 pt-1 border-t border-white/[0.09]">
+                          <div className="flex items-center justify-between text-[9px] font-black text-zinc-400 uppercase">
+                            <span className="text-violet-400">{getTeamCode(m.teamA)} {pctA}%</span>
+                            <span className="flex items-center gap-1 text-zinc-400">
+                              <TrendingUp className="w-2.5 h-2.5 text-violet-400" />
                               {m.statusText || 'Match Active'}
                             </span>
-                            <span className="text-teal-800">{pctB}% {getTeamCode(m.teamB)}</span>
+                            <span className="text-violet-400">{pctB}% {getTeamCode(m.teamB)}</span>
                           </div>
-                          <div className="h-1.5 rounded-full bg-slate-200 overflow-hidden flex">
+                          <div className="h-1.5 rounded-full bg-[#1E1E28] overflow-hidden flex">
                             <div
-                              className="bg-gradient-to-r from-[#0891B2] to-[#06B6D4] transition-all"
+                              className="bg-gradient-to-r from-[#13131C] to-[#1E1638] transition-all"
                               style={{ width: `${pctA}%` }}
                             />
                             <div
-                              className="bg-gradient-to-r from-[#14B8A6] to-[#0D9488] transition-all"
+                              className="bg-gradient-to-r from-[#3E4D78] to-[#21173D] transition-all"
                               style={{ width: `${pctB}%` }}
                             />
                           </div>
@@ -685,22 +685,22 @@ export const SportsBetting: React.FC = () => {
                           className={`min-h-[48px] p-2.5 rounded-2xl border text-left transition-all flex items-center justify-between gap-2 ${
                             isFinished
                               ? m.winner === 'teamA'
-                                ? 'bg-emerald-50 border-emerald-400 text-emerald-800'
-                                : 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
+                                ? 'bg-emerald-500/12 border-emerald-400 text-emerald-400'
+                                : 'bg-[#16161F] border-white/[0.09] text-slate-400 cursor-not-allowed'
                               : isSelectedA
-                              ? 'bg-gradient-to-r from-[#0891B2] to-[#0D9488] border-[#0891B2] text-white shadow-md'
-                              : 'bg-cyan-50/70 hover:bg-cyan-50 border-cyan-200 text-slate-900 active:scale-98'
+                              ? 'bg-gradient-to-r from-[#13131C] to-[#21173D] border-[#13131C] text-white shadow-md'
+                              : 'bg-violet-500/15 hover:bg-violet-500/18 border-violet-500/28 text-zinc-100 active:scale-98'
                           }`}
                         >
                           <div className="min-w-0">
-                            <div className={`text-[9px] font-bold uppercase ${isSelectedA ? 'text-cyan-100' : 'text-slate-500'}`}>
+                            <div className={`text-[9px] font-bold uppercase ${isSelectedA ? 'text-zinc-300' : 'text-zinc-400'}`}>
                               {m.winner === 'teamA' ? 'Winner' : 'Pick Team'}
                             </div>
                             <div className="text-xs font-black truncate">{m.teamA}</div>
                           </div>
                           <span
                             className={`px-2 py-1 rounded-xl text-xs font-mono font-black flex-shrink-0 ${
-                              isSelectedA ? 'bg-white/20 text-white' : 'bg-white border border-cyan-200 text-[#0891B2]'
+                              isSelectedA ? 'bg-white/20 text-white' : 'bg-[#0D0D12] border border-violet-500/28 text-violet-300'
                             }`}
                           >
                             {oddsA.toFixed(2)}x
@@ -714,22 +714,22 @@ export const SportsBetting: React.FC = () => {
                           className={`min-h-[48px] p-2.5 rounded-2xl border text-left transition-all flex items-center justify-between gap-2 ${
                             isFinished
                               ? m.winner === 'teamB'
-                                ? 'bg-emerald-50 border-emerald-400 text-emerald-800'
-                                : 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
+                                ? 'bg-emerald-500/12 border-emerald-400 text-emerald-400'
+                                : 'bg-[#16161F] border-white/[0.09] text-slate-400 cursor-not-allowed'
                               : isSelectedB
-                              ? 'bg-gradient-to-r from-[#0891B2] to-[#0D9488] border-[#0891B2] text-white shadow-md'
-                              : 'bg-cyan-50/70 hover:bg-cyan-50 border-cyan-200 text-slate-900 active:scale-98'
+                              ? 'bg-gradient-to-r from-[#13131C] to-[#21173D] border-[#13131C] text-white shadow-md'
+                              : 'bg-violet-500/15 hover:bg-violet-500/18 border-violet-500/28 text-zinc-100 active:scale-98'
                           }`}
                         >
                           <div className="min-w-0">
-                            <div className={`text-[9px] font-bold uppercase ${isSelectedB ? 'text-cyan-100' : 'text-slate-500'}`}>
+                            <div className={`text-[9px] font-bold uppercase ${isSelectedB ? 'text-zinc-300' : 'text-zinc-400'}`}>
                               {m.winner === 'teamB' ? 'Winner' : 'Pick Team'}
                             </div>
                             <div className="text-xs font-black truncate">{m.teamB}</div>
                           </div>
                           <span
                             className={`px-2 py-1 rounded-xl text-xs font-mono font-black flex-shrink-0 ${
-                              isSelectedB ? 'bg-white/20 text-white' : 'bg-white border border-cyan-200 text-[#0891B2]'
+                              isSelectedB ? 'bg-white/20 text-white' : 'bg-[#0D0D12] border border-violet-500/28 text-violet-300'
                             }`}
                           >
                             {oddsB.toFixed(2)}x
@@ -748,28 +748,28 @@ export const SportsBetting: React.FC = () => {
         {sectionTab === 'slips' && (
           <div className="space-y-3">
             <div className="grid grid-cols-3 gap-2">
-              <div className="bg-white rounded-2xl border border-slate-200 p-3 text-center">
-                <div className="text-[10px] font-bold text-slate-500 uppercase">Total Slips</div>
-                <div className="text-base font-black text-slate-900 tabular-nums">{userBets.length}</div>
+              <div className="bg-[#0D0D12] rounded-2xl border border-white/[0.09] p-3 text-center">
+                <div className="text-[10px] font-bold text-zinc-400 uppercase">Total Slips</div>
+                <div className="text-base font-black text-zinc-100 tabular-nums">{userBets.length}</div>
               </div>
-              <div className="bg-white rounded-2xl border border-slate-200 p-3 text-center">
-                <div className="text-[10px] font-bold text-slate-500 uppercase">Pending</div>
+              <div className="bg-[#0D0D12] rounded-2xl border border-white/[0.09] p-3 text-center">
+                <div className="text-[10px] font-bold text-zinc-400 uppercase">Pending</div>
                 <div className="text-base font-black text-amber-600 tabular-nums">{pendingBetsCount}</div>
               </div>
-              <div className="bg-white rounded-2xl border border-emerald-200 p-3 text-center">
-                <div className="text-[10px] font-bold text-emerald-700 uppercase">Won Payout</div>
+              <div className="bg-[#0D0D12] rounded-2xl border border-emerald-500/30 p-3 text-center">
+                <div className="text-[10px] font-bold text-emerald-400 uppercase">Won Payout</div>
                 <div className="text-base font-black text-emerald-600 tabular-nums">৳{totalWonAmount.toFixed(0)}</div>
               </div>
             </div>
 
-            <div className="bg-white rounded-3xl border border-slate-200 p-3.5 space-y-2.5">
+            <div className="bg-[#0D0D12] rounded-3xl border border-white/[0.09] p-3.5 space-y-2.5">
               <div className="flex items-center justify-between">
-                <h2 className="text-xs font-black text-slate-900 uppercase tracking-wide">Sports Ticket History</h2>
-                <span className="text-[10px] font-bold text-cyan-700">Auto-Credit Enabled</span>
+                <h2 className="text-xs font-black text-zinc-100 uppercase tracking-wide">Sports Ticket History</h2>
+                <span className="text-[10px] font-bold text-violet-400">Auto-Credit Enabled</span>
               </div>
 
               {userBets.length === 0 ? (
-                <div className="text-center py-8 text-xs text-slate-500 font-medium space-y-2">
+                <div className="text-center py-8 text-xs text-zinc-400 font-medium space-y-2">
                   <Trophy className="w-8 h-8 text-slate-300 mx-auto" />
                   <p>Tap any Cricket or Football team to place your first winning ticket.</p>
                 </div>
@@ -780,28 +780,28 @@ export const SportsBetting: React.FC = () => {
                       key={b.id}
                       className={`rounded-2xl border p-3 flex items-center justify-between gap-2 text-xs ${
                         b.status === 'won'
-                          ? 'bg-emerald-50/70 border-emerald-200'
+                          ? 'bg-emerald-500/15 border-emerald-500/30'
                           : b.status === 'lost'
-                          ? 'bg-slate-50 border-slate-200'
-                          : 'bg-cyan-50/50 border-cyan-200'
+                          ? 'bg-[#111117] border-white/[0.09]'
+                          : 'bg-violet-500/15 border-violet-500/28'
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <TeamCrest name={b.teamName} sport={b.sport} size="sm" isWinner={b.status === 'won'} />
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-white border border-slate-200 text-cyan-800">
+                            <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-[#0D0D12] border border-white/[0.09] text-violet-400">
                               {b.sport}
                             </span>
-                            <span className="font-black text-slate-900 truncate">{b.teamName}</span>
+                            <span className="font-black text-zinc-100 truncate">{b.teamName}</span>
                           </div>
-                          <div className="text-[10px] text-slate-500 truncate mt-0.5">
+                          <div className="text-[10px] text-zinc-400 truncate mt-0.5">
                             {b.matchTitle} • {b.odds.toFixed(2)}x • {b.time}
                           </div>
                         </div>
                       </div>
                       <div className="text-right flex-shrink-0">
-                        <div className="font-mono font-black text-slate-900">৳{Number(b.amount).toFixed(0)}</div>
+                        <div className="font-mono font-black text-zinc-100">৳{Number(b.amount).toFixed(0)}</div>
                         {b.status === 'won' ? (
                           <div className="text-[10px] font-black text-emerald-600 inline-flex items-center gap-0.5">
                             <CheckCircle2 className="w-3 h-3" />
@@ -832,19 +832,19 @@ export const SportsBetting: React.FC = () => {
         <div className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
           <form
             onSubmit={handleConfirmBet}
-            className="bg-white border border-cyan-200 rounded-3xl w-full max-w-md p-4 space-y-3.5 shadow-2xl"
+            className="bg-[#0D0D12] border border-violet-500/28 rounded-3xl w-full max-w-md p-4 space-y-3.5 shadow-2xl"
           >
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
               <div className="flex items-center gap-2.5 min-w-0">
                 <TeamCrest name={selectedTeamName} sport={selectedSlip.match.sport} size="md" />
                 <div className="min-w-0">
-                  <div className="text-[10px] font-black uppercase text-[#0891B2] flex items-center gap-1">
+                  <div className="text-[10px] font-black uppercase text-violet-300 flex items-center gap-1">
                     {selectedSlip.match.sport === 'cricket' ? 'Cricket Team Win' : 'Football Team Win'}
                   </div>
-                  <h3 className="text-sm font-black text-slate-900 truncate">
+                  <h3 className="text-sm font-black text-zinc-100 truncate">
                     {selectedTeamName} @ {selectedOdds.toFixed(2)}x
                   </h3>
-                  <p className="text-[10px] text-slate-500 font-semibold truncate">
+                  <p className="text-[10px] text-zinc-400 font-semibold truncate">
                     {selectedSlip.match.teamA} vs {selectedSlip.match.teamB}
                   </p>
                 </div>
@@ -852,7 +852,7 @@ export const SportsBetting: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSelectedSlip(null)}
-                className="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center flex-shrink-0"
+                className="w-8 h-8 rounded-full bg-[#16161F] text-zinc-400 flex items-center justify-center flex-shrink-0"
                 aria-label="Close"
               >
                 <X className="w-4 h-4" />
@@ -860,7 +860,7 @@ export const SportsBetting: React.FC = () => {
             </div>
 
             <div>
-              <label className="text-[10px] font-black uppercase text-slate-500 block mb-1">
+              <label className="text-[10px] font-black uppercase text-zinc-400 block mb-1">
                 Stake Amount (৳10 – ৳50,000)
               </label>
               <input
@@ -869,7 +869,7 @@ export const SportsBetting: React.FC = () => {
                 max={50000}
                 value={stakeInput}
                 onChange={(e) => setStakeInput(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 font-mono font-black text-base text-slate-900 focus:outline-none focus:border-[#0891B2]"
+                className="w-full px-3.5 py-2.5 rounded-2xl bg-[#111117] border border-white/[0.09] font-mono font-black text-base text-zinc-100 focus:outline-none focus:border-[#13131C]"
               />
               <div className="grid grid-cols-5 gap-1.5 mt-2">
                 {[50, 100, 500, 1000, 5000].map((amt) => (
@@ -879,8 +879,8 @@ export const SportsBetting: React.FC = () => {
                     onClick={() => setStakeInput(String(amt))}
                     className={`py-2 rounded-xl text-[11px] font-black border transition-all ${
                       Number(stakeInput) === amt
-                        ? 'bg-cyan-50 border-[#0891B2] text-[#0891B2]'
-                        : 'bg-white border-slate-200 text-slate-700'
+                        ? 'bg-violet-500/12 border-[#13131C] text-violet-300'
+                        : 'bg-[#0D0D12] border-white/[0.09] text-zinc-300'
                     }`}
                   >
                     ৳{amt}
@@ -889,9 +889,9 @@ export const SportsBetting: React.FC = () => {
               </div>
             </div>
 
-            <div className="rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 px-3.5 py-2.5 flex items-center justify-between text-xs">
-              <span className="font-bold text-emerald-900">Auto-Credit Win Payout</span>
-              <span className="font-mono font-black text-base text-emerald-700 tabular-nums">
+            <div className="rounded-2xl bg-gradient-to-r from-[#0B1914] to-[#140E24] border border-emerald-500/30 px-3.5 py-2.5 flex items-center justify-between text-xs">
+              <span className="font-bold text-emerald-400">Auto-Credit Win Payout</span>
+              <span className="font-mono font-black text-base text-emerald-400 tabular-nums">
                 ৳{estimatedReturn.toFixed(2)}
               </span>
             </div>
@@ -899,7 +899,7 @@ export const SportsBetting: React.FC = () => {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-sm shadow-md active:scale-99 transition-all disabled:opacity-60"
+              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-sm shadow-md active:scale-99 transition-all disabled:opacity-60"
             >
               {submitting ? 'Placing Bet...' : `Confirm Team Bet • ৳${cleanStake.toFixed(0)}`}
             </button>

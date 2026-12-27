@@ -93,10 +93,10 @@ export const AnnouncementModal: React.FC = () => {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[348px] rounded-3xl overflow-hidden bg-white border border-amber-300/80 shadow-[0_24px_60px_rgba(15,23,42,0.38)] flex flex-col max-h-[84vh]"
+        className="w-full max-w-[348px] rounded-2xl overflow-hidden bg-[#0D0D12] border border-violet-500/30 shadow-[0_24px_60px_rgba(0,0,0,0.7)] flex flex-col max-h-[84vh]"
       >
         {/* Top Announcement Header with Transparent Megaphone Sprite */}
-        <div className="bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] px-4 py-2.5 text-white flex items-center justify-center gap-2">
+        <div className="bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] px-4 py-2.5 text-white flex items-center justify-center gap-2">
           {megaphoneUrl ? (
             <img
               src={megaphoneUrl}
@@ -110,7 +110,7 @@ export const AnnouncementModal: React.FC = () => {
         </div>
 
         {/* Poster + Copy */}
-        <div className="overflow-y-auto flex-1 bg-white">
+        <div className="overflow-y-auto flex-1 bg-[#0D0D12]">
           <div className="relative bg-slate-950 overflow-hidden">
             <img
               src={posterUrl}
@@ -121,8 +121,8 @@ export const AnnouncementModal: React.FC = () => {
           </div>
 
           <div className="p-4 space-y-2.5 text-center">
-            <div className="text-sm font-black text-slate-900 leading-snug">{title}</div>
-            <p className="text-xs text-slate-600 font-medium leading-relaxed whitespace-pre-line">
+            <div className="text-sm font-black text-zinc-100 leading-snug">{title}</div>
+            <p className="text-xs text-zinc-400 font-medium leading-relaxed whitespace-pre-line">
               {message}
             </p>
 
@@ -141,17 +141,17 @@ export const AnnouncementModal: React.FC = () => {
         </div>
 
         {/* Footer */}
-        <div className="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+        <div className="px-4 py-2.5 bg-[#111117] border-t border-white/[0.09] flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => setHideToday((v) => !v)}
-            className="flex items-center gap-2 text-[11px] font-bold text-slate-600 select-none"
+            className="flex items-center gap-2 text-[11px] font-bold text-zinc-400 select-none"
           >
             <span
               className={`w-4 h-4 rounded-full border flex items-center justify-center transition-colors ${
                 hideToday
                   ? 'bg-cyan-600 border-cyan-600 text-white'
-                  : 'border-slate-300 bg-white'
+                  : 'border-white/[0.14] bg-[#0D0D12]'
               }`}
             >
               {hideToday && <Check className="w-2.5 h-2.5 stroke-[3]" />}

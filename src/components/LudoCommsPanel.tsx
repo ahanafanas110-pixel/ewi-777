@@ -551,21 +551,21 @@ export const LudoCommsPanel: React.FC<LudoCommsPanelProps> = ({
   const liveSpeakers = voicePeers.filter((p) => p.micActive);
 
   return (
-    <div className="bg-white border border-cyan-100 rounded-2xl p-3 shadow-xs space-y-2.5">
+    <div className="bg-[#0D0D12] border border-violet-500/20 rounded-2xl p-3 shadow-xs space-y-2.5">
       {/* Hidden audio elements for live WebRTC peer streams */}
       {remoteStreams.map(({ peerId, stream }) => (
         <RemoteAudioStream key={peerId} stream={stream} muted={!speakerEnabled || !soundEnabled} />
       ))}
 
       {/* Voice Call & Table Comms Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/[0.06]">
         <div className="flex items-center gap-1.5">
-          <MessageCircle className="w-4 h-4 text-[#0891B2]" />
-          <span className="text-xs font-black text-slate-900">
+          <MessageCircle className="w-4 h-4 text-violet-300" />
+          <span className="text-xs font-black text-zinc-100">
             {mode === 'friends' ? 'Live Voice & Table Chat' : 'Table Chat & Quick Messages'}
           </span>
           {mode === 'friends' && liveSpeakers.length > 0 && (
-            <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-black inline-flex items-center gap-1 animate-pulse">
+            <span className="px-2 py-0.5 rounded-full bg-emerald-500/12 border border-emerald-500/30 text-emerald-400 text-[10px] font-black inline-flex items-center gap-1 animate-pulse">
               <Radio className="w-3 h-3" />
               <span>{liveSpeakers.length} Speaking</span>
             </span>
@@ -580,7 +580,7 @@ export const LudoCommsPanel: React.FC<LudoCommsPanelProps> = ({
               className={`px-2.5 py-1.5 rounded-xl text-[11px] font-black inline-flex items-center gap-1 border transition-all active:scale-95 ${
                 micActive
                   ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
-                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-cyan-50 hover:text-[#0891B2]'
+                  : 'bg-[#111117] text-zinc-300 border-white/[0.09] hover:bg-violet-500/18 hover:text-violet-300'
               }`}
             >
               {micActive ? <Mic className="w-3.5 h-3.5 animate-pulse" /> : <MicOff className="w-3.5 h-3.5" />}
@@ -593,8 +593,8 @@ export const LudoCommsPanel: React.FC<LudoCommsPanelProps> = ({
               aria-label={speakerEnabled ? 'Mute voice audio' : 'Unmute voice audio'}
               className={`px-2.5 py-1.5 rounded-xl text-[11px] font-black inline-flex items-center gap-1 border transition-all ${
                 speakerEnabled
-                  ? 'bg-cyan-50 text-[#0891B2] border-cyan-200'
-                  : 'bg-rose-50 text-rose-600 border-rose-200'
+                  ? 'bg-violet-500/12 text-violet-300 border-violet-500/28'
+                  : 'bg-rose-500/12 text-rose-400 border-rose-500/30'
               }`}
             >
               {speakerEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
@@ -607,7 +607,7 @@ export const LudoCommsPanel: React.FC<LudoCommsPanelProps> = ({
               className={`px-2.5 py-1.5 rounded-xl text-[11px] font-black inline-flex items-center gap-1 border transition-all active:scale-95 ${
                 isRecordingClip
                   ? 'bg-rose-600 text-white border-rose-600 animate-pulse'
-                  : 'bg-cyan-50 text-[#0891B2] border-cyan-200 hover:bg-cyan-100'
+                  : 'bg-violet-500/12 text-violet-300 border-violet-500/28 hover:bg-violet-500/25'
               }`}
             >
               {isRecordingClip ? <Square className="w-3 h-3 fill-current" /> : <Headphones className="w-3.5 h-3.5" />}
@@ -625,11 +625,11 @@ export const LudoCommsPanel: React.FC<LudoCommsPanelProps> = ({
             return (
               <span
                 key={sp.userId}
-                className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold inline-flex items-center gap-1"
+                className="px-2 py-0.5 rounded-full bg-emerald-500/12 border border-emerald-500/30 text-emerald-400 text-[10px] font-bold inline-flex items-center gap-1"
               >
                 <span className={`w-2 h-2 rounded-full ${COLOR_BADGE[pColor].split(' ')[0]}`} />
                 <span>{sp.name || 'Friend'}</span>
-                <Mic className="w-2.5 h-2.5 text-emerald-600" />
+                <Mic className="w-2.5 h-2.5 text-emerald-400" />
               </span>
             );
           })}
@@ -643,7 +643,7 @@ export const LudoCommsPanel: React.FC<LudoCommsPanelProps> = ({
             key={phrase}
             type="button"
             onClick={() => handleSendText(phrase, true)}
-            className="px-2.5 py-1 rounded-full bg-slate-50 hover:bg-cyan-50 border border-slate-200 hover:border-cyan-200 text-slate-700 hover:text-[#0891B2] text-[10px] font-bold whitespace-nowrap active:scale-95 transition-colors"
+            className="px-2.5 py-1 rounded-full bg-[#111117] hover:bg-violet-500/18 border border-white/[0.09] hover:border-cyan-200 text-zinc-300 hover:text-violet-300 text-[10px] font-bold whitespace-nowrap active:scale-95 transition-colors"
           >
             {phrase}
           </button>
@@ -653,7 +653,7 @@ export const LudoCommsPanel: React.FC<LudoCommsPanelProps> = ({
       {/* Scrollable Chat History */}
       <div
         ref={chatScrollRef}
-        className="max-h-32 overflow-y-auto space-y-1.5 bg-slate-50/80 border border-slate-100 rounded-xl p-2"
+        className="max-h-32 overflow-y-auto space-y-1.5 bg-[#111117]/80 border border-white/[0.06] rounded-xl p-2"
       >
         {displayMessages.length === 0 ? (
           <div className="text-[11px] text-slate-400 text-center py-2">
@@ -670,8 +670,8 @@ export const LudoCommsPanel: React.FC<LudoCommsPanelProps> = ({
                 <div
                   className={`max-w-[85%] rounded-xl px-2.5 py-1.5 text-[11px] shadow-2xs border ${
                     isMine
-                      ? 'bg-cyan-50 border-cyan-200 text-slate-900'
-                      : 'bg-white border-slate-200 text-slate-800'
+                      ? 'bg-violet-500/12 border-violet-500/28 text-zinc-100'
+                      : 'bg-[#0D0D12] border-white/[0.09] text-zinc-100'
                   }`}
                 >
                   <div className="flex items-center gap-1.5 mb-0.5">
@@ -683,7 +683,7 @@ export const LudoCommsPanel: React.FC<LudoCommsPanelProps> = ({
                     <button
                       type="button"
                       onClick={() => playVoiceDataUrl(m.id, m.audioData)}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#0891B2] text-white text-[10px] font-black mt-0.5 active:scale-95"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#13131C] text-white text-[10px] font-black mt-0.5 active:scale-95"
                     >
                       <Play className="w-3 h-3 fill-current" />
                       <span>
@@ -714,12 +714,12 @@ export const LudoCommsPanel: React.FC<LudoCommsPanelProps> = ({
           value={textDraft}
           onChange={(e) => setTextDraft(e.target.value)}
           placeholder="মেসেজ লিখুন / Type message..."
-          className="flex-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0891B2]"
+          className="flex-1 px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.09] text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-[#13131C]"
         />
         <button
           type="submit"
           disabled={!textDraft.trim()}
-          className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#0891B2] to-[#0D9488] disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-400 text-white text-xs font-black inline-flex items-center gap-1 active:scale-95"
+          className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#13131C] to-[#21173D] disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-400 text-white text-xs font-black inline-flex items-center gap-1 active:scale-95"
         >
           <Send className="w-3.5 h-3.5" />
           <span>Send</span>

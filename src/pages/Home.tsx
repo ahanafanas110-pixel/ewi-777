@@ -9,15 +9,23 @@ import {
   Headphones,
   Megaphone,
   ChevronRight,
-  ChevronsRight
+  ChevronsRight,
+  TrendingUp,
+  Layers,
+  Coins,
+  Crown,
+  Flame
 } from 'lucide-react';
-import { Ewi777Logo, LanguageFlagBadge, BinaryWaterdropLogo, GoldMarketLogo } from '../components/BrandLogos';
+import luxuryBinaryImg from '../assets/images/luxury_binary_card_1798301816596.jpg';
+import luxurySlotsImg from '../assets/images/luxury_slots_card_1798301816959.jpg';
+import luxuryGoldImg from '../assets/images/luxury_gold_card_1798301817935.jpg';
+import luxuryCasinoImg from '../assets/images/luxury_casino_card_1798301817424.jpg';
+import { Ewi777Logo, LanguageFlagBadge } from '../components/BrandLogos';
 import {
   TileWingoIcon,
   TileEwiWingoIcon,
   TileEwiK3Icon,
   TileEwi5DIcon,
-  TileLudoIcon,
   TileWingoImg,
   TileLudoImg,
   TileEwiWingoImg,
@@ -30,10 +38,7 @@ import {
   TileSuperAceImg,
   TileMinesImg,
   TileCoinFlipImg,
-  TileLuckyJetImg,
-  PopularFlameEmblem,
-  MiniGamesPadEmblem,
-  JackpotWheelPadEmblem
+  TileLuckyJetImg
 } from '../components/DashboardArtwork';
 import { GameMaintenanceModal } from '../components/GameMaintenanceModal';
 import { HomeLiveBoard } from '../components/HomeLiveBoard';
@@ -77,12 +82,7 @@ const ALLOWED_TABS = [
 ];
 
 export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
-  const {
-    user,
-    language,
-    setActiveTab,
-    adminSettings
-  } = useApp();
+  const { user, language, setActiveTab, adminSettings } = useApp();
   const langBadge = getLanguageBadge(language);
 
   const [bannerIdx, setBannerIdx] = useState<number>(0);
@@ -147,7 +147,7 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
     if (allBanners.length <= 1) return;
     const timer = setInterval(() => {
       setBannerIdx((prev) => (prev + 1) % allBanners.length);
-    }, 3200);
+    }, 3600);
     return () => clearInterval(timer);
   }, [allBanners.length]);
 
@@ -256,10 +256,6 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
     }
   };
 
-  const handleBannerAction = () => {
-    openAnyBannerLink(currentBanner.link, currentBanner.targetTab);
-  };
-
   const handleGoldMarketClick = () => {
     openGameOrMaintenance('game_gold_market', 'gold-market', 'Gold Trading', 'Trading');
   };
@@ -298,28 +294,32 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
         isGameActive('game_wingo_3m') ||
         isGameActive('game_wingo_5m'),
       label: getTranslation(language, 'winGo'),
-      icon: <TileWingoIcon size={54} />,
+      meta: '30s · 1m · 3m · 5m',
+      icon: <TileWingoIcon size={40} />,
       onClick: () => openGameOrMaintenance('game_wingo_30s', 'wingo', 'WinGo', 'Lottery')
     },
     {
       id: 'ewi-wingo',
       active: isGameActive('game_ewi_wingo'),
       label: getTranslation(language, 'deshiWinGo'),
-      icon: <TileEwiWingoIcon size={54} />,
+      meta: 'Fast draw',
+      icon: <TileEwiWingoIcon size={40} />,
       onClick: () => openGameOrMaintenance('game_ewi_wingo', 'ewi-wingo', 'Deshi WinGo', 'Lottery')
     },
     {
       id: 'k3',
       active: isGameActive('game_k3'),
       label: getTranslation(language, 'deshiK3'),
-      icon: <TileEwiK3Icon size={54} />,
+      meta: 'Dice market',
+      icon: <TileEwiK3Icon size={40} />,
       onClick: () => openGameOrMaintenance('game_k3', 'k3', 'Deshi K3', 'Lottery')
     },
     {
       id: '5d',
       active: isGameActive('game_5d'),
       label: getTranslation(language, 'deshi5D'),
-      icon: <TileEwi5DIcon size={54} />,
+      meta: '5-digit draw',
+      icon: <TileEwi5DIcon size={40} />,
       onClick: () => openGameOrMaintenance('game_5d', '5d', 'Deshi 5D', 'Lottery')
     }
   ].filter((t) => t.active);
@@ -340,15 +340,7 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
   const showLiveBoardSection = sectionToggles.liveBoard !== false;
 
   const POPULAR_RANKED_GAMES = [
-    {
-      id: 'game_aviator',
-      tab: 'aviator',
-      title: 'Aviator',
-      category: 'Slots' as const,
-      rtp: '97.1%',
-      img: TileAviatorImg,
-      active: isGameActive('game_aviator')
-    },
+    { id: 'game_aviator', tab: 'aviator', title: 'Aviator', category: 'Slots' as const, rtp: '97.1%', img: TileAviatorImg, active: isGameActive('game_aviator') },
     {
       id: 'game_wingo_30s',
       tab: 'wingo',
@@ -356,158 +348,111 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
       category: 'Lottery' as const,
       rtp: '98.6%',
       img: TileWingoImg,
-      active:
-        isGameActive('game_wingo_30s') ||
-        isGameActive('game_wingo_1m') ||
-        isGameActive('game_wingo_3m') ||
-        isGameActive('game_wingo_5m')
+      active: isGameActive('game_wingo_30s') || isGameActive('game_wingo_1m') || isGameActive('game_wingo_3m') || isGameActive('game_wingo_5m')
     },
-    {
-      id: 'game_plane',
-      tab: 'plane',
-      title: 'Aviator Pro',
-      category: 'Casino' as const,
-      rtp: '98.7%',
-      img: TilePlaneImg,
-      active: isGameActive('game_plane')
-    },
-    {
-      id: 'game_super_ace',
-      tab: 'super-ace',
-      title: 'Super Ace',
-      category: 'Slots' as const,
-      rtp: '97.9%',
-      img: TileSuperAceImg,
-      active: isGameActive('game_super_ace')
-    },
-    {
-      id: 'game_ewi_wingo',
-      tab: 'ewi-wingo',
-      title: 'Deshi WinGo',
-      category: 'Lottery' as const,
-      rtp: '98.8%',
-      img: TileEwiWingoImg,
-      active: isGameActive('game_ewi_wingo')
-    },
-    {
-      id: 'game_k3',
-      tab: 'k3',
-      title: 'Deshi K3',
-      category: 'Lottery' as const,
-      rtp: '97.9%',
-      img: TileEwiK3Img,
-      active: isGameActive('game_k3')
-    },
-    {
-      id: 'game_5d',
-      tab: '5d',
-      title: 'Deshi 5D',
-      category: 'Lottery' as const,
-      rtp: '97.6%',
-      img: TileEwi5DImg,
-      active: isGameActive('game_5d')
-    },
-    {
-      id: 'game_ludo',
-      tab: 'ludo',
-      title: 'Deshi Ludo',
-      category: 'Casino' as const,
-      rtp: '98.3%',
-      img: TileLudoImg,
-      active: isGameActive('game_ludo')
-    },
-    {
-      id: 'game_gold_market',
-      tab: 'gold-market',
-      title: 'Gold Market',
-      category: 'Trading' as const,
-      rtp: '98.1%',
-      img: TileGoldImg,
-      active: isGameActive('game_gold_market')
-    },
-    {
-      id: 'game_binary',
-      tab: 'binary',
-      title: 'Binary Pro',
-      category: 'Trading' as const,
-      rtp: '97.5%',
-      img: TileBinaryImg,
-      active: isGameActive('game_binary')
-    },
-    {
-      id: 'game_mines',
-      tab: 'mines',
-      title: 'Mines',
-      category: 'Slots' as const,
-      rtp: '97.4%',
-      img: TileMinesImg,
-      active: isGameActive('game_mines')
-    },
-    {
-      id: 'game_coinflip',
-      tab: 'coinflip',
-      title: 'Coin Flip',
-      category: 'Slots' as const,
-      rtp: '97.0%',
-      img: TileCoinFlipImg,
-      active: isGameActive('game_coinflip')
-    },
-    {
-      id: 'game_luckyjet',
-      tab: 'luckyjet',
-      title: 'Lucky Jet',
-      category: 'Slots' as const,
-      rtp: '97.1%',
-      img: TileLuckyJetImg,
-      active: isGameActive('game_luckyjet')
-    }
+    { id: 'game_plane', tab: 'plane', title: 'Aviator Pro', category: 'Casino' as const, rtp: '98.7%', img: TilePlaneImg, active: isGameActive('game_plane') },
+    { id: 'game_super_ace', tab: 'super-ace', title: 'Super Ace', category: 'Slots' as const, rtp: '97.9%', img: TileSuperAceImg, active: isGameActive('game_super_ace') },
+    { id: 'game_ewi_wingo', tab: 'ewi-wingo', title: 'Deshi WinGo', category: 'Lottery' as const, rtp: '98.8%', img: TileEwiWingoImg, active: isGameActive('game_ewi_wingo') },
+    { id: 'game_k3', tab: 'k3', title: 'Deshi K3', category: 'Lottery' as const, rtp: '97.9%', img: TileEwiK3Img, active: isGameActive('game_k3') },
+    { id: 'game_5d', tab: '5d', title: 'Deshi 5D', category: 'Lottery' as const, rtp: '97.6%', img: TileEwi5DImg, active: isGameActive('game_5d') },
+    { id: 'game_ludo', tab: 'ludo', title: 'Deshi Ludo', category: 'Casino' as const, rtp: '98.3%', img: TileLudoImg, active: isGameActive('game_ludo') },
+    { id: 'game_gold_market', tab: 'gold-market', title: 'Gold Market', category: 'Trading' as const, rtp: '98.1%', img: TileGoldImg, active: isGameActive('game_gold_market') },
+    { id: 'game_binary', tab: 'binary', title: 'Binary Pro', category: 'Trading' as const, rtp: '97.5%', img: TileBinaryImg, active: isGameActive('game_binary') },
+    { id: 'game_mines', tab: 'mines', title: 'Mines', category: 'Slots' as const, rtp: '97.4%', img: TileMinesImg, active: isGameActive('game_mines') },
+    { id: 'game_coinflip', tab: 'coinflip', title: 'Coin Flip', category: 'Slots' as const, rtp: '97.0%', img: TileCoinFlipImg, active: isGameActive('game_coinflip') },
+    { id: 'game_luckyjet', tab: 'luckyjet', title: 'Lucky Jet', category: 'Slots' as const, rtp: '97.1%', img: TileLuckyJetImg, active: isGameActive('game_luckyjet') }
   ].filter((g) => g.active);
 
+  const primaryCategories = [
+    showBinaryCard && {
+      key: 'binary',
+      title: getTranslation(language, 'binaryPro'),
+      sub: 'Live up / down',
+      tag: 'Trade',
+      art: luxuryBinaryImg,
+      icon: TrendingUp,
+      onClick: handleBinaryClick
+    },
+    showSlotsCard && {
+      key: 'slots',
+      title: getTranslation(language, 'slots'),
+      sub: 'Aviator · Mines',
+      tag: 'Instant',
+      art: luxurySlotsImg,
+      icon: Layers,
+      onClick: () => goTab('slots')
+    },
+    showGoldCard && {
+      key: 'gold',
+      title: getTranslation(language, 'goldMarket'),
+      sub: 'XAU / USD live',
+      tag: 'Spot',
+      art: luxuryGoldImg,
+      icon: Coins,
+      onClick: handleGoldMarketClick
+    },
+    showCasinoCard && {
+      key: 'casino',
+      title: getTranslation(language, 'casino'),
+      sub: 'Tables · Plane',
+      tag: 'Live',
+      art: luxuryCasinoImg,
+      icon: Crown,
+      onClick: () => goTab('casino')
+    }
+  ].filter(Boolean) as Array<{
+    key: string;
+    title: string;
+    sub: string;
+    tag: string;
+    art: string;
+    icon: React.ComponentType<{ className?: string }>;
+    onClick: () => void;
+  }>;
+
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-28">
-      {/* Light Mode Top Bar with Customer Care, Official Deshi Win Logo, Balance & Language */}
-      <header className="sticky top-0 z-30 bg-white border-b border-slate-100 px-3 py-2 flex items-center justify-between gap-2">
+    <div className="min-h-screen dw-ambient-canvas text-zinc-100 pb-24">
+      {/* Frosted Obsidian Top Bar */}
+      <header className="sticky top-0 z-30 bg-[#06050B]/90 backdrop-blur-xl border-b border-white/[0.08] shadow-[0_8px_24px_-12px_rgba(0,0,0,0.85)] px-3 py-2 flex items-center justify-between gap-2 min-h-[58px]">
         <button
           type="button"
           onClick={() => goTab('customer-service')}
           aria-label="Customer Service"
-          className="w-9 h-9 rounded-full bg-cyan-50 border border-cyan-200 flex items-center justify-center text-cyan-700 shadow-xs active:scale-95 transition-all flex-shrink-0"
+          className="w-9 h-9 rounded-xl dw-btn-obsidian flex items-center justify-center text-violet-300 flex-shrink-0"
         >
           <Headphones className="w-4 h-4" />
         </button>
 
-        {/* Centered Official Deshi Win Logo */}
+        {/* Centered Official Brand Logo */}
         <div
           onClick={() => goTab('home')}
-          className="flex-1 min-w-0 flex items-center justify-center cursor-pointer active:scale-98 transition-transform relative px-1"
+          className="flex-1 min-w-0 flex items-center justify-center cursor-pointer active:scale-98 transition-transform px-1"
         >
-          <Ewi777Logo height={40} logoUrl={adminSettings.appLogoUrl} />
+          <Ewi777Logo height={38} logoUrl={adminSettings.appLogoUrl} />
         </div>
 
-        {/* Right Balance + Deposit + Language */}
+        {/* Right Wallet & Language */}
         <div className="flex items-center gap-1.5 flex-shrink-0">
           {user.isLoggedIn ? (
-            <div className="flex items-center gap-1 pl-2 pr-1 py-1 rounded-full bg-slate-100 border border-slate-200 shadow-xs">
-              <span className="w-4 h-4 rounded-full bg-cyan-500/20 text-cyan-700 text-[10px] font-black flex items-center justify-center">
-                ৳
-              </span>
-              <span className="text-xs font-extrabold tabular-nums text-slate-900 max-w-[64px] truncate">
+            <div className="flex items-center gap-1.5 pl-2.5 pr-1 py-1 rounded-xl dw-btn-obsidian">
+              <span className="text-[11px] font-bold text-[#E5C88B]">৳</span>
+              <span className="text-xs font-bold tabular-nums text-white max-w-[66px] truncate font-display">
                 {Math.max(0, (user.balance || 0) - (user.lockedBalance || 0)).toFixed(2)}
               </span>
               <button
                 type="button"
                 onClick={() => goTab('deposit')}
                 aria-label="Deposit"
-                className="w-5 h-5 rounded-full bg-gradient-to-br from-cyan-500 to-teal-500 text-white flex items-center justify-center shadow-xs active:scale-90 transition-transform"
+                className="w-6 h-6 rounded-lg dw-btn-primary text-white flex items-center justify-center"
               >
-                <Plus className="w-3.5 h-3.5 stroke-[3]" />
+                <Plus className="w-3.5 h-3.5 stroke-[2.6]" />
               </button>
             </div>
           ) : (
             <button
               type="button"
               onClick={() => goTab('login')}
-              className="px-2.5 py-1.5 rounded-full bg-gradient-to-r from-cyan-500 to-teal-500 text-white text-[11px] font-black shadow-xs whitespace-nowrap active:scale-95"
+              className="px-3.5 py-1.5 rounded-xl dw-btn-primary text-white text-[11px] font-bold whitespace-nowrap"
             >
               {getTranslation(language, 'signIn')}
             </button>
@@ -516,7 +461,7 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
           <button
             type="button"
             onClick={onOpenLanguage}
-            className="flex items-center gap-1 px-2 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-700 active:scale-95 transition-all whitespace-nowrap"
+            className="flex items-center gap-1 px-2 py-1.5 rounded-xl dw-btn-obsidian text-[11px] font-semibold text-zinc-200 whitespace-nowrap"
           >
             <LanguageFlagBadge code={language} size="sm" />
             <span>{langBadge.short}</span>
@@ -524,9 +469,12 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
         </div>
       </header>
 
-      <div className="px-3.5 pt-3 space-y-4">
-        {/* Hero Banner Carousel */}
-        <div className="relative rounded-3xl overflow-hidden bg-slate-900 border border-amber-300/60 shadow-[0_10px_28px_rgba(15,23,42,0.14)] select-none">
+      <div className="px-3.5 pt-3.5 space-y-5">
+        {/* Framed Obsidian Hero Carousel */}
+        <div
+          className="relative rounded-2xl overflow-hidden bg-[#0A0911] border border-violet-500/25 shadow-[0_20px_44px_-18px_rgba(109,40,217,0.45)] select-none"
+          data-banner-active={currentBanner.id}
+        >
           <div
             className="flex transition-transform duration-500 ease-out"
             style={{
@@ -545,17 +493,34 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
                 />
+                <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#050409]/90 via-[#050409]/30 to-transparent pointer-events-none" />
               </div>
             ))}
           </div>
+          <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-violet-300/45 to-transparent pointer-events-none" />
+          {allBanners.length > 1 && (
+            <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-10">
+              {allBanners.map((_, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  aria-label={`Slide ${i + 1}`}
+                  onClick={() => setBannerIdx(i)}
+                  className={`h-[3px] rounded-full transition-all ${
+                    i === bannerIdx % allBanners.length
+                      ? 'w-7 bg-violet-400 shadow-[0_0_8px_rgba(167,139,250,0.85)]'
+                      : 'w-2 bg-white/30 hover:bg-white/55'
+                  }`}
+                />
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* Marquee Announcement Bar (Directly Below Hero Carousel) */}
-        <div className="bg-white rounded-2xl px-3 py-2 border border-cyan-100 shadow-xs flex items-center gap-2 overflow-hidden">
-          <div className="w-7 h-7 rounded-full bg-cyan-50 border border-cyan-100 text-cyan-700 flex items-center justify-center flex-shrink-0">
-            <Volume2 className="w-4 h-4" />
-          </div>
-          <div className="flex-1 overflow-hidden whitespace-nowrap text-xs text-slate-600 font-medium">
+        {/* Sculpted Dark Notice Ticker */}
+        <div className="dw-glass-card rounded-xl px-3 py-2 flex items-center gap-2.5 overflow-hidden">
+          <Volume2 className="w-4 h-4 text-violet-400 flex-shrink-0" />
+          <div className="flex-1 overflow-hidden whitespace-nowrap text-xs text-zinc-300 font-medium">
             <div className="animate-marquee inline-block">
               {(adminSettings.marqueeText || getTranslation(language, 'marqueeDefault'))
                 .replace(/Hney Win|EWI 777|EWI777/gi, 'Deshi Win')
@@ -565,7 +530,7 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
           <button
             type="button"
             onClick={() => window.dispatchEvent(new CustomEvent('deshi-open-announcement'))}
-            className="flex-shrink-0 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-700 hover:bg-amber-100 font-bold text-[11px] active:scale-95 whitespace-nowrap flex items-center gap-1"
+            className="flex-shrink-0 px-2 py-1 rounded-md bg-violet-500/15 border border-violet-500/30 text-violet-300 hover:bg-violet-500/25 font-semibold text-[10.5px] active:scale-95 whitespace-nowrap flex items-center gap-1 transition-colors"
             title="View USDT +5% Announcement"
           >
             <Megaphone className="w-3 h-3" />
@@ -574,51 +539,41 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
           <button
             type="button"
             onClick={() => goTab('activity')}
-            className="flex-shrink-0 px-2.5 py-1 rounded-full bg-cyan-50 text-cyan-700 hover:bg-cyan-100 font-bold text-[11px] active:scale-95 whitespace-nowrap"
+            className="flex-shrink-0 px-2.5 py-1 rounded-md bg-white/[0.07] hover:bg-white/[0.12] text-zinc-100 font-semibold text-[10.5px] active:scale-95 whitespace-nowrap transition-colors"
           >
             {getTranslation(language, 'detail')}
           </button>
         </div>
 
-        {/* Popular Games Horizontal Ranked Carousel (Deshi Win Light Mode) */}
+        {/* Popular Ranked Strip — Editorial Dark Cards */}
         {POPULAR_RANKED_GAMES.length > 0 && (
           <section aria-label="Popular Games" className="space-y-2.5">
             <div className="flex items-center justify-between px-0.5">
               <div className="flex items-center gap-2">
-                <PopularFlameEmblem size={28} />
-                <h2 className="text-[16px] font-black text-slate-900 tracking-tight">
-                  Popular Games
+                <Flame className="w-4 h-4 text-violet-400" />
+                <h2 className="text-[15px] font-bold text-white tracking-tight">
+                  Popular Markets
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => goTab('slots')}
-                className="inline-flex items-center gap-0.5 px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[11px] font-extrabold text-cyan-700 hover:border-cyan-300 shadow-2xs active:scale-95 transition-all"
+                className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-violet-400 hover:text-violet-300 active:scale-95 transition-colors"
               >
-                <span>More</span>
-                <ChevronsRight className="w-3.5 h-3.5 text-cyan-600 stroke-[2.6]" />
+                <span>View all</span>
+                <ChevronsRight className="w-3.5 h-3.5" />
               </button>
             </div>
 
-            <div className="flex items-stretch gap-2.5 overflow-x-auto pb-1.5 scrollbar-hide snap-x">
+            <div className="flex items-stretch gap-2.5 overflow-x-auto pb-1 scrollbar-hide snap-x">
               {POPULAR_RANKED_GAMES.map((game, index) => {
                 const rankStr = String(index + 1).padStart(2, '0');
-                const rankColor =
+                const rankTone =
                   index === 0
-                    ? 'text-[#F59E0B]'
-                    : index === 1
-                    ? 'text-[#818CF8]'
-                    : index === 2
-                    ? 'text-[#D97706]'
-                    : 'text-[#64748B]';
-                const cardTint =
-                  index === 0
-                    ? 'from-white via-[#FFFDF7] to-[#FEF3C7]/45 border-amber-200/80'
-                    : index === 1
-                    ? 'from-white via-[#F8FAFF] to-[#E0E7FF]/55 border-indigo-200/80'
-                    : index === 2
-                    ? 'from-white via-[#FFFBF5] to-[#FFEDD5]/55 border-orange-200/80'
-                    : 'from-white via-[#F8FAFC] to-[#ECFEFF]/75 border-slate-200/90';
+                    ? 'dw-champagne-text'
+                    : index < 3
+                    ? 'text-violet-300'
+                    : 'text-zinc-500';
                 return (
                   <button
                     key={game.id}
@@ -631,33 +586,28 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                         openGameOrMaintenance(game.id, game.tab, game.title, game.category);
                       }
                     }}
-                    className={`group snap-start flex-shrink-0 w-[166px] bg-gradient-to-br ${cardTint} rounded-2xl p-2 pl-3 border shadow-[0_6px_16px_rgba(15,23,42,0.05)] hover:border-cyan-400 active:scale-[0.97] classy-card-hover flex items-center justify-between gap-2 text-left`}
+                    className={`group snap-start flex-shrink-0 w-[170px] rounded-xl p-2 pl-3 active:scale-[0.98] classy-card-hover flex items-center justify-between gap-2 text-left ${
+                      index === 0 ? 'dw-glass-accent' : 'dw-glass-card'
+                    }`}
                   >
                     <div className="min-w-[66px] flex flex-col justify-between py-0.5">
-                      <span
-                        className={`text-[30px] font-black tracking-tight tabular-nums leading-none ${rankColor}`}
-                      >
+                      <span className={`text-[28px] font-bold font-display tracking-tight tabular-nums leading-none ${rankTone}`}>
                         {rankStr}
                       </span>
-                      <span className="text-[10px] font-extrabold text-slate-600 truncate max-w-[70px] mt-1 leading-tight">
+                      <span className="text-[11.5px] font-semibold text-white truncate max-w-[74px] mt-1.5 leading-tight">
                         {game.title}
                       </span>
-                      <div className="mt-1.5 leading-none">
-                        <span className="block text-[9.5px] font-bold text-slate-400">
-                          RTP:
-                        </span>
-                        <span className="block text-[12.5px] font-black text-slate-900 tabular-nums mt-0.5">
-                          {game.rtp}
-                        </span>
+                      <div className="mt-1 leading-none text-[10px] text-zinc-500 tabular-nums">
+                        RTP <span className="text-violet-300 font-semibold">{game.rtp}</span>
                       </div>
                     </div>
 
-                    <div className="w-[74px] h-[74px] rounded-2xl overflow-hidden ring-1 ring-inset ring-black/10 bg-slate-900/5 shadow-[0_6px_14px_rgba(15,23,42,0.12)] flex-shrink-0 group-hover:scale-[1.04] transition-transform">
+                    <div className="w-[70px] h-[70px] rounded-lg overflow-hidden bg-[#151320] border border-white/[0.1] shadow-inner flex-shrink-0">
                       <img
                         src={game.img}
                         alt={game.title}
                         referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover scale-[1.06] block"
+                        className="w-full h-full object-cover scale-[1.06] block transition-transform duration-200 group-hover:scale-110"
                         draggable={false}
                       />
                     </div>
@@ -668,68 +618,67 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
           </section>
         )}
 
-        {/* Row 1: Unified WINGO TRADING Hub (Expands Inline Below) */}
+        {/* Flagship WinGo Trading Deck */}
         {showWingoHub && (
           <div className="space-y-2.5">
             <button
               type="button"
               aria-expanded={wingoExpanded}
               onClick={() => setWingoExpanded((prev) => !prev)}
-              className={`group relative overflow-hidden w-full rounded-3xl px-4 py-4 min-h-[112px] text-left bg-gradient-to-br from-[#D8F3FF] via-[#EBF9FF] to-white border classy-card-hover flex items-center justify-between gap-3 active:scale-[0.985] ${
-                wingoExpanded
-                  ? 'border-sky-400 shadow-[0_12px_26px_rgba(14,165,233,0.16)] ring-2 ring-sky-300/50'
-                  : 'border-sky-200/90 shadow-xs hover:border-sky-300'
+              className={`group relative overflow-hidden w-full rounded-2xl p-4 min-h-[112px] text-left dw-glass-accent classy-card-hover flex items-center justify-between gap-3 active:scale-[0.985] ${
+                wingoExpanded ? 'border-violet-400/70' : ''
               }`}
             >
-              <div className="min-w-0 flex-1 space-y-2.5">
+              <div className="min-w-0 flex-1 space-y-2 relative z-10">
                 <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-full bg-white shadow-2xs border border-sky-100 flex items-center justify-center text-sky-700 flex-shrink-0">
+                  <span className="w-6 h-6 rounded-lg dw-btn-primary text-white flex items-center justify-center flex-shrink-0">
                     <ChevronRight
-                      className={`w-4 h-4 stroke-[2.8] transition-transform duration-200 ${
+                      className={`w-4 h-4 stroke-[2.5] transition-transform duration-200 ${
                         wingoExpanded ? 'rotate-90' : ''
                       }`}
                     />
-                  </div>
-                  <span className="text-[11px] font-black uppercase tracking-wider text-sky-800">
-                    {LOTTERY_TILES.length} Live Markets
+                  </span>
+                  <span className="text-[11px] font-medium text-violet-200/90">
+                    {LOTTERY_TILES.length} live markets · instant settle
                   </span>
                 </div>
 
                 <div>
-                  <div className="font-black italic text-[19px] tracking-tight text-slate-900 leading-none uppercase">
-                    WINGO TRADING
+                  <div className="font-bold font-display text-[21px] tracking-tight text-white leading-none">
+                    WinGo Trading
                   </div>
-                  <div className="text-[11px] font-bold text-slate-600 mt-1 truncate">
+                  <div className="text-[11px] text-zinc-400 mt-1.5 truncate">
                     WinGo · Deshi WinGo · Deshi K3 · Deshi 5D
                   </div>
                 </div>
               </div>
 
-              <div className="w-[74px] h-[74px] rounded-2xl overflow-hidden shadow-[0_6px_14px_rgba(14,165,233,0.18)] ring-1 ring-inset ring-black/10 flex-shrink-0 group-hover:scale-105 transition-transform">
+              <div className="relative z-10 w-[76px] h-[88px] rounded-xl overflow-hidden border border-violet-300/30 shadow-[0_10px_24px_rgba(0,0,0,0.65)] bg-[#8B0D18] flex-shrink-0">
                 <img
                   src={TileWingoImg}
-                  alt="WINGO TRADING"
+                  alt="WinGo Trading"
                   referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover scale-[1.09] block"
+                  className="w-full h-full object-cover object-center block transition-transform duration-200 group-hover:scale-105"
                   draggable={false}
                 />
               </div>
             </button>
 
             {wingoExpanded && (
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-0.5">
+              <div className="grid grid-cols-2 gap-2.5 pt-0.5">
                 {LOTTERY_TILES.map((tile) => (
                   <button
                     key={tile.id}
                     type="button"
                     onClick={tile.onClick}
-                    className="bg-gradient-to-b from-white to-[#F4FBFF] rounded-2xl p-3 border border-cyan-100/90 shadow-xs hover:border-cyan-300 active:scale-97 transition-all flex items-center sm:flex-col sm:text-center gap-2.5 text-left"
+                    className="dw-glass-card rounded-xl p-3 hover:border-violet-500/45 active:scale-[0.98] transition-colors flex items-center gap-2.5 text-left"
                   >
-                    <div className="flex-shrink-0">
+                    <div className="flex-shrink-0 w-10 h-10 rounded-lg overflow-hidden bg-[#151320] flex items-center justify-center">
                       {tile.icon}
                     </div>
                     <div className="min-w-0">
-                      <div className="font-black text-xs text-slate-800 truncate">{tile.label}</div>
+                      <div className="font-semibold text-xs text-white truncate">{tile.label}</div>
+                      <div className="text-[10px] text-zinc-400 truncate mt-0.5">{tile.meta}</div>
                     </div>
                   </button>
                 ))}
@@ -738,152 +687,81 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
           </div>
         )}
 
-        {/* Category Grid (Binary · Slots · Gold Market · Casino) — Clean Contained Cards */}
-        {(showBinaryCard || showSlotsCard || showGoldCard || showCasinoCard) && (
+        {/* Bespoke Animated 3D Obsidian Category Grid */}
+        {primaryCategories.length > 0 && (
           <div className="grid grid-cols-2 gap-3">
-            {/* Card 1: Binary */}
-            {showBinaryCard && (
+            {primaryCategories.map((cat, idx) => (
               <button
+                key={cat.key}
                 type="button"
-                onClick={handleBinaryClick}
-                className="group relative overflow-hidden rounded-3xl p-3.5 min-h-[116px] text-left bg-gradient-to-br from-[#DCF4FF] via-[#F0FAFF] to-white border border-sky-200/80 shadow-xs active:scale-[0.98] classy-card-hover flex flex-col justify-between"
+                onClick={cat.onClick}
+                style={{ animationDelay: `${idx * 0.75}s` }}
+                className="group dw-cat-card-animated dw-cat-sheen relative rounded-2xl overflow-hidden min-h-[168px] text-left bg-[#07060C] border border-purple-500/30 flex flex-col justify-end p-0"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="w-7 h-7 rounded-full bg-white shadow-2xs border border-sky-100 flex items-center justify-center text-sky-600">
-                    <ChevronRight className="w-4 h-4 stroke-[2.8]" />
-                  </div>
-                </div>
-                <div className="flex items-end justify-between gap-2 mt-2">
+                <img
+                  src={cat.art}
+                  alt={cat.title}
+                  referrerPolicy="no-referrer"
+                  style={{ animationDelay: `${idx * -2.2}s` }}
+                  className="dw-cat-art-motion absolute inset-0 w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-110"
+                  draggable={false}
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-gradient-to-t from-[#040309] via-[#06040D]/55 to-purple-950/10 pointer-events-none"
+                />
+                <div className="relative z-10 w-full px-3.5 py-3 bg-gradient-to-t from-[#05030C]/95 via-[#070412]/80 to-transparent border-t border-white/[0.06] backdrop-blur-[2px] flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="font-black italic text-[15px] tracking-tight text-slate-900 leading-tight uppercase truncate">
-                      {getTranslation(language, 'binaryPro')}
+                    <div className="font-extrabold font-display text-[17px] tracking-[0.04em] uppercase text-white truncate leading-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]">
+                      {cat.title}
                     </div>
-                    <div className="text-[10.5px] font-bold text-slate-500 mt-0.5 truncate">
-                      Live Up / Down
+                    <div className="text-[11px] font-medium text-violet-200/85 truncate mt-0.5 tracking-tight">
+                      {cat.sub}
                     </div>
                   </div>
-                  <div className="w-[54px] h-[54px] flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
-                    <BinaryWaterdropLogo size={54} className="waterdrop-float" />
-                  </div>
+                  <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#C026D3] via-[#9333EA] to-[#6366F1] border border-fuchsia-300/45 text-white shadow-[0_0_16px_rgba(147,51,234,0.55)] group-hover:scale-110 flex items-center justify-center flex-shrink-0 transition-transform">
+                    <ChevronRight className="w-4 h-4 stroke-[2.5]" />
+                  </span>
                 </div>
               </button>
-            )}
-
-            {/* Card 2: Slots / Crash */}
-            {showSlotsCard && (
-              <button
-                type="button"
-                onClick={() => goTab('slots')}
-                className="group relative overflow-hidden rounded-3xl p-3.5 min-h-[116px] text-left bg-gradient-to-br from-[#EDE7FF] via-[#F6F3FF] to-white border border-violet-200/80 shadow-xs active:scale-[0.98] classy-card-hover flex flex-col justify-between"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="w-7 h-7 rounded-full bg-white shadow-2xs border border-violet-100 flex items-center justify-center text-violet-600">
-                    <ChevronRight className="w-4 h-4 stroke-[2.8]" />
-                  </div>
-                </div>
-                <div className="flex items-end justify-between gap-2 mt-2">
-                  <div className="min-w-0">
-                    <div className="font-black italic text-[15px] tracking-tight text-slate-900 leading-tight uppercase truncate">
-                      {getTranslation(language, 'slots')}
-                    </div>
-                    <div className="text-[10.5px] font-bold text-slate-500 mt-0.5 truncate">
-                      Aviator · Mines
-                    </div>
-                  </div>
-                  <div className="w-[54px] h-[54px] rounded-2xl flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
-                    <MiniGamesPadEmblem size={54} />
-                  </div>
-                </div>
-              </button>
-            )}
-
-            {/* Card 3: Gold Market */}
-            {showGoldCard && (
-              <button
-                type="button"
-                onClick={handleGoldMarketClick}
-                className="group relative overflow-hidden rounded-3xl p-3.5 min-h-[116px] text-left bg-gradient-to-br from-[#FEF6D8] via-[#FFFDF2] to-white border border-amber-200/80 shadow-xs active:scale-[0.98] classy-card-hover flex flex-col justify-between"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="w-7 h-7 rounded-full bg-white shadow-2xs border border-amber-200/80 flex items-center justify-center text-amber-600">
-                    <ChevronRight className="w-4 h-4 stroke-[2.8]" />
-                  </div>
-                </div>
-                <div className="flex items-end justify-between gap-2 mt-2">
-                  <div className="min-w-0">
-                    <div className="font-black italic text-[15px] tracking-tight text-slate-900 leading-tight uppercase truncate">
-                      {getTranslation(language, 'goldMarket')}
-                    </div>
-                    <div className="text-[10.5px] font-bold text-slate-500 mt-0.5 truncate">
-                      XAU/USD Live
-                    </div>
-                  </div>
-                  <div className="w-[54px] h-[54px] flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
-                    <GoldMarketLogo size={54} className="waterdrop-float" />
-                  </div>
-                </div>
-              </button>
-            )}
-
-            {/* Card 4: Casino & Live Tables */}
-            {showCasinoCard && (
-              <button
-                type="button"
-                onClick={() => goTab('casino')}
-                className="group relative overflow-hidden rounded-3xl p-3.5 min-h-[116px] text-left bg-gradient-to-br from-[#FFE8ED] via-[#FFF4F7] to-white border border-rose-200/80 shadow-xs active:scale-[0.98] transition-all flex flex-col justify-between"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="w-7 h-7 rounded-full bg-white shadow-2xs border border-rose-100 flex items-center justify-center text-rose-500">
-                    <ChevronRight className="w-4 h-4 stroke-[2.8]" />
-                  </div>
-                </div>
-                <div className="flex items-end justify-between gap-2 mt-2">
-                  <div className="min-w-0">
-                    <div className="font-black italic text-[15px] tracking-tight text-slate-900 leading-tight uppercase truncate">
-                      {getTranslation(language, 'casino')}
-                    </div>
-                    <div className="text-[10.5px] font-bold text-slate-500 mt-0.5 truncate">
-                      Plane · Ludo
-                    </div>
-                  </div>
-                  <div className="w-[54px] h-[54px] rounded-2xl flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
-                    <JackpotWheelPadEmblem size={54} />
-                  </div>
-                </div>
-              </button>
-            )}
+            ))}
           </div>
         )}
 
-        {/* Featured Deshi Ludo Card */}
+        {/* Featured Deshi Ludo Spotlight */}
         {showLudoCard && (
           <button
             type="button"
             onClick={() => openGameOrMaintenance('game_ludo', 'ludo', 'Deshi Ludo', 'Casino')}
-            className="group relative overflow-hidden w-full rounded-3xl px-4 py-4 min-h-[112px] text-left bg-gradient-to-br from-[#CCFBF1] via-[#E6FFFA] to-white border border-teal-200/90 shadow-xs hover:border-teal-300 cursor-pointer active:scale-[0.985] transition-all flex items-center justify-between gap-3 text-slate-900"
+            className="group relative overflow-hidden w-full rounded-2xl p-4 min-h-[116px] text-left dw-glass-card hover:border-violet-500/45 cursor-pointer active:scale-[0.985] classy-card-hover flex items-center justify-between gap-3"
           >
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2 mb-1.5">
-                <div className="w-7 h-7 rounded-full bg-white shadow-2xs border border-teal-100 flex items-center justify-center text-teal-700 flex-shrink-0">
-                  <ChevronRight className="w-4 h-4 stroke-[2.8]" />
-                </div>
-                <span className="text-[10.5px] font-black uppercase tracking-wider text-teal-800 truncate">
-                  {getTranslation(language, 'ludoRoomsTag')}
-                </span>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_90%_50%,rgba(124,58,237,0.16),transparent_60%)]"
+            />
+            <div className="min-w-0 flex-1 relative z-10">
+              <div className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#E5C88B] truncate mb-1">
+                {getTranslation(language, 'ludoRoomsTag')}
               </div>
-              <div className="font-black italic text-[18px] tracking-tight text-slate-900 leading-none uppercase">
+              <div className="font-bold font-display text-[19px] tracking-tight text-white leading-none">
                 {getTranslation(language, 'deshiLudo')}
               </div>
-              <p className="text-[11px] text-slate-600 font-bold truncate mt-1">
+              <p className="text-[11px] text-zinc-400 truncate mt-1.5">
                 {getTranslation(language, 'ludoSubtitle')}
               </p>
-              <div className="mt-2.5 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-[11px] shadow-xs group-hover:brightness-105 transition-all">
+              <div className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl dw-btn-primary text-white font-semibold text-[11px]">
                 <span>{getTranslation(language, 'playLudo')}</span>
-                <span>→</span>
+                <ChevronRight className="w-3.5 h-3.5" />
               </div>
             </div>
-            <div className="w-[74px] h-[74px] rounded-2xl overflow-hidden shadow-[0_6px_14px_rgba(15,23,42,0.14)] ring-1 ring-inset ring-black/10 flex-shrink-0 group-hover:scale-105 transition-transform">
-              <TileLudoIcon size={74} className="w-full h-full scale-[1.09]" />
+            <div className="relative z-10 w-[78px] h-[78px] rounded-xl overflow-hidden border border-white/[0.14] shadow-[0_8px_20px_rgba(0,0,0,0.6)] bg-[#151320] flex-shrink-0">
+              <img
+                src={TileLudoImg}
+                alt={getTranslation(language, 'deshiLudo')}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover scale-[1.06] block transition-transform duration-200 group-hover:scale-110"
+                draggable={false}
+              />
             </div>
           </button>
         )}
@@ -891,40 +769,40 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
         {/* Custom Admin-Added Games */}
         {customAdminGames.length > 0 && (
           <div className="space-y-2.5">
-            <div className="flex items-center justify-between px-1">
-              <h3 className="font-black text-slate-900 text-sm flex items-center gap-2">
-                <Gamepad2 className="w-4 h-4 text-cyan-600" />
+            <div className="flex items-center justify-between px-0.5">
+              <h3 className="font-bold text-white text-sm flex items-center gap-2">
+                <Gamepad2 className="w-4 h-4 text-violet-400" />
                 <span>{getTranslation(language, 'featuredGames')}</span>
               </h3>
-              <span className="text-[10px] font-bold text-cyan-700 bg-cyan-50 border border-cyan-200 px-2 py-0.5 rounded-full">
+              <span className="text-[11px] text-zinc-400 tabular-nums">
                 {customAdminGames.length} {getTranslation(language, 'liveTag')}
               </span>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-2.5">
               {customAdminGames.map((g) => (
                 <div
                   key={g.id}
                   onClick={() => handleCustomGameClick(g)}
-                  className="bg-white rounded-3xl p-3 border border-slate-200 shadow-xs cursor-pointer hover:border-cyan-400 transition-all active:scale-98 flex flex-col gap-2"
+                  className="bg-[#0D0D12] rounded-xl p-2.5 border border-white/[0.08] cursor-pointer hover:border-violet-500/45 transition-colors active:scale-[0.98] flex flex-col gap-2"
                 >
-                  <div className="relative h-24 rounded-2xl bg-slate-100 overflow-hidden flex items-center justify-center">
+                  <div className="relative h-24 rounded-lg bg-[#14141D] overflow-hidden flex items-center justify-center">
                     {g.imageUrl ? (
                       <img src={g.imageUrl} alt={g.title} referrerPolicy="no-referrer" className="w-full h-full object-cover" />
                     ) : (
-                      <Gamepad2 className="w-8 h-8 text-cyan-600" />
+                      <Gamepad2 className="w-7 h-7 text-violet-400" />
                     )}
                     {g.badge && (
-                      <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-cyan-600 text-white text-[9px] font-black uppercase">
+                      <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-violet-600 text-white text-[9px] font-bold uppercase">
                         {g.badge}
                       </span>
                     )}
                   </div>
                   <div className="flex items-center justify-between gap-1">
                     <div className="min-w-0">
-                      <div className="font-extrabold text-xs text-slate-800 truncate">{g.title}</div>
-                      <div className="text-[10px] text-slate-400">{g.category}</div>
+                      <div className="font-semibold text-xs text-white truncate">{g.title}</div>
+                      <div className="text-[10px] text-zinc-500">{g.category}</div>
                     </div>
-                    <span className="text-[11px] font-black text-cyan-600">
+                    <span className="text-[11px] font-semibold text-violet-400">
                       {getTranslation(language, 'playNow')}
                     </span>
                   </div>
@@ -941,18 +819,18 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
 
       {/* Custom Game Embedded Frame Modal */}
       {activeCustomGame && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-3">
-          <div className="w-full max-w-md h-[85vh] bg-white rounded-3xl overflow-hidden border border-cyan-200 flex flex-col shadow-2xl">
-            <div className="bg-gradient-to-r from-cyan-600 to-teal-600 px-4 py-3 text-white flex items-center justify-between">
-              <div className="font-black text-sm truncate">{activeCustomGame.title}</div>
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-3">
+          <div className="w-full max-w-md h-[85vh] bg-[#0D0D12] rounded-2xl overflow-hidden border border-white/[0.12] flex flex-col shadow-2xl">
+            <div className="bg-[#111118] border-b border-white/[0.08] px-4 py-3 text-white flex items-center justify-between">
+              <div className="font-bold text-sm truncate">{activeCustomGame.title}</div>
               <button
                 onClick={() => setActiveCustomGame(null)}
-                className="p-1 rounded-full bg-white/15 hover:bg-white/25 text-white"
+                className="p-1.5 rounded-lg bg-white/[0.07] hover:bg-white/[0.14] text-zinc-200"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="flex-1 bg-slate-50">
+            <div className="flex-1 bg-[#050507]">
               {activeCustomGame.url ? (
                 <iframe
                   src={activeCustomGame.url}
@@ -962,7 +840,7 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                 />
               ) : (
                 <div
-                  className="p-5 text-slate-900 text-sm"
+                  className="p-5 text-zinc-200 text-sm"
                   dangerouslySetInnerHTML={{ __html: activeCustomGame.htmlCode || '' }}
                 />
               )}

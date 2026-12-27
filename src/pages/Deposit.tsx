@@ -10,11 +10,20 @@ import {
   Receipt,
   ExternalLink,
   Headphones,
-  Clock
+  Clock,
+  ThumbsUp,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import { BkashLogo, NagadLogo } from '../components/PaymentLogos';
 import { getTranslation } from '../utils/i18n';
 import { PaymentGatewaySlot } from '../types';
+import {
+  BDT_DEPOSIT_PRESETS,
+  getDepositBonusForBdt,
+  getDepositBonusTurnover
+} from '../utils/depositBonus';
+import { apiUrl } from '../utils/phoneAndApi';
 
 type GatewayCategory = 'ewallet' | 'usdt' | 'custom';
 type EWalletMethod = 'bKash' | 'Nagad';
@@ -39,15 +48,16 @@ export const Deposit: React.FC = () => {
   const usdtRateBdt = Math.max(80, Number(adminSettings.usdtRateBdt) || 120);
 
   const [category, setCategory] = useState<GatewayCategory>('ewallet');
-  const [selectedEWallet, setSelectedEWallet] = useState<EWalletMethod>('bKash');
+  const [selectedEWallet, setSelectedEWallet] = useState<EWalletMethod>('Nagad');
   const [selectedChannelId, setSelectedChannelId] = useState<string>('');
-  const [amount, setAmount] = useState<number>(500);
+  const [amount, setAmount] = useState<number>(100);
   const [usdAmount, setUsdAmount] = useState<number>(10);
 
   // API checkout polling state
   const [isCreatingCheckout, setIsCreatingCheckout] = useState(false);
   const [activeCheckoutUrl, setActiveCheckoutUrl] = useState<string | null>(null);
   const [pollingOrderId, setPollingOrderId] = useState<string | null>(null);
+  const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
 
   const allConfiguredGateways = useMemo<PaymentGatewaySlot[]>(
     () => (Array.isArray(adminSettings.paymentGateways) ? adminSettings.paymentGateways : []).filter((g) => g.active),
@@ -93,10 +103,12 @@ export const Deposit: React.FC = () => {
         name: `${selectedEWallet} Fast Channel`,
         type: targetType,
         accountNumber: String(
-          targetType === 'nagad' ? adminSettings.nagadNumber || '' : adminSettings.bkashNumber || ''
+          targetType === 'nagad'
+            ? adminSettings.nagadNumber || '01874467510'
+            : adminSettings.bkashNumber || '01874467510'
         ).trim(),
         accountLabel: `${selectedEWallet} Wallet`,
-        minAmount: 200,
+        minAmount: 100,
         maxAmount: 50000,
         instructions: `Fast ${selectedEWallet} checkout channel — instant auto-credit upon completion`,
         active: true
@@ -148,10 +160,10 @@ export const Deposit: React.FC = () => {
   ).trim();
 
   const effectiveBdtBase = isUsdt ? +(usdAmount * usdtRateBdt).toFixed(2) : amount;
-  const usdtAutoBonusBdt = isUsdt ? +(effectiveBdtBase * 0.05).toFixed(2) : 0;
+  const autoBonusBdt = getDepositBonusForBdt(effectiveBdtBase);
+  const autoBonusTurnoverBdt = getDepositBonusTurnover(autoBonusBdt);
 
-  const presets = [200, 500, 1000, 2000, 3000, 5000, 10000, 20000, 50000];
-  const minLimit = Math.max(isUsdt ? 2 : 100, Number(activeChannelObj?.minAmount) || (isUsdt ? 2 : 200));
+  const minLimit = Math.max(isUsdt ? 2 : 100, Number(activeChannelObj?.minAmount) || (isUsdt ? 2 : 100));
   const maxLimit = Math.max(minLimit, Number(activeChannelObj?.maxAmount) || (isUsdt ? 100000 : 50000));
 
   const selectedMethod: 'bKash' | 'Nagad' | 'USDT' = isUsdt
@@ -203,8 +215,8 @@ export const Deposit: React.FC = () => {
     setActiveCheckoutUrl(null);
     if (nextCat === 'usdt') {
       if (usdAmount < 2 || usdAmount > 100000) setUsdAmount(10);
-    } else if (amount < 200) {
-      setAmount(500);
+    } else if (amount < 100) {
+      setAmount(100);
     }
   };
 
@@ -243,6 +255,42 @@ export const Deposit: React.FC = () => {
       return;
     }
 
+    // Nagad & bKash Send Money Unique-Link Checkout (unless Admin configured an external API channel URL)
+    const hasExternalApiUrl = Boolean(activeChannelObj?.apiUrl && String(activeChannelObj.apiUrl).trim());
+    if (!hasExternalApiUrl && (selectedMethod === 'Nagad' || selectedMethod === 'bKash')) {
+      if (isCreatingCheckout) return;
+      setIsCreatingCheckout(true);
+      setActiveCheckoutUrl(null);
+      try {
+        const res = await fetch(apiUrl('/api/pay-session/create'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            amount: effectiveBdtBase,
+            method: selectedMethod,
+            gatewayId: activeChannelObj?.id,
+            channel: activeChannelObj?.name || `${selectedMethod} Send Money`,
+            userId: user.id,
+            uid: user.uid,
+            userPhone: user.phone || user.uid || 'Wallet'
+          })
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.success || !data?.orderId) {
+          showToast(data?.message || 'Unable to create payment link');
+          return;
+        }
+        const uniqueHash = `#/pay/${encodeURIComponent(String(data.orderId))}`;
+        setActiveTab('pay-checkout', uniqueHash);
+        return;
+      } catch {
+        showToast('Network error while creating payment link');
+        return;
+      } finally {
+        setIsCreatingCheckout(false);
+      }
+    }
+
     if (isCreatingCheckout) return;
     setIsCreatingCheckout(true);
     setActiveCheckoutUrl(null);
@@ -273,17 +321,17 @@ export const Deposit: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-24">
-      <div className="bg-white/95 backdrop-blur-md px-4 py-3 border-b border-slate-200 flex items-center justify-between sticky top-0 z-30 shadow-2xs">
+    <div className="min-h-screen bg-[#050507] text-zinc-100 pb-24">
+      <div className="bg-[#0C0C11]/95 backdrop-blur-md px-4 py-3 border-b border-white/[0.09] flex items-center justify-between sticky top-0 z-30 shadow-2xs">
         <button
           type="button"
           onClick={() => goBack('wallet')}
           aria-label="Back"
-          className="relative z-20 p-2 -ml-1.5 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-slate-700 hover:bg-slate-100 hover:text-cyan-700 active:scale-95 transition-all cursor-pointer"
+          className="relative z-20 p-2 -ml-1.5 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-zinc-300 hover:bg-white/[0.09] hover:text-violet-300 active:scale-95 transition-all cursor-pointer"
         >
           <ArrowLeft className="w-5 h-5 stroke-[2.5]" />
         </button>
-        <h2 className="text-base font-extrabold text-slate-900">
+        <h2 className="text-base font-extrabold text-zinc-100">
           {getTranslation(language, 'deposit')}
         </h2>
         <button
@@ -292,7 +340,7 @@ export const Deposit: React.FC = () => {
             setHistoryFilterTab('deposit');
             setActiveTab('transaction-history', '#/transaction-history');
           }}
-          className="text-xs font-bold text-cyan-700 hover:underline whitespace-nowrap"
+          className="text-xs font-bold text-violet-400 hover:underline whitespace-nowrap"
         >
           {getTranslation(language, 'myDepositHistory')}
         </button>
@@ -300,8 +348,8 @@ export const Deposit: React.FC = () => {
 
       <div className="p-4 space-y-4">
         {/* Balance Card */}
-        <div className="bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] rounded-3xl p-5 text-white shadow-md relative overflow-hidden">
-          <div className="flex items-center justify-between text-xs text-cyan-100 font-semibold mb-1">
+        <div className="bg-gradient-to-r from-[#08080C] via-[#101018] to-[#13131C] rounded-3xl p-5 text-white shadow-md relative overflow-hidden">
+          <div className="flex items-center justify-between text-xs text-zinc-300 font-semibold mb-1">
             <span>{getTranslation(language, 'totalBalance')}</span>
             <button
               type="button"
@@ -314,7 +362,7 @@ export const Deposit: React.FC = () => {
           <div className="text-3xl font-black tracking-tight tabular-nums">
             ৳{user.balance.toFixed(2)}
           </div>
-          <div className="text-[11px] text-cyan-100 mt-2 flex items-center justify-between gap-2 font-medium">
+          <div className="text-[11px] text-zinc-300 mt-2 flex items-center justify-between gap-2 font-medium">
             <span className="flex items-center gap-1">
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>24/7 Verified Deshi Win Gateway</span>
@@ -346,7 +394,7 @@ export const Deposit: React.FC = () => {
             <button
               type="button"
               onClick={goToCustomerCare}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white text-rose-700 text-xs font-black shadow-xs hover:bg-rose-50"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0D0D12] text-rose-400 text-xs font-black shadow-xs hover:bg-rose-500/18"
             >
               <Headphones className="w-3.5 h-3.5" />
               <span>Contact Care</span>
@@ -356,31 +404,153 @@ export const Deposit: React.FC = () => {
 
         {/* Active Deposit Gift Bonus Notice */}
         {activePendingGift && (
-          <div className="bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] rounded-3xl p-4 text-white shadow-md border border-cyan-300/50 space-y-1">
+          <div className="bg-gradient-to-r from-[#08080C] via-[#101018] to-[#13131C] rounded-3xl p-4 text-white shadow-md border border-cyan-300/50 space-y-1">
             <div className="flex items-center justify-between text-xs font-black">
-              <span className="flex items-center gap-1.5 text-cyan-200">
+              <span className="flex items-center gap-1.5 text-violet-300">
                 <Gift className="w-4 h-4" />
                 <span>GIFT BONUS ARMED ({activePendingGift.code})</span>
               </span>
-              <span className="px-2 py-0.5 rounded-full bg-white text-[#0B2235] text-[10px] font-black">
+              <span className="px-2 py-0.5 rounded-full bg-[#0D0D12] text-white text-[10px] font-black">
                 +{activePendingGift.pct}%
               </span>
             </div>
-            <p className="text-[11px] text-cyan-100 font-semibold">
+            <p className="text-[11px] text-zinc-300 font-semibold">
               Reason: {activePendingGift.reason}
             </p>
             <p className="text-[11px] text-white/95">
               Depositing ৳{effectiveBdtBase.toLocaleString()} unlocks{' '}
-              <strong className="text-cyan-200">+৳{activePendingGift.bonusAmt.toLocaleString()}</strong> extra gift bonus automatically upon approval!
+              <strong className="text-violet-300">+৳{activePendingGift.bonusAmt.toLocaleString()}</strong> extra gift bonus automatically upon approval!
             </p>
           </div>
         )}
 
-        {/* Unified Payment Method Cards: bKash, Nagad & USDT (+5% Bonus) */}
+        {/* Preset Deposit Amount Grid matching reference with corner bonus pills */}
         <div className="space-y-3">
-          <div className="flex items-center justify-between px-1">
-            <span className="text-[11px] font-black uppercase tracking-wider text-slate-500">
-              {getTranslation(language, 'rechargeMethod')}
+          <div className="flex items-center justify-between gap-2 px-0.5">
+            <div className="text-[14px] font-bold text-zinc-100 tabular-nums">
+              Get{' '}
+              <span className="text-amber-400">
+                ৳{effectiveBdtBase.toLocaleString()}
+              </span>{' '}
+              + Bonus{' '}
+              <span className="text-amber-400">
+                ৳{autoBonusBdt.toLocaleString()}
+              </span>
+            </div>
+            <span className="text-[10.5px] font-semibold text-purple-300/90 whitespace-nowrap">
+              {isUsdt ? `$${minLimit}-$${maxLimit}` : `৳${minLimit.toLocaleString()}-৳${maxLimit.toLocaleString()}`}
+            </span>
+          </div>
+
+          {isUsdt ? (
+            <>
+              <div className="grid grid-cols-4 gap-2">
+                {USDT_USD_PRESETS.map((usd) => {
+                  const active = usdAmount === usd;
+                  const bdtEq = +(usd * usdtRateBdt).toFixed(0);
+                  const bAmt = getDepositBonusForBdt(bdtEq);
+                  return (
+                    <button
+                      key={usd}
+                      type="button"
+                      onClick={() => setUsdAmount(usd)}
+                      className={`relative py-3 rounded-xl font-extrabold text-[13px] transition-all active:scale-95 tabular-nums ${
+                        active
+                          ? 'bg-gradient-to-br from-[#A78BFA] to-[#8B5CF6] text-white shadow-[0_6px_18px_rgba(139,92,246,0.45)]'
+                          : 'bg-[#1D1C24] text-zinc-300 hover:bg-[#252430]'
+                      }`}
+                    >
+                      {bAmt > 0 && (
+                        <span
+                          className={`absolute -top-0.5 -right-0.5 px-1.5 py-0.5 rounded-bl-lg rounded-tr-xl text-[9px] font-black leading-none ${
+                            active
+                              ? 'bg-[#FACC15] text-[#1A1625]'
+                              : 'bg-gradient-to-r from-[#8B5CF6] to-[#A855F7] text-white'
+                          }`}
+                        >
+                          +2%
+                        </span>
+                      )}
+                      ${usd.toLocaleString()}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="relative pt-0.5">
+                <span className="absolute inset-y-0 left-3.5 top-0.5 flex items-center text-purple-400 font-black text-base">
+                  $
+                </span>
+                <input
+                  type="number"
+                  min={minLimit}
+                  max={maxLimit}
+                  step="any"
+                  value={usdAmount || ''}
+                  onChange={(e) => setUsdAmount(Number(e.target.value) || 0)}
+                  className="w-full bg-[#15141C] border border-purple-500/25 rounded-xl pl-9 pr-16 py-2.5 text-sm font-black text-white tabular-nums focus:outline-none focus:border-purple-400/70"
+                  placeholder="Enter USDT amount"
+                />
+                <span className="absolute inset-y-0 right-3.5 top-0.5 flex items-center text-[11px] font-black text-zinc-400">
+                  USDT
+                </span>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="grid grid-cols-4 gap-2">
+                {BDT_DEPOSIT_PRESETS.map((preset) => {
+                  const active = amount === preset.amount;
+                  return (
+                    <button
+                      key={preset.amount}
+                      type="button"
+                      onClick={() => setAmount(preset.amount)}
+                      className={`relative py-3 px-1 rounded-xl font-extrabold text-[13.5px] transition-all active:scale-95 tabular-nums overflow-hidden ${
+                        active
+                          ? 'bg-gradient-to-br from-[#A78BFA] to-[#8B5CF6] text-white shadow-[0_6px_20px_rgba(139,92,246,0.48)]'
+                          : 'bg-[#1C1B22] text-zinc-400 hover:text-zinc-100 hover:bg-[#252430]'
+                      }`}
+                    >
+                      <span
+                        className={`absolute top-0 right-0 px-1.5 py-[3px] rounded-bl-lg text-[9.5px] font-black leading-none tabular-nums ${
+                          active
+                            ? 'bg-[#FACC15] text-[#1A1625]'
+                            : 'bg-gradient-to-r from-[#7C3AED] to-[#A855F7] text-white'
+                        }`}
+                      >
+                        +{preset.bonus}
+                      </span>
+                      <span className="block pt-1">৳{preset.amount.toLocaleString()}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="relative pt-0.5">
+                <span className="absolute inset-y-0 left-3.5 top-0.5 flex items-center text-purple-400 font-black text-base">
+                  ৳
+                </span>
+                <input
+                  type="number"
+                  min={minLimit}
+                  max={maxLimit}
+                  value={amount || ''}
+                  onChange={(e) => setAmount(Number(e.target.value) || 0)}
+                  className="w-full bg-[#15141C] border border-purple-500/25 rounded-xl pl-9 pr-4 py-2.5 text-sm font-black text-white tabular-nums focus:outline-none focus:border-purple-400/70"
+                  placeholder={`Min ৳${minLimit}`}
+                />
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* Payment methods * matching reference cards with +2% badges */}
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between px-0.5">
+            <span className="text-[14px] font-bold text-white flex items-center gap-1">
+              <span>Payment methods</span>
+              <span className="text-rose-500 font-black">*</span>
             </span>
             {customOtherGateways.length > 0 && (
               <button
@@ -388,111 +558,155 @@ export const Deposit: React.FC = () => {
                 onClick={() => handleCategorySwitch(category === 'custom' ? 'ewallet' : 'custom')}
                 className={`px-2.5 py-1 rounded-full text-[10px] font-black border transition-all ${
                   category === 'custom'
-                    ? 'bg-cyan-600 text-white border-cyan-600'
-                    : 'bg-white text-cyan-700 border-cyan-200 hover:bg-cyan-50'
+                    ? 'bg-gradient-to-r from-[#C026D3] to-[#7C3AED] text-white border-fuchsia-300/40'
+                    : 'bg-[#15141C] text-purple-300 border-purple-500/30 hover:bg-purple-500/15'
                 }`}
               >
-                {category === 'custom' ? 'Back to bKash / Nagad / USDT' : `More Channels (${customOtherGateways.length})`}
+                {category === 'custom' ? 'Back' : `More (${customOtherGateways.length})`}
               </button>
             )}
           </div>
 
           <div className="grid grid-cols-3 gap-2.5">
-            <button
-              type="button"
-              onClick={() => {
-                handleCategorySwitch('ewallet');
-                setSelectedEWallet('bKash');
-              }}
-              className={`relative p-2.5 rounded-2xl flex flex-col items-center justify-between gap-1.5 border-2 transition-all active:scale-95 min-h-[88px] ${
-                category === 'ewallet' && selectedEWallet === 'bKash'
-                  ? 'bg-cyan-50/90 border-cyan-500 shadow-sm ring-2 ring-cyan-500/20'
-                  : 'bg-white border-slate-200 hover:border-cyan-400/50'
-              }`}
-            >
-              <div className="h-10 flex items-center justify-center">
-                <BkashLogo size="md" showText={true} />
-              </div>
-              <span className="text-[11px] font-black text-slate-800">bKash</span>
-              {category === 'ewallet' && selectedEWallet === 'bKash' && (
-                <span className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-cyan-600 text-white flex items-center justify-center">
-                  <Check className="w-2.5 h-2.5 stroke-[3]" />
-                </span>
-              )}
-            </button>
-
+            {/* Nagad */}
             <button
               type="button"
               onClick={() => {
                 handleCategorySwitch('ewallet');
                 setSelectedEWallet('Nagad');
               }}
-              className={`relative p-2.5 rounded-2xl flex flex-col items-center justify-between gap-1.5 border-2 transition-all active:scale-95 min-h-[88px] ${
+              className={`relative px-2 py-3 rounded-xl flex items-center justify-center gap-1.5 min-h-[54px] transition-all active:scale-95 overflow-visible ${
                 category === 'ewallet' && selectedEWallet === 'Nagad'
-                  ? 'bg-cyan-50/90 border-cyan-500 shadow-sm ring-2 ring-cyan-500/20'
-                  : 'bg-white border-slate-200 hover:border-cyan-400/50'
+                  ? 'bg-gradient-to-r from-[#C026D3] via-[#7C3AED] to-[#38BDF8] border border-amber-300 shadow-[0_6px_20px_rgba(147,51,234,0.45)] text-white'
+                  : 'bg-[#1C1B22] border border-white/[0.06] text-zinc-400 hover:border-purple-500/35'
               }`}
             >
-              <div className="h-10 flex items-center justify-center">
-                <NagadLogo size="md" showText={true} />
-              </div>
-              <span className="text-[11px] font-black text-slate-800">Nagad</span>
               {category === 'ewallet' && selectedEWallet === 'Nagad' && (
-                <span className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-cyan-600 text-white flex items-center justify-center">
-                  <Check className="w-2.5 h-2.5 stroke-[3]" />
+                <span className="absolute -top-2 -left-1.5 w-5 h-5 rounded-full bg-gradient-to-br from-[#F97316] to-[#EF4444] text-white flex items-center justify-center shadow-sm z-10">
+                  <ThumbsUp className="w-2.5 h-2.5 fill-white" />
+                </span>
+              )}
+              <span
+                className={`absolute top-0 right-0 px-1.5 py-[2px] rounded-bl-lg rounded-tr-xl text-[9.5px] font-black leading-none ${
+                  category === 'ewallet' && selectedEWallet === 'Nagad'
+                    ? 'bg-[#FACC15] text-[#1A1625]'
+                    : 'bg-gradient-to-r from-[#7C3AED] to-[#A855F7] text-white'
+                }`}
+              >
+                +2%
+              </span>
+              <div className="w-6 h-6 flex items-center justify-center flex-shrink-0">
+                <NagadLogo size="sm" showText={false} />
+              </div>
+              <span className="text-[12.5px] font-bold whitespace-nowrap">Nagad</span>
+              {category === 'ewallet' && selectedEWallet === 'Nagad' && (
+                <span className="absolute bottom-0 right-0 w-4 h-4 rounded-tl-lg rounded-br-xl bg-[#D99B26] text-white flex items-center justify-center">
+                  <Check className="w-2.5 h-2.5 stroke-[3.5]" />
                 </span>
               )}
             </button>
 
+            {/* bKash */}
+            <button
+              type="button"
+              onClick={() => {
+                handleCategorySwitch('ewallet');
+                setSelectedEWallet('bKash');
+              }}
+              className={`relative px-2 py-3 rounded-xl flex items-center justify-center gap-1.5 min-h-[54px] transition-all active:scale-95 overflow-visible ${
+                category === 'ewallet' && selectedEWallet === 'bKash'
+                  ? 'bg-gradient-to-r from-[#C026D3] via-[#7C3AED] to-[#38BDF8] border border-amber-300 shadow-[0_6px_20px_rgba(147,51,234,0.45)] text-white'
+                  : 'bg-[#1C1B22] border border-white/[0.06] text-zinc-400 hover:border-purple-500/35'
+              }`}
+            >
+              {category === 'ewallet' && selectedEWallet === 'bKash' && (
+                <span className="absolute -top-2 -left-1.5 w-5 h-5 rounded-full bg-gradient-to-br from-[#F97316] to-[#EF4444] text-white flex items-center justify-center shadow-sm z-10">
+                  <ThumbsUp className="w-2.5 h-2.5 fill-white" />
+                </span>
+              )}
+              <span
+                className={`absolute top-0 right-0 px-1.5 py-[2px] rounded-bl-lg rounded-tr-xl text-[9.5px] font-black leading-none ${
+                  category === 'ewallet' && selectedEWallet === 'bKash'
+                    ? 'bg-[#FACC15] text-[#1A1625]'
+                    : 'bg-gradient-to-r from-[#7C3AED] to-[#A855F7] text-white'
+                }`}
+              >
+                +2%
+              </span>
+              <div className="w-6 h-6 flex items-center justify-center flex-shrink-0">
+                <BkashLogo size="sm" showText={false} />
+              </div>
+              <span className="text-[12.5px] font-bold whitespace-nowrap">bKash</span>
+              {category === 'ewallet' && selectedEWallet === 'bKash' && (
+                <span className="absolute bottom-0 right-0 w-4 h-4 rounded-tl-lg rounded-br-xl bg-[#D99B26] text-white flex items-center justify-center">
+                  <Check className="w-2.5 h-2.5 stroke-[3.5]" />
+                </span>
+              )}
+            </button>
+
+            {/* TRC20 / USDT */}
             <button
               type="button"
               onClick={() => handleCategorySwitch('usdt')}
-              className={`relative p-2 rounded-2xl flex flex-col items-center justify-between gap-1 border-2 transition-all active:scale-95 min-h-[88px] ${
+              className={`relative px-2 py-3 rounded-xl flex items-center justify-center gap-1.5 min-h-[54px] transition-all active:scale-95 overflow-visible ${
                 category === 'usdt'
-                  ? 'bg-emerald-50/90 border-emerald-500 shadow-sm ring-2 ring-emerald-500/20'
-                  : 'bg-white border-slate-200 hover:border-emerald-400/60'
+                  ? 'bg-gradient-to-r from-[#C026D3] via-[#7C3AED] to-[#38BDF8] border border-amber-300 shadow-[0_6px_20px_rgba(147,51,234,0.45)] text-white'
+                  : 'bg-[#1C1B22] border border-white/[0.06] text-zinc-400 hover:border-purple-500/35'
               }`}
             >
-              <span className="absolute -top-2 right-1.5 px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[9px] font-black shadow-xs">
-                +5% BONUS
+              {category === 'usdt' && (
+                <span className="absolute -top-2 -left-1.5 w-5 h-5 rounded-full bg-gradient-to-br from-[#F97316] to-[#EF4444] text-white flex items-center justify-center shadow-sm z-10">
+                  <ThumbsUp className="w-2.5 h-2.5 fill-white" />
+                </span>
+              )}
+              <span
+                className={`absolute top-0 right-0 px-1.5 py-[2px] rounded-bl-lg rounded-tr-xl text-[9.5px] font-black leading-none ${
+                  category === 'usdt'
+                    ? 'bg-[#FACC15] text-[#1A1625]'
+                    : 'bg-gradient-to-r from-[#7C3AED] to-[#A855F7] text-white'
+                }`}
+              >
+                +2%
               </span>
-              <img
-                src="/assets/media/image_fb99f6c5.png"
-                alt="USDT +5% Bonus"
-                referrerPolicy="no-referrer"
-                className="w-11 h-11 rounded-xl object-cover"
-              />
-              <span className="text-[11px] font-black text-slate-900">USDT</span>
+              <span className="w-6 h-6 rounded-full bg-[#26A17B] text-white font-black text-xs flex items-center justify-center flex-shrink-0">
+                ₮
+              </span>
+              <span className="text-[12.5px] font-bold whitespace-nowrap">TRC20</span>
+              {category === 'usdt' && (
+                <span className="absolute bottom-0 right-0 w-4 h-4 rounded-tl-lg rounded-br-xl bg-[#D99B26] text-white flex items-center justify-center">
+                  <Check className="w-2.5 h-2.5 stroke-[3.5]" />
+                </span>
+              )}
             </button>
           </div>
         </div>
 
         {/* USDT Info Card */}
         {isUsdt && (
-          <div className="p-4 rounded-2xl bg-white border border-emerald-300 space-y-2.5 shadow-2xs">
+          <div className="p-3.5 rounded-2xl bg-[#0E0D14] border border-purple-500/30 space-y-2.5 shadow-2xs">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
                 <img
                   src="/assets/media/image_fb99f6c5.png"
-                  alt="USDT +5% Bonus"
+                  alt="TRC20 USDT Bonus"
                   referrerPolicy="no-referrer"
-                  className="w-11 h-11 rounded-xl object-cover border border-emerald-200 flex-shrink-0"
+                  className="w-11 h-11 rounded-xl object-cover border border-purple-500/35 flex-shrink-0"
                 />
                 <div className="min-w-0">
-                  <div className="font-extrabold text-sm text-slate-900 truncate">
-                    {activeChannelObj?.name || 'Binance Pay (USDT)'}
+                  <div className="font-extrabold text-sm text-zinc-100 truncate">
+                    {activeChannelObj?.name || 'TRC20 / Binance Pay (USDT)'}
                   </div>
-                  <div className="text-[10px] font-bold text-emerald-700">
-                    $1 = ৳{usdtRateBdt} • +5% Instant Auto Bonus
+                  <div className="text-[10.5px] font-bold text-purple-300">
+                    $1 = ৳{usdtRateBdt} • +2% Auto Bonus (10x turnover)
                   </div>
                 </div>
               </div>
-              <span className="px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-black whitespace-nowrap">
-                +5% BONUS
+              <span className="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#7C3AED] to-[#A855F7] text-white text-[10px] font-black whitespace-nowrap">
+                +2% BONUS
               </span>
             </div>
             {!configuredBinancePayId && (
-              <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700">
+              <div className="p-2.5 rounded-xl bg-rose-500/12 border border-rose-500/30 text-xs font-bold text-rose-400">
                 Binance Pay ID not configured — please contact Support
               </div>
             )}
@@ -500,12 +714,12 @@ export const Deposit: React.FC = () => {
         )}
 
         {/* SELECT CHANNEL (Dynamic Names from Admin Panel) */}
-        <div className="bg-white rounded-3xl p-4 shadow-2xs border border-slate-200 space-y-2.5">
+        <div className="bg-[#0E0D14] rounded-2xl p-3.5 border border-purple-500/20 space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-black uppercase tracking-wider text-slate-500">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
               {getTranslation(language, 'selectChannel')}
             </span>
-            <span className="text-[10px] font-bold text-cyan-700 truncate max-w-[60%]">
+            <span className="text-[10.5px] font-bold text-purple-300 truncate max-w-[60%]">
               {activeChannelObj?.name || selectedMethod}
             </span>
           </div>
@@ -521,29 +735,29 @@ export const Deposit: React.FC = () => {
                     setSelectedChannelId(ch.id);
                     setActiveCheckoutUrl(null);
                   }}
-                  className={`p-3 rounded-2xl border text-left transition-all active:scale-95 ${
+                  className={`p-3 rounded-xl border text-left transition-all active:scale-[0.99] ${
                     isSelected
-                      ? 'bg-cyan-50/70 border-cyan-500 ring-1 ring-cyan-500/30 shadow-2xs'
-                      : 'bg-slate-50 border-slate-200 hover:border-cyan-400/50'
+                      ? 'bg-purple-500/15 border-purple-400/70 ring-1 ring-purple-500/30 shadow-2xs'
+                      : 'bg-[#15141C] border-white/[0.08] hover:border-purple-400/45'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className={`text-xs font-extrabold truncate ${isSelected ? 'text-cyan-800' : 'text-slate-800'}`}>
+                      <span className={`text-xs font-extrabold truncate ${isSelected ? 'text-violet-400' : 'text-zinc-100'}`}>
                         {ch.name}
                       </span>
                       {ch.apiUrl && (
-                        <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[9px] font-black uppercase">
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[9px] font-black uppercase">
                           Auto
                         </span>
                       )}
                     </div>
-                    <span className="text-[10px] font-black text-slate-700 tabular-nums">
+                    <span className="text-[10px] font-black text-zinc-300 tabular-nums">
                       {unitPrefix}{(ch.minAmount || (isUsdt ? 2 : 200)).toLocaleString()} - {unitPrefix}
                       {(ch.maxAmount || (isUsdt ? 100000 : 50000)).toLocaleString()}
                     </span>
                   </div>
-                  <div className="text-[10px] text-slate-500 truncate mt-0.5">
+                  <div className="text-[10px] text-zinc-400 truncate mt-0.5">
                     {ch.instructions || ch.accountLabel || `${ch.type.toUpperCase()} Channel`}
                   </div>
                 </button>
@@ -552,131 +766,54 @@ export const Deposit: React.FC = () => {
           </div>
         </div>
 
-        {/* DEPOSIT AMOUNT */}
-        <div className="bg-white rounded-3xl p-4 shadow-2xs border border-slate-200 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-black uppercase tracking-wider text-slate-700">
-              {isUsdt ? 'Select Amount ($ USDT)' : getTranslation(language, 'depositAmount')}
-            </span>
-            <span className="text-[11px] font-extrabold text-cyan-700 tabular-nums">
-              {isUsdt
-                ? `$${minLimit} - $${maxLimit} USDT`
-                : `৳${minLimit.toLocaleString()} - ৳${maxLimit.toLocaleString()}`}
-            </span>
-          </div>
-
-          {isUsdt ? (
-            <>
-              <div className="grid grid-cols-4 gap-2">
-                {USDT_USD_PRESETS.map((usd) => (
-                  <button
-                    key={usd}
-                    type="button"
-                    onClick={() => setUsdAmount(usd)}
-                    className={`py-2 min-h-[40px] rounded-xl font-extrabold text-xs border transition-all active:scale-95 tabular-nums ${
-                      usdAmount === usd
-                        ? 'bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] border-transparent text-white shadow-sm'
-                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-cyan-400'
-                    }`}
-                  >
-                    ${usd.toLocaleString()}
-                  </button>
-                ))}
-              </div>
-
-              <div className="relative pt-1">
-                <span className="absolute inset-y-0 left-3.5 top-1 flex items-center text-cyan-700 font-black text-base">
-                  $
-                </span>
-                <input
-                  type="number"
-                  min={minLimit}
-                  max={maxLimit}
-                  step="any"
-                  value={usdAmount || ''}
-                  onChange={(e) => setUsdAmount(Number(e.target.value) || 0)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-2xl pl-9 pr-16 py-3 text-sm font-black text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-cyan-500"
-                  placeholder="Enter USDT amount"
-                />
-                <span className="absolute inset-y-0 right-3.5 top-1 flex items-center text-[11px] font-black text-slate-500">
-                  USDT
-                </span>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="grid grid-cols-3 gap-2">
-                {presets.map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={() => setAmount(p)}
-                    className={`py-2.5 min-h-[44px] rounded-xl font-extrabold text-xs border transition-all active:scale-95 tabular-nums ${
-                      amount === p
-                        ? 'bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] border-transparent text-white shadow-sm'
-                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-cyan-400'
-                    }`}
-                  >
-                    ৳{p.toLocaleString()}
-                  </button>
-                ))}
-              </div>
-
-              <div className="relative pt-1">
-                <span className="absolute inset-y-0 left-3.5 top-1 flex items-center text-cyan-700 font-black text-base">
-                  ৳
-                </span>
-                <input
-                  type="number"
-                  min={minLimit}
-                  max={maxLimit}
-                  value={amount || ''}
-                  onChange={(e) => setAmount(Number(e.target.value) || 0)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-2xl pl-9 pr-4 py-3 text-sm font-black text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-cyan-500"
-                  placeholder={`Min ৳${minLimit}`}
-                />
-              </div>
-            </>
-          )}
-
-          {/* Breakdown Box */}
-          <div className="bg-slate-50 rounded-2xl p-3 border border-slate-200 space-y-1.5 text-[11px]">
+        {/* Deposit Tips + Breakdown + Pink-Purple Pay Now CTA */}
+        <div className="space-y-3 pt-0.5">
+          <div className="bg-[#0E0D14] rounded-2xl p-3.5 border border-purple-500/20 space-y-1.5 text-[11.5px]">
             {isUsdt && (
-              <div className="flex justify-between text-slate-600 font-bold">
-                <span>Exchange Conversion ($1 = ৳{usdtRateBdt})</span>
-                <span className="tabular-nums text-slate-900">
+              <div className="flex justify-between text-zinc-400 font-semibold">
+                <span>Exchange ($1 = ৳{usdtRateBdt})</span>
+                <span className="tabular-nums text-zinc-100 font-bold">
                   ${usdAmount} = ৳{effectiveBdtBase.toLocaleString()}
                 </span>
               </div>
             )}
-            <div className="flex justify-between text-slate-500 font-semibold">
-              <span>Selected Channel</span>
-              <span className="text-slate-800 font-bold">{activeChannelObj?.name || selectedMethod}</span>
-            </div>
-            <div className="flex justify-between text-slate-500 font-semibold">
-              <span>Turnover Requirement (1x)</span>
-              <span className="text-slate-800 font-bold tabular-nums">
-                ৳{effectiveBdtBase.toLocaleString()}
+            <div className="flex justify-between text-zinc-400 font-semibold">
+              <span>Auto-Collected Bonus</span>
+              <span className="text-amber-400 font-bold tabular-nums">
+                +৳{autoBonusBdt.toFixed(2)}
               </span>
             </div>
-            {isUsdt && (
-              <div className="flex justify-between text-emerald-700 font-black">
-                <span>USDT Auto Bonus (+5%)</span>
-                <span className="tabular-nums">+৳{usdtAutoBonusBdt.toFixed(2)}</span>
-              </div>
-            )}
+            <div className="flex justify-between text-zinc-400 font-semibold">
+              <span>Bonus Turnover (10x)</span>
+              <span className="text-purple-300 font-bold tabular-nums">
+                ৳{autoBonusTurnoverBdt.toFixed(2)}
+              </span>
+            </div>
             {activePendingGift && (
-              <div className="flex justify-between text-emerald-700 font-extrabold">
+              <div className="flex justify-between text-emerald-400 font-bold">
                 <span>Gift Code ({activePendingGift.code} · +{activePendingGift.pct}%)</span>
                 <span className="tabular-nums">+৳{activePendingGift.bonusAmt.toFixed(2)}</span>
               </div>
             )}
-            <div className="flex justify-between text-slate-900 font-black pt-1 border-t border-slate-200">
+            <div className="flex justify-between text-white font-black pt-1.5 border-t border-white/[0.08]">
               <span>Total Deposit Credit</span>
-              <span className="text-cyan-700 tabular-nums">
-                ৳{(effectiveBdtBase + usdtAutoBonusBdt + (activePendingGift?.bonusAmt || 0)).toFixed(2)}
+              <span className="text-amber-400 tabular-nums">
+                ৳{(effectiveBdtBase + autoBonusBdt + (activePendingGift?.bonusAmt || 0)).toFixed(2)}
               </span>
             </div>
+          </div>
+
+          <div className="space-y-1.5 px-0.5">
+            <h3 className="text-[14px] font-bold text-white">Deposit tips:</h3>
+            <p className="text-[12px] text-zinc-300 leading-relaxed">
+              1. Each deposit will be credited within 1–5 minutes with bonus auto-collected.
+            </p>
+            <p className="text-[12px] text-zinc-300 leading-relaxed">
+              2. Bonus funds carry a 10x turnover requirement (deposit principal is 1x).
+            </p>
+            <p className="text-[12px] text-zinc-300 leading-relaxed">
+              3. After the payment is successful, please return to the app to view your balance.
+            </p>
           </div>
 
           {isDepositEnabled ? (
@@ -685,13 +822,9 @@ export const Deposit: React.FC = () => {
                 type="button"
                 onClick={handleProceedDeposit}
                 disabled={isCreatingCheckout || (isUsdt && !configuredBinancePayId)}
-                className="w-full py-3.5 min-h-[48px] rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-sm shadow-md active:scale-98 transition-all hover:brightness-105 disabled:opacity-60 uppercase tracking-wider"
+                className="w-full py-3.5 min-h-[50px] rounded-full bg-gradient-to-r from-[#A855F7] via-[#E879F9] to-[#6366F1] text-white font-bold text-[15px] shadow-[0_10px_28px_rgba(192,38,211,0.48),inset_0_1px_0_rgba(255,255,255,0.35)] active:scale-[0.98] transition-all hover:brightness-110 disabled:opacity-60"
               >
-                {isCreatingCheckout
-                  ? 'Connecting Channel...'
-                  : isUsdt
-                  ? `PAY ${usdAmount}$`
-                  : `PAY ৳${amount.toLocaleString()}`}
+                {isCreatingCheckout ? 'Connecting Channel...' : 'Pay now'}
               </button>
 
               {activeCheckoutUrl && (
@@ -699,22 +832,22 @@ export const Deposit: React.FC = () => {
                   href={activeCheckoutUrl}
                   target="_top"
                   rel="noopener noreferrer"
-                  className="w-full py-2.5 px-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-extrabold text-xs flex items-center justify-center gap-2 hover:bg-emerald-100 transition-colors"
+                  className="w-full py-2.5 px-4 rounded-2xl bg-emerald-500/12 border border-emerald-500/30 text-emerald-400 font-extrabold text-xs flex items-center justify-center gap-2 hover:bg-emerald-500/25 transition-colors"
                 >
                   <ExternalLink className="w-4 h-4" />
                   <span>Continue to {activeChannelObj?.name || 'Payment'} Checkout →</span>
                 </a>
               )}
 
-              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600">
+              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#111117] border border-white/[0.08] text-[11px] text-zinc-400">
                 <span className="flex items-center gap-1.5 font-medium">
-                  <Clock className="w-3.5 h-3.5 text-cyan-700 flex-shrink-0" />
+                  <Clock className="w-3.5 h-3.5 text-purple-400 flex-shrink-0" />
                   <span>Need help with deposit?</span>
                 </span>
                 <button
                   type="button"
                   onClick={goToCustomerCare}
-                  className="font-black text-cyan-700 hover:underline whitespace-nowrap"
+                  className="font-bold text-purple-300 hover:underline whitespace-nowrap"
                 >
                   Customer Care →
                 </button>
@@ -724,7 +857,7 @@ export const Deposit: React.FC = () => {
             <button
               type="button"
               disabled
-              className="w-full py-3.5 rounded-full bg-slate-200 text-slate-500 font-black text-sm shadow-xs cursor-not-allowed uppercase tracking-wider"
+              className="w-full py-3.5 rounded-full bg-[#1E1E28] text-zinc-400 font-black text-sm shadow-xs cursor-not-allowed uppercase tracking-wider"
             >
               NOW NOT AVAILABLE
             </button>
@@ -733,10 +866,10 @@ export const Deposit: React.FC = () => {
 
         {/* Recent Deposit Status Tracker */}
         {myRecentDeposits.length > 0 && (
-          <div className="bg-white rounded-3xl p-4 shadow-2xs border border-slate-200 space-y-3">
+          <div className="bg-[#0D0D12] rounded-3xl p-4 shadow-2xs border border-white/[0.09] space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-black text-slate-900 flex items-center gap-1.5">
-                <Receipt className="w-4 h-4 text-cyan-700" />
+              <h3 className="text-xs font-black text-zinc-100 flex items-center gap-1.5">
+                <Receipt className="w-4 h-4 text-violet-400" />
                 <span>Recent Deposit Orders</span>
               </h3>
               <button
@@ -745,7 +878,7 @@ export const Deposit: React.FC = () => {
                   setHistoryFilterTab('deposit');
                   setActiveTab('transaction-history', '#/transaction-history');
                 }}
-                className="text-[11px] font-bold text-cyan-700 hover:underline"
+                className="text-[11px] font-bold text-violet-400 hover:underline"
               >
                 View All
               </button>
@@ -754,28 +887,28 @@ export const Deposit: React.FC = () => {
               {myRecentDeposits.map((dep) => (
                 <div
                   key={dep.id}
-                  className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2 text-xs"
+                  className="p-3 rounded-2xl bg-[#111117] border border-white/[0.09] space-y-2 text-xs"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="font-extrabold text-slate-900 truncate tabular-nums">
+                      <div className="font-extrabold text-zinc-100 truncate tabular-nums">
                         {dep.method}
                         {dep.channel ? ` (${dep.channel})` : ''} •{' '}
                         {dep.usdAmount ? `$${dep.usdAmount} / ৳${dep.amount.toFixed(2)}` : `৳${dep.amount.toFixed(2)}`}
                       </div>
-                      <div className="text-[10px] font-mono text-slate-500 truncate">
+                      <div className="text-[10px] font-mono text-zinc-400 truncate">
                         Order: {dep.orderId || dep.trxId} • {dep.time}
                       </div>
                     </div>
                     <span
                       className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase flex-shrink-0 ${
                         dep.status === 'approved'
-                          ? 'bg-emerald-100 text-emerald-700'
+                          ? 'bg-emerald-500/20 text-emerald-400'
                           : dep.status === 'processing'
-                          ? 'bg-sky-100 text-sky-700'
+                          ? 'bg-violet-500/20 text-violet-400'
                           : dep.status === 'rejected'
-                          ? 'bg-rose-100 text-rose-700'
-                          : 'bg-amber-100 text-amber-800'
+                          ? 'bg-rose-500/20 text-rose-400'
+                          : 'bg-amber-500/20 text-amber-400'
                       }`}
                     >
                       {dep.status === 'approved'
@@ -787,18 +920,84 @@ export const Deposit: React.FC = () => {
                         : 'Pending'}
                     </span>
                   </div>
+                  {dep.status === 'approved' && (() => {
+                    const bAmt =
+                      typeof dep.bonusAmount === 'number'
+                        ? dep.bonusAmount
+                        : typeof dep.usdtBonus === 'number' && dep.usdtBonus > 0
+                        ? dep.usdtBonus
+                        : getDepositBonusForBdt(dep.amount);
+                    if (bAmt <= 0) return null;
+                    const totalGet = +(dep.amount + bAmt).toFixed(2);
+                    const bTurn =
+                      typeof dep.bonusTurnover === 'number'
+                        ? dep.bonusTurnover
+                        : getDepositBonusTurnover(bAmt);
+                    const isOpen = expandedOrderId === dep.id;
+                    return (
+                      <div className="rounded-xl bg-[#171622] border border-purple-500/25 overflow-hidden">
+                        <button
+                          type="button"
+                          onClick={() => setExpandedOrderId((prev) => (prev === dep.id ? null : dep.id))}
+                          className="w-full px-3 py-2 flex items-center justify-between text-left hover:bg-purple-500/10 transition-colors"
+                        >
+                          <span className="text-[11.5px] font-semibold text-zinc-200">You get</span>
+                          <span className="flex items-center gap-1 font-mono font-black text-emerald-400 text-xs tabular-nums">
+                            <span>৳{totalGet.toFixed(2)}</span>
+                            {isOpen ? (
+                              <ChevronUp className="w-3.5 h-3.5 text-zinc-400" />
+                            ) : (
+                              <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
+                            )}
+                          </span>
+                        </button>
+                        {isOpen && (
+                          <div className="px-3 pb-2.5 pt-2 border-t border-white/[0.06] space-y-1.5 text-[11px]">
+                            <div className="flex items-center justify-between">
+                              <span className="text-zinc-400">You pay</span>
+                              <span className="font-mono font-semibold text-zinc-200 tabular-nums">
+                                ৳{dep.amount.toFixed(2)}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between">
+                              <span className="text-fuchsia-300 font-semibold">Deposit Bonus</span>
+                              <span className="font-mono font-bold text-emerald-400 tabular-nums">
+                                +৳{bAmt.toFixed(2)}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between text-[10px]">
+                              <span className="text-zinc-500">Bonus turnover (10x)</span>
+                              <span className="font-mono text-purple-300/90 tabular-nums">
+                                ৳{bTurn.toFixed(2)}
+                              </span>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
                   {dep.status === 'rejected' && (dep.rejectionReason || dep.adminNote) && (
-                    <div className="p-2 rounded-xl bg-rose-50 border border-rose-200 text-[11px] font-semibold text-rose-700">
+                    <div className="p-2 rounded-xl bg-rose-500/12 border border-rose-500/30 text-[11px] font-semibold text-rose-400">
                       Reason: {dep.rejectionReason || dep.adminNote}
                     </div>
                   )}
                   {(dep.status === 'pending' || dep.status === 'processing') && dep.checkoutUrl && (
-                    <a
-                      href={dep.checkoutUrl}
-                      className="block w-full py-2 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white text-center font-black text-[11px] uppercase tracking-wider shadow-2xs"
-                    >
-                      Complete Payment →
-                    </a>
+                    dep.checkoutUrl.startsWith('#/pay/') ? (
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('pay-checkout', dep.checkoutUrl)}
+                        className="block w-full py-2 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white text-center font-black text-[11px] uppercase tracking-wider shadow-2xs active:scale-[0.98]"
+                      >
+                        Complete Payment →
+                      </button>
+                    ) : (
+                      <a
+                        href={dep.checkoutUrl}
+                        className="block w-full py-2 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white text-center font-black text-[11px] uppercase tracking-wider shadow-2xs"
+                      >
+                        Complete Payment →
+                      </a>
+                    )
                   )}
                 </div>
               ))}

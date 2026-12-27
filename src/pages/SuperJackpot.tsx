@@ -7,43 +7,45 @@ export const SuperJackpot: React.FC = () => {
   const [infoTab, setInfoTab] = useState<'none' | 'rule' | 'star'>('none');
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-24">
+    <div className="min-h-screen bg-[#050507] text-zinc-100 pb-24">
       {/* Header */}
-      <div className="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between">
+      <div className="sticky top-0 z-30 bg-[#0D0D12] border-b border-white/[0.09] px-4 py-3 flex items-center justify-between">
         <button
           onClick={() => {
             setActiveTab('activity');
             window.location.hash = '#/activity';
           }}
-          className="p-1.5 -ml-1 rounded-full text-slate-700 hover:bg-slate-100 active:scale-95"
+          className="p-1.5 -ml-1 rounded-full text-zinc-300 hover:bg-white/[0.09] active:scale-95"
           aria-label="Back"
         >
           <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
         </button>
-        <h1 className="text-sm font-black text-slate-900">Super Jackpot</h1>
+        <h1 className="text-sm font-black text-zinc-100">Super Jackpot</h1>
         <div className="w-7" />
       </div>
 
       {/* Hero Banner */}
-      <div className="bg-gradient-to-br from-[#0B2235] via-[#0E314A] to-[#0891B2] px-4 py-5 text-white relative overflow-hidden">
+      <div className="bg-gradient-to-br from-[#08080C] via-[#101018] to-[#13131C] px-4 py-5 text-white relative overflow-hidden">
         <div className="flex items-center justify-between gap-3 relative z-10">
           <div className="space-y-2 flex-1">
             <h2 className="text-xl font-black tracking-tight">Super Jackpot</h2>
             <p className="text-[11px] text-cyan-50 leading-relaxed font-medium">
               When you get the Super Jackpot in 【WinGo / Aviator】 Can get 1 additional bonus
             </p>
-            <p className="text-[10px] text-cyan-100/90 leading-relaxed">
+            <p className="text-[10px] text-zinc-300/90 leading-relaxed">
               The reward is valid for 30 day, and you will not be able to claim it after it expires!
             </p>
           </div>
 
-          {/* Transparent 3D Winged Treasure Chest */}
-          <img
-            src="/assets/brand/chest-winged-transparent.png"
-            alt="Super Jackpot VIP Chest"
-            draggable={false}
-            className="w-24 h-24 object-contain drop-shadow-[0_8px_16px_rgba(6,182,212,0.35)] flex-shrink-0 select-none"
-          />
+          {/* Closed Blue-Gold Gem Treasure Chest */}
+          <div className="w-24 h-[74px] rounded-2xl overflow-hidden flex-shrink-0 select-none">
+            <img
+              src="/assets/aistudio/image_372c4964.png"
+              alt="Super Jackpot VIP Chest"
+              draggable={false}
+              className="w-full h-[145%] max-w-none object-cover object-top"
+            />
+          </div>
         </div>
       </div>
 
@@ -51,7 +53,7 @@ export const SuperJackpot: React.FC = () => {
         {/* Receive in batches button */}
         <button
           onClick={() => showToast('No pending Super Jackpot bonus available to claim yet')}
-          className="w-full py-2.5 rounded-xl bg-slate-200 text-slate-700 font-black text-xs flex items-center justify-center gap-2 shadow-xs active:scale-98 hover:bg-slate-300"
+          className="w-full py-2.5 rounded-xl bg-[#1E1E28] text-zinc-300 font-black text-xs flex items-center justify-center gap-2 shadow-xs active:scale-98 hover:bg-slate-300"
         >
           <LayoutGrid className="w-4 h-4" />
           <span>Receive in batches</span>
@@ -61,29 +63,29 @@ export const SuperJackpot: React.FC = () => {
         <div className="grid grid-cols-2 gap-3">
           <button
             onClick={() => setInfoTab(infoTab === 'rule' ? 'none' : 'rule')}
-            className={`bg-white rounded-2xl py-3 px-4 border shadow-xs flex items-center justify-center gap-2 text-xs font-bold transition-all ${
-              infoTab === 'rule' ? 'border-cyan-600 text-cyan-700 bg-cyan-50/40' : 'border-slate-200 text-slate-700'
+            className={`bg-[#0D0D12] rounded-2xl py-3 px-4 border shadow-xs flex items-center justify-center gap-2 text-xs font-bold transition-all ${
+              infoTab === 'rule' ? 'border-cyan-600 text-violet-400 bg-violet-500/15' : 'border-white/[0.09] text-zinc-300'
             }`}
           >
-            <ClipboardList className="w-4 h-4 text-cyan-600" />
+            <ClipboardList className="w-4 h-4 text-violet-400" />
             <span>Rule</span>
           </button>
 
           <button
             onClick={() => setInfoTab(infoTab === 'star' ? 'none' : 'star')}
-            className={`bg-white rounded-2xl py-3 px-4 border shadow-xs flex items-center justify-center gap-2 text-xs font-bold transition-all ${
-              infoTab === 'star' ? 'border-cyan-600 text-cyan-700 bg-cyan-50/40' : 'border-slate-200 text-slate-700'
+            className={`bg-[#0D0D12] rounded-2xl py-3 px-4 border shadow-xs flex items-center justify-center gap-2 text-xs font-bold transition-all ${
+              infoTab === 'star' ? 'border-cyan-600 text-violet-400 bg-violet-500/15' : 'border-white/[0.09] text-zinc-300'
             }`}
           >
-            <Crown className="w-4 h-4 text-cyan-600" />
+            <Crown className="w-4 h-4 text-violet-400" />
             <span>Winning star</span>
           </button>
         </div>
 
         {/* Rule / Winning Star Info Panel */}
         {infoTab === 'rule' && (
-          <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs text-xs text-slate-600 space-y-2 leading-relaxed">
-            <div className="font-black text-slate-900">Super Jackpot Rules</div>
+          <div className="bg-[#0D0D12] rounded-2xl p-4 border border-white/[0.09] shadow-xs text-xs text-zinc-400 space-y-2 leading-relaxed">
+            <div className="font-black text-zinc-100">Super Jackpot Rules</div>
             <p>1. Place qualifying bets in WinGo, Aviator Plane, or Mines 777 to enter high-multiplier Jackpot draws.</p>
             <p>2. Hitting a Super Jackpot multiplier grants an extra cash bonus credited here for 30 days.</p>
             <p>3. Unclaimed jackpot rewards expire automatically after 30 days.</p>
@@ -91,35 +93,35 @@ export const SuperJackpot: React.FC = () => {
         )}
 
         {infoTab === 'star' && (
-          <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs text-xs space-y-2">
-            <div className="font-black text-slate-900">Recent Super Jackpot Winners</div>
-            <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
-              <span className="font-bold text-slate-700">RAH***88 (WinGo)</span>
-              <span className="font-black text-cyan-700">+৳25,000.00</span>
+          <div className="bg-[#0D0D12] rounded-2xl p-4 border border-white/[0.09] shadow-xs text-xs space-y-2">
+            <div className="font-black text-zinc-100">Recent Super Jackpot Winners</div>
+            <div className="flex items-center justify-between py-1.5 border-b border-white/[0.06]">
+              <span className="font-bold text-zinc-300">RAH***88 (WinGo)</span>
+              <span className="font-black text-violet-400">+৳25,000.00</span>
             </div>
-            <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
-              <span className="font-bold text-slate-700">TAN***41 (Aviator 124x)</span>
-              <span className="font-black text-cyan-700">+৳18,500.00</span>
+            <div className="flex items-center justify-between py-1.5 border-b border-white/[0.06]">
+              <span className="font-bold text-zinc-300">TAN***41 (Aviator 124x)</span>
+              <span className="font-black text-violet-400">+৳18,500.00</span>
             </div>
             <div className="flex items-center justify-between py-1.5">
-              <span className="font-bold text-slate-700">FAI***09 (Mines 777)</span>
-              <span className="font-black text-cyan-700">+৳12,000.00</span>
+              <span className="font-bold text-zinc-300">FAI***09 (Mines 777)</span>
+              <span className="font-black text-violet-400">+৳12,000.00</span>
             </div>
           </div>
         )}
 
         {/* Empty State Card */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center shadow-xs space-y-3">
+        <div className="bg-[#0D0D12] rounded-2xl border border-white/[0.09] p-8 text-center shadow-xs space-y-3">
           <div className="w-28 h-24 mx-auto flex items-center justify-center opacity-80">
             <svg width="110" height="90" viewBox="0 0 110 90" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M18 70C18 52 38 40 58 44C78 48 92 60 94 74H18V70Z" fill="#ECFEFF" />
+              <path d="M18 70C18 52 38 40 58 44C78 48 92 60 94 74H18V70Z" fill="#F4F5FA" />
               <rect x="34" y="16" width="40" height="50" rx="6" fill="#E2E8F0" />
               <path d="M40 28H66M40 38H62M40 48H54" stroke="#94A3B8" strokeWidth="3.5" strokeLinecap="round" />
               <path d="M22 66L28 52L34 66H22Z" fill="#CBD5E1" />
               <path d="M80 66L86 48L92 66H80Z" fill="#CBD5E1" />
             </svg>
           </div>
-          <p className="text-xs font-semibold text-slate-500">
+          <p className="text-xs font-semibold text-zinc-400">
             You don&apos;t have a big jackpot yet, let&apos;s bet
           </p>
         </div>
@@ -130,7 +132,7 @@ export const SuperJackpot: React.FC = () => {
             setActiveTab('wingo');
             window.location.hash = '#/wingo';
           }}
-          className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-sm shadow-sm active:scale-98 transition-all"
+          className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-sm shadow-sm active:scale-98 transition-all"
         >
           Go bet
         </button>

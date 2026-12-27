@@ -15,8 +15,6 @@ export const Login: React.FC<LoginProps> = ({ onOpenLanguage }) => {
   const {
     user,
     login,
-    sendSupportMessage,
-    requestPasswordRecovery,
     setActiveTab,
     goBack,
     language,
@@ -40,44 +38,6 @@ export const Login: React.FC<LoginProps> = ({ onOpenLanguage }) => {
   const [pendingTarget, setPendingTarget] = useState<string | null>(null);
   const [showEventRewards, setShowEventRewards] = useState<boolean>(!user.isLoggedIn);
   const [banAlert, setBanAlert] = useState<string | null>(null);
-
-  const handleForgotPasswordToMentor = () => {
-    let chatUserId = user.isLoggedIn && user.id ? user.id : '';
-    if (!chatUserId) {
-      try {
-        const existing = localStorage.getItem('ewi777_guest_chat_id');
-        chatUserId =
-          existing && existing.startsWith('guest_rec_')
-            ? existing
-            : `guest_rec_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
-        localStorage.setItem('ewi777_guest_chat_id', chatUserId);
-      } catch {
-        chatUserId = `guest_rec_${Date.now().toString(36)}`;
-      }
-    }
-    const targetInput =
-      authMode === 'phone'
-        ? phoneNumber.trim()
-          ? `${countryCode}${phoneNumber.trim().replace(/^0+/, '')}`
-          : ''
-        : email.trim();
-    const label = targetInput || 'Not entered yet';
-    if (targetInput && authMode === 'phone') {
-      requestPasswordRecovery(targetInput, 'Auto forgot-password request sent from Login page').catch(() => {});
-    }
-    sendSupportMessage({
-      userId: chatUserId,
-      userUid: user.isLoggedIn && user.uid ? user.uid : chatUserId,
-      userNickname: user.isLoggedIn ? user.nickname || user.phone || 'Member' : targetInput || 'Forgot Password User',
-      userPhone: targetInput || user.phone || 'Guest',
-      sender: 'user',
-      channel: 'mentor_chat',
-      category: 'account_password',
-      text: `Forgot Password Request — Account: ${label}. Please help recover/reset my login password.`
-    }).catch(() => {});
-    showToast('Forgot password request sent to Mentor!');
-    setActiveTab('live-chat', '#/live-chat?channel=mentor');
-  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -139,9 +99,9 @@ export const Login: React.FC<LoginProps> = ({ onOpenLanguage }) => {
   const activeBanText = banAlert || banNotice;
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col pb-24">
-      {/* Light Cyan-Teal Gradient Header */}
-      <div className="bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white pt-3 pb-8 px-4 rounded-b-[2rem] shadow-md">
+    <div className="min-h-screen bg-[#050507] flex flex-col pb-24">
+      {/* Matte Black & Royal Amethyst Header */}
+      <div className="bg-gradient-to-br from-[#08080C] via-[#0F0C18] to-[#1A1130] text-white pt-3 pb-8 px-4 rounded-b-2xl border-b border-violet-500/25">
         <div className="relative flex items-center justify-between min-h-[62px] mb-4">
           {user.isLoggedIn ? (
             <button
@@ -185,38 +145,38 @@ export const Login: React.FC<LoginProps> = ({ onOpenLanguage }) => {
 
       {/* Main Card Content */}
       <div className="px-4 -mt-3">
-        <div className="bg-white rounded-3xl p-5 shadow-xs border border-cyan-100">
+        <div className="bg-[#0D0D12] rounded-3xl p-5 shadow-xs border border-violet-500/20">
           {activeBanText && (
-            <div className="mb-4 p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 space-y-1.5 shadow-2xs">
+            <div className="mb-4 p-3.5 rounded-2xl bg-rose-500/12 border border-rose-500/30 text-rose-400 space-y-1.5 shadow-2xs">
               <div className="flex items-start gap-2 text-xs font-black">
-                <Ban className="w-4 h-4 text-rose-600 flex-shrink-0 mt-0.5" />
+                <Ban className="w-4 h-4 text-rose-400 flex-shrink-0 mt-0.5" />
                 <span>{activeBanText}</span>
               </div>
-              <p className="text-[11px] font-semibold text-rose-600 pl-6">
+              <p className="text-[11px] font-semibold text-rose-400 pl-6">
                 এই অ্যাকাউন্টটি অ্যাডমিনিস্ট্রেটর দ্বারা ব্যান করা হয়েছে। লগইন করা যাবে না।
               </p>
             </div>
           )}
 
           {/* Tabs: Phone Number vs Email */}
-          <div className="grid grid-cols-2 border-b border-slate-100 mb-6">
+          <div className="grid grid-cols-2 border-b border-white/[0.06] mb-6">
             <button
               type="button"
               onClick={() => setAuthMode('phone')}
               className={`pb-3 flex flex-col items-center gap-1 text-sm font-bold relative transition-colors ${
-                authMode === 'phone' ? 'text-cyan-700' : 'text-slate-400 hover:text-slate-600'
+                authMode === 'phone' ? 'text-violet-400' : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
               <div
                 className={`w-7 h-7 rounded-lg flex items-center justify-center ${
-                  authMode === 'phone' ? 'bg-cyan-50 text-cyan-600' : 'text-slate-400'
+                  authMode === 'phone' ? 'bg-violet-500/12 text-violet-400' : 'text-zinc-400'
                 }`}
               >
                 <Smartphone className="w-4 h-4 stroke-[2.5]" />
               </div>
               <span>{getTranslation(language, 'phoneNumber')}</span>
               {authMode === 'phone' && (
-                <div className="absolute bottom-0 left-4 right-4 h-0.5 bg-cyan-600 rounded-full" />
+                <div className="absolute bottom-0 left-4 right-4 h-0.5 bg-violet-600 rounded-full" />
               )}
             </button>
 
@@ -224,19 +184,19 @@ export const Login: React.FC<LoginProps> = ({ onOpenLanguage }) => {
               type="button"
               onClick={() => setAuthMode('email')}
               className={`pb-3 flex flex-col items-center gap-1 text-sm font-bold relative transition-colors ${
-                authMode === 'email' ? 'text-cyan-700' : 'text-slate-400 hover:text-slate-600'
+                authMode === 'email' ? 'text-violet-400' : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
               <div
                 className={`w-7 h-7 rounded-lg flex items-center justify-center ${
-                  authMode === 'email' ? 'bg-cyan-50 text-cyan-600' : 'text-slate-400'
+                  authMode === 'email' ? 'bg-violet-500/12 text-violet-400' : 'text-zinc-400'
                 }`}
               >
                 <Mail className="w-4 h-4 stroke-[2.5]" />
               </div>
               <span>{getTranslation(language, 'email')}</span>
               {authMode === 'email' && (
-                <div className="absolute bottom-0 left-4 right-4 h-0.5 bg-cyan-600 rounded-full" />
+                <div className="absolute bottom-0 left-4 right-4 h-0.5 bg-violet-600 rounded-full" />
               )}
             </button>
           </div>
@@ -244,8 +204,8 @@ export const Login: React.FC<LoginProps> = ({ onOpenLanguage }) => {
           <form onSubmit={handleSubmit} className="space-y-4">
             {authMode === 'phone' ? (
               <div>
-                <label className="flex items-center gap-2 text-xs font-bold text-slate-700 mb-2">
-                  <div className="w-5 h-5 rounded bg-cyan-50 text-cyan-600 flex items-center justify-center">
+                <label className="flex items-center gap-2 text-xs font-bold text-zinc-300 mb-2">
+                  <div className="w-5 h-5 rounded bg-violet-500/12 text-violet-400 flex items-center justify-center">
                     <Smartphone className="w-3.5 h-3.5 stroke-[2.5]" />
                   </div>
                   <span>{getTranslation(language, 'phoneNumber')}</span>
@@ -255,16 +215,16 @@ export const Login: React.FC<LoginProps> = ({ onOpenLanguage }) => {
                     <button
                       type="button"
                       onClick={() => setShowCountryMenu((v) => !v)}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2.5 text-xs font-bold text-slate-800 flex items-center justify-between gap-1.5 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                      className="w-full bg-[#111117] border border-white/[0.09] rounded-xl px-2.5 py-2.5 text-xs font-bold text-zinc-100 flex items-center justify-between gap-1.5 focus:outline-none focus:ring-1 focus:ring-violet-500"
                     >
                       <span className="flex items-center gap-1.5">
                         <LanguageFlagBadge code={countryCode === '+880' ? 'bd' : 'pk'} />
                         <span className="font-mono font-black">{countryCode}</span>
                       </span>
-                      <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                      <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
                     </button>
                     {showCountryMenu && (
-                      <div className="absolute left-0 top-full mt-1 w-full bg-white border border-slate-200 rounded-xl shadow-lg z-20 overflow-hidden">
+                      <div className="absolute left-0 top-full mt-1 w-full bg-[#0D0D12] border border-white/[0.09] rounded-xl shadow-lg z-20 overflow-hidden">
                         {[
                           { code: '+880', flag: 'bd' as const },
                           { code: '+92', flag: 'pk' as const }
@@ -277,8 +237,8 @@ export const Login: React.FC<LoginProps> = ({ onOpenLanguage }) => {
                               setPhoneNumber('');
                               setShowCountryMenu(false);
                             }}
-                            className={`w-full px-2.5 py-2 text-xs font-black flex items-center gap-2 hover:bg-cyan-50 ${
-                              countryCode === opt.code ? 'bg-cyan-50 text-cyan-800' : 'text-slate-700'
+                            className={`w-full px-2.5 py-2 text-xs font-black flex items-center gap-2 hover:bg-violet-500/18 ${
+                              countryCode === opt.code ? 'bg-violet-500/12 text-violet-400' : 'text-zinc-300'
                             }`}
                           >
                             <LanguageFlagBadge code={opt.flag} />
@@ -306,15 +266,15 @@ export const Login: React.FC<LoginProps> = ({ onOpenLanguage }) => {
                       setPhoneNumber(val);
                     }}
                     placeholder={countryCode === '+880' ? '1XXXXXXXXX' : '3XXXXXXXXX'}
-                    className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                    className="flex-1 bg-[#111117] border border-white/[0.09] rounded-xl px-3 py-3 text-xs font-medium text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
                     required
                   />
                 </div>
               </div>
             ) : (
               <div>
-                <label className="flex items-center gap-2 text-xs font-bold text-slate-700 mb-2">
-                  <div className="w-5 h-5 rounded bg-cyan-50 text-cyan-600 flex items-center justify-center">
+                <label className="flex items-center gap-2 text-xs font-bold text-zinc-300 mb-2">
+                  <div className="w-5 h-5 rounded bg-violet-500/12 text-violet-400 flex items-center justify-center">
                     <Mail className="w-3.5 h-3.5 stroke-[2.5]" />
                   </div>
                   <span>{getTranslation(language, 'email')}</span>
@@ -324,15 +284,15 @@ export const Login: React.FC<LoginProps> = ({ onOpenLanguage }) => {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder={getTranslation(language, 'pleaseEnterEmail')}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                  className="w-full bg-[#111117] border border-white/[0.09] rounded-xl px-3 py-3 text-xs font-medium text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
                   required
                 />
               </div>
             )}
 
             <div>
-              <label className="flex items-center gap-2 text-xs font-bold text-slate-700 mb-2">
-                <div className="w-5 h-5 rounded bg-cyan-50 text-cyan-600 flex items-center justify-center">
+              <label className="flex items-center gap-2 text-xs font-bold text-zinc-300 mb-2">
+                <div className="w-5 h-5 rounded bg-violet-500/12 text-violet-400 flex items-center justify-center">
                   <Lock className="w-3.5 h-3.5 stroke-[2.5]" />
                 </div>
                 <span>{getTranslation(language, 'password')}</span>
@@ -343,13 +303,13 @@ export const Login: React.FC<LoginProps> = ({ onOpenLanguage }) => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={getTranslation(language, 'pleaseEnterPassword')}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 pr-10 text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                  className="w-full bg-[#111117] border border-white/[0.09] rounded-xl px-3 py-3 pr-10 text-xs font-medium text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
                   required
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-slate-600"
+                  className="absolute inset-y-0 right-3 flex items-center text-zinc-400 hover:text-zinc-200"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -361,20 +321,22 @@ export const Login: React.FC<LoginProps> = ({ onOpenLanguage }) => {
                 <div
                   onClick={() => setRememberPassword(!rememberPassword)}
                   className={`w-4 h-4 rounded-full flex items-center justify-center transition-colors ${
-                    rememberPassword ? 'bg-cyan-600 text-white' : 'border border-slate-300'
+                    rememberPassword ? 'bg-violet-600 text-white' : 'border border-white/[0.14]'
                   }`}
                 >
                   {rememberPassword && <Check className="w-3 h-3 stroke-[3]" />}
                 </div>
-                <span className="text-slate-600 font-medium">
+                <span className="text-zinc-400 font-medium">
                   {getTranslation(language, 'rememberPassword')}
                 </span>
               </label>
 
               <button
                 type="button"
-                onClick={handleForgotPasswordToMentor}
-                className="text-cyan-700 font-semibold hover:underline"
+                onClick={() => {
+                  setActiveTab('forgot-password', '#/forgot-password');
+                }}
+                className="text-violet-400 font-semibold hover:underline"
               >
                 {getTranslation(language, 'forgotPassword')}
               </button>
@@ -384,7 +346,7 @@ export const Login: React.FC<LoginProps> = ({ onOpenLanguage }) => {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-bold text-sm shadow-md active:scale-98 transition-all hover:brightness-105 tracking-wide disabled:opacity-60"
+                className="w-full py-3.5 rounded-xl dw-btn-primary text-white font-semibold text-sm active:scale-[0.98] transition-all tracking-wide disabled:opacity-60"
               >
                 {isSubmitting ? getTranslation(language, 'loggingIn') : getTranslation(language, 'login')}
               </button>
@@ -395,7 +357,7 @@ export const Login: React.FC<LoginProps> = ({ onOpenLanguage }) => {
                   setActiveTab('register');
                   window.location.hash = '#/registration';
                 }}
-                className="w-full py-3.5 rounded-full border border-cyan-300 text-cyan-700 font-bold text-sm hover:bg-cyan-50 active:scale-98 transition-all"
+                className="w-full py-3.5 rounded-xl dw-btn-obsidian font-semibold text-sm active:scale-[0.98] transition-all"
               >
                 {getTranslation(language, 'register')}
               </button>

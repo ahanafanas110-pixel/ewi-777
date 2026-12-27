@@ -92,12 +92,12 @@ const K3TotalBall: React.FC<{ num: number; active?: boolean }> = ({ num, active 
     <div
       className={`relative w-12 h-12 rounded-full inline-flex items-center justify-center select-none overflow-hidden transition-transform ${
         active
-          ? 'ring-2 ring-[#0891B2] ring-offset-2 scale-105 shadow-[0_6px_14px_rgba(8,145,178,0.3)]'
+          ? 'ring-2 ring-[#13131C] ring-offset-2 scale-105 shadow-[0_6px_14px_rgba(28, 36, 62,0.3)]'
           : 'shadow-[0_4px_10px_rgba(15,23,42,0.16)]'
       }`}
       style={{ background: rimBackground }}
     >
-      <span className="pointer-events-none absolute top-[1px] left-1/2 -translate-x-1/2 w-[34%] h-[12%] rounded-full bg-white/80" />
+      <span className="pointer-events-none absolute top-[1px] left-1/2 -translate-x-1/2 w-[34%] h-[12%] rounded-full bg-[#0E0E15]/85" />
       <span className="pointer-events-none absolute bottom-[1px] left-1/2 -translate-x-1/2 w-[34%] h-[11%] rounded-full bg-white/45" />
       <span className="pointer-events-none absolute left-[1px] top-1/2 -translate-y-1/2 w-[11%] h-[32%] rounded-full bg-white/60" />
       <span className="pointer-events-none absolute right-[1px] top-1/2 -translate-y-1/2 w-[11%] h-[32%] rounded-full bg-white/45" />
@@ -594,8 +594,8 @@ export const K3Game: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-24">
-      <div className="bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] px-4 pt-3 pb-8 text-white rounded-b-[2rem] shadow-md">
+    <div className="min-h-screen bg-[#050507] text-zinc-100 pb-24">
+      <div className="bg-gradient-to-r from-[#08080C] via-[#101018] to-[#13131C] px-4 pt-3 pb-8 text-white rounded-b-[2rem] shadow-md">
         <div className="relative flex items-center justify-between min-h-[62px] mb-4">
           <button
             type="button"
@@ -621,7 +621,7 @@ export const K3Game: React.FC = () => {
             >
               <Bell className="w-5 h-5" />
               {unreadNotificationsCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-1 rounded-full bg-cyan-300 text-[#0B2235] text-[9px] font-black flex items-center justify-center">
+                <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-1 rounded-full bg-cyan-300 text-white text-[9px] font-black flex items-center justify-center">
                   {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
                 </span>
               )}
@@ -632,7 +632,7 @@ export const K3Game: React.FC = () => {
                 window.location.hash = '#/customer-service';
               }}
               aria-label="Customer Service"
-              className="w-7 h-7 rounded-full bg-white flex items-center justify-center shadow-xs"
+              className="w-7 h-7 rounded-full bg-[#0D0D12] flex items-center justify-center shadow-xs"
             >
               <CustomerServiceLogo size={24} />
             </button>
@@ -642,28 +642,28 @@ export const K3Game: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-white rounded-3xl p-5 text-slate-800 shadow-md border border-slate-200">
+        <div className="bg-[#0D0D12] rounded-3xl p-5 text-zinc-100 shadow-md border border-white/[0.09]">
           <div className="flex items-center justify-center gap-2 mb-1">
-            <span className="text-3xl font-black tracking-tight text-slate-900 tabular-nums">
+            <span className="text-3xl font-black tracking-tight text-zinc-100 tabular-nums">
               ৳{Math.max(0, (user.balance || 0) - (user.lockedBalance || 0)).toFixed(2)}
             </span>
             <button
               onClick={() => {
                 syncServerDataNow();
               }}
-              className="text-slate-400 hover:text-[#0891B2] active:rotate-180 transition-transform"
+              className="text-slate-400 hover:text-violet-300 active:rotate-180 transition-transform"
             >
               <RefreshCw className="w-4 h-4" />
             </button>
           </div>
-          <div className="text-center text-xs font-semibold text-slate-500 mb-3">Playable balance</div>
+          <div className="text-center text-xs font-semibold text-zinc-400 mb-3">Playable balance</div>
           <div className="grid grid-cols-2 gap-3">
             <button
               onClick={() => {
                 setActiveTab('wallet');
                 window.location.hash = '#/wallet';
               }}
-              className="py-3 rounded-full bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-extrabold text-sm shadow-xs active:scale-98"
+              className="py-3 rounded-full bg-gradient-to-r from-[#13131C] to-[#21173D] text-white font-extrabold text-sm shadow-xs active:scale-98"
             >
               Withdraw
             </button>
@@ -681,15 +681,15 @@ export const K3Game: React.FC = () => {
       </div>
 
       <div className="px-4 -mt-3 space-y-4">
-        <div className="bg-white rounded-2xl p-1.5 shadow-xs border border-slate-200 grid grid-cols-4 gap-1.5">
+        <div className="bg-[#0D0D12] rounded-2xl p-1.5 shadow-xs border border-white/[0.09] grid grid-cols-4 gap-1.5">
           {(['1m', '3m', '5m', '10m'] as K3Mode[]).map((m) => (
             <button
               key={m}
               onClick={() => setMode(m)}
               className={`py-2 px-1 rounded-xl text-xs font-black text-center transition-all ${
                 mode === m
-                  ? 'bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white shadow-xs'
-                  : 'text-slate-600 hover:bg-cyan-50'
+                  ? 'bg-gradient-to-r from-[#13131C] to-[#21173D] text-white shadow-xs'
+                  : 'text-zinc-400 hover:bg-violet-500/18'
               }`}
             >
               Deshi K3 {m === '1m' ? '1Min' : m === '3m' ? '3Min' : m === '5m' ? '5Min' : '10Min'}
@@ -697,27 +697,27 @@ export const K3Game: React.FC = () => {
           ))}
         </div>
 
-        <div className="bg-white rounded-3xl p-4 shadow-xs border border-slate-200 space-y-3.5 relative overflow-hidden">
+        <div className="bg-[#0D0D12] rounded-3xl p-4 shadow-xs border border-white/[0.09] space-y-3.5 relative overflow-hidden">
           <div className="flex items-start justify-between gap-2">
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-slate-500">Period</span>
+                <span className="text-xs font-semibold text-zinc-400">Period</span>
                 <button
                   onClick={() => setShowRulesModal(true)}
-                  className="px-2.5 py-0.5 rounded-full border border-cyan-300 text-[#0891B2] text-[10px] font-bold flex items-center gap-1 hover:bg-cyan-50 active:scale-95"
+                  className="px-2.5 py-0.5 rounded-full border border-cyan-300 text-violet-300 text-[10px] font-bold flex items-center gap-1 hover:bg-violet-500/18 active:scale-95"
                 >
                   <HelpCircle className="w-3 h-3" />
                   <span>How to play</span>
                 </button>
               </div>
-              <div className="text-lg font-black text-slate-900 tabular-nums tracking-tight mt-1">
+              <div className="text-lg font-black text-zinc-100 tabular-nums tracking-tight mt-1">
                 {currentDisplayPeriod}
               </div>
             </div>
 
             <div className="text-right">
-              <div className="text-[11px] font-semibold text-slate-500 mb-1 flex items-center justify-end gap-1">
-                <Clock className="w-3 h-3 text-[#0891B2]" />
+              <div className="text-[11px] font-semibold text-zinc-400 mb-1 flex items-center justify-end gap-1">
+                <Clock className="w-3 h-3 text-violet-300" />
                 <span>Time remaining</span>
               </div>
               <div className="flex items-center gap-1">
@@ -727,7 +727,7 @@ export const K3Game: React.FC = () => {
                   ) : (
                     <span
                       key={i}
-                      className={`w-6 h-7 rounded-md bg-slate-100 border border-slate-200 font-mono font-black text-base flex items-center justify-center tabular-nums ${
+                      className={`w-6 h-7 rounded-md bg-[#16161F] border border-white/[0.09] font-mono font-black text-base flex items-center justify-center tabular-nums ${
                         isLocked ? 'text-[#F95959] animate-pulse' : 'text-[#F95959]'
                       }`}
                     >
@@ -770,25 +770,25 @@ export const K3Game: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-white rounded-3xl p-4 shadow-xs border border-slate-200 relative overflow-hidden space-y-4">
+        <div className="bg-[#0D0D12] rounded-3xl p-4 shadow-xs border border-white/[0.09] relative overflow-hidden space-y-4">
           {isLocked && (
             <div className="absolute inset-0 z-20 bg-black/55 backdrop-blur-[1.5px] flex flex-col items-center justify-center gap-2">
               <div className="flex items-center gap-3">
-                <div className="w-20 h-28 rounded-2xl bg-white shadow-xl flex items-center justify-center text-6xl font-black text-[#0891B2]">
+                <div className="w-20 h-28 rounded-2xl bg-[#0D0D12] shadow-xl flex items-center justify-center text-6xl font-black text-violet-300">
                   0
                 </div>
-                <div className="w-20 h-28 rounded-2xl bg-white shadow-xl flex items-center justify-center text-6xl font-black text-[#0891B2]">
+                <div className="w-20 h-28 rounded-2xl bg-[#0D0D12] shadow-xl flex items-center justify-center text-6xl font-black text-violet-300">
                   {periodInfo.rem}
                 </div>
               </div>
-              <div className="px-3 py-1 rounded-full bg-black/60 text-cyan-200 text-[11px] font-black flex items-center gap-1">
+              <div className="px-3 py-1 rounded-full bg-black/60 text-violet-300 text-[11px] font-black flex items-center gap-1">
                 <Lock className="w-3 h-3" />
                 <span>Drawing result...</span>
               </div>
             </div>
           )}
 
-          <div className="grid grid-cols-4 gap-1.5 bg-slate-100 p-1 rounded-2xl">
+          <div className="grid grid-cols-4 gap-1.5 bg-[#16161F] p-1 rounded-2xl">
             {(
               [
                 { id: 'total', label: 'Total' },
@@ -802,8 +802,8 @@ export const K3Game: React.FC = () => {
                 onClick={() => setActiveBetTab(t.id)}
                 className={`py-2 rounded-xl text-xs font-extrabold transition-all ${
                   activeBetTab === t.id
-                    ? 'bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white shadow-xs'
-                    : 'text-slate-600 hover:bg-white'
+                    ? 'bg-gradient-to-r from-[#13131C] to-[#21173D] text-white shadow-xs'
+                    : 'text-zinc-400 hover:bg-white/[0.08] hover:text-zinc-200'
                 }`}
               >
                 {t.label}
@@ -822,7 +822,7 @@ export const K3Game: React.FC = () => {
                     className="flex flex-col items-center gap-1 group active:scale-95 transition-transform"
                   >
                     <K3TotalBall num={num} />
-                    <span className="text-[11px] font-bold text-slate-600 tabular-nums group-hover:text-[#0891B2]">
+                    <span className="text-[11px] font-bold text-zinc-400 tabular-nums group-hover:text-violet-300">
                       {K3_TOTAL_MULTIPLIERS[num]}X
                     </span>
                   </button>
@@ -869,9 +869,9 @@ export const K3Game: React.FC = () => {
           {activeBetTab === '2same' && (
             <div className="space-y-4 text-xs">
               <div>
-                <div className="flex items-center gap-1.5 font-bold text-slate-800 mb-2">
+                <div className="flex items-center gap-1.5 font-bold text-zinc-100 mb-2">
                   <span>
-                    2 matching numbers: odds(<span className="text-[#0891B2] tabular-nums">13.83</span>)
+                    2 matching numbers: odds(<span className="text-violet-300 tabular-nums">13.83</span>)
                   </span>
                   <button
                     type="button"
@@ -897,7 +897,7 @@ export const K3Game: React.FC = () => {
                         className={`relative py-3 rounded-xl font-black text-sm tabular-nums transition-all active:scale-95 ${
                           active
                             ? 'bg-gradient-to-b from-[#A855F7] to-[#7E22CE] text-white shadow-sm ring-2 ring-purple-300'
-                            : 'bg-[#F3E8FF] text-[#6B21A8] border border-purple-200 hover:bg-purple-100'
+                            : 'bg-violet-500/15 text-[#6B21A8] border border-violet-500/28 hover:bg-purple-100'
                         }`}
                       >
                         {d}{d}
@@ -908,9 +908,9 @@ export const K3Game: React.FC = () => {
               </div>
 
               <div>
-                <div className="flex items-center gap-1.5 font-bold text-slate-800 mb-2">
+                <div className="flex items-center gap-1.5 font-bold text-zinc-100 mb-2">
                   <span>
-                    A pair of unique numbers: odds(<span className="text-[#0891B2] tabular-nums">69.12</span>)
+                    A pair of unique numbers: odds(<span className="text-violet-300 tabular-nums">69.12</span>)
                   </span>
                   <button
                     type="button"
@@ -937,7 +937,7 @@ export const K3Game: React.FC = () => {
                         className={`py-2.5 rounded-xl font-black text-sm tabular-nums transition-all active:scale-95 ${
                           active
                             ? 'bg-gradient-to-b from-[#FB7185] to-[#E11D48] text-white shadow-sm ring-2 ring-rose-300'
-                            : 'bg-[#FFE4E6] text-[#BE123C] border border-rose-200 hover:bg-rose-100'
+                            : 'bg-rose-500/15 text-[#BE123C] border border-rose-500/30 hover:bg-rose-100'
                         }`}
                       >
                         {d}{d}
@@ -961,7 +961,7 @@ export const K3Game: React.FC = () => {
                         className={`py-2.5 rounded-xl font-black text-sm tabular-nums transition-all active:scale-95 ${
                           active
                             ? 'bg-gradient-to-b from-[#10B981] to-[#059669] text-white shadow-sm ring-2 ring-emerald-300'
-                            : 'bg-[#D1FAE5] text-[#047857] border border-emerald-200 hover:bg-emerald-100'
+                            : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25'
                         }`}
                       >
                         {d}
@@ -976,9 +976,9 @@ export const K3Game: React.FC = () => {
           {activeBetTab === '3same' && (
             <div className="space-y-4 text-xs">
               <div>
-                <div className="flex items-center gap-1.5 font-bold text-slate-800 mb-2">
+                <div className="flex items-center gap-1.5 font-bold text-zinc-100 mb-2">
                   <span>
-                    3 of the same number: odds(<span className="text-[#0891B2] tabular-nums">207.36</span>)
+                    3 of the same number: odds(<span className="text-violet-300 tabular-nums">207.36</span>)
                   </span>
                   <button
                     type="button"
@@ -1004,7 +1004,7 @@ export const K3Game: React.FC = () => {
                         className={`py-3 rounded-xl font-black text-[13px] tabular-nums transition-all active:scale-95 ${
                           active
                             ? 'bg-gradient-to-b from-[#A855F7] to-[#7E22CE] text-white shadow-sm ring-2 ring-purple-300'
-                            : 'bg-[#F3E8FF] text-[#6B21A8] border border-purple-200 hover:bg-purple-100'
+                            : 'bg-violet-500/15 text-[#6B21A8] border border-violet-500/28 hover:bg-purple-100'
                         }`}
                       >
                         {d}{d}{d}
@@ -1015,9 +1015,9 @@ export const K3Game: React.FC = () => {
               </div>
 
               <div>
-                <div className="flex items-center gap-1.5 font-bold text-slate-800 mb-2">
+                <div className="flex items-center gap-1.5 font-bold text-zinc-100 mb-2">
                   <span>
-                    Any 3 of the same number: odds(<span className="text-[#0891B2] tabular-nums">34.56</span>)
+                    Any 3 of the same number: odds(<span className="text-violet-300 tabular-nums">34.56</span>)
                   </span>
                   <button
                     type="button"
@@ -1034,7 +1034,7 @@ export const K3Game: React.FC = () => {
                   className={`w-full py-3 rounded-xl font-black text-xs transition-all active:scale-98 ${
                     selected3Any
                       ? 'bg-gradient-to-r from-[#FB7185] to-[#E11D48] text-white shadow-sm ring-2 ring-rose-300'
-                      : 'bg-[#FFE4E6] text-[#BE123C] border border-rose-200 hover:bg-rose-100'
+                      : 'bg-rose-500/15 text-[#BE123C] border border-rose-500/30 hover:bg-rose-100'
                   }`}
                 >
                   Any 3 of the same number: odds
@@ -1046,9 +1046,9 @@ export const K3Game: React.FC = () => {
           {activeBetTab === 'different' && (
             <div className="space-y-4 text-xs">
               <div>
-                <div className="flex items-center gap-1.5 font-bold text-slate-800 mb-2">
+                <div className="flex items-center gap-1.5 font-bold text-zinc-100 mb-2">
                   <span>
-                    3 different numbers: odds(<span className="text-[#0891B2] tabular-nums">34.56</span>)
+                    3 different numbers: odds(<span className="text-violet-300 tabular-nums">34.56</span>)
                   </span>
                   <button
                     type="button"
@@ -1074,7 +1074,7 @@ export const K3Game: React.FC = () => {
                         className={`py-2.5 rounded-xl font-black text-sm tabular-nums transition-all active:scale-95 ${
                           active
                             ? 'bg-gradient-to-b from-[#A855F7] to-[#7E22CE] text-white shadow-sm ring-2 ring-purple-300'
-                            : 'bg-[#F3E8FF] text-[#6B21A8] border border-purple-200 hover:bg-purple-100'
+                            : 'bg-violet-500/15 text-[#6B21A8] border border-violet-500/28 hover:bg-purple-100'
                         }`}
                       >
                         {d}
@@ -1085,9 +1085,9 @@ export const K3Game: React.FC = () => {
               </div>
 
               <div>
-                <div className="flex items-center gap-1.5 font-bold text-slate-800 mb-2">
+                <div className="flex items-center gap-1.5 font-bold text-zinc-100 mb-2">
                   <span>
-                    3 continuous numbers: odds(<span className="text-[#0891B2] tabular-nums">8.64</span>)
+                    3 continuous numbers: odds(<span className="text-violet-300 tabular-nums">8.64</span>)
                   </span>
                   <button
                     type="button"
@@ -1104,7 +1104,7 @@ export const K3Game: React.FC = () => {
                   className={`w-full py-2.5 rounded-xl font-black text-xs transition-all active:scale-98 ${
                     selectedDiffConsec
                       ? 'bg-gradient-to-r from-[#FB7185] to-[#E11D48] text-white shadow-sm ring-2 ring-rose-300'
-                      : 'bg-[#FFE4E6] text-[#BE123C] border border-rose-200 hover:bg-rose-100'
+                      : 'bg-rose-500/15 text-[#BE123C] border border-rose-500/30 hover:bg-rose-100'
                   }`}
                 >
                   3 continuous numbers
@@ -1112,9 +1112,9 @@ export const K3Game: React.FC = () => {
               </div>
 
               <div>
-                <div className="flex items-center gap-1.5 font-bold text-slate-800 mb-2">
+                <div className="flex items-center gap-1.5 font-bold text-zinc-100 mb-2">
                   <span>
-                    2 different numbers: odds(<span className="text-[#0891B2] tabular-nums">6.91</span>)
+                    2 different numbers: odds(<span className="text-violet-300 tabular-nums">6.91</span>)
                   </span>
                   <button
                     type="button"
@@ -1140,7 +1140,7 @@ export const K3Game: React.FC = () => {
                         className={`py-2.5 rounded-xl font-black text-sm tabular-nums transition-all active:scale-95 ${
                           active
                             ? 'bg-gradient-to-b from-[#A855F7] to-[#7E22CE] text-white shadow-sm ring-2 ring-purple-300'
-                            : 'bg-[#F3E8FF] text-[#6B21A8] border border-purple-200 hover:bg-purple-100'
+                            : 'bg-violet-500/15 text-[#6B21A8] border border-violet-500/28 hover:bg-purple-100'
                         }`}
                       >
                         {d}
@@ -1153,20 +1153,20 @@ export const K3Game: React.FC = () => {
           )}
 
           {activeBetTab !== 'total' && (
-            <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+            <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between gap-2">
               <div className="min-w-0 flex-1">
                 {pendingComboItems.length > 0 ? (
                   <div className="space-y-0.5">
-                    <div className="text-[11px] font-black text-[#0891B2] tabular-nums">
+                    <div className="text-[11px] font-black text-violet-300 tabular-nums">
                       {pendingComboItems.length} {pendingComboItems.length === 1 ? 'bet' : 'bets'} selected
                     </div>
-                    <div className="text-[11px] font-semibold text-slate-600 truncate">
+                    <div className="text-[11px] font-semibold text-zinc-400 truncate">
                       {pendingComboItems.slice(0, 6).map((i) => i.label).join(', ')}
                       {pendingComboItems.length > 6 ? ` +${pendingComboItems.length - 6} more` : ''}
                     </div>
                   </div>
                 ) : (
-                  <span className="text-[11px] font-semibold text-slate-500">
+                  <span className="text-[11px] font-semibold text-zinc-400">
                     Tap numbers above to build your bet
                   </span>
                 )}
@@ -1177,7 +1177,7 @@ export const K3Game: React.FC = () => {
                   <button
                     type="button"
                     onClick={clearCurrentComboSelections}
-                    className="px-3 py-2 rounded-full bg-slate-100 text-slate-700 font-bold text-xs hover:bg-slate-200 active:scale-95"
+                    className="px-3 py-2 rounded-full bg-[#16161F] text-zinc-300 font-bold text-xs hover:bg-white/[0.12] active:scale-95"
                   >
                     Clear
                   </button>
@@ -1186,7 +1186,7 @@ export const K3Game: React.FC = () => {
                   type="button"
                   onClick={handleSubmitComboBet}
                   disabled={isLocked}
-                  className="px-4 py-2 rounded-full bg-gradient-to-r from-[#0891B2] via-[#06B6D4] to-[#0D9488] text-white font-black text-xs shadow-sm active:scale-95 disabled:opacity-50"
+                  className="px-4 py-2 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-xs shadow-sm active:scale-95 disabled:opacity-50"
                 >
                   Bet Now
                 </button>
@@ -1195,7 +1195,7 @@ export const K3Game: React.FC = () => {
           )}
         </div>
 
-        <div className="bg-white rounded-3xl p-4 shadow-xs border border-slate-200">
+        <div className="bg-[#0D0D12] rounded-3xl p-4 shadow-xs border border-white/[0.09]">
           <div className="grid grid-cols-3 gap-2 mb-3">
             {(
               [
@@ -1209,8 +1209,8 @@ export const K3Game: React.FC = () => {
                 onClick={() => setActiveRecordTab(t.id)}
                 className={`py-2 rounded-xl text-xs font-extrabold transition-all ${
                   activeRecordTab === t.id
-                    ? 'bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-600'
+                    ? 'bg-gradient-to-r from-[#13131C] to-[#21173D] text-white shadow-xs'
+                    : 'bg-[#16161F] text-zinc-400'
                 }`}
               >
                 {t.label}
@@ -1222,22 +1222,22 @@ export const K3Game: React.FC = () => {
             <div className="space-y-3">
               <table className="w-full text-xs text-left">
                 <thead>
-                  <tr className="bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white">
+                  <tr className="bg-gradient-to-r from-[#13131C] to-[#21173D] text-white">
                     <th className="py-2 px-2 rounded-l-xl font-bold">Period</th>
                     <th className="py-2 px-1 text-center font-bold">Sum</th>
                     <th className="py-2 px-2 rounded-r-xl text-right font-bold">Results</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-white/[0.06]">
                   {pagedHistory.map((row) => (
-                    <tr key={row.periodNumber} className="hover:bg-cyan-50/40">
-                      <td className="py-2.5 px-2 font-mono text-[11px] font-bold text-slate-700">
+                    <tr key={row.periodNumber} className="hover:bg-violet-500/15">
+                      <td className="py-2.5 px-2 font-mono text-[11px] font-bold text-zinc-300">
                         {row.periodNumber}
                       </td>
-                      <td className="py-2.5 px-1 text-center text-[11px] font-bold text-slate-700">
-                        <span className="font-black text-slate-900 mr-1">{row.sum}</span>
+                      <td className="py-2.5 px-1 text-center text-[11px] font-bold text-zinc-300">
+                        <span className="font-black text-zinc-100 mr-1">{row.sum}</span>
                         <span className={row.size === 'Big' ? 'text-[#F97316]' : 'text-[#3B82F6]'}>{row.size}</span>{' '}
-                        <span className={row.parity === 'Even' ? 'text-emerald-600' : 'text-indigo-600'}>{row.parity}</span>
+                        <span className={row.parity === 'Even' ? 'text-emerald-400' : 'text-indigo-600'}>{row.parity}</span>
                       </td>
                       <td className="py-2.5 px-2">
                         <div className="flex items-center justify-end gap-1">
@@ -1255,17 +1255,17 @@ export const K3Game: React.FC = () => {
                 <button
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                   disabled={page === 1}
-                  className="p-1.5 rounded-lg bg-cyan-50 text-[#0891B2] disabled:opacity-40"
+                  className="p-1.5 rounded-lg bg-violet-500/12 text-violet-300 disabled:opacity-40"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
-                <span className="text-xs font-extrabold text-slate-600">
+                <span className="text-xs font-extrabold text-zinc-400">
                   {page}/{totalPages}
                 </span>
                 <button
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                   disabled={page === totalPages}
-                  className="p-1.5 rounded-lg bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white disabled:opacity-40"
+                  className="p-1.5 rounded-lg bg-gradient-to-r from-[#13131C] to-[#21173D] text-white disabled:opacity-40"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -1282,15 +1282,15 @@ export const K3Game: React.FC = () => {
                 return (
                   <div
                     key={row.periodNumber}
-                    className="flex items-center justify-between text-[11px] py-2 border-b border-slate-100 last:border-0"
+                    className="flex items-center justify-between text-[11px] py-2 border-b border-white/[0.06] last:border-0"
                   >
-                    <span className="font-mono font-bold text-slate-700">{row.periodNumber}</span>
+                    <span className="font-mono font-bold text-zinc-300">{row.periodNumber}</span>
                     <div className="flex items-center gap-1">
                       {row.dice.map((d, i) => (
                         <Dice3DSvg key={i} value={d} size={20} />
                       ))}
                     </div>
-                    <span className="text-slate-600 font-semibold">{tag}</span>
+                    <span className="text-zinc-400 font-semibold">{tag}</span>
                   </div>
                 );
               })}
@@ -1300,7 +1300,7 @@ export const K3Game: React.FC = () => {
           {activeRecordTab === 'my' && (
             <div className="space-y-2.5">
               {myModeBets.length === 0 ? (
-                <div className="py-10 text-center text-xs text-slate-500">No Deshi K3 bets placed yet.</div>
+                <div className="py-10 text-center text-xs text-zinc-400">No Deshi K3 bets placed yet.</div>
               ) : (
                 myModeBets.slice(0, 30).map((b) => {
                   const matchedRow = history.find((r) => r.periodNumber === b.periodNumber);
@@ -1372,16 +1372,16 @@ export const K3Game: React.FC = () => {
           ? 'from-[#FFA852] to-[#FF9B3D]'
           : isSmallSlip
           ? 'from-[#6BA6FF] to-[#5694F8]'
-          : 'from-[#0B2235] via-[#0E314A] to-[#0891B2]';
-        const activeBg = isBigSlip ? 'bg-[#FFA74F]' : isSmallSlip ? 'bg-[#6BA6FF]' : 'bg-[#0891B2]';
+          : 'from-[#08080C] via-[#101018] to-[#13131C]';
+        const activeBg = isBigSlip ? 'bg-[#FFA74F]' : isSmallSlip ? 'bg-[#6BA6FF]' : 'bg-[#13131C]';
         const btnGrad = isBigSlip
           ? 'from-[#FFA852] to-[#FF9B3D]'
           : isSmallSlip
           ? 'from-[#6BA6FF] to-[#5694F8]'
-          : 'from-[#0891B2] to-[#0D9488]';
+          : 'from-[#13131C] to-[#21173D]';
         return (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-xs">
-          <div className="w-full max-w-md bg-white border-t border-slate-200 rounded-t-3xl p-5 space-y-4 shadow-2xl animate-fade-in">
+          <div className="w-full max-w-md bg-[#0D0D12] border-t border-white/[0.09] rounded-t-3xl p-5 space-y-4 shadow-2xl animate-fade-in">
             <div className={`bg-gradient-to-r ${headerGrad} -mx-5 -mt-5 px-5 py-3.5 rounded-t-3xl text-white flex items-center justify-between gap-2`}>
               <div className="min-w-0">
                 <div className="text-xs font-bold text-white/85">
@@ -1399,7 +1399,7 @@ export const K3Game: React.FC = () => {
               </button>
             </div>
 
-            <div className="flex items-center justify-between text-xs font-bold text-slate-700">
+            <div className="flex items-center justify-between text-xs font-bold text-zinc-300">
               <span>Balance Unit</span>
               <div className="flex gap-1.5">
                 {[1, 10, 100, 1000].map((v) => (
@@ -1408,7 +1408,7 @@ export const K3Game: React.FC = () => {
                     type="button"
                     onClick={() => setBetBaseAmount(v)}
                     className={`px-3 py-1.5 rounded-xl font-black tabular-nums ${
-                      betBaseAmount === v ? `${activeBg} text-white` : 'bg-slate-100 text-slate-700'
+                      betBaseAmount === v ? `${activeBg} text-white` : 'bg-[#16161F] text-zinc-300'
                     }`}
                   >
                     ৳{v}
@@ -1417,13 +1417,13 @@ export const K3Game: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex items-center justify-between text-xs font-bold text-slate-700">
+            <div className="flex items-center justify-between text-xs font-bold text-zinc-300">
               <span>Quantity</span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setBetMultiplier((m) => Math.max(1, m - 1))}
-                  className="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 font-black text-base"
+                  className="w-8 h-8 rounded-xl bg-[#16161F] text-zinc-300 font-black text-base"
                 >
                   -
                 </button>
@@ -1436,7 +1436,7 @@ export const K3Game: React.FC = () => {
                     const val = parseInt(e.target.value, 10);
                     setBetMultiplier(isNaN(val) ? 1 : Math.min(9999, Math.max(1, val)));
                   }}
-                  className="w-16 h-8 rounded-xl border border-slate-200 bg-white text-center font-black text-sm text-slate-900 tabular-nums focus:outline-none focus:border-[#0891B2]"
+                  className="w-16 h-8 rounded-xl border border-white/[0.09] bg-[#0D0D12] text-center font-black text-sm text-zinc-100 tabular-nums focus:outline-none focus:border-[#13131C]"
                 />
                 <button
                   type="button"
@@ -1455,7 +1455,7 @@ export const K3Game: React.FC = () => {
                   type="button"
                   onClick={() => setBetMultiplier(q)}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-black tabular-nums ${
-                    betMultiplier === q ? `${activeBg} text-white` : 'bg-slate-100 text-slate-600'
+                    betMultiplier === q ? `${activeBg} text-white` : 'bg-[#16161F] text-zinc-400'
                   }`}
                 >
                   X{q}
@@ -1467,7 +1467,7 @@ export const K3Game: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setBetSlipItems(null)}
-                className="py-3 rounded-full bg-slate-100 text-slate-600 font-bold text-xs"
+                className="py-3 rounded-full bg-[#16161F] text-zinc-400 font-bold text-xs"
               >
                 Cancel
               </button>
@@ -1490,21 +1490,21 @@ export const K3Game: React.FC = () => {
           onClick={() => setActiveRuleTip(null)}
         >
           <div
-            className="w-full max-w-xs bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-2xl"
+            className="w-full max-w-xs bg-[#0D0D12] border border-white/[0.09] rounded-3xl overflow-hidden shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] px-4 py-3 text-white font-black text-xs flex items-center justify-between">
+            <div className="bg-gradient-to-r from-[#08080C] via-[#101018] to-[#13131C] px-4 py-3 text-white font-black text-xs flex items-center justify-between">
               <span>{activeRuleTip.title}</span>
               <button type="button" onClick={() => setActiveRuleTip(null)} className="p-0.5 rounded-full hover:bg-white/20">
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="p-4 text-xs text-slate-600 leading-relaxed">{activeRuleTip.body}</div>
+            <div className="p-4 text-xs text-zinc-400 leading-relaxed">{activeRuleTip.body}</div>
             <div className="px-4 pb-4">
               <button
                 type="button"
                 onClick={() => setActiveRuleTip(null)}
-                className="w-full py-2 rounded-full bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-black text-xs"
+                className="w-full py-2 rounded-full bg-gradient-to-r from-[#13131C] to-[#21173D] text-white font-black text-xs"
               >
                 Got it
               </button>
@@ -1515,11 +1515,11 @@ export const K3Game: React.FC = () => {
 
       {showRulesModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="w-full max-w-xs bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-2xl">
-            <div className="bg-gradient-to-r from-[#0B2235] via-[#0E314A] to-[#0891B2] p-4 text-white text-center font-black text-sm">
+          <div className="w-full max-w-xs bg-[#0D0D12] border border-white/[0.09] rounded-3xl overflow-hidden shadow-2xl">
+            <div className="bg-gradient-to-r from-[#08080C] via-[#101018] to-[#13131C] p-4 text-white text-center font-black text-sm">
               Deshi K3 Rules
             </div>
-            <div className="p-4 text-xs text-slate-600 space-y-2 leading-relaxed">
+            <div className="p-4 text-xs text-zinc-400 space-y-2 leading-relaxed">
               <p>3 dice roll each round (each 1-6).</p>
               <p><strong>Total:</strong> Predict the exact sum (3-18) up to 207.36X, or Small (3-10) / Big (11-18) / Even / Odd at 2X.</p>
               <p><strong>2 Same:</strong> Bet matching pairs (13.83X) or an exact pair + unique number (69.12X).</p>
@@ -1530,7 +1530,7 @@ export const K3Game: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowRulesModal(false)}
-                className="w-full py-2.5 rounded-full bg-gradient-to-r from-[#0891B2] to-[#0D9488] text-white font-black text-xs"
+                className="w-full py-2.5 rounded-full bg-gradient-to-r from-[#13131C] to-[#21173D] text-white font-black text-xs"
               >
                 Close
               </button>

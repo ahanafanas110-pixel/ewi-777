@@ -366,6 +366,8 @@ export interface DepositRequest {
   amount: number;
   usdAmount?: number;
   usdtBonus?: number;
+  bonusAmount?: number;
+  bonusTurnover?: number;
   senderNumber: string;
   trxId: string;
   status: 'pending' | 'processing' | 'approved' | 'rejected';
@@ -579,6 +581,7 @@ export interface AppNotification {
   type: 'turnover' | 'system' | 'bonus';
   read: boolean;
   time: string;
+  createdAtMs?: number;
 }
 
 export interface WithdrawRequest {
@@ -599,6 +602,9 @@ export interface WithdrawRequest {
   status: 'pending' | 'processing' | 'completed' | 'rejected';
   time: string;
   createdAtMs?: number;
+  rejectedAtMs?: number;
+  urgedAtMs?: number;
+  urgeCount?: number;
   adminNote?: string;
   payoutTrxId?: string;
   userMessage?: string;
