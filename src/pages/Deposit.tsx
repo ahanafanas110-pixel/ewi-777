@@ -13,7 +13,9 @@ import {
   Clock,
   ThumbsUp,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  ChevronRight,
+  X
 } from 'lucide-react';
 import { BkashLogo, NagadLogo } from '../components/PaymentLogos';
 import { getTranslation } from '../utils/i18n';
@@ -42,7 +44,8 @@ export const Deposit: React.FC = () => {
     goBack,
     setHistoryFilterTab,
     language,
-    showToast
+    showToast,
+    syncServerDataNow
   } = useApp();
 
   const isDepositEnabled = adminSettings.depositEnabled !== false;
@@ -59,6 +62,7 @@ export const Deposit: React.FC = () => {
   const [activeCheckoutUrl, setActiveCheckoutUrl] = useState<string | null>(null);
   const [pollingOrderId, setPollingOrderId] = useState<string | null>(null);
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
+  const [isRefreshingBal, setIsRefreshingBal] = useState(false);
 
   const allConfiguredGateways = useMemo<PaymentGatewaySlot[]>(
     () => (Array.isArray(adminSettings.paymentGateways) ? adminSettings.paymentGateways : []).filter((g) => g.active),
@@ -378,64 +382,98 @@ export const Deposit: React.FC = () => {
 
   return (
     <div className="min-h-screen dw-ambient-canvas text-white pb-24">
-      <div className="dw-hero-vault backdrop-blur-md px-4 py-3 flex items-center justify-between sticky top-0 z-30">
+      {/* Sticky Header (Pic 1) */}
+      <div className="bg-[#120D10]/95 backdrop-blur-md border-b border-white/[0.06] px-3 py-2.5 flex items-center justify-between sticky top-0 z-30">
         <button
           type="button"
           onClick={() => goBack('wallet')}
           aria-label="Back"
-          className="relative z-20 p-2 -ml-1.5 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-zinc-300 hover:bg-white/[0.08] hover:text-violet-300 active:scale-95 transition-all cursor-pointer"
+          className="relative z-20 p-2 -ml-1 min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-zinc-100 hover:bg-white/[0.08] active:scale-95 transition-all cursor-pointer"
         >
           <ArrowLeft className="w-5 h-5 stroke-[2.5]" />
         </button>
-        <h2 className="text-base font-bold font-display text-white">
+        <h2 className="text-[17px] font-bold font-display text-white tracking-tight">
           {getTranslation(language, 'deposit')}
         </h2>
-        <button
-          type="button"
-          onClick={() => {
-            setHistoryFilterTab('deposit');
-            setActiveTab('transaction-history', '#/transaction-history');
-          }}
-          className="text-xs font-semibold text-violet-300 hover:text-white whitespace-nowrap transition-colors"
-        >
-          {getTranslation(language, 'myDepositHistory')}
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={goToCustomerCare}
+            aria-label="Customer Service"
+            className="w-9 h-9 rounded-xl flex items-center justify-center text-[#F87171] hover:bg-white/[0.08] active:scale-95 transition-all"
+          >
+            <Headphones className="w-5 h-5 stroke-[2]" />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setHistoryFilterTab('deposit');
+              setActiveTab('transaction-history', '#/transaction-history');
+            }}
+            aria-label="Deposit History"
+            className="w-9 h-9 rounded-xl flex items-center justify-center text-[#F87171] hover:bg-white/[0.08] active:scale-95 transition-all"
+          >
+            <Receipt className="w-5 h-5 stroke-[2]" />
+          </button>
+        </div>
       </div>
 
-      <div className="p-4 space-y-4">
-        {/* Balance Card */}
-        <div className="dw-glass-accent rounded-2xl p-5 text-white relative overflow-hidden">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-12 -right-12 w-40 h-40 rounded-full bg-fuchsia-500/20 blur-3xl"
-          />
-          <div className="relative z-10 flex items-center justify-between text-xs text-zinc-400 font-medium mb-1">
-            <span>{getTranslation(language, 'totalBalance')}</span>
-            <button
-              type="button"
-              onClick={() => {}}
-              className="p-1.5 rounded-lg bg-white/[0.08] border border-white/[0.1] hover:bg-white/[0.14] active:rotate-180 transition-transform"
+      <div className="px-4 pt-3.5 space-y-4">
+        {/* Dual Balance Cards (Pic 1) */}
+        <div className="grid grid-cols-2 gap-3">
+          {/* Cash Balance */}
+          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#23191D] to-[#151114] border border-white/[0.1] px-3.5 py-3.5 min-h-[92px] flex flex-col justify-between shadow-[0_10px_28px_-14px_rgba(0,0,0,0.85)]">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 64 56"
+              className="pointer-events-none absolute -left-2 -bottom-2 w-16 h-14 text-white/[0.08]"
+              fill="currentColor"
             >
-              <RefreshCw className="w-3.5 h-3.5 text-violet-300" />
-            </button>
+              <path d="M10 14h34a6 6 0 0 1 6 6v4H10a4 4 0 0 1 0-8zm-4 12h48a4 4 0 0 1 4 4v18a6 6 0 0 1-6 6H12a6 6 0 0 1-6-6V26zm38 11a4 4 0 1 0 0 8h10v-8H44z" />
+            </svg>
+            <div className="relative z-10 flex items-center justify-center gap-1.5 text-[14px] font-bold text-white">
+              <span className="truncate">Cash Balance</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsRefreshingBal(true);
+                  Promise.resolve(syncServerDataNow?.()).finally(() => {
+                    window.setTimeout(() => setIsRefreshingBal(false), 600);
+                  });
+                }}
+                aria-label="Refresh balance"
+                className="p-0.5 text-zinc-200 hover:text-white active:scale-90 transition-transform flex-shrink-0"
+              >
+                <RefreshCw className={`w-4 h-4 ${isRefreshingBal ? 'animate-spin text-[#FACC15]' : ''}`} />
+              </button>
+            </div>
+            <div className="relative z-10 text-center text-[23px] font-extrabold font-display text-[#EAB308] tracking-tight tabular-nums leading-none mt-2">
+              ৳{user.balance.toLocaleString('en-US', { maximumFractionDigits: 2 })}
+            </div>
           </div>
-          <div className="relative z-10 text-3xl font-bold font-display dw-champagne-text tracking-tight tabular-nums">
-            ৳{user.balance.toFixed(2)}
-          </div>
-          <div className="relative z-10 text-[11px] text-zinc-300 mt-3 flex items-center justify-between gap-2 font-medium">
-            <span className="flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-violet-300" />
-              <span>24/7 Verified Deshi Win Gateway</span>
-            </span>
-            <button
-              type="button"
-              onClick={goToCustomerCare}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg dw-btn-obsidian text-zinc-100 text-[10.5px] font-semibold whitespace-nowrap"
+
+          {/* Withdrawable */}
+          <button
+            type="button"
+            onClick={() => setActiveTab('withdraw', '#/withdraw')}
+            className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#23191D] to-[#151114] border border-white/[0.1] px-3.5 py-3.5 min-h-[92px] flex flex-col justify-between text-center active:scale-[0.98] transition-transform shadow-[0_10px_28px_-14px_rgba(0,0,0,0.85)]"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 64 56"
+              className="pointer-events-none absolute -left-2 -bottom-2 w-16 h-14 text-white/[0.08]"
+              fill="currentColor"
             >
-              <Headphones className="w-3 h-3 text-violet-300" />
-              <span>{getTranslation(language, 'supportCare')}</span>
-            </button>
-          </div>
+              <path d="M12 22h36a4 4 0 0 1 4 4v20a6 6 0 0 1-6 6H12a6 6 0 0 1-6-6V28a6 6 0 0 1 6-6zm18-16l10 10h-6v12h-8V16h-6l10-10z" />
+            </svg>
+            <ChevronRight className="w-4 h-4 text-zinc-200 absolute right-2.5 top-1/2 -translate-y-1/2" />
+            <div className="relative z-10 text-[14px] font-bold text-white">
+              Withdrawable
+            </div>
+            <div className="relative z-10 text-[23px] font-extrabold font-display text-[#EAB308] tracking-tight tabular-nums leading-none mt-2">
+              ৳{Math.max(0, (user.balance || 0) - (user.lockedBalance || 0)).toLocaleString('en-US', { maximumFractionDigits: 2 })}
+            </div>
+          </button>
         </div>
 
         {/* Admin Deposit Off Notice */}
@@ -484,124 +522,126 @@ export const Deposit: React.FC = () => {
           </div>
         )}
 
-        {/* Preset Deposit Amount Grid matching reference with corner bonus pills */}
+        {/* Deposit Amount Input & 4x2 Preset Grid (Pic 1) */}
         <div className="space-y-3">
-          <div className="flex items-center justify-between gap-2 px-0.5">
-            <div className="text-[14px] font-bold text-zinc-100 tabular-nums">
-              Get{' '}
-              <span className="text-amber-400">
-                ৳{effectiveBdtBase.toLocaleString()}
-              </span>{' '}
-              + Bonus{' '}
-              <span className="text-amber-400">
-                ৳{autoBonusBdt.toLocaleString()}
-              </span>
-            </div>
-            <span className="text-[10.5px] font-semibold text-purple-300/90 whitespace-nowrap">
-              {isUsdt ? `$${minLimit}-$${maxLimit}` : `৳${minLimit.toLocaleString()}-৳${maxLimit.toLocaleString()}`}
+          <div className="text-[14px] font-bold text-white tabular-nums px-0.5">
+            Deposit amount:{' '}
+            <span className="font-semibold text-zinc-100">
+              Min: {isUsdt ? `$${minLimit.toLocaleString()}` : `৳${minLimit.toLocaleString()}`}{' '}
+              Max: {isUsdt ? `$${maxLimit.toLocaleString()}` : `৳${maxLimit.toLocaleString()}`}
+            </span>
+          </div>
+
+          {/* Primary Amount Input with Clear X Button */}
+          <div className="relative flex items-center rounded-xl bg-[#161215] border border-white/[0.16] focus-within:border-[#EF4444]/80 px-3.5 h-[50px] transition-colors">
+            <span className="text-[17px] font-bold text-white pr-3 mr-3 border-r border-white/[0.2] select-none leading-none">
+              {isUsdt ? '$' : '৳'}
+            </span>
+            {isUsdt ? (
+              <input
+                type="number"
+                min={minLimit}
+                max={maxLimit}
+                step="any"
+                value={usdAmount || ''}
+                onChange={(e) => setUsdAmount(Number(e.target.value) || 0)}
+                className="flex-1 bg-transparent text-[16px] font-bold text-[#EAB308] placeholder-zinc-500 tabular-nums focus:outline-none min-w-0"
+                placeholder="Enter USDT amount"
+              />
+            ) : (
+              <input
+                type="number"
+                min={minLimit}
+                max={maxLimit}
+                value={amount || ''}
+                onChange={(e) => setAmount(Number(e.target.value) || 0)}
+                className="flex-1 bg-transparent text-[16px] font-bold text-[#EAB308] placeholder-zinc-500 tabular-nums focus:outline-none min-w-0"
+                placeholder={`Min ৳${minLimit}`}
+              />
+            )}
+            <button
+              type="button"
+              onClick={() => (isUsdt ? setUsdAmount(0) : setAmount(0))}
+              aria-label="Clear amount"
+              className="w-6 h-6 rounded-full border border-white/30 text-zinc-300 hover:text-white hover:border-white/60 flex items-center justify-center flex-shrink-0 ml-2 active:scale-90 transition-all"
+            >
+              <X className="w-3.5 h-3.5 stroke-[2.2]" />
+            </button>
+          </div>
+
+          <div className="text-[13.5px] font-semibold text-zinc-100 tabular-nums px-0.5">
+            Get{' '}
+            <span className="text-[#EAB308] font-bold">
+              ৳{effectiveBdtBase.toLocaleString()}
+            </span>{' '}
+            + Bonus{' '}
+            <span className="text-[#EAB308] font-bold">
+              ৳{autoBonusBdt.toLocaleString()}
             </span>
           </div>
 
           {isUsdt ? (
-            <>
-              <div className="grid grid-cols-4 gap-2">
-                {USDT_USD_PRESETS.map((usd) => {
-                  const active = usdAmount === usd;
-                  const bdtEq = +(usd * usdtRateBdt).toFixed(0);
-                  const bAmt = getDepositBonusForBdt(bdtEq);
-                  return (
-                    <button
-                      key={usd}
-                      type="button"
-                      onClick={() => setUsdAmount(usd)}
-                      className={`relative py-3 rounded-xl font-extrabold text-[13px] transition-all active:scale-95 tabular-nums ${
-                        active
-                          ? 'bg-gradient-to-br from-[#F87171] to-[#EF4444] text-white shadow-[0_6px_18px_rgba(239,68,68,0.45)]'
-                          : 'bg-[#1D1C24] text-zinc-300 hover:bg-[#252430]'
-                      }`}
-                    >
-                      {bAmt > 0 && (
-                        <span
-                          className={`absolute -top-0.5 -right-0.5 px-1.5 py-0.5 rounded-bl-lg rounded-tr-xl text-[9px] font-black leading-none ${
-                            active
-                              ? 'bg-[#FACC15] text-[#1A1625]'
-                              : 'bg-gradient-to-r from-[#EF4444] to-[#EF4444] text-white'
-                          }`}
-                        >
-                          +2%
-                        </span>
-                      )}
-                      ${usd.toLocaleString()}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="relative pt-0.5">
-                <span className="absolute inset-y-0 left-3.5 top-0.5 flex items-center text-purple-400 font-black text-base">
-                  $
-                </span>
-                <input
-                  type="number"
-                  min={minLimit}
-                  max={maxLimit}
-                  step="any"
-                  value={usdAmount || ''}
-                  onChange={(e) => setUsdAmount(Number(e.target.value) || 0)}
-                  className="w-full bg-[#15141C] border border-purple-500/25 rounded-xl pl-9 pr-16 py-2.5 text-sm font-black text-white tabular-nums focus:outline-none focus:border-purple-400/70"
-                  placeholder="Enter USDT amount"
-                />
-                <span className="absolute inset-y-0 right-3.5 top-0.5 flex items-center text-[11px] font-black text-zinc-400">
-                  USDT
-                </span>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="grid grid-cols-4 gap-2">
-                {BDT_DEPOSIT_PRESETS.map((preset) => {
-                  const active = amount === preset.amount;
-                  return (
-                    <button
-                      key={preset.amount}
-                      type="button"
-                      onClick={() => setAmount(preset.amount)}
-                      className={`relative py-3 px-1 rounded-xl font-extrabold text-[13.5px] transition-all active:scale-95 tabular-nums overflow-hidden ${
-                        active
-                          ? 'bg-gradient-to-br from-[#F87171] to-[#EF4444] text-white shadow-[0_6px_20px_rgba(239,68,68,0.48)]'
-                          : 'bg-[#1C1B22] text-zinc-400 hover:text-zinc-100 hover:bg-[#252430]'
-                      }`}
-                    >
+            <div className="grid grid-cols-4 gap-2">
+              {USDT_USD_PRESETS.map((usd) => {
+                const active = usdAmount === usd;
+                const bdtEq = +(usd * usdtRateBdt).toFixed(0);
+                const bAmt = getDepositBonusForBdt(bdtEq);
+                return (
+                  <button
+                    key={usd}
+                    type="button"
+                    onClick={() => setUsdAmount(usd)}
+                    className={`relative py-3 rounded-xl font-extrabold text-[13px] transition-all active:scale-95 tabular-nums overflow-hidden ${
+                      active
+                        ? 'bg-gradient-to-br from-[#F87171] via-[#E11D48] to-[#991B1B] text-white shadow-[0_6px_18px_rgba(225,29,72,0.48)]'
+                        : 'bg-[#1D181B] text-zinc-300 hover:bg-[#272024]'
+                    }`}
+                  >
+                    {bAmt > 0 && (
                       <span
-                        className={`absolute top-0 right-0 px-1.5 py-[3px] rounded-bl-lg text-[9.5px] font-black leading-none tabular-nums ${
+                        className={`absolute top-0 right-0 px-1.5 py-[2px] rounded-bl-lg text-[9px] font-black leading-none ${
                           active
-                            ? 'bg-[#FACC15] text-[#1A1625]'
-                            : 'bg-gradient-to-r from-[#B91C1C] to-[#EF4444] text-white'
+                            ? 'bg-[#FACC15] text-[#1A1214]'
+                            : 'bg-gradient-to-r from-[#DC2626] to-[#B91C1C] text-white'
                         }`}
                       >
-                        +{preset.bonus}
+                        +2%
                       </span>
-                      <span className="block pt-1">৳{preset.amount.toLocaleString()}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="relative pt-0.5">
-                <span className="absolute inset-y-0 left-3.5 top-0.5 flex items-center text-purple-400 font-black text-base">
-                  ৳
-                </span>
-                <input
-                  type="number"
-                  min={minLimit}
-                  max={maxLimit}
-                  value={amount || ''}
-                  onChange={(e) => setAmount(Number(e.target.value) || 0)}
-                  className="w-full bg-[#15141C] border border-purple-500/25 rounded-xl pl-9 pr-4 py-2.5 text-sm font-black text-white tabular-nums focus:outline-none focus:border-purple-400/70"
-                  placeholder={`Min ৳${minLimit}`}
-                />
-              </div>
-            </>
+                    )}
+                    <span className="block pt-1">${usd.toLocaleString()}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="grid grid-cols-4 gap-2">
+              {BDT_DEPOSIT_PRESETS.map((preset) => {
+                const active = amount === preset.amount;
+                return (
+                  <button
+                    key={preset.amount}
+                    type="button"
+                    onClick={() => setAmount(preset.amount)}
+                    className={`relative py-3 px-1 rounded-xl font-extrabold text-[13.5px] transition-all active:scale-95 tabular-nums overflow-hidden ${
+                      active
+                        ? 'bg-gradient-to-br from-[#F87171] via-[#E11D48] to-[#991B1B] text-white shadow-[0_6px_20px_rgba(225,29,72,0.48)]'
+                        : 'bg-[#1D181B] text-zinc-400 hover:text-zinc-100 hover:bg-[#272024]'
+                    }`}
+                  >
+                    <span
+                      className={`absolute top-0 right-0 px-1.5 py-[3px] rounded-bl-lg text-[9.5px] font-black leading-none tabular-nums ${
+                        active
+                          ? 'bg-[#FACC15] text-[#1A1214]'
+                          : 'bg-gradient-to-r from-[#DC2626] to-[#B91C1C] text-white'
+                      }`}
+                    >
+                      +{preset.bonus}
+                    </span>
+                    <span className="block pt-1">৳{preset.amount.toLocaleString()}</span>
+                  </button>
+                );
+              })}
+            </div>
           )}
         </div>
 
@@ -637,8 +677,8 @@ export const Deposit: React.FC = () => {
               }}
               className={`relative px-2 py-3 rounded-xl flex items-center justify-center gap-1.5 min-h-[54px] transition-all active:scale-95 overflow-visible ${
                 category === 'ewallet' && selectedEWallet === 'Nagad'
-                  ? 'bg-gradient-to-r from-[#E11D48] via-[#B91C1C] to-[#38BDF8] border border-amber-300 shadow-[0_6px_20px_rgba(220,38,38,0.45)] text-white'
-                  : 'bg-[#1C1B22] border border-white/[0.06] text-zinc-400 hover:border-purple-500/35'
+                  ? 'bg-gradient-to-r from-[#F43F5E] via-[#DC2626] to-[#991B1B] border border-[#FACC15] shadow-[0_6px_22px_rgba(225,29,72,0.5)] text-white'
+                  : 'bg-[#1D181B] border border-white/[0.06] text-zinc-400 hover:border-red-500/35'
               }`}
             >
               {category === 'ewallet' && selectedEWallet === 'Nagad' && (
@@ -649,8 +689,8 @@ export const Deposit: React.FC = () => {
               <span
                 className={`absolute top-0 right-0 px-1.5 py-[2px] rounded-bl-lg rounded-tr-xl text-[9.5px] font-black leading-none ${
                   category === 'ewallet' && selectedEWallet === 'Nagad'
-                    ? 'bg-[#FACC15] text-[#1A1625]'
-                    : 'bg-gradient-to-r from-[#B91C1C] to-[#EF4444] text-white'
+                    ? 'bg-[#FACC15] text-[#1A1214]'
+                    : 'bg-gradient-to-r from-[#DC2626] to-[#B91C1C] text-white'
                 }`}
               >
                 +2%
@@ -675,8 +715,8 @@ export const Deposit: React.FC = () => {
               }}
               className={`relative px-2 py-3 rounded-xl flex items-center justify-center gap-1.5 min-h-[54px] transition-all active:scale-95 overflow-visible ${
                 category === 'ewallet' && selectedEWallet === 'bKash'
-                  ? 'bg-gradient-to-r from-[#E11D48] via-[#B91C1C] to-[#38BDF8] border border-amber-300 shadow-[0_6px_20px_rgba(220,38,38,0.45)] text-white'
-                  : 'bg-[#1C1B22] border border-white/[0.06] text-zinc-400 hover:border-purple-500/35'
+                  ? 'bg-gradient-to-r from-[#F43F5E] via-[#DC2626] to-[#991B1B] border border-[#FACC15] shadow-[0_6px_22px_rgba(225,29,72,0.5)] text-white'
+                  : 'bg-[#1D181B] border border-white/[0.06] text-zinc-400 hover:border-red-500/35'
               }`}
             >
               {category === 'ewallet' && selectedEWallet === 'bKash' && (
@@ -687,8 +727,8 @@ export const Deposit: React.FC = () => {
               <span
                 className={`absolute top-0 right-0 px-1.5 py-[2px] rounded-bl-lg rounded-tr-xl text-[9.5px] font-black leading-none ${
                   category === 'ewallet' && selectedEWallet === 'bKash'
-                    ? 'bg-[#FACC15] text-[#1A1625]'
-                    : 'bg-gradient-to-r from-[#B91C1C] to-[#EF4444] text-white'
+                    ? 'bg-[#FACC15] text-[#1A1214]'
+                    : 'bg-gradient-to-r from-[#DC2626] to-[#B91C1C] text-white'
                 }`}
               >
                 +2%
@@ -710,8 +750,8 @@ export const Deposit: React.FC = () => {
               onClick={() => handleCategorySwitch('usdt')}
               className={`relative px-2 py-3 rounded-xl flex items-center justify-center gap-1.5 min-h-[54px] transition-all active:scale-95 overflow-visible ${
                 category === 'usdt'
-                  ? 'bg-gradient-to-r from-[#E11D48] via-[#B91C1C] to-[#38BDF8] border border-amber-300 shadow-[0_6px_20px_rgba(220,38,38,0.45)] text-white'
-                  : 'bg-[#1C1B22] border border-white/[0.06] text-zinc-400 hover:border-purple-500/35'
+                  ? 'bg-gradient-to-r from-[#F43F5E] via-[#DC2626] to-[#991B1B] border border-[#FACC15] shadow-[0_6px_22px_rgba(225,29,72,0.5)] text-white'
+                  : 'bg-[#1D181B] border border-white/[0.06] text-zinc-400 hover:border-red-500/35'
               }`}
             >
               {category === 'usdt' && (
@@ -722,8 +762,8 @@ export const Deposit: React.FC = () => {
               <span
                 className={`absolute top-0 right-0 px-1.5 py-[2px] rounded-bl-lg rounded-tr-xl text-[9.5px] font-black leading-none ${
                   category === 'usdt'
-                    ? 'bg-[#FACC15] text-[#1A1625]'
-                    : 'bg-gradient-to-r from-[#B91C1C] to-[#EF4444] text-white'
+                    ? 'bg-[#FACC15] text-[#1A1214]'
+                    : 'bg-gradient-to-r from-[#DC2626] to-[#B91C1C] text-white'
                 }`}
               >
                 +2%
@@ -863,26 +903,31 @@ export const Deposit: React.FC = () => {
             </div>
           </div>
 
-          <div className="space-y-1.5 px-0.5">
+          <div className="space-y-2 px-0.5">
             <h3 className="text-[14px] font-bold text-white">Deposit tips:</h3>
-            <p className="text-[12px] text-zinc-300 leading-relaxed">
-              1. Each deposit will be credited within 1–5 minutes with bonus auto-collected.
+            <p className="text-[12.5px] text-zinc-300 leading-relaxed">
+              1. Each deposit will be credited within 1–5 minutes.
             </p>
-            <p className="text-[12px] text-zinc-300 leading-relaxed">
-              2. Bonus funds carry a 10x turnover requirement (deposit principal is 1x).
+            <p className="text-[12.5px] text-zinc-300 leading-relaxed">
+              2. After the payment is successful, please return to the Deshi Win deposit page to check your account balance.
             </p>
-            <p className="text-[12px] text-zinc-300 leading-relaxed">
-              3. After the payment is successful, please return to the app to view your balance.
+            <p className="text-[12.5px] text-zinc-300 leading-relaxed">
+              3. If your deposit does not arrive within 30 minutes, please contact customer service for help.
+            </p>
+
+            <h3 className="text-[14px] font-bold text-white pt-2">Important notes:</h3>
+            <p className="text-[12.5px] text-zinc-300 leading-relaxed">
+              Please do not modify the payment amount. Avoid reusing saved QR codes or payment accounts for multiple payments.
             </p>
           </div>
 
           {isDepositEnabled ? (
-            <div className="space-y-2.5 pt-1">
+            <div className="space-y-2.5 pt-2">
               <button
                 type="button"
                 onClick={handleProceedDeposit}
                 disabled={isCreatingCheckout || (isUsdt && !configuredBinancePayId)}
-                className="w-full py-3.5 min-h-[50px] rounded-full bg-gradient-to-r from-[#EF4444] via-[#FB7185] to-[#991B1B] text-white font-bold text-[15px] shadow-[0_10px_28px_rgba(225,29,72,0.48),inset_0_1px_0_rgba(255,255,255,0.35)] active:scale-[0.98] transition-all hover:brightness-110 disabled:opacity-60"
+                className="w-full py-3.5 min-h-[52px] rounded-full bg-gradient-to-r from-[#EF4444] via-[#F43F5E] to-[#B91C1C] text-white font-bold text-[15.5px] shadow-[0_12px_30px_rgba(225,29,72,0.5),inset_0_1px_0_rgba(255,255,255,0.35)] active:scale-[0.98] transition-all hover:brightness-110 disabled:opacity-60"
               >
                 {isCreatingCheckout ? 'Connecting Channel...' : 'Pay now'}
               </button>

@@ -14,7 +14,8 @@ import {
   Mail,
   BadgeCheck,
   Users,
-  X
+  X,
+  RefreshCw
 } from 'lucide-react';
 import { connectGmailWithPopup } from '../lib/firebase';
 import { getLanguageBadge, getTranslation } from '../utils/i18n';
@@ -59,13 +60,15 @@ export const Account: React.FC<AccountProps> = () => {
     markNotificationsRead,
     verifyUserGmail,
     language,
-    showToast
+    showToast,
+    syncServerDataNow
   } = useApp();
 
   const isAdminPhoneOwner = checkAdminPhoneOwner(user);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [hideBalance, setHideBalance] = useState(false);
+  const [isRefreshingBal, setIsRefreshingBal] = useState(false);
   const [showGuideModal, setShowGuideModal] = useState(false);
   const [showGmailVerifyModal, setShowGmailVerifyModal] = useState(false);
   const [gmailInput, setGmailInput] = useState('');
@@ -426,60 +429,86 @@ export const Account: React.FC<AccountProps> = () => {
       </div>
 
       <div className="px-4 -mt-11 space-y-4">
-        {/* Holding Assets Vault Card */}
-        <div className="dw-glass-accent rounded-2xl p-4 space-y-4 relative overflow-hidden">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <div className="flex items-center gap-1.5 text-xs font-medium text-zinc-400">
-                <span>{getTranslation(language, 'holdingAssetsBdt')}</span>
-                <button
-                  type="button"
-                  onClick={() => setHideBalance((prev) => !prev)}
-                  aria-label="Toggle balance visibility"
-                  className="text-zinc-300 hover:text-white transition-colors"
-                >
-                  {hideBalance ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                </button>
-              </div>
-              <button
-                type="button"
-                onClick={() => go('wallet')}
-                className="mt-1 flex items-center gap-1 text-[30px] font-bold font-display text-white tracking-tight tabular-nums active:scale-98 leading-none"
-              >
-                <span className={hideBalance ? 'text-white' : 'dw-champagne-text'}>
-                  {hideBalance ? '••••••' : `৳${user.balance.toFixed(2)}`}
-                </span>
-                <ChevronRight className="w-5 h-5 text-violet-300" />
-              </button>
-            </div>
-
+        {/* Compact Balance Strip with Deposit & Withdraw Icons (matching Pic 5 in Crimson/Gold UI) */}
+        <div className="dw-glass-accent rounded-2xl px-4 py-3.5 flex items-center justify-between gap-3 relative overflow-hidden">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => go('wallet')}
-              className="px-3 py-1.5 rounded-xl dw-btn-obsidian text-zinc-100 text-[11px] font-semibold flex items-center gap-1"
+              className="flex items-center gap-1.5 text-left active:scale-98 transition-transform min-w-0"
             >
-              <span>{getTranslation(language, 'wallet')}</span>
-              <ChevronRight className="w-3.5 h-3.5 text-violet-300" />
+              <span
+                className={`text-[28px] sm:text-[31px] font-extrabold font-display tracking-tight tabular-nums leading-none truncate ${
+                  hideBalance ? 'text-white' : 'text-[#F87171]'
+                }`}
+              >
+                {hideBalance ? '••••••' : `৳${user.balance.toFixed(2)}`}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setIsRefreshingBal(true);
+                Promise.resolve(syncServerDataNow?.()).finally(() => {
+                  window.setTimeout(() => setIsRefreshingBal(false), 600);
+                });
+              }}
+              aria-label="Refresh balance"
+              className="p-1.5 rounded-full text-zinc-300 hover:text-white hover:bg-white/[0.08] active:scale-90 transition-all flex-shrink-0"
+            >
+              <RefreshCw className={`w-4.5 h-4.5 ${isRefreshingBal ? 'animate-spin text-[#E5C88B]' : ''}`} />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setHideBalance((prev) => !prev)}
+              aria-label="Toggle balance visibility"
+              className="p-1 rounded-full text-zinc-500 hover:text-zinc-200 transition-colors flex-shrink-0"
+            >
+              {hideBalance ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
             </button>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="flex items-center gap-4 flex-shrink-0">
             <button
               type="button"
               onClick={() => go('deposit')}
-              className="py-3 min-h-[46px] rounded-xl dw-btn-obsidian text-violet-200 font-bold text-sm flex items-center justify-center gap-2 whitespace-nowrap"
+              className="flex flex-col items-center gap-1 active:scale-95 transition-transform group"
             >
-              <WalletIcon className="w-4 h-4 stroke-[2]" />
-              <span>{getTranslation(language, 'deposit') || 'Deposit'}</span>
+              <div className="w-10 h-9 flex items-center justify-center">
+                <svg viewBox="0 0 40 36" className="w-9 h-8 drop-shadow-[0_4px_8px_rgba(245,158,11,0.35)]" aria-hidden="true">
+                  <circle cx="20" cy="11" r="8" fill="#FDE047" />
+                  <circle cx="20" cy="11" r="6" fill="#FACC15" opacity="0.7" />
+                  <rect x="4" y="10" width="32" height="22" rx="4.5" fill="#F97316" />
+                  <rect x="4" y="13" width="32" height="19" rx="4.5" fill="#F59E0B" />
+                  <path d="M4 20h10l3.5 3.5-3.5 3.5H4z" fill="#FDE68A" opacity="0.9" />
+                  <path d="M27 19h9v8h-9a4 4 0 0 1 0-8z" fill="#EA580C" />
+                  <circle cx="30" cy="23" r="1.8" fill="#FEF08A" />
+                </svg>
+              </div>
+              <span className="text-[11px] font-semibold text-zinc-200 group-hover:text-white leading-none whitespace-nowrap">
+                {getTranslation(language, 'deposit') || 'Deposit'}
+              </span>
             </button>
 
             <button
               type="button"
               onClick={() => go('withdraw')}
-              className="py-3 min-h-[46px] rounded-xl dw-btn-primary text-white font-bold text-sm flex items-center justify-center gap-2 whitespace-nowrap"
+              className="flex flex-col items-center gap-1 active:scale-95 transition-transform group"
             >
-              <CreditCard className="w-4 h-4 stroke-[2]" />
-              <span>{getTranslation(language, 'withdraw') || 'Withdraw'}</span>
+              <div className="w-10 h-9 flex items-center justify-center">
+                <svg viewBox="0 0 40 36" className="w-9 h-8 drop-shadow-[0_4px_8px_rgba(16,185,129,0.35)]" aria-hidden="true">
+                  <rect x="4" y="12" width="32" height="20" rx="4" fill="#10B981" />
+                  <rect x="4" y="17" width="32" height="5" fill="#047857" />
+                  <rect x="8" y="25" width="7" height="2.6" rx="1.3" fill="#A7F3D0" />
+                  <rect x="17" y="25" width="3.5" height="2.6" rx="1.3" fill="#A7F3D0" />
+                  <path d="M25.5 18V9.5h-4L27.5 3l6 6.5h-4V18z" fill="#6EE7B7" />
+                </svg>
+              </div>
+              <span className="text-[11px] font-semibold text-zinc-200 group-hover:text-white leading-none whitespace-nowrap">
+                {getTranslation(language, 'withdraw') || 'Withdraw'}
+              </span>
             </button>
           </div>
         </div>
@@ -528,30 +557,50 @@ export const Account: React.FC<AccountProps> = () => {
           )}
         </div>
 
-        {/* Standalone Safe Vault Card */}
-        <button
-          type="button"
-          onClick={() => go('safe')}
-          className="w-full dw-glass-accent rounded-2xl p-4 flex items-center justify-between gap-3 text-left classy-card-hover active:scale-[0.99]"
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <PinkSafePlateLogo size={42} />
-            <div className="min-w-0">
-              <div className="text-sm font-bold font-display text-white leading-tight">
-                {getTranslation(language, 'safeVaultMenu') || 'Safe Vault'}
-              </div>
-              <div className="text-[11px] text-zinc-400 mt-0.5 leading-snug">
-                Daily interest 0.1% · Earnings credited regularly
+        {/* Safe Vault & Lucky Vault Quick Pair */}
+        <div className="grid grid-cols-[1fr_auto] gap-2.5 items-stretch">
+          <button
+            type="button"
+            onClick={() => go('safe')}
+            className="dw-glass-accent rounded-2xl px-3.5 py-3.5 flex items-center justify-between gap-2.5 text-left classy-card-hover active:scale-[0.99] min-w-0"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <PinkSafePlateLogo size={40} />
+              <div className="min-w-0">
+                <div className="text-[13.5px] font-bold font-display text-white leading-tight truncate">
+                  {getTranslation(language, 'safeVaultMenu') || 'Safe Vault'}
+                </div>
+                <div className="text-[10.5px] text-zinc-400 mt-0.5 leading-snug truncate">
+                  Daily interest 0.1%
+                </div>
               </div>
             </div>
-          </div>
-          <div className="flex items-center gap-1.5 flex-shrink-0">
-            <span className="text-xs font-bold font-display dw-champagne-text tabular-nums">
-              {hideBalance ? '••••' : `৳${(user.safeBalance || 0).toFixed(2)}`}
+            <div className="flex items-center gap-1 flex-shrink-0">
+              <span className="text-xs font-bold font-display dw-champagne-text tabular-nums">
+                {hideBalance ? '••••' : `৳${(user.safeBalance || 0).toFixed(2)}`}
+              </span>
+              <ChevronRight className="w-4 h-4 text-violet-300" />
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => go('super-jackpot')}
+            aria-label="Safe Bonus Vault"
+            title="Lucky Jackpot"
+            className="dw-glass-accent rounded-2xl px-3.5 py-2.5 border border-[#FACC15]/35 hover:border-[#FACC15]/70 flex flex-col items-center justify-center gap-1 classy-card-hover active:scale-95 transition-all flex-shrink-0 min-w-[76px]"
+          >
+            <img
+              src="/assets/aistudio/image_81572af6.png"
+              alt="Vault Bonus"
+              className="w-10 h-10 rounded-xl object-contain drop-shadow-[0_4px_10px_rgba(250,204,21,0.38)]"
+              draggable={false}
+            />
+            <span className="text-[10px] font-bold text-[#FDE047] leading-none whitespace-nowrap">
+              Bonus
             </span>
-            <ChevronRight className="w-4 h-4 text-violet-300" />
-          </div>
-        </button>
+          </button>
+        </div>
 
         {/* 2×2 Quick History Cards */}
         <div className="grid grid-cols-2 gap-2.5">

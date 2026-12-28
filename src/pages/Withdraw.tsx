@@ -12,6 +12,7 @@ import {
   Wallet as WalletIcon,
   Mail,
   ShieldCheck,
+  ThumbsUp,
   X
 } from 'lucide-react';
 import { useApp, getLocalDateStr } from '../context/AppContext';
@@ -681,56 +682,82 @@ export const Withdraw: React.FC = () => {
   // ==================== MAIN VIEW: WITHDRAW ====================
   return (
     <div className="min-h-screen dw-ambient-canvas text-white pb-24">
-      {/* Top Bar */}
-      <div className="sticky top-0 z-30 h-14 dw-hero-vault backdrop-blur-md px-3 flex items-center justify-between">
+      {/* Top Bar (Pic 3 & 4) */}
+      <div className="sticky top-0 z-30 h-14 bg-[#120D10]/95 backdrop-blur-md border-b border-white/[0.06] px-3 flex items-center justify-between">
         <button
           type="button"
           onClick={() => goBack('account')}
           aria-label="Back"
-          className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl hover:bg-white/[0.08] text-zinc-200 hover:text-violet-300 active:scale-95 transition-all"
+          className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl hover:bg-white/[0.08] text-zinc-100 active:scale-95 transition-all"
         >
-          <ArrowLeft className="w-5 h-5" />
+          <ArrowLeft className="w-5 h-5 stroke-[2.5]" />
         </button>
-        <h1 className="text-base font-bold font-display text-white whitespace-nowrap">Withdraw</h1>
-        <button
-          type="button"
-          onClick={scrollToHistory}
-          className="text-xs font-semibold text-violet-300 hover:text-white whitespace-nowrap px-1.5 py-2 transition-colors"
-        >
-          Withdrawal history
-        </button>
+        <h1 className="text-[17px] font-bold font-display text-white tracking-tight whitespace-nowrap">
+          Withdraw
+        </h1>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setActiveTab('customer-service', '#/customer-service')}
+            aria-label="Customer Service"
+            className="w-9 h-9 rounded-xl flex items-center justify-center text-[#F87171] hover:bg-white/[0.08] active:scale-95 transition-all"
+          >
+            <Headphones className="w-5 h-5 stroke-[2]" />
+          </button>
+          <button
+            type="button"
+            onClick={scrollToHistory}
+            aria-label="Withdrawal history"
+            className="w-9 h-9 rounded-xl flex items-center justify-center text-[#F87171] hover:bg-white/[0.08] active:scale-95 transition-all"
+          >
+            <FileText className="w-5 h-5 stroke-[2]" />
+          </button>
+        </div>
       </div>
 
-      <div className="max-w-4xl mx-auto p-4 space-y-4">
-        {/* Available Balance Card */}
-        <div className="dw-glass-accent rounded-2xl p-5 text-white relative overflow-hidden">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-12 -right-12 w-40 h-40 rounded-full bg-fuchsia-500/20 blur-3xl"
-          />
-          <div className="relative z-10 flex items-center gap-2 text-xs text-zinc-400 font-medium">
-            <span className="w-6 h-6 rounded-lg bg-violet-500/18 border border-violet-400/25 flex items-center justify-center">
-              <WalletIcon className="w-3.5 h-3.5 text-violet-300" />
-            </span>
-            <span>Available balance</span>
-          </div>
-
-          <div className="relative z-10 mt-2.5 flex items-center gap-2.5">
-            <div className="text-3xl font-bold font-display dw-champagne-text tracking-tight tabular-nums">
-              ৳{totalBalance.toFixed(2)}
-            </div>
-            <button
-              type="button"
-              onClick={handleRefreshBalance}
-              aria-label="Refresh balance"
-              className="p-1.5 rounded-lg bg-white/[0.08] border border-white/[0.1] hover:bg-white/[0.14] transition-colors"
+      <div className="max-w-4xl mx-auto px-4 pt-3.5 space-y-4">
+        {/* Dual Balance Cards (Pic 3) */}
+        <div className="grid grid-cols-2 gap-3">
+          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#23191D] to-[#151114] border border-white/[0.1] px-3.5 py-3.5 min-h-[92px] flex flex-col justify-between shadow-[0_10px_28px_-14px_rgba(0,0,0,0.85)]">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 64 56"
+              className="pointer-events-none absolute -left-2 -bottom-2 w-16 h-14 text-white/[0.08]"
+              fill="currentColor"
             >
-              <RefreshCw className={`w-4 h-4 text-violet-300 ${isRefreshing ? 'animate-spin' : ''}`} />
-            </button>
+              <path d="M10 14h34a6 6 0 0 1 6 6v4H10a4 4 0 0 1 0-8zm-4 12h48a4 4 0 0 1 4 4v18a6 6 0 0 1-6 6H12a6 6 0 0 1-6-6V26zm38 11a4 4 0 1 0 0 8h10v-8H44z" />
+            </svg>
+            <div className="relative z-10 flex items-center justify-center gap-1.5 text-[14px] font-bold text-white">
+              <span className="truncate">Cash Balance</span>
+              <button
+                type="button"
+                onClick={handleRefreshBalance}
+                aria-label="Refresh balance"
+                className="p-0.5 text-zinc-200 hover:text-white active:scale-90 transition-transform flex-shrink-0"
+              >
+                <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-[#FACC15]' : ''}`} />
+              </button>
+            </div>
+            <div className="relative z-10 text-center text-[23px] font-extrabold font-display text-[#EAB308] tracking-tight tabular-nums leading-none mt-2">
+              ৳{totalBalance.toLocaleString('en-US', { maximumFractionDigits: 2 })}
+            </div>
           </div>
 
-          <div className="relative z-10 mt-3 flex justify-end text-white/30 tracking-[0.25em] text-xs font-bold select-none">
-            •••• &nbsp; ••••
+          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#23191D] to-[#151114] border border-white/[0.1] px-3.5 py-3.5 min-h-[92px] flex flex-col justify-between text-center shadow-[0_10px_28px_-14px_rgba(0,0,0,0.85)]">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 64 56"
+              className="pointer-events-none absolute -left-2 -bottom-2 w-16 h-14 text-white/[0.08]"
+              fill="currentColor"
+            >
+              <path d="M12 22h36a4 4 0 0 1 4 4v20a6 6 0 0 1-6 6H12a6 6 0 0 1-6-6V28a6 6 0 0 1 6-6zm18-16l10 10h-6v12h-8V16h-6l10-10z" />
+            </svg>
+            <div className="relative z-10 text-[14px] font-bold text-white">
+              Withdrawable
+            </div>
+            <div className="relative z-10 text-[23px] font-extrabold font-display text-[#EAB308] tracking-tight tabular-nums leading-none mt-2">
+              ৳{withdrawableAmt.toLocaleString('en-US', { maximumFractionDigits: 2 })}
+            </div>
           </div>
         </div>
 
@@ -770,249 +797,218 @@ export const Withdraw: React.FC = () => {
           </div>
         )}
 
-        {/* Method Selector Cards: E-Wallet & USDT */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          <button
-            type="button"
-            onClick={() => {
-              setMethodTab('ewallet');
-              setBdtInput('');
-              setUsdtInput('');
-            }}
-            className={`rounded-2xl p-4 flex flex-col items-center justify-center gap-2 border transition-all min-h-[92px] active:scale-[0.98] ${
-              methodTab === 'ewallet'
-                ? 'dw-btn-primary text-white border-transparent'
-                : 'dw-glass-card text-zinc-200 hover:border-violet-400/45'
-            }`}
-          >
-            <div
-              className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-                methodTab === 'ewallet' ? 'bg-white/20 text-white' : 'bg-violet-500/15 text-violet-300'
-              }`}
-            >
-              <WalletIcon className="w-5 h-5" />
-            </div>
-            <span className="text-xs font-bold tracking-wide">E-Wallet</span>
-          </button>
+        {/* Withdrawal Amount Header & Input (Pic 3 & 4) */}
+        <div className="space-y-2.5">
+          <div className="text-[14px] font-bold text-white tabular-nums px-0.5">
+            Withdrawal amount:{' '}
+            <span className="font-semibold text-zinc-100">
+              Min: ৳{rangeMin.toLocaleString()} Max: ৳{rangeMax.toLocaleString()}
+            </span>
+          </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              setMethodTab('usdt');
-              setBdtInput('');
-              setUsdtInput('');
-            }}
-            className={`rounded-2xl p-4 flex flex-col items-center justify-center gap-2 border transition-all min-h-[92px] active:scale-[0.98] ${
-              methodTab === 'usdt'
-                ? 'dw-btn-primary text-white border-transparent'
-                : 'dw-glass-card text-zinc-200 hover:border-violet-400/45'
-            }`}
-          >
-            <div
-              className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-                methodTab === 'usdt' ? 'bg-white/20' : 'bg-emerald-500/15'
-              }`}
+          <div className="bg-[#161215] border border-white/[0.16] rounded-xl px-3.5 h-[50px] flex items-center gap-3 focus-within:border-[#EF4444]/80 transition-colors">
+            <span className="text-[17px] font-bold text-white pr-3 border-r border-white/[0.2] select-none leading-none">
+              ৳
+            </span>
+            <input
+              type="number"
+              inputMode="decimal"
+              min={0}
+              value={bdtInput}
+              onChange={(e) => handleBdtChange(e.target.value)}
+              placeholder="Enter amount"
+              className="w-full bg-transparent text-[15px] font-bold text-[#EAB308] placeholder-zinc-500 focus:outline-none tabular-nums min-w-0"
+            />
+            <button
+              type="button"
+              onClick={handleAllClick}
+              className="pl-3 border-l border-white/[0.2] text-[#F87171] hover:text-white font-bold text-[14px] whitespace-nowrap active:scale-95 transition-all"
             >
-              <TetherSvgIcon className="w-7 h-7" />
+              All
+            </button>
+          </div>
+
+          {methodTab === 'usdt' && (
+            <div className="bg-[#161215] border border-white/[0.12] rounded-xl px-3.5 h-[46px] flex items-center gap-2.5 focus-within:border-[#EF4444]/70 transition-colors">
+              <TetherSvgIcon className="w-5 h-5 flex-shrink-0" />
+              <input
+                type="number"
+                inputMode="decimal"
+                min={0}
+                value={usdtInput}
+                onChange={(e) => handleUsdtChange(e.target.value)}
+                placeholder="Please enter USDT amount"
+                className="w-full bg-transparent text-[13.5px] font-bold text-white placeholder-zinc-500 focus:outline-none tabular-nums"
+              />
             </div>
-            <span className="text-xs font-bold tracking-wide">USDT</span>
-          </button>
+          )}
+
+          {inlineError && (
+            <div className="text-xs font-bold text-rose-400 px-1">{inlineError}</div>
+          )}
         </div>
 
-        {/* E-WALLET FLOW */}
+        {/* Bound Account Summary Card (Pic 4) */}
         {methodTab === 'ewallet' ? (
-          <div className="space-y-3">
-            {/* Bound E-Wallet Summary / Add Card */}
-            {selectedWallet ? (
-              <button
-                type="button"
-                onClick={() => setView('methods')}
-                className="w-full dw-glass-card rounded-2xl p-4 flex items-center justify-between text-left classy-card-hover active:scale-[0.99]"
-              >
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <EWalletBrandBadge type={selectedWallet.type} />
-                    <span className="font-bold text-sm text-white uppercase">
-                      {selectedWallet.type.toUpperCase()}
-                    </span>
-                  </div>
-                  <div className="text-xs font-mono font-semibold text-zinc-400 tabular-nums">
-                    {maskAccountNumber(selectedWallet.number)}
-                  </div>
+          selectedWallet ? (
+            <button
+              type="button"
+              onClick={() => setView('methods')}
+              className="w-full rounded-2xl bg-[#191518] border border-white/[0.08] px-4 py-3.5 flex items-center justify-between text-left hover:border-red-500/35 active:scale-[0.99] transition-all"
+            >
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div className="flex flex-col items-center justify-center gap-1 pr-3.5 border-r border-white/[0.1] min-w-[62px]">
+                  <EWalletBrandBadge type={selectedWallet.type} />
+                  <span className="text-[11px] font-bold text-white uppercase tracking-wide">
+                    {selectedWallet.type.toUpperCase()}
+                  </span>
                 </div>
-                <ChevronRight className="w-5 h-5 text-violet-300" />
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setView('methods')}
-                className="w-full dw-glass-card rounded-2xl p-5 border-2 border-dashed border-violet-400/35 flex flex-col items-center justify-center gap-1.5 hover:border-violet-400/60 transition-colors"
-              >
-                <div className="w-8 h-8 rounded-lg border border-dashed border-violet-400/60 flex items-center justify-center text-violet-300">
-                  <Plus className="w-4 h-4" />
+                <div className="text-[15px] font-mono font-bold text-zinc-100 tabular-nums truncate">
+                  {maskAccountNumber(selectedWallet.number)}
                 </div>
-                <span className="text-xs font-semibold text-zinc-300">Add</span>
-              </button>
-            )}
-
-            {/* E-Wallet Amount Input Card */}
-            <div className="dw-glass-card rounded-2xl p-4 space-y-3">
-              <div className="bg-[#090811] border border-white/[0.1] rounded-xl px-4 py-3 flex items-center gap-3 focus-within:ring-2 focus-within:ring-violet-500 focus-within:border-violet-400/60">
-                <span className="text-lg font-bold text-violet-300 select-none">৳</span>
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  min={0}
-                  value={bdtInput}
-                  onChange={(e) => handleBdtChange(e.target.value)}
-                  placeholder="0"
-                  className="w-full bg-transparent text-sm font-bold text-white placeholder-zinc-500 focus:outline-none tabular-nums"
-                />
               </div>
-
-              {inlineError && (
-                <div className="text-xs font-bold text-rose-400 px-1">{inlineError}</div>
-              )}
-
-              <div className="flex items-center justify-between text-xs pt-0.5">
-                <span className="text-violet-400 font-semibold tabular-nums">
-                  Withdrawable balance ৳{withdrawableAmt.toFixed(2)}
-                </span>
-                <button
-                  type="button"
-                  onClick={handleAllClick}
-                  className="px-4 py-1 rounded-md border border-purple-500/60 text-purple-300 font-bold text-xs hover:bg-purple-500/18 active:scale-95 transition-all"
-                >
-                  All
-                </button>
+              <ChevronRight className="w-5 h-5 text-zinc-200 flex-shrink-0" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setView('methods')}
+              className="w-full rounded-2xl bg-[#191518] border border-dashed border-red-400/40 p-4 flex items-center justify-center gap-2 hover:border-red-400/70 transition-colors"
+            >
+              <div className="w-7 h-7 rounded-lg bg-red-500/15 border border-red-400/40 flex items-center justify-center text-[#F87171]">
+                <Plus className="w-4 h-4" />
               </div>
-
-              <div className="flex items-center justify-between text-xs text-zinc-400">
-                <span>Withdrawal amount received</span>
-                <span className="font-black text-purple-300 tabular-nums">
-                  ৳{(parsedBdt > 0 ? parsedBdt : 0).toFixed(2)}
-                </span>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleWithdrawSubmit}
-                className={`w-full h-12 rounded-xl font-bold text-sm tracking-wide transition-all duration-200 ${
-                  parsedBdt > 0 && !withdrawDisabled
-                    ? 'dw-btn-primary text-white'
-                    : 'dw-btn-obsidian text-zinc-300'
-                }`}
-              >
-                {withdrawDisabled ? 'Withdraw Paused' : 'Withdraw'}
-              </button>
-            </div>
-          </div>
+              <span className="text-xs font-bold text-zinc-200">Add E-Wallet Account</span>
+            </button>
+          )
         ) : (
-          /* USDT FLOW */
-          <div className="space-y-3">
-            {/* Add / View USDT Address Card — Routes to Customer Service Self-Service Verification */}
-            <div className="dw-glass-card rounded-2xl p-4 flex items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab('customer-service', '#/customer-service?topic=add_usdt');
-                }}
-                className="flex-1 flex items-center gap-3 text-left min-w-0"
-              >
-                <div className="w-10 h-10 rounded-xl bg-violet-500/15 border border-violet-400/25 text-violet-300 flex items-center justify-center flex-shrink-0">
-                  <Headphones className="w-5 h-5" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-xs font-bold text-white">
-                    {user.boundUsdt ? `USDT (${user.usdtNetwork || 'TRC20'})` : 'Add USDT address'}
-                  </div>
-                  <div className="text-[11px] font-mono text-zinc-400 truncate mt-0.5">
-                    {user.boundUsdt
-                      ? maskUsdtAddress(user.boundUsdt)
-                      : myLatestUsdtBind?.status === 'pending'
-                      ? 'Verification pending review'
-                      : myLatestUsdtBind?.status === 'rejected'
-                      ? 'Rejected — tap to resubmit in Support'
-                      : 'Submit verification in Self-Service Center'}
-                  </div>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab('customer-service', '#/customer-service?topic=add_usdt');
-                }}
-                className="text-[11px] font-semibold text-violet-300 hover:text-white whitespace-nowrap flex-shrink-0"
-              >
-                Customer service
-              </button>
-            </div>
-
-            {/* Select amount of USDT Card */}
-            <div className="dw-glass-card rounded-2xl p-4 space-y-3">
-              <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('customer-service', '#/customer-service?topic=add_usdt');
+            }}
+            className="w-full rounded-2xl bg-[#191518] border border-white/[0.08] px-4 py-3.5 flex items-center justify-between text-left hover:border-red-500/35 active:scale-[0.99] transition-all"
+          >
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="flex flex-col items-center justify-center gap-1 pr-3.5 border-r border-white/[0.1] min-w-[62px]">
                 <TetherSvgIcon className="w-6 h-6" />
-                <span className="text-sm font-bold font-display text-white">Select amount of USDT</span>
+                <span className="text-[10.5px] font-bold text-white uppercase">USDT</span>
               </div>
-
-              <div className="bg-[#090811] border border-white/[0.1] rounded-xl px-3.5 py-3 flex items-center gap-2.5 focus-within:ring-2 focus-within:ring-violet-500">
-                <span className="text-base font-bold text-violet-300 select-none">৳</span>
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  min={0}
-                  value={bdtInput}
-                  onChange={(e) => handleBdtChange(e.target.value)}
-                  placeholder="Please enter withdrawal amount"
-                  className="w-full bg-transparent text-xs font-bold text-white placeholder-zinc-500 focus:outline-none tabular-nums"
-                />
+              <div className="min-w-0">
+                <div className="text-[13.5px] font-mono font-bold text-zinc-100 truncate">
+                  {user.boundUsdt
+                    ? maskUsdtAddress(user.boundUsdt)
+                    : myLatestUsdtBind?.status === 'pending'
+                    ? 'Pending review'
+                    : 'Bind USDT Address'}
+                </div>
+                <div className="text-[10.5px] text-zinc-400 truncate">
+                  {user.boundUsdt ? user.usdtNetwork || 'TRC20' : 'Tap to verify via Support'}
+                </div>
               </div>
-
-              {inlineError && (
-                <div className="text-xs font-bold text-rose-400 px-1">{inlineError}</div>
-              )}
-
-              <div className="bg-[#090811] border border-white/[0.1] rounded-xl px-3.5 py-3 flex items-center gap-2.5 focus-within:ring-2 focus-within:ring-violet-500">
-                <TetherSvgIcon className="w-5 h-5 flex-shrink-0" />
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  min={0}
-                  value={usdtInput}
-                  onChange={(e) => handleUsdtChange(e.target.value)}
-                  placeholder="Please enter USDT amount"
-                  className="w-full bg-transparent text-xs font-bold text-white placeholder-zinc-500 focus:outline-none tabular-nums"
-                />
-              </div>
-
-              <div className="flex items-center justify-between text-xs pt-0.5">
-                <span className="text-violet-300 font-semibold tabular-nums">
-                  Withdrawable balance ৳{withdrawableAmt.toFixed(2)}
-                </span>
-                <button
-                  type="button"
-                  onClick={handleAllClick}
-                  className="px-4 py-1 rounded-lg border border-violet-400/50 text-violet-200 font-bold text-xs hover:bg-violet-500/18 active:scale-95 transition-all"
-                >
-                  All
-                </button>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleWithdrawSubmit}
-                className={`w-full h-12 rounded-xl font-bold text-sm tracking-wide transition-all duration-200 ${
-                  parsedBdt > 0 && !withdrawDisabled
-                    ? 'dw-btn-primary text-white'
-                    : 'dw-btn-obsidian text-zinc-300'
-                }`}
-              >
-                {withdrawDisabled ? 'Withdraw Paused' : 'Withdraw'}
-              </button>
             </div>
-          </div>
+            <ChevronRight className="w-5 h-5 text-zinc-200 flex-shrink-0" />
+          </button>
         )}
+
+        {/* Payment methods * Selector (Pic 4 — Crimson/Gold Theme) */}
+        <div className="space-y-2.5">
+          <div className="text-[14px] font-bold text-white flex items-center gap-1 px-0.5">
+            <span>Payment methods</span>
+            <span className="text-rose-500 font-black">*</span>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                setMethodTab('ewallet');
+                setBdtInput('');
+                setUsdtInput('');
+              }}
+              className={`relative px-3 py-3 rounded-xl flex items-center justify-center gap-2 min-h-[54px] transition-all active:scale-95 overflow-visible ${
+                methodTab === 'ewallet'
+                  ? 'bg-gradient-to-r from-[#F43F5E] via-[#DC2626] to-[#991B1B] border border-[#FACC15] shadow-[0_6px_22px_rgba(225,29,72,0.5)] text-white'
+                  : 'bg-[#1D181B] border border-white/[0.06] text-zinc-400 hover:border-red-500/35'
+              }`}
+            >
+              {methodTab === 'ewallet' && (
+                <span className="absolute -top-2 -left-1.5 w-5 h-5 rounded-full bg-gradient-to-br from-[#F97316] to-[#EF4444] text-white flex items-center justify-center shadow-sm z-10">
+                  <ThumbsUp className="w-2.5 h-2.5 fill-white" />
+                </span>
+              )}
+              <WalletIcon className={`w-5 h-5 ${methodTab === 'ewallet' ? 'text-white' : 'text-[#F87171]'}`} />
+              <span className="text-[13.5px] font-bold tracking-wide">E-Wallet</span>
+              {methodTab === 'ewallet' && (
+                <span className="absolute bottom-0 right-0 w-4 h-4 rounded-tl-lg rounded-br-xl bg-[#D99B26] text-white flex items-center justify-center">
+                  <Check className="w-2.5 h-2.5 stroke-[3.5]" />
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setMethodTab('usdt');
+                setBdtInput('');
+                setUsdtInput('');
+              }}
+              className={`relative px-3 py-3 rounded-xl flex items-center justify-center gap-2 min-h-[54px] transition-all active:scale-95 overflow-visible ${
+                methodTab === 'usdt'
+                  ? 'bg-gradient-to-r from-[#F43F5E] via-[#DC2626] to-[#991B1B] border border-[#FACC15] shadow-[0_6px_22px_rgba(225,29,72,0.5)] text-white'
+                  : 'bg-[#1D181B] border border-white/[0.06] text-zinc-400 hover:border-red-500/35'
+              }`}
+            >
+              {methodTab === 'usdt' && (
+                <span className="absolute -top-2 -left-1.5 w-5 h-5 rounded-full bg-gradient-to-br from-[#F97316] to-[#EF4444] text-white flex items-center justify-center shadow-sm z-10">
+                  <ThumbsUp className="w-2.5 h-2.5 fill-white" />
+                </span>
+              )}
+              <TetherSvgIcon className="w-5 h-5 flex-shrink-0" />
+              <span className="text-[13.5px] font-bold tracking-wide">USDT</span>
+              {methodTab === 'usdt' && (
+                <span className="absolute bottom-0 right-0 w-4 h-4 rounded-tl-lg rounded-br-xl bg-[#D99B26] text-white flex items-center justify-center">
+                  <Check className="w-2.5 h-2.5 stroke-[3.5]" />
+                </span>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Limits Pills & 24h Arrival Note (Pic 4) */}
+        <div className="space-y-2.5">
+          <div className="rounded-xl bg-[#191518] border border-white/[0.06] px-4 py-3.5 flex items-center justify-between text-[13px]">
+            <span className="text-zinc-400 font-medium">Remaining Withdrawal Limit:</span>
+            <span className="text-white font-bold tabular-nums">
+              ৳{Math.max(0, rangeMax - myWithdraws.filter((w) => w.status !== 'rejected' && (w.createdAtMs ? getLocalDateStr(new Date(w.createdAtMs), tzOffset) === todayStr : String(w.time || '').includes(todayStr))).reduce((acc, w) => acc + Number(w.amount || 0), 0)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </span>
+          </div>
+
+          <div className="rounded-xl bg-[#191518] border border-white/[0.06] px-4 py-3.5 flex items-center justify-between text-[13px]">
+            <span className="text-zinc-400 font-medium">Withdrawal Daily Limit:</span>
+            <span className="text-white font-bold tabular-nums">{remainingDailyTimes}</span>
+          </div>
+
+          <div className="pt-1 px-0.5 space-y-1">
+            <div className="text-[13.5px] font-bold text-white">Remaining Withdrawal Limit:</div>
+            <p className="text-[12.5px] text-zinc-300 leading-relaxed">
+              Under normal circumstances, the withdrawal amount will arrive in your account in about{' '}
+              <span className="text-[#EAB308] font-bold">24 hours.</span>
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleWithdrawSubmit}
+            className={`w-full h-[52px] rounded-full font-bold text-[15.5px] tracking-wide transition-all duration-200 mt-1 ${
+              parsedBdt > 0 && !withdrawDisabled
+                ? 'bg-gradient-to-r from-[#EF4444] via-[#F43F5E] to-[#B91C1C] text-white shadow-[0_12px_30px_rgba(225,29,72,0.5),inset_0_1px_0_rgba(255,255,255,0.35)] active:scale-[0.98]'
+                : 'bg-[#262124] border border-white/[0.06] text-zinc-400 hover:text-zinc-200'
+            }`}
+          >
+            {withdrawDisabled ? 'Withdraw Paused' : 'Withdraw'}
+          </button>
+        </div>
 
         {/* Rules / Conditions Card */}
         <div className="dw-glass-card rounded-2xl p-4 space-y-2.5 text-xs text-zinc-400 leading-relaxed">

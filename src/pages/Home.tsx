@@ -545,9 +545,97 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
           </button>
         </div>
 
+        {/* 5-Card Vibrant Category Quick Strip */}
+        <section aria-label="Game Categories" className="pt-4">
+          <div className="grid grid-cols-5 gap-2">
+            {[
+              {
+                key: 'popular',
+                label: 'Popular',
+                img: '/assets/brand/cat-popular.png',
+                bg: 'linear-gradient(155deg, #93C5FD 0%, #3B82F6 55%, #2563EB 100%)',
+                radius: 'rounded-tl-[26px] rounded-tr-[14px] rounded-bl-[20px] rounded-br-[22px]',
+                shadow: 'shadow-[0_10px_22px_-10px_rgba(59,130,246,0.65)]',
+                onClick: () => {
+                  const el = document.getElementById('popular-markets-section');
+                  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  else goTab('slots');
+                }
+              },
+              {
+                key: 'lottery',
+                label: 'Lottery',
+                img: '/assets/brand/cat-lottery.png',
+                bg: 'linear-gradient(155deg, #67E8F9 0%, #22D3EE 55%, #06B6D4 100%)',
+                radius: 'rounded-tl-[18px] rounded-tr-[18px] rounded-bl-[22px] rounded-br-[22px]',
+                shadow: 'shadow-[0_10px_22px_-10px_rgba(34,211,238,0.6)]',
+                onClick: () => {
+                  setWingoExpanded(true);
+                  setTimeout(() => {
+                    const el = document.getElementById('wingo-hub-section');
+                    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                  }, 40);
+                }
+              },
+              {
+                key: 'mini',
+                label: 'Mini games',
+                img: '/assets/brand/cat-original.png',
+                bg: 'linear-gradient(155deg, #FDE2D2 0%, #F9B89C 55%, #F59E82 100%)',
+                radius: 'rounded-tl-[18px] rounded-tr-[18px] rounded-bl-[22px] rounded-br-[22px]',
+                shadow: 'shadow-[0_10px_22px_-10px_rgba(245,158,130,0.55)]',
+                onClick: () => openGameOrMaintenance('game_aviator', 'aviator', 'Aviator', 'Crash')
+              },
+              {
+                key: 'slots',
+                label: 'Slots',
+                img: '/assets/brand/cat-slots.png',
+                bg: 'linear-gradient(155deg, #FCA5A5 0%, #F87171 50%, #EF4444 100%)',
+                radius: 'rounded-tl-[18px] rounded-tr-[18px] rounded-bl-[22px] rounded-br-[22px]',
+                shadow: 'shadow-[0_10px_22px_-10px_rgba(239,68,68,0.65)]',
+                onClick: () => goTab('slots')
+              },
+              {
+                key: 'sports',
+                label: 'Sports',
+                img: '/assets/brand/cat-sports.png',
+                bg: 'linear-gradient(155deg, #FDBA74 0%, #FB923C 55%, #F97316 100%)',
+                radius: 'rounded-tl-[14px] rounded-tr-[26px] rounded-bl-[22px] rounded-br-[20px]',
+                shadow: 'shadow-[0_10px_22px_-10px_rgba(249,115,22,0.65)]',
+                onClick: () => goTab('sports')
+              }
+            ].map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                onClick={item.onClick}
+                style={{ background: item.bg }}
+                className={`group relative ${item.radius} ${item.shadow} h-[72px] pt-7 pb-1.5 px-1 flex flex-col items-center justify-end text-center border border-white/25 overflow-visible active:scale-95 transition-transform duration-150`}
+              >
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
+                >
+                  <span className="absolute -right-4 -top-4 w-16 h-16 rounded-full bg-white/20" />
+                  <span className="absolute -left-5 bottom-0 w-14 h-14 rounded-full bg-white/12" />
+                </span>
+                <img
+                  src={item.img}
+                  alt={item.label}
+                  className="pointer-events-none absolute -top-5 left-1/2 -translate-x-1/2 w-[54px] h-[54px] object-contain drop-shadow-[0_8px_12px_rgba(0,0,0,0.45)] transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-105"
+                  draggable={false}
+                />
+                <span className="relative z-10 text-[10px] sm:text-[11px] font-bold text-white leading-tight tracking-tight drop-shadow-[0_1px_4px_rgba(0,0,0,0.45)] whitespace-nowrap">
+                  {item.label}
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+
         {/* Popular Ranked Strip — Editorial Dark Cards */}
         {POPULAR_RANKED_GAMES.length > 0 && (
-          <section aria-label="Popular Games" className="space-y-2.5">
+          <section id="popular-markets-section" aria-label="Popular Games" className="space-y-2.5">
             <div className="flex items-center justify-between px-0.5">
               <div className="flex items-center gap-2">
                 <Flame className="w-4 h-4 text-violet-400" />
@@ -620,7 +708,7 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
 
         {/* Flagship WinGo Trading Deck */}
         {showWingoHub && (
-          <div className="space-y-2.5">
+          <div id="wingo-hub-section" className="space-y-2.5">
             <button
               type="button"
               aria-expanded={wingoExpanded}

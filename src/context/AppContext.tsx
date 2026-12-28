@@ -4891,6 +4891,50 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       targetTab = userRef.current.isLoggedIn ? 'account' : 'login';
     }
 
+    const DEPOSIT_GATED_GAME_TABS = new Set([
+      'wingo',
+      'ewi-wingo',
+      'k3',
+      '5d',
+      'aviator',
+      'aviator-plane',
+      'luckyjet',
+      'plane',
+      'mines',
+      'coinflip',
+      'ludo',
+      'slots',
+      'casino',
+      'sports',
+      'gold-market',
+      'binary',
+      'binary-market'
+    ]);
+    const currentU = userRef.current;
+    if (
+      currentU.isLoggedIn &&
+      DEPOSIT_GATED_GAME_TABS.has(targetTab) &&
+      !isAdminPhoneOwner(currentU) &&
+      currentU.role !== 'ADMIN' &&
+      !currentU.isMentor &&
+      !isAdminLoggedInRef.current
+    ) {
+      const normPhone = normalizePhone(currentU.phone || '');
+      const hasApprovedDep = depositRequestsRef.current.some(
+        (d) =>
+          d.status === 'approved' &&
+          (d.userId === currentU.id ||
+            (currentU.uid && d.userId === currentU.uid) ||
+            (normPhone && d.userPhone && normalizePhone(d.userPhone) === normPhone) ||
+            (normPhone && d.senderNumber && normalizePhone(d.senderNumber) === normPhone))
+      );
+      const hasDeposited = Number(currentU.totalDeposited || 0) > 0 || hasApprovedDep;
+      if (!hasDeposited) {
+        window.dispatchEvent(new CustomEvent('deshi-require-deposit'));
+        return;
+      }
+    }
+
     const prevTab = activeTabRef.current;
     if (pushHistory && prevTab && prevTab !== targetTab) {
       const stack = tabHistoryRef.current;

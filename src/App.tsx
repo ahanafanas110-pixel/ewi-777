@@ -15,8 +15,29 @@ import { LiveChat } from './pages/LiveChat';
 import { WelcomeLanding } from './components/WelcomeLanding';
 import { TopNotificationBanner } from './components/TopNotificationBanner';
 import { FloatingRefreshDrawer } from './components/FloatingRefreshDrawer';
+import { RechargeRequiredToast, triggerRechargeRequiredToast } from './components/RechargeRequiredToast';
 import { WithdrawalReturnedModal } from './components/WithdrawalStatusModals';
 import { WithdrawRequest } from './types';
+
+const DEPOSIT_GATED_GAME_TABS = new Set([
+  'wingo',
+  'ewi-wingo',
+  'k3',
+  '5d',
+  'aviator',
+  'aviator-plane',
+  'luckyjet',
+  'plane',
+  'mines',
+  'coinflip',
+  'ludo',
+  'slots',
+  'casino',
+  'sports',
+  'gold-market',
+  'binary',
+  'binary-market'
+]);
 
 const CHUNK_ERR_RE =
   /Loading chunk|Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i;
@@ -168,6 +189,27 @@ const MainApp: React.FC = () => {
   const lastMainTabRef = useRef<string>('');
   const prevWithdrawStatusRef = useRef<Map<string, string>>(new Map());
   const seenReturnedUserRef = useRef<string>('');
+
+  // Enforce deposit-required gate even on direct hash URL entry or page reload
+  useEffect(() => {
+    if (!user.isLoggedIn) return;
+    if (!DEPOSIT_GATED_GAME_TABS.has(activeTab)) return;
+    if (isAdminPhoneOwner(user) || user.role === 'ADMIN' || user.isMentor) return;
+    const normPhone = String(user.phone || '').replace(/\D/g, '').slice(-10);
+    const hasApprovedDep = depositRequests.some((d) => {
+      if (d.status !== 'approved') return false;
+      const dPhone = String(d.userPhone || d.senderNumber || '').replace(/\D/g, '').slice(-10);
+      return (
+        d.userId === user.id ||
+        (user.uid && d.userId === user.uid) ||
+        (normPhone.length >= 6 && dPhone === normPhone)
+      );
+    });
+    if (Number(user.totalDeposited || 0) <= 0 && !hasApprovedDep) {
+      triggerRechargeRequiredToast();
+      setActiveTab('home', '#/');
+    }
+  }, [activeTab, user, depositRequests, setActiveTab]);
 
   // Detect returned/rejected withdrawals once per order and display WithdrawalReturnedModal
   useEffect(() => {
@@ -822,6 +864,7 @@ const MainApp: React.FC = () => {
         )}
 
         <FloatingRefreshDrawer />
+        <RechargeRequiredToast />
         <TopNotificationBanner />
         <Toast />
         <NotificationModal />
