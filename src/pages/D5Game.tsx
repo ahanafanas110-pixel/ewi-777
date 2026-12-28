@@ -383,7 +383,7 @@ export const D5Game: React.FC = () => {
                 setActiveTab('wallet');
                 window.location.hash = '#/wallet';
               }}
-              className="py-3 rounded-full bg-gradient-to-r from-[#13131C] to-[#21173D] text-white font-extrabold text-sm shadow-xs active:scale-98"
+              className="py-3 rounded-full bg-gradient-to-r from-[#13131C] to-[#311016] text-white font-extrabold text-sm shadow-xs active:scale-98"
             >
               Withdraw
             </button>
@@ -408,7 +408,7 @@ export const D5Game: React.FC = () => {
               onClick={() => setMode(m)}
               className={`py-2 px-1 rounded-xl text-xs font-black text-center transition-all ${
                 mode === m
-                  ? 'bg-gradient-to-r from-[#13131C] to-[#21173D] text-white shadow-xs'
+                  ? 'bg-gradient-to-r from-[#13131C] to-[#311016] text-white shadow-xs'
                   : 'text-zinc-400 hover:bg-violet-500/18'
               }`}
             >
@@ -433,7 +433,7 @@ export const D5Game: React.FC = () => {
               ))}
               <span className="text-xs font-black text-slate-400 mb-3">=</span>
               <div className="flex flex-col items-center">
-                <span className="w-7 h-7 rounded-full bg-gradient-to-r from-[#13131C] to-[#21173D] text-white font-black text-xs flex items-center justify-center shadow-xs tabular-nums">
+                <span className="w-7 h-7 rounded-full bg-gradient-to-r from-[#13131C] to-[#311016] text-white font-black text-xs flex items-center justify-center shadow-xs tabular-nums">
                   {latestSum}
                 </span>
                 <span className="text-[9px] font-bold text-transparent mt-0.5">S</span>
@@ -543,7 +543,7 @@ export const D5Game: React.FC = () => {
                 onClick={() => setSelectedPos(pos)}
                 className={`py-2 rounded-t-xl font-black text-xs transition-all ${
                   selectedPos === pos
-                    ? 'bg-gradient-to-r from-[#13131C] to-[#21173D] text-white shadow-xs'
+                    ? 'bg-gradient-to-r from-[#13131C] to-[#311016] text-white shadow-xs'
                     : 'bg-[#16161F] text-zinc-400'
                 }`}
               >
@@ -611,7 +611,7 @@ export const D5Game: React.FC = () => {
                 onClick={() => setActiveRecordTab(t.id)}
                 className={`py-2 rounded-xl text-xs font-extrabold transition-all ${
                   activeRecordTab === t.id
-                    ? 'bg-gradient-to-r from-[#13131C] to-[#21173D] text-white shadow-xs'
+                    ? 'bg-gradient-to-r from-[#13131C] to-[#311016] text-white shadow-xs'
                     : 'bg-[#16161F] text-zinc-400'
                 }`}
               >
@@ -624,7 +624,7 @@ export const D5Game: React.FC = () => {
             <div className="space-y-3">
               <table className="w-full text-xs text-left">
                 <thead>
-                  <tr className="bg-gradient-to-r from-[#13131C] to-[#21173D] text-white">
+                  <tr className="bg-gradient-to-r from-[#13131C] to-[#311016] text-white">
                     <th className="py-2 px-2 rounded-l-xl font-bold">Period</th>
                     <th className="py-2 px-1 text-center font-bold">Result</th>
                     <th className="py-2 px-2 rounded-r-xl text-right font-bold">Total</th>
@@ -649,7 +649,7 @@ export const D5Game: React.FC = () => {
                         </div>
                       </td>
                       <td className="py-2.5 px-2 text-right">
-                        <span className="inline-flex w-6 h-6 rounded-full bg-gradient-to-r from-[#13131C] to-[#21173D] text-white text-[11px] font-black items-center justify-center">
+                        <span className="inline-flex w-6 h-6 rounded-full bg-gradient-to-r from-[#13131C] to-[#311016] text-white text-[11px] font-black items-center justify-center">
                           {row.sum}
                         </span>
                       </td>
@@ -672,7 +672,7 @@ export const D5Game: React.FC = () => {
                 <button
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                   disabled={page === totalPages}
-                  className="p-1.5 rounded-lg bg-gradient-to-r from-[#13131C] to-[#21173D] text-white disabled:opacity-40"
+                  className="p-1.5 rounded-lg bg-gradient-to-r from-[#13131C] to-[#311016] text-white disabled:opacity-40"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -739,7 +739,7 @@ export const D5Game: React.FC = () => {
 
                 <table className="w-full text-[10px] relative z-10">
                   <thead>
-                    <tr className="bg-gradient-to-r from-[#13131C] to-[#21173D] text-white">
+                    <tr className="bg-gradient-to-r from-[#13131C] to-[#311016] text-white">
                       <th className="py-1.5 px-1.5 text-left rounded-l-lg">Period</th>
                       <th className="py-1.5 px-1 text-center">Number</th>
                       <th className="py-1.5 px-1.5 text-right rounded-r-lg">B/S O/E</th>
@@ -878,7 +878,7 @@ export const D5Game: React.FC = () => {
           ? 'from-[#FFA852] to-[#FF9B3D]'
           : isSmallSlip
           ? 'from-[#6BA6FF] to-[#5694F8]'
-          : 'from-[#13131C] to-[#21173D]';
+          : 'from-[#13131C] to-[#311016]';
         return (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-xs">
           <div className="w-full max-w-md bg-[#0D0D12] border-t border-white/[0.09] rounded-t-3xl p-5 space-y-4 shadow-2xl animate-fade-in">
@@ -987,7 +987,7 @@ export const D5Game: React.FC = () => {
             <div className="p-4 pt-0">
               <button
                 onClick={() => setShowRulesModal(false)}
-                className="w-full py-2.5 rounded-full bg-gradient-to-r from-[#13131C] to-[#21173D] text-white font-black text-xs"
+                className="w-full py-2.5 rounded-full bg-gradient-to-r from-[#13131C] to-[#311016] text-white font-black text-xs"
               >
                 Close
               </button>

@@ -102,7 +102,7 @@ const SIM_PILOTS = [
   'GoldenWing',
   'HighRoller'
 ];
-const PILOT_COLORS = ['#e11d48', '#f59e0b', '#10b981', '#1E1638', '#3b82f6', '#8b5cf6'];
+const PILOT_COLORS = ['#e11d48', '#f59e0b', '#10b981', '#2B0F14', '#3b82f6', '#EF4444'];
 
 interface SimBot {
   name: string;
@@ -1466,7 +1466,7 @@ export const PlaneGame: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleCashOut(slotId)}
-                        className="w-full h-full min-h-[70px] rounded-xl bg-gradient-to-b from-[#1E1638] to-[#13131C] border border-cyan-300 text-white font-black flex flex-col items-center justify-center shadow-lg active:scale-98"
+                        className="w-full h-full min-h-[70px] rounded-xl bg-gradient-to-b from-[#2B0F14] to-[#13131C] border border-cyan-300 text-white font-black flex flex-col items-center justify-center shadow-lg active:scale-98"
                       >
                         <span className="text-sm uppercase tracking-wider">CASH OUT</span>
                         <span
@@ -1644,7 +1644,7 @@ export const PlaneGame: React.FC = () => {
                 ...poolBets.map((pb) => ({
                   key: pb.betId || pb.id,
                   name: pb.nickname,
-                  color: '#1E1638',
+                  color: '#2B0F14',
                   stake: pb.amount,
                   cashedAt: pb.status === 'cashed_out' ? pb.cashoutMultiplier || null : null,
                   payout: pb.status === 'cashed_out' ? (pb.payoutAmount || pb.amount * (pb.cashoutMultiplier || 1)) : null

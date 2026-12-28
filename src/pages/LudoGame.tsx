@@ -2425,7 +2425,7 @@ export const LudoGame: React.FC = () => {
                 className={`inline-block px-2.5 py-1 rounded-full text-[11px] font-black shadow-lg border whitespace-nowrap animate-bounce ${
                   boardBurst.kind === 'capture'
                     ? 'bg-rose-600 text-white border-rose-500/30'
-                    : 'bg-gradient-to-r from-[#13131C] to-[#21173D] text-white border-violet-500/20'
+                    : 'bg-gradient-to-r from-[#13131C] to-[#311016] text-white border-violet-500/20'
                 }`}
               >
                 {boardBurst.label}
@@ -2511,7 +2511,7 @@ export const LudoGame: React.FC = () => {
               onClick={() => setSection('online')}
               className={`py-2.5 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all ${
                 section === 'online'
-                  ? 'bg-gradient-to-r from-[#13131C] to-[#21173D] text-white shadow-xs'
+                  ? 'bg-gradient-to-r from-[#13131C] to-[#311016] text-white shadow-xs'
                   : 'text-zinc-400 hover:bg-white/[0.06]'
               }`}
             >
@@ -2523,7 +2523,7 @@ export const LudoGame: React.FC = () => {
               onClick={() => setSection('friends')}
               className={`py-2.5 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all ${
                 section === 'friends'
-                  ? 'bg-gradient-to-r from-[#13131C] to-[#21173D] text-white shadow-xs'
+                  ? 'bg-gradient-to-r from-[#13131C] to-[#311016] text-white shadow-xs'
                   : 'text-zinc-400 hover:bg-white/[0.06]'
               }`}
             >
@@ -2622,7 +2622,7 @@ export const LudoGame: React.FC = () => {
                   type="button"
                   disabled={Boolean(onlineSearching)}
                   onClick={startOnlineMatch}
-                  className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-sm shadow-md active:scale-98 disabled:opacity-60"
+                  className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white font-black text-sm shadow-md active:scale-98 disabled:opacity-60"
                 >
                   {onlineSearching ? 'MATCHING LIVE PLAYERS...' : `FIND MATCH & PLAY • ৳${parsedStake}`}
                 </button>
@@ -2772,7 +2772,7 @@ export const LudoGame: React.FC = () => {
                       onlineMatch.turnIdx !== 0
                     }
                     onClick={handleOnlineHumanRoll}
-                    className="px-5 py-3 rounded-2xl bg-gradient-to-r from-[#13131C] to-[#21173D] disabled:bg-[#16161F] disabled:from-[#16161F] disabled:to-[#16161F] disabled:text-zinc-500 text-white font-black text-xs shadow-sm active:scale-95"
+                    className="px-5 py-3 rounded-2xl bg-gradient-to-r from-[#13131C] to-[#311016] disabled:bg-[#16161F] disabled:from-[#16161F] disabled:to-[#16161F] disabled:text-zinc-500 text-white font-black text-xs shadow-sm active:scale-95"
                   >
                     {onlineMatch.rolling ? 'Rolling...' : 'ROLL DICE'}
                   </button>
@@ -2796,7 +2796,7 @@ export const LudoGame: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setOnlineMatch(null)}
-                      className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#13131C] to-[#21173D] text-white text-xs font-black whitespace-nowrap"
+                      className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#13131C] to-[#311016] text-white text-xs font-black whitespace-nowrap"
                     >
                       Play Again
                     </button>
@@ -3024,7 +3024,7 @@ export const LudoGame: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => copyInviteLink(activeRoom.code, activeRoom.password)}
-                        className="px-4 py-2.5 rounded-full bg-gradient-to-r from-[#13131C] to-[#21173D] text-white text-xs font-black inline-flex items-center gap-1.5"
+                        className="px-4 py-2.5 rounded-full bg-gradient-to-r from-[#13131C] to-[#311016] text-white text-xs font-black inline-flex items-center gap-1.5"
                       >
                         <Copy className="w-3.5 h-3.5" />
                         <span>Copy Link &amp; Pass</span>
@@ -3105,7 +3105,7 @@ export const LudoGame: React.FC = () => {
                             setActiveRoom(null);
                             fetchRoomsList();
                           }}
-                          className="px-6 py-2.5 rounded-full bg-gradient-to-r from-[#13131C] to-[#21173D] text-white font-black text-xs shadow-sm"
+                          className="px-6 py-2.5 rounded-full bg-gradient-to-r from-[#13131C] to-[#311016] text-white font-black text-xs shadow-sm"
                         >
                           Back to Friends Rooms
                         </button>
@@ -3148,7 +3148,7 @@ export const LudoGame: React.FC = () => {
                             activeRoom.players[activeRoom.currentTurnIdx]?.userId !== user.id
                           }
                           onClick={handleRoomDiceRoll}
-                          className="px-5 py-3 rounded-2xl bg-gradient-to-r from-[#13131C] to-[#21173D] disabled:bg-[#16161F] disabled:from-[#16161F] disabled:to-[#16161F] disabled:text-zinc-500 text-white font-black text-xs"
+                          className="px-5 py-3 rounded-2xl bg-gradient-to-r from-[#13131C] to-[#311016] disabled:bg-[#16161F] disabled:from-[#16161F] disabled:to-[#16161F] disabled:text-zinc-500 text-white font-black text-xs"
                         >
                           {roomDiceRolling ? 'Rolling...' : 'ROLL DICE'}
                         </button>
@@ -3268,7 +3268,7 @@ export const LudoGame: React.FC = () => {
                   <button
                     type="submit"
                     disabled={isCreatingRoom}
-                    className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-xs shadow-md disabled:opacity-60"
+                    className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white font-black text-xs shadow-md disabled:opacity-60"
                   >
                     {isCreatingRoom
                       ? 'Creating Room...'
@@ -3448,7 +3448,7 @@ export const LudoGame: React.FC = () => {
             <button
               type="submit"
               disabled={isJoiningRoom}
-              className="w-full py-3 rounded-full bg-gradient-to-r from-[#13131C] to-[#21173D] text-white font-black text-xs shadow-md disabled:opacity-60"
+              className="w-full py-3 rounded-full bg-gradient-to-r from-[#13131C] to-[#311016] text-white font-black text-xs shadow-md disabled:opacity-60"
             >
               {isJoiningRoom ? 'Entering Room...' : 'VERIFY PASSWORD & ENTER ROOM'}
             </button>

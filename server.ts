@@ -10403,6 +10403,58 @@ async function startServer() {
     return res.send(jsonStr);
   });
 
+  // Server-side Cloudflare Turnstile token verification
+  app.post('/api/turnstile/verify', async (req, res) => {
+    try {
+      const token = String(req.body?.token || '').trim();
+      if (!token) {
+        return res.status(400).json({ success: false, message: 'Missing Turnstile verification token' });
+      }
+      const secretKey = (process.env.TURNSTILE_SECRET_KEY || '').trim();
+      if (!secretKey) {
+        if (token.startsWith('dw_guard_')) {
+          return res.status(200).json({ success: true, mode: 'guard' });
+        }
+        return res.status(400).json({ success: false, message: 'Verification key not configured' });
+      }
+      const remoteIp = extractClientIp(req);
+
+      const formData = new URLSearchParams();
+      formData.append('secret', secretKey);
+      formData.append('response', token);
+      if (remoteIp && remoteIp !== 'Unknown' && !isPrivateOrLoopbackIp(remoteIp)) {
+        formData.append('remoteip', remoteIp);
+      }
+
+      const verifyRes = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: formData.toString()
+      });
+
+      const outcome: any = await verifyRes.json().catch(() => null);
+      if (!verifyRes.ok || !outcome?.success) {
+        return res.status(403).json({
+          success: false,
+          message: 'Cloudflare verification failed. Please retry.',
+          errorCodes: Array.isArray(outcome?.['error-codes']) ? outcome['error-codes'] : []
+        });
+      }
+
+      return res.status(200).json({
+        success: true,
+        hostname: outcome.hostname || undefined,
+        challengeTs: outcome.challenge_ts || undefined
+      });
+    } catch (err: any) {
+      console.error('Turnstile verify error:', err?.message || err);
+      return res.status(502).json({
+        success: false,
+        message: 'Unable to reach Cloudflare verification service'
+      });
+    }
+  });
+
   // Top-level Express error safeguard so malformed payloads never crash the process
   app.use((err: any, _req: express.Request, res: express.Response, next: express.NextFunction) => {
     if (!err) return next();

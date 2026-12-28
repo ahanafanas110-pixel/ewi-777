@@ -61,7 +61,7 @@ const GiftBadgeIcon: React.FC<{ size?: number }> = ({ size = 38 }) => (
     <defs>
       <linearGradient id="ewiGiftBox" x1="10" y1="18" x2="34" y2="36" gradientUnits="userSpaceOnUse">
         <stop offset="0%" stopColor="#13131C" />
-        <stop offset="100%" stopColor="#21173D" />
+        <stop offset="100%" stopColor="#311016" />
       </linearGradient>
       <linearGradient id="ewiGiftRibbon" x1="18" y1="10" x2="26" y2="36" gradientUnits="userSpaceOnUse">
         <stop offset="0%" stopColor="#FCD34D" />
@@ -70,7 +70,7 @@ const GiftBadgeIcon: React.FC<{ size?: number }> = ({ size = 38 }) => (
     </defs>
     <rect x="2" y="2" width="40" height="40" rx="13" fill="#F0FDFA" />
     <rect x="11" y="20" width="22" height="14" rx="3" fill="url(#ewiGiftBox)" />
-    <rect x="9.5" y="15.5" width="25" height="5.5" rx="2.2" fill="#1E1638" />
+    <rect x="9.5" y="15.5" width="25" height="5.5" rx="2.2" fill="#2B0F14" />
     <rect x="20" y="15.5" width="4" height="18.5" rx="1" fill="url(#ewiGiftRibbon)" />
     <path
       d="M22 15.5C18.8 15.5 16.2 13.7 16.5 11.6C16.8 9.8 19.6 9.8 22 13.2C24.4 9.8 27.2 9.8 27.5 11.6C27.8 13.7 25.2 15.5 22 15.5Z"
@@ -348,7 +348,7 @@ export const TopNotificationBanner: React.FC = () => {
         <div className="h-[2.5px] w-full bg-[#16161F] overflow-hidden">
           <div
             key={`${cycleKey}-${isExpanded ? 'exp' : 'col'}`}
-            className={`h-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] ${
+            className={`h-full bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] ${
               isExpanded
                 ? 'transition-[width] duration-[10000ms] ease-linear'
                 : 'transition-[width] duration-[5000ms] ease-linear'

@@ -70,7 +70,7 @@ export const Gifts: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#050507] text-zinc-100 pb-24">
+    <div className="min-h-screen dw-ambient-canvas text-white pb-24">
       <Header
         title={getTranslation(language, 'gifts')}
         showBack
@@ -78,13 +78,17 @@ export const Gifts: React.FC = () => {
       />
 
       {/* Hero Gift Header */}
-      <div className="bg-gradient-to-br from-[#08080C] via-[#101018] to-[#13131C] px-4 pt-5 pb-12 text-white rounded-b-[2rem] shadow-md">
-        <div className="flex items-center gap-4">
-          <div className="w-28 h-20 rounded-2xl overflow-hidden border-2 border-white/40 shadow-md flex-shrink-0 bg-cyan-900">
+      <div className="dw-hero-vault px-4 pt-5 pb-12 text-white rounded-b-2xl relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-10 right-0 w-40 h-40 rounded-full bg-fuchsia-500/20 blur-3xl"
+        />
+        <div className="relative z-10 flex items-center gap-4">
+          <div className="w-28 h-20 rounded-2xl overflow-hidden border border-violet-400/35 shadow-lg flex-shrink-0 bg-[#090811]">
             <PinkGiftIllustration className="w-full h-full" />
           </div>
           <div>
-            <h2 className="text-lg font-black tracking-tight">Gift Code Exchange</h2>
+            <h2 className="text-lg font-bold font-display tracking-tight text-white">Gift Code Exchange</h2>
             <p className="text-xs text-zinc-300 mt-0.5 leading-relaxed">
               Redeem official Deshi Win fixed rewards or Deposit Bonus codes (up to 200%+).
             </p>
@@ -92,28 +96,28 @@ export const Gifts: React.FC = () => {
         </div>
       </div>
 
-      <div className="px-4 -mt-7 space-y-4">
+      <div className="px-4 -mt-7 space-y-4 relative z-20">
         {/* Active Pending Deposit Bonus Banner */}
         {pendingBonusCodeObj && (
-          <div className="bg-gradient-to-r from-[#08080C] via-[#101018] to-[#13131C] rounded-3xl p-4 text-white shadow-md border border-cyan-400/30 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-violet-300">
-                <Ticket className="w-3.5 h-3.5" />
+          <div className="dw-glass-accent rounded-2xl p-4 text-white space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wider text-violet-300">
+                <Ticket className="w-3.5 h-3.5 text-[#E5C88B]" />
                 <span>Deposit Bonus Armed ({pendingBonusCodeObj.code})</span>
               </span>
-              <span className="px-2 py-0.5 rounded-md bg-cyan-300 text-white font-black text-[10px]">
+              <span className="px-2 py-0.5 rounded-lg bg-[#090811] border border-violet-400/30 dw-champagne-text font-bold text-[10px] whitespace-nowrap">
                 +{Number((pendingBonusCodeObj as any).depositBonusPercent || (pendingBonusCodeObj as any).amount || 200)}% BONUS
               </span>
             </div>
             {(pendingBonusCodeObj as any).reason || (pendingBonusCodeObj as any).note ? (
-              <div className="text-xs text-zinc-300 font-semibold flex items-center gap-1.5">
+              <div className="text-xs text-zinc-300 font-medium flex items-center gap-1.5">
                 <Info className="w-3.5 h-3.5 flex-shrink-0 text-violet-300" />
                 <span>Reason: {(pendingBonusCodeObj as any).reason || (pendingBonusCodeObj as any).note}</span>
               </div>
             ) : null}
-            <p className="text-[11px] text-cyan-50/90 leading-relaxed">
+            <p className="text-[11px] text-zinc-300 leading-relaxed">
               Complete a deposit now — once approved,{' '}
-              <strong>+{Number((pendingBonusCodeObj as any).depositBonusPercent || 200)}% of your deposit amount</strong> will auto-credit to your balance!
+              <strong className="dw-champagne-text">+{Number((pendingBonusCodeObj as any).depositBonusPercent || 200)}% of your deposit amount</strong> will auto-credit to your balance!
             </p>
             <button
               type="button"
@@ -121,7 +125,7 @@ export const Gifts: React.FC = () => {
                 setActiveTab('deposit');
                 window.location.hash = '#/deposit';
               }}
-              className="w-full py-2.5 rounded-xl bg-[#0D0D12] text-violet-400 font-black text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-98"
+              className="w-full py-2.5 min-h-[44px] rounded-xl dw-btn-primary text-white font-bold text-xs flex items-center justify-center gap-1.5"
             >
               <span>Deposit Now &amp; Claim Bonus</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -130,9 +134,9 @@ export const Gifts: React.FC = () => {
         )}
 
         {/* Redeem Box */}
-        <div className="bg-[#0D0D12] rounded-3xl p-5 shadow-xs border border-white/[0.09] space-y-4">
-          <div className="flex items-center gap-2 text-xs font-black text-zinc-100">
-            <Ticket className="w-4 h-4 text-violet-400" />
+        <div className="dw-glass-card rounded-2xl p-5 space-y-4">
+          <div className="flex items-center gap-2 text-xs font-bold font-display text-white">
+            <Ticket className="w-4 h-4 text-[#E5C88B]" />
             <span>Redeem Promotion Code</span>
           </div>
 
@@ -142,12 +146,12 @@ export const Gifts: React.FC = () => {
               value={giftInput}
               onChange={(e) => setGiftInput(e.target.value)}
               placeholder="Enter gift code (e.g. DESHIWINVIP)"
-              className="w-full bg-[#111117] border border-white/[0.09] rounded-2xl px-4 py-3.5 text-sm font-extrabold text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-violet-500 uppercase tracking-wider"
+              className="w-full bg-[#090811] border border-white/[0.1] rounded-xl px-4 py-3.5 text-sm font-bold text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-violet-400/60 uppercase tracking-wider"
             />
             <button
               type="submit"
               disabled={isRedeeming}
-              className="w-full min-h-[48px] py-3.5 rounded-2xl bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-sm shadow-sm active:scale-98 transition-all disabled:opacity-60 flex items-center justify-center gap-2"
+              className="w-full min-h-[48px] py-3.5 rounded-xl dw-btn-primary text-white font-bold text-sm disabled:opacity-60 flex items-center justify-center gap-2"
             >
               <Gift className="w-4 h-4" />
               <span>{isRedeeming ? 'Verifying Code...' : getTranslation(language, 'receive')}</span>
@@ -161,9 +165,9 @@ export const Gifts: React.FC = () => {
 
         {/* Personal UID-Targeted Gift Offers from Admin */}
         {mySpecialOffers.length > 0 && (
-          <div className="bg-[#0D0D12] rounded-3xl p-4 shadow-xs border border-white/[0.09] space-y-2.5">
-            <div className="flex items-center gap-1.5 text-xs font-black text-violet-400">
-              <Gift className="w-4 h-4 text-violet-400" />
+          <div className="dw-glass-card rounded-2xl p-4 space-y-2.5">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-violet-300">
+              <Gift className="w-4 h-4 text-[#E5C88B]" />
               <span>Exclusive Gift Offers for Your UID</span>
             </div>
             <div className="space-y-2">
@@ -174,23 +178,23 @@ export const Gifts: React.FC = () => {
                 return (
                   <div
                     key={offer.code}
-                    className="p-3 rounded-2xl bg-[#111117] border border-white/[0.09] flex items-center justify-between gap-2 text-xs"
+                    className="p-3 rounded-xl bg-[#090811] border border-white/[0.08] flex items-center justify-between gap-2 text-xs"
                   >
                     <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-mono font-black text-zinc-100">{offer.code}</span>
-                        <span className="px-2 py-0.5 rounded-md bg-violet-500/12 border border-violet-500/28 text-violet-400 font-black text-[10px]">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono font-bold text-white">{offer.code}</span>
+                        <span className="dw-champagne-text font-bold text-[10.5px]">
                           {isDepPct ? `${pct}% DEPOSIT BONUS` : `৳${Number(offer.amount).toFixed(0)}`}
                         </span>
                       </div>
-                      <div className="text-[11px] text-zinc-400 mt-0.5 font-semibold">
+                      <div className="text-[11px] text-zinc-400 mt-0.5 font-medium">
                         Reason: {reasonLabel}
                       </div>
                     </div>
                     <button
                       type="button"
                       onClick={() => setGiftInput(offer.code)}
-                      className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-[11px] flex-shrink-0 active:scale-95"
+                      className="px-3.5 py-2 rounded-xl dw-btn-primary text-white font-bold text-[11px] flex-shrink-0"
                     >
                       Use
                     </button>
@@ -202,48 +206,48 @@ export const Gifts: React.FC = () => {
         )}
 
         {/* Last Gift Code Status */}
-        <div className="bg-[#0D0D12] rounded-3xl p-4 shadow-xs border border-white/[0.09] space-y-2">
-          <div className="flex items-center justify-between text-xs font-black text-zinc-100">
+        <div className="dw-glass-card rounded-2xl p-4 space-y-2.5">
+          <div className="flex items-center justify-between text-xs font-bold text-white">
             <span className="flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 text-emerald-400" />
               <span>Last Gift Code Received</span>
             </span>
           </div>
           {lastGiftTime ? (
-            <div className="p-3 rounded-2xl bg-[#111117] border border-white/[0.09] flex items-center justify-between gap-2 text-xs">
+            <div className="p-3 rounded-xl bg-[#090811] border border-white/[0.07] flex items-center justify-between gap-2 text-xs">
               <div className="min-w-0">
-                <div className="font-extrabold text-zinc-100">
+                <div className="font-bold text-white">
                   {lastGiftCode ? `Code: ${lastGiftCode}` : 'Gift Reward'}
                 </div>
                 {lastGiftReason && (
-                  <div className="text-[11px] text-violet-400 font-bold mt-0.5">
+                  <div className="text-[11px] text-violet-300 font-medium mt-0.5">
                     Reason: {lastGiftReason}
                   </div>
                 )}
-                <div className="text-[11px] text-zinc-400 font-mono mt-0.5">{lastGiftTime}</div>
+                <div className="text-[11px] text-zinc-400 font-mono mt-0.5 tabular-nums">{lastGiftTime}</div>
               </div>
               {lastGiftAmount !== undefined && (
-                <div className="font-black text-emerald-400 font-mono text-sm tabular-nums flex-shrink-0">
+                <div className="font-bold text-emerald-400 font-mono text-sm tabular-nums flex-shrink-0">
                   +৳{Number(lastGiftAmount).toFixed(2)}
                 </div>
               )}
             </div>
           ) : (
-            <div className="p-3 rounded-2xl bg-[#111117] text-center text-xs text-slate-400">
+            <div className="p-3 rounded-xl bg-[#090811] border border-white/[0.06] text-center text-xs text-zinc-400">
               No gift code claimed yet
             </div>
           )}
         </div>
 
         {/* Gift Code Claim History */}
-        <div className="bg-[#0D0D12] rounded-3xl p-4 shadow-xs border border-white/[0.09] space-y-3">
-          <div className="flex items-center gap-1.5 text-xs font-black text-zinc-100">
-            <Clock className="w-4 h-4 text-violet-400" />
+        <div className="dw-glass-card rounded-2xl p-4 space-y-3">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-white">
+            <Clock className="w-4 h-4 text-violet-300" />
             <span>Claim History</span>
           </div>
 
           {giftTransactions.length === 0 ? (
-            <div className="py-6 text-center text-xs text-slate-400">
+            <div className="py-6 text-center text-xs text-zinc-400">
               Your redeemed gift codes will appear here.
             </div>
           ) : (
@@ -251,11 +255,11 @@ export const Gifts: React.FC = () => {
               {giftTransactions.map((tx) => (
                 <div key={tx.id} className="py-2.5 flex items-center justify-between text-xs gap-2">
                   <div className="min-w-0 pr-2">
-                    <div className="font-extrabold text-zinc-100 truncate">{tx.title}</div>
-                    <div className="text-[11px] text-violet-400 font-semibold truncate">{tx.detail}</div>
-                    <div className="text-[10px] text-slate-400 font-mono mt-0.5">{tx.time}</div>
+                    <div className="font-bold text-white truncate">{tx.title}</div>
+                    <div className="text-[11px] text-violet-300 font-medium truncate">{tx.detail}</div>
+                    <div className="text-[10px] text-zinc-500 font-mono mt-0.5 tabular-nums">{tx.time}</div>
                   </div>
-                  <div className="font-black text-emerald-400 font-mono tabular-nums flex-shrink-0">
+                  <div className="font-bold text-emerald-400 font-mono tabular-nums flex-shrink-0">
                     +৳{tx.amount.toFixed(2)}
                   </div>
                 </div>

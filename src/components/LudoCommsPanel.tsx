@@ -719,7 +719,7 @@ export const LudoCommsPanel: React.FC<LudoCommsPanelProps> = ({
         <button
           type="submit"
           disabled={!textDraft.trim()}
-          className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#13131C] to-[#21173D] disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-400 text-white text-xs font-black inline-flex items-center gap-1 active:scale-95"
+          className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#13131C] to-[#311016] disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-400 text-white text-xs font-black inline-flex items-center gap-1 active:scale-95"
         >
           <Send className="w-3.5 h-3.5" />
           <span>Send</span>

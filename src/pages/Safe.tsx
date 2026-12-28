@@ -31,64 +31,72 @@ export const Safe: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#050507] text-zinc-100 pb-24">
+    <div className="min-h-screen dw-ambient-canvas text-white pb-24">
       {/* Top Bar */}
-      <div className="bg-[#0D0D12] px-4 py-3 border-b border-white/[0.09] flex items-center justify-between sticky top-0 z-30 shadow-2xs">
+      <div className="dw-hero-vault px-4 py-3 flex items-center justify-between sticky top-0 z-30 backdrop-blur-md">
         <button
           type="button"
           onClick={() => goBack('account')}
           aria-label="Back"
-          className="relative z-20 p-2 -ml-1.5 min-w-[40px] min-h-[40px] rounded-full flex items-center justify-center text-zinc-300 hover:bg-white/[0.09] hover:text-violet-300 active:scale-95 transition-all cursor-pointer"
+          className="relative z-20 p-2 -ml-1.5 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-zinc-300 hover:bg-white/[0.08] hover:text-violet-300 active:scale-95 transition-all cursor-pointer"
         >
           <ArrowLeft className="w-5 h-5 stroke-[2.5]" />
         </button>
-        <h2 className="text-base font-extrabold text-zinc-100">
+        <h2 className="text-base font-bold font-display text-white">
           {getTranslation(language, 'safe')}
         </h2>
-        <div className="w-6" />
+        <div className="w-10" />
       </div>
 
       <div className="p-4 space-y-4">
         {/* Banner with Interest Rate */}
-        <div className="text-center text-xs font-bold text-violet-400">
+        <div className="text-center text-xs font-semibold text-violet-300">
           {getTranslation(language, 'interestRate')}
         </div>
 
         {/* Safe Vault Card */}
-        <div className="bg-gradient-to-br from-[#08080C] via-[#101018] to-[#13131C] rounded-3xl p-5 text-white shadow-md relative overflow-hidden">
-          <div className="flex items-center justify-between mb-2">
-            <PinkSafePlateLogo size={36} />
-            <div className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white/15 text-xs font-bold border border-white/20">
-              <Shield className="w-3.5 h-3.5 text-violet-300" />
+        <div className="dw-glass-accent rounded-2xl p-5 text-white relative overflow-hidden">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-10 -right-10 w-36 h-36 rounded-full bg-fuchsia-500/20 blur-3xl"
+          />
+          <div className="relative z-10 flex items-center justify-between mb-3">
+            <PinkSafePlateLogo size={38} />
+            <div className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#090811]/70 text-xs font-semibold text-violet-200 border border-violet-400/25">
+              <Shield className="w-3.5 h-3.5 text-[#E5C88B]" />
               <span>{getTranslation(language, 'financialSecurity')}</span>
             </div>
           </div>
 
-          <div className="text-xs text-zinc-300 font-medium">
+          <div className="relative z-10 text-xs text-zinc-400 font-medium">
             {getTranslation(language, 'safeVaultBalance')}
           </div>
-          <div className="text-3xl font-black mt-1 tabular-nums">৳{user.safeBalance.toFixed(2)}</div>
+          <div className="relative z-10 text-3xl font-bold font-display dw-champagne-text mt-1 tabular-nums">
+            ৳{user.safeBalance.toFixed(2)}
+          </div>
         </div>
 
         {/* Transfer Box */}
-        <div className="bg-[#0D0D12] rounded-3xl p-5 shadow-xs border border-white/[0.09] space-y-4">
-          <div className="flex border-b border-white/[0.09]">
+        <div className="dw-glass-card rounded-2xl p-5 space-y-4">
+          <div className="flex border-b border-white/[0.08]">
             <button
+              type="button"
               onClick={() => setActiveTabMode('in')}
               className={`flex-1 pb-3 text-xs font-bold text-center border-b-2 transition-all ${
                 activeTab === 'in'
-                  ? 'border-cyan-600 text-violet-400'
-                  : 'border-transparent text-slate-400'
+                  ? 'border-fuchsia-400 text-white'
+                  : 'border-transparent text-zinc-400 hover:text-zinc-200'
               }`}
             >
               {getTranslation(language, 'transferIn')}
             </button>
             <button
+              type="button"
               onClick={() => setActiveTabMode('out')}
               className={`flex-1 pb-3 text-xs font-bold text-center border-b-2 transition-all ${
                 activeTab === 'out'
-                  ? 'border-cyan-600 text-violet-400'
-                  : 'border-transparent text-slate-400'
+                  ? 'border-fuchsia-400 text-white'
+                  : 'border-transparent text-zinc-400 hover:text-zinc-200'
               }`}
             >
               {getTranslation(language, 'transferOut')}
@@ -97,7 +105,7 @@ export const Safe: React.FC = () => {
 
           {/* Amount input & presets */}
           <div>
-            <div className="flex items-center justify-between text-xs text-zinc-400 font-bold mb-2">
+            <div className="flex items-center justify-between text-xs text-zinc-400 font-semibold mb-2">
               <span>{getTranslation(language, 'depositAmount')} (Min ৳200)</span>
               <button
                 type="button"
@@ -105,7 +113,7 @@ export const Safe: React.FC = () => {
                   const unlocked = Math.max(0, +(Number(user.balance || 0) - Math.max(0, Number(user.lockedBalance || 0))).toFixed(2));
                   setCustomAmount(activeTab === 'in' ? unlocked.toString() : user.safeBalance.toString());
                 }}
-                className="text-violet-400 font-black text-xs hover:underline"
+                className="text-violet-300 font-bold text-xs hover:text-white transition-colors"
               >
                 All
               </button>
@@ -114,7 +122,7 @@ export const Safe: React.FC = () => {
               type="number"
               value={customAmount}
               onChange={(e) => setCustomAmount(e.target.value)}
-              className="w-full bg-[#111117] border border-white/[0.09] rounded-2xl px-4 py-3 text-sm font-black text-zinc-100 focus:outline-none focus:ring-2 focus:ring-violet-500"
+              className="w-full bg-[#090811] border border-white/[0.1] rounded-xl px-4 py-3 text-sm font-bold text-white tabular-nums focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-violet-400/60"
             />
           </div>
 
@@ -123,11 +131,12 @@ export const Safe: React.FC = () => {
             {multipliers.map((mul) => (
               <button
                 key={mul}
+                type="button"
                 onClick={() => handleSelectMultiplier(mul)}
-                className={`py-2 rounded-xl text-xs font-black border transition-all ${
+                className={`py-2.5 rounded-xl text-xs font-bold border transition-all tabular-nums ${
                   amountMultiplier === mul
-                    ? 'bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white border-transparent shadow-xs'
-                    : 'bg-[#111117] border-white/[0.09] text-zinc-300 hover:bg-white/[0.09]'
+                    ? 'dw-btn-primary text-white border-transparent'
+                    : 'bg-[#090811] border-white/[0.08] text-zinc-300 hover:border-violet-400/40'
                 }`}
               >
                 {mul}x
@@ -136,10 +145,10 @@ export const Safe: React.FC = () => {
           </div>
 
           {/* Amount Available & Info */}
-          <div className="bg-[#111117] rounded-2xl p-3 text-xs space-y-1.5 border border-white/[0.09]">
-            <div className="flex items-center justify-between font-semibold text-zinc-300">
+          <div className="bg-[#090811] rounded-xl p-3.5 text-xs space-y-2 border border-white/[0.07]">
+            <div className="flex items-center justify-between font-medium text-zinc-300">
               <span>{getTranslation(language, 'amountAvailable')}</span>
-              <span className="font-mono font-bold tabular-nums">
+              <span className="font-mono font-bold text-white tabular-nums">
                 ৳{activeTab === 'in'
                   ? Math.max(0, +(Number(user.balance || 0) - Math.max(0, Number(user.lockedBalance || 0))).toFixed(2)).toFixed(2)
                   : user.safeBalance.toFixed(2)}
@@ -147,15 +156,16 @@ export const Safe: React.FC = () => {
             </div>
             <div className="flex items-center justify-between text-[11px] text-zinc-400">
               <span>{getTranslation(language, 'estimatedRevenue24h')}</span>
-              <span className="text-violet-400 font-bold tabular-nums">
+              <span className="dw-champagne-text font-bold tabular-nums">
                 ৳{((Number(customAmount) || 0) * 0.00006 * 48).toFixed(2)}
               </span>
             </div>
           </div>
 
           <button
+            type="button"
             onClick={handleTransfer}
-            className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-extrabold text-sm shadow-sm active:scale-98 transition-all hover:brightness-105"
+            className="w-full py-3.5 min-h-[48px] rounded-xl dw-btn-primary text-white font-bold text-sm"
           >
             {activeTab === 'in'
               ? getTranslation(language, 'transferIn')

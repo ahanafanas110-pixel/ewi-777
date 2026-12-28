@@ -103,7 +103,7 @@ const TreasureChestArtwork: React.FC<{ state: 'locked' | 'ready' | 'claimed'; ta
       <div
         className={`relative w-12 h-10 overflow-hidden rounded-lg transition-all ${
           isReady
-            ? 'drop-shadow-[0_4px_12px_rgba(168,85,247,0.55)] scale-105'
+            ? 'drop-shadow-[0_4px_12px_rgba(239,68,68,0.55)] scale-105'
             : isClaimed
             ? 'opacity-45 grayscale'
             : 'opacity-90'
@@ -121,10 +121,10 @@ const TreasureChestArtwork: React.FC<{ state: 'locked' | 'ready' | 'claimed'; ta
       <div
         className={`-mt-2 relative z-10 inline-flex items-center justify-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-black tabular-nums leading-none shadow-md ${
           isReady
-            ? 'bg-[#211A2E] border-purple-400 text-white shadow-[0_0_10px_rgba(168,85,247,0.45)]'
+            ? 'bg-[#1A132A] border-fuchsia-400/80 text-white shadow-[0_0_12px_rgba(225,29,72,0.45)]'
             : isClaimed
-            ? 'bg-[#1D1B22] border-white/15 text-zinc-400'
-            : 'bg-[#232128] border-purple-400/75 text-zinc-100'
+            ? 'bg-[#14121B] border-white/12 text-zinc-500'
+            : 'bg-[#12101A] border-violet-400/50 text-zinc-100'
         }`}
       >
         <Users className="w-2.5 h-2.5 flex-shrink-0" />
@@ -328,11 +328,11 @@ export const Promotion: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#050507] text-white pb-28">
+    <div className="min-h-screen dw-ambient-canvas text-white pb-28">
       {/* Executive Obsidian Agency Header Bar */}
-      <header className="sticky top-0 z-30 h-14 bg-[#08080C]/96 backdrop-blur-xl border-b border-[#8B5CF6]/20 px-4 flex items-center justify-between">
+      <header className="sticky top-0 z-30 h-14 dw-hero-vault backdrop-blur-xl px-4 flex items-center justify-between">
         <div className="w-11" />
-        <h1 className="text-base font-black text-white tracking-tight">Agency</h1>
+        <h1 className="text-base font-black text-white tracking-tight font-['Outfit']">Agency</h1>
         <button
           type="button"
           onClick={() => navigateRoute('invitation-records', 'invitation-records')}
@@ -340,8 +340,8 @@ export const Promotion: React.FC = () => {
           title="Daily invitation records"
           className="min-w-[44px] min-h-[44px] flex items-center justify-end active:scale-95 transition-transform"
         >
-          <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#A855F7] to-[#7C3AED] text-white shadow-xs flex items-center justify-center">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#08080C" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-fuchsia-500 via-purple-600 to-indigo-600 text-white shadow-[0_6px_16px_-4px_rgba(239,68,68,0.55)] border border-white/15 flex items-center justify-center">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
               <path d="M13 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v5" />
               <line x1="8" y1="8" x2="14" y2="8" />
               <line x1="8" y1="12" x2="12" y2="12" />
@@ -354,24 +354,28 @@ export const Promotion: React.FC = () => {
       </header>
 
       {/* Top Agency Hero */}
-      <div className="bg-gradient-to-br from-[#08080C] via-[#101018] to-[#1B1330] text-white px-4 pt-6 pb-20 text-center relative overflow-hidden border-b border-[#8B5CF6]/25">
+      <div className="dw-hero-vault text-white px-4 pt-6 pb-20 text-center relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-12 left-1/2 -translate-x-1/2 w-64 h-36 rounded-full bg-fuchsia-600/20 blur-3xl"
+        />
         <div className="relative z-10 flex flex-col items-center space-y-1.5">
-          <div className="text-3xl font-black tracking-tight tabular-nums text-[#8B5CF6]">
+          <div className="text-3xl font-black tracking-tight tabular-nums dw-champagne-text font-['Outfit']">
             {yesterdayCommission === 0 ? '0' : `৳${yesterdayCommission.toFixed(2)}`}
           </div>
-          <div className="text-xs font-extrabold tracking-wide text-white border-b border-[#8B5CF6]/45 pb-1">
+          <div className="text-xs font-extrabold tracking-wide text-zinc-100 border-b border-violet-400/40 pb-1">
             Yesterday&apos;s total commission
           </div>
-          <p className="text-[11px] font-medium text-[#A1A1AA] pt-0.5">
+          <p className="text-[11px] font-medium text-zinc-400 pt-0.5">
             Upgrade the level to increase commission income
           </p>
         </div>
       </div>
 
-      {/* Overlapping 2-Slide Interactive Carousel + 2 Dots + Primary Lucky Wheel CTA */}
+      {/* Overlapping 2-Slide Interactive Carousel + 2 Dots */}
       <div className="px-4 -mt-12 mb-4 space-y-3 relative z-20">
         <div
-          className="bg-[#0D0D12] rounded-3xl overflow-hidden shadow-[0_14px_30px_rgba(0,0,0,0.1)] border border-white/[0.09] select-none"
+          className="dw-glass-accent rounded-2xl overflow-hidden shadow-[0_18px_40px_-14px_rgba(0,0,0,0.85)] select-none"
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
         >
@@ -381,8 +385,8 @@ export const Promotion: React.FC = () => {
           >
             {/* Slide 1: Yesterday's Direct & Team Subordinates */}
             <div className="w-full shrink-0">
-              <div className="bg-[#08080C] text-[#8B5CF6] grid grid-cols-2 text-center py-3 text-xs font-extrabold">
-                <div className="border-r border-white/15 px-2">Direct subordinates</div>
+              <div className="bg-gradient-to-r from-[#161028] via-[#1C1233] to-[#141024] border-b border-white/[0.08] text-violet-200 grid grid-cols-2 text-center py-3 text-xs font-extrabold">
+                <div className="border-r border-white/10 px-2">Direct subordinates</div>
                 <div className="px-2">Team subordinates</div>
               </div>
 
@@ -455,7 +459,7 @@ export const Promotion: React.FC = () => {
 
             {/* Slide 2: Promotion Overview (This Week / Total Commission / Direct Invites / Team Invites) */}
             <div className="w-full shrink-0">
-              <div className="bg-gradient-to-r from-[#08080C] via-[#101018] to-[#13131C] text-white text-center py-3 text-xs font-extrabold tracking-wide">
+              <div className="bg-gradient-to-r from-[#161028] via-[#1C1233] to-[#141024] border-b border-white/[0.08] text-violet-200 text-center py-3 text-xs font-extrabold tracking-wide">
                 Promotion Overview
               </div>
 
@@ -500,7 +504,7 @@ export const Promotion: React.FC = () => {
             >
               <span
                 className={`h-2 rounded-full transition-all duration-200 ${
-                  carouselSlide === idx ? 'w-6 bg-[#13131C]' : 'w-2 bg-slate-300'
+                  carouselSlide === idx ? 'w-6 bg-fuchsia-400 shadow-[0_0_10px_rgba(253,164,175,0.5)]' : 'w-2 bg-white/20'
                 }`}
               />
             </button>
@@ -508,13 +512,13 @@ export const Promotion: React.FC = () => {
         </div>
 
         {/* Dedicated 3-Level Tree Breakdown */}
-        <div className="bg-[#0D0D12] rounded-3xl p-4 shadow-xs border border-violet-500/25 space-y-2.5">
+        <div className="dw-glass-card rounded-2xl p-4 space-y-2.5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 text-xs font-black text-zinc-100">
-              <GitBranch className="w-4 h-4 text-violet-400" />
+              <GitBranch className="w-4 h-4 text-fuchsia-400" />
               <span>{getTranslation(language, 'threeLevelTracking')}</span>
             </div>
-            <span className="text-[10px] font-bold text-violet-400">L1 → L2 → L3</span>
+            <span className="text-[10px] font-bold text-violet-300 tabular-nums">L1 → L2 → L3</span>
           </div>
           <div className="grid grid-cols-3 gap-2 text-center tabular-nums">
             <button
@@ -523,16 +527,16 @@ export const Promotion: React.FC = () => {
                 setActiveSubTab('members');
                 setLevelFilter(levelFilter === 1 ? 'all' : 1);
               }}
-              className={`rounded-2xl p-2.5 border transition-all ${
+              className={`rounded-2xl p-2.5 border transition-all min-h-[76px] ${
                 levelFilter === 1
-                  ? 'bg-violet-500/12 border-violet-500/60 ring-1 ring-violet-400/50'
-                  : 'bg-[#111117] border-white/[0.09] hover:border-violet-400/50'
+                  ? 'bg-violet-500/18 border-fuchsia-400/60 shadow-[0_0_16px_-4px_rgba(225,29,72,0.45)]'
+                  : 'bg-[#090811] border-white/[0.08] hover:border-violet-400/40'
               }`}
             >
-              <div className="text-[10px] font-black uppercase text-violet-400">
+              <div className="text-[10px] font-black uppercase text-fuchsia-300">
                 {getTranslation(language, 'level1Label')}
               </div>
-              <div className="text-lg font-black text-zinc-100 leading-tight mt-0.5">
+              <div className="text-lg font-black text-white leading-tight mt-0.5">
                 {level1.length}
               </div>
               <div className="text-[10px] font-bold text-zinc-400 mt-0.5">
@@ -546,16 +550,16 @@ export const Promotion: React.FC = () => {
                 setActiveSubTab('members');
                 setLevelFilter(levelFilter === 2 ? 'all' : 2);
               }}
-              className={`rounded-2xl p-2.5 border transition-all ${
+              className={`rounded-2xl p-2.5 border transition-all min-h-[76px] ${
                 levelFilter === 2
-                  ? 'bg-violet-500/12 border-teal-500 ring-1 ring-teal-400'
-                  : 'bg-[#111117] border-white/[0.09] hover:border-teal-300'
+                  ? 'bg-violet-500/18 border-violet-400/60 shadow-[0_0_16px_-4px_rgba(239,68,68,0.45)]'
+                  : 'bg-[#090811] border-white/[0.08] hover:border-violet-400/40'
               }`}
             >
-              <div className="text-[10px] font-black uppercase text-violet-400">
+              <div className="text-[10px] font-black uppercase text-violet-300">
                 {getTranslation(language, 'level2Label')}
               </div>
-              <div className="text-lg font-black text-zinc-100 leading-tight mt-0.5">
+              <div className="text-lg font-black text-white leading-tight mt-0.5">
                 {level2.length}
               </div>
               <div className="text-[10px] font-bold text-zinc-400 mt-0.5">
@@ -569,16 +573,16 @@ export const Promotion: React.FC = () => {
                 setActiveSubTab('members');
                 setLevelFilter(levelFilter === 3 ? 'all' : 3);
               }}
-              className={`rounded-2xl p-2.5 border transition-all ${
+              className={`rounded-2xl p-2.5 border transition-all min-h-[76px] ${
                 levelFilter === 3
-                  ? 'bg-violet-500/12 border-indigo-500 ring-1 ring-indigo-400'
-                  : 'bg-[#111117] border-white/[0.09] hover:border-indigo-300'
+                  ? 'bg-violet-500/18 border-indigo-400/60 shadow-[0_0_16px_-4px_rgba(99,102,241,0.45)]'
+                  : 'bg-[#090811] border-white/[0.08] hover:border-indigo-400/40'
               }`}
             >
-              <div className="text-[10px] font-black uppercase text-violet-300">
+              <div className="text-[10px] font-black uppercase text-indigo-300">
                 {getTranslation(language, 'level3Label')}
               </div>
-              <div className="text-lg font-black text-zinc-100 leading-tight mt-0.5">
+              <div className="text-lg font-black text-white leading-tight mt-0.5">
                 {level3.length}
               </div>
               <div className="text-[10px] font-bold text-zinc-400 mt-0.5">
@@ -594,11 +598,11 @@ export const Promotion: React.FC = () => {
 
       {/* MAIN BODY */}
       <div className="px-4 space-y-4">
-        {/* 25-Stage Invitation Rewards Treasure Chests (Deshi Win Light Mode + English) */}
-        <div className="bg-[#0D0D12] rounded-3xl p-4 shadow-xs border border-white/[0.09] space-y-4">
+        {/* 25-Stage Invitation Rewards Treasure Chests */}
+        <div className="dw-glass-card rounded-2xl p-4 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm font-black text-zinc-100">Invitation Rewards</h2>
+              <h2 className="text-sm font-black text-zinc-100 font-['Outfit']">Invitation Rewards</h2>
               <p className="text-[11px] font-medium text-zinc-400 mt-0.5 tabular-nums">
                 {validDepositingRefs} qualified referrals (৳500+ deposit &amp; ৳5,000+ betting)
               </p>
@@ -607,7 +611,7 @@ export const Promotion: React.FC = () => {
               type="button"
               onClick={() => setShowChestRules(true)}
               aria-label="Invitation chest rules"
-              className="w-10 h-10 rounded-xl bg-[#16161F] hover:bg-white/[0.12] text-zinc-400 flex items-center justify-center active:scale-95 transition-all"
+              className="w-10 h-10 rounded-xl bg-[#090811] border border-white/[0.09] hover:border-violet-400/40 text-zinc-300 flex items-center justify-center active:scale-95 transition-all"
             >
               <HelpCircle className="w-5 h-5" />
             </button>
@@ -648,10 +652,10 @@ export const Promotion: React.FC = () => {
                             onClick={() => handleClaimChest(chest)}
                             className={`w-full min-h-[104px] rounded-2xl px-1.5 py-2.5 border flex flex-col items-center justify-between text-center transition-all active:scale-95 ${
                               isReady
-                                ? 'bg-gradient-to-b from-[#161026] to-[#140E24] border-violet-500/60 shadow-sm ring-1 ring-violet-500/45'
+                                ? 'bg-gradient-to-b from-[#231438] to-[#120D22] border-fuchsia-400/65 shadow-[0_0_20px_-6px_rgba(225,29,72,0.5)]'
                                 : isClaimed
-                                ? 'bg-[#16161F] border-white/[0.09] opacity-75'
-                                : 'bg-[#111117]/90 border-white/[0.09] hover:border-violet-400/50'
+                                ? 'bg-[#0C0B14] border-white/[0.07] opacity-70'
+                                : 'bg-[#090811] border-white/[0.08] hover:border-violet-400/40'
                             }`}
                           >
                             <div className="my-1 flex items-center justify-center relative">
@@ -668,8 +672,8 @@ export const Promotion: React.FC = () => {
                                 isReady
                                   ? 'text-emerald-400'
                                   : isClaimed
-                                  ? 'text-zinc-400 line-through'
-                                  : 'text-amber-600'
+                                  ? 'text-zinc-500 line-through'
+                                  : 'text-amber-400'
                               }`}
                             >
                               ৳{chest.reward.toLocaleString()}
@@ -680,7 +684,7 @@ export const Promotion: React.FC = () => {
                           {showSideArrow && (
                             <span
                               aria-hidden="true"
-                              className={`hidden sm:flex absolute top-1/2 -translate-y-1/2 z-10 w-4 h-4 rounded-full bg-[#0D0D12] border border-white/[0.09] text-violet-400 items-center justify-center shadow-2xs pointer-events-none ${
+                              className={`hidden sm:flex absolute top-1/2 -translate-y-1/2 z-10 w-4 h-4 rounded-full bg-[#090811] border border-white/[0.1] text-violet-300 items-center justify-center shadow-2xs pointer-events-none ${
                                 isRtl ? '-left-3' : '-right-3'
                               }`}
                             >
@@ -720,15 +724,15 @@ export const Promotion: React.FC = () => {
             setActiveTab('salary');
             window.location.hash = '#/salary';
           }}
-          className="w-full bg-gradient-to-r from-[#08080C] via-[#101018] to-[#13131C] rounded-3xl p-4 text-left text-white shadow-sm flex items-center justify-between gap-3 active:scale-98 transition-all"
+          className="w-full dw-glass-accent classy-card-hover rounded-2xl p-4 text-left text-white flex items-center justify-between gap-3 active:scale-[0.985] transition-all"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 rounded-2xl bg-cyan-400 text-white flex items-center justify-center shadow-xs flex-shrink-0">
-              <Award className="w-6 h-6 stroke-[2.3]" />
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-fuchsia-500 via-purple-600 to-indigo-600 text-white flex items-center justify-center shadow-[0_6px_16px_-4px_rgba(239,68,68,0.55)] border border-white/15 flex-shrink-0">
+              <Award className="w-6 h-6 stroke-[2.2]" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="font-black text-sm text-white">
+                <span className="font-black text-sm text-white font-['Outfit']">
                   {getTranslation(language, 'threeLevelSalary')}
                 </span>
               </div>
@@ -741,36 +745,36 @@ export const Promotion: React.FC = () => {
         </button>
 
         {/* INVITATION LINK & CODE SECTION */}
-        <div className="bg-[#0D0D12] rounded-3xl p-5 shadow-xs border border-white/[0.09] space-y-4">
+        <div className="dw-glass-card rounded-2xl p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="font-extrabold text-zinc-100 text-sm flex items-center gap-2">
-              <Share2 className="w-4 h-4 text-violet-400" />
+            <h3 className="font-extrabold text-zinc-100 text-sm flex items-center gap-2 font-['Outfit']">
+              <Share2 className="w-4 h-4 text-fuchsia-400" />
               <span>{getTranslation(language, 'inviteFriendsEarn')}</span>
             </h3>
-            <span className="text-[10px] font-bold text-violet-400 whitespace-nowrap">
+            <span className="text-[10px] font-bold text-violet-300 whitespace-nowrap">
               {getTranslation(language, 'threeLevelTracking')}
             </span>
           </div>
 
-          <div className="bg-[#111117] rounded-2xl p-3 border border-white/[0.09] flex items-center justify-between">
+          <div className="bg-[#090811] rounded-2xl p-3 border border-white/[0.08] flex items-center justify-between">
             <div>
               <div className="text-[11px] font-semibold text-zinc-400">
                 {getTranslation(language, 'inviteCode')}
               </div>
-              <div className="text-lg font-black tracking-widest text-violet-400">
+              <div className="text-lg font-black tracking-widest dw-champagne-text tabular-nums font-['Outfit']">
                 {user.inviteCode}
               </div>
             </div>
             <button
               onClick={copyInviteCode}
-              className="min-h-[40px] px-4 py-2 rounded-xl bg-violet-500/20 hover:bg-cyan-200 text-violet-400 font-bold text-xs flex items-center gap-1.5 active:scale-95 transition-all"
+              className="dw-btn-obsidian min-h-[42px] px-4 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 whitespace-nowrap active:scale-95 transition-all"
             >
               <Copy className="w-3.5 h-3.5" />
               <span>{getTranslation(language, 'copyCode')}</span>
             </button>
           </div>
 
-          <div className="bg-[#111117] rounded-2xl p-3 border border-white/[0.09] space-y-2">
+          <div className="bg-[#090811] rounded-2xl p-3 border border-white/[0.08] space-y-2">
             <div className="flex items-center justify-between">
               <div className="text-[11px] font-semibold text-zinc-400">
                 {getTranslation(language, 'invitationLink')}
@@ -778,20 +782,20 @@ export const Promotion: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowQrModal(true)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-violet-500/12 hover:bg-violet-500/25 border border-violet-500/28 text-violet-400 text-[10px] font-extrabold active:scale-95 transition-all"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-violet-500/15 hover:bg-violet-500/25 border border-violet-400/35 text-violet-200 text-[10px] font-extrabold whitespace-nowrap active:scale-95 transition-all"
               >
                 <QrCode className="w-3 h-3" />
                 <span>QR Code</span>
               </button>
             </div>
-            <div className="text-xs text-zinc-300 font-mono break-all bg-[#0D0D12] p-2.5 rounded-xl border border-white/[0.09] select-all">
+            <div className="text-xs text-zinc-200 font-mono break-all bg-[#05040A] p-2.5 rounded-xl border border-white/[0.08] select-all">
               {inviteLink}
             </div>
           </div>
 
           <button
             onClick={copyInviteLink}
-            className="w-full min-h-[46px] py-3.5 rounded-2xl bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-extrabold text-sm shadow-sm active:scale-98 transition-all hover:brightness-105 flex items-center justify-center gap-2"
+            className="dw-btn-primary w-full min-h-[48px] py-3.5 rounded-2xl font-extrabold text-sm active:scale-[0.985] transition-all flex items-center justify-center gap-2 whitespace-nowrap"
           >
             <Copy className="w-4 h-4" />
             <span>{getTranslation(language, 'copyInvitationLink')}</span>
@@ -804,7 +808,7 @@ export const Promotion: React.FC = () => {
               rel="noopener noreferrer"
               className="flex flex-col items-center gap-1.5 group active:scale-95 transition-transform"
             >
-              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#6D28D9] via-[#13131C] to-[#21173D] text-white shadow-[0_6px_16px_rgba(28, 36, 62,0.26)] ring-2 ring-violet-500/25 flex items-center justify-center group-hover:brightness-105">
+              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#E11D48] via-[#DC2626] to-[#991B1B] text-white shadow-[0_8px_18px_-6px_rgba(220,38,38,0.55)] border border-white/15 flex items-center justify-center group-hover:brightness-110">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
                   <path d="M9.5 9.2c.2-.4.4-.4.6-.4h.5c.2 0 .4 0 .5.4l.7 1.6c.1.2 0 .4-.1.5l-.4.5c-.1.1-.2.3-.1.5.4.8 1.2 1.6 2 2 .2.1.4 0 .5-.1l.5-.4c.2-.1.4-.2.6-.1l1.5.7c.3.1.4.3.4.5v.5c0 .3-.2.6-.5.8-.5.3-1.4.4-2.5-.1-1.4-.6-3.1-2-4-3.7-.5-1-.5-1.9-.2-2.6z" fill="white" stroke="none" />
@@ -819,7 +823,7 @@ export const Promotion: React.FC = () => {
               rel="noopener noreferrer"
               className="flex flex-col items-center gap-1.5 group active:scale-95 transition-transform"
             >
-              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#6D28D9] via-[#13131C] to-[#21173D] text-white shadow-[0_6px_16px_rgba(28, 36, 62,0.26)] ring-2 ring-violet-500/25 flex items-center justify-center group-hover:brightness-105">
+              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#E11D48] via-[#DC2626] to-[#991B1B] text-white shadow-[0_8px_18px_-6px_rgba(220,38,38,0.55)] border border-white/15 flex items-center justify-center group-hover:brightness-110">
                 <svg width="21" height="21" viewBox="0 0 24 24" fill="white">
                   <path d="M21.42 4.24a1.1 1.1 0 0 0-1.15-.17L2.63 11.12a1 1 0 0 0 .08 1.88l4.52 1.44 1.72 5.41a.9.9 0 0 0 1.54.34l2.49-2.55 4.46 3.29a1.15 1.15 0 0 0 1.8-.68L22.1 5.4a1.1 1.1 0 0 0-.68-1.16ZM9.3 14.37l-.34 3.41-1.1-3.48 9.95-6.25-8.51 6.32Z" />
                 </svg>
@@ -833,7 +837,7 @@ export const Promotion: React.FC = () => {
               rel="noopener noreferrer"
               className="flex flex-col items-center gap-1.5 group active:scale-95 transition-transform"
             >
-              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#6D28D9] via-[#13131C] to-[#21173D] text-white shadow-[0_6px_16px_rgba(28, 36, 62,0.26)] ring-2 ring-violet-500/25 flex items-center justify-center group-hover:brightness-105">
+              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#E11D48] via-[#DC2626] to-[#991B1B] text-white shadow-[0_8px_18px_-6px_rgba(220,38,38,0.55)] border border-white/15 flex items-center justify-center group-hover:brightness-110">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="white">
                   <path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5Z" />
                 </svg>
@@ -847,7 +851,7 @@ export const Promotion: React.FC = () => {
               rel="noopener noreferrer"
               className="flex flex-col items-center gap-1.5 group active:scale-95 transition-transform"
             >
-              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#6D28D9] via-[#13131C] to-[#21173D] text-white shadow-[0_6px_16px_rgba(28, 36, 62,0.26)] ring-2 ring-violet-500/25 flex items-center justify-center group-hover:brightness-105">
+              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#E11D48] via-[#DC2626] to-[#991B1B] text-white shadow-[0_8px_18px_-6px_rgba(220,38,38,0.55)] border border-white/15 flex items-center justify-center group-hover:brightness-110">
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="white">
                   <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
                 </svg>
@@ -860,7 +864,7 @@ export const Promotion: React.FC = () => {
               onClick={copyInviteLink}
               className="flex flex-col items-center gap-1.5 group active:scale-95 transition-transform"
             >
-              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#6D28D9] via-[#13131C] to-[#21173D] text-white shadow-[0_6px_16px_rgba(28, 36, 62,0.26)] ring-2 ring-violet-500/25 flex items-center justify-center group-hover:brightness-105">
+              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#E11D48] via-[#DC2626] to-[#991B1B] text-white shadow-[0_8px_18px_-6px_rgba(220,38,38,0.55)] border border-white/15 flex items-center justify-center group-hover:brightness-110">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
                   <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
@@ -923,10 +927,10 @@ export const Promotion: React.FC = () => {
               key={row.label}
               type="button"
               onClick={row.onClick}
-              className="w-full min-h-[56px] bg-[#0D0D12] rounded-2xl px-4 py-3 border border-white/[0.09] shadow-2xs flex items-center justify-between gap-3 hover:border-violet-400/50 active:scale-[0.99] transition-all text-left"
+              className="w-full min-h-[58px] dw-glass-card classy-card-hover rounded-2xl px-4 py-3 flex items-center justify-between gap-3 active:scale-[0.99] transition-all text-left"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#13131C] via-[#1E1638] to-[#21173D] flex items-center justify-center shadow-2xs flex-shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#231438] to-[#120E24] border border-violet-400/25 flex items-center justify-center text-violet-200 flex-shrink-0">
                   {row.icon}
                 </div>
                 <span className="text-sm font-bold text-zinc-100 truncate">{row.label}</span>
@@ -938,9 +942,9 @@ export const Promotion: React.FC = () => {
                   </span>
                 )}
                 {row.isCopy ? (
-                  <Copy className="w-4 h-4 text-violet-400" />
+                  <Copy className="w-4 h-4 text-fuchsia-400" />
                 ) : (
-                  <ChevronRight className="w-4 h-4 text-zinc-400" />
+                  <ChevronRight className="w-4 h-4 text-zinc-500" />
                 )}
               </div>
             </button>
@@ -948,32 +952,32 @@ export const Promotion: React.FC = () => {
         </div>
 
         {/* Promotion Data 2x2 Summary Card */}
-        <div className="bg-[#0D0D12] rounded-3xl p-4 shadow-xs border border-white/[0.09] space-y-4">
+        <div className="dw-glass-card rounded-2xl p-4 space-y-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#13131C] to-[#21173D] text-white flex items-center justify-center shadow-2xs">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-fuchsia-500 via-purple-600 to-indigo-600 text-white flex items-center justify-center border border-white/15">
               <Banknote className="w-4 h-4" />
             </div>
-            <h3 className="text-sm font-black text-zinc-100">Promotion data</h3>
+            <h3 className="text-sm font-black text-zinc-100 font-['Outfit']">Promotion data</h3>
           </div>
 
           <div className="grid grid-cols-2 divide-x divide-white/[0.06] text-center tabular-nums">
             <div className="px-2 py-2">
-              <div className="text-lg font-black text-zinc-100">{thisWeekCount}</div>
+              <div className="text-lg font-black text-white">{thisWeekCount}</div>
               <div className="text-[11px] font-medium text-zinc-400 mt-0.5">This Week</div>
             </div>
             <div className="px-2 py-2">
-              <div className="text-lg font-black text-zinc-100">{totalCommission.toFixed(2)}</div>
+              <div className="text-lg font-black dw-champagne-text">{totalCommission.toFixed(2)}</div>
               <div className="text-[11px] font-medium text-zinc-400 mt-0.5">Total commission</div>
             </div>
           </div>
 
           <div className="border-t border-white/[0.06] pt-2 grid grid-cols-2 divide-x divide-white/[0.06] text-center tabular-nums">
             <div className="px-2 py-2">
-              <div className="text-lg font-black text-zinc-100">{level1.length}</div>
+              <div className="text-lg font-black text-white">{level1.length}</div>
               <div className="text-[11px] font-medium text-zinc-400 mt-0.5">Direct Subordinate</div>
             </div>
             <div className="px-2 py-2">
-              <div className="text-lg font-black text-zinc-100">{allLevels.length}</div>
+              <div className="text-lg font-black text-white">{allLevels.length}</div>
               <div className="text-[11px] font-medium text-zinc-400 mt-0.5 leading-snug">
                 Total number of subordinates in the team
               </div>
@@ -984,14 +988,14 @@ export const Promotion: React.FC = () => {
         {/* Tabs for Invited Members, Tiers, and Rules */}
         <div
           ref={rulesSectionRef}
-          className="bg-[#0D0D12] rounded-3xl p-4 shadow-xs border border-white/[0.09]"
+          className="dw-glass-card rounded-2xl p-4"
         >
-          <div className="flex border-b border-white/[0.09] mb-4">
+          <div className="flex border-b border-white/[0.08] mb-4">
             <button
               onClick={() => setActiveSubTab('members')}
-              className={`flex-1 pb-3 text-xs font-bold text-center border-b-2 transition-all ${
+              className={`flex-1 pb-3 text-xs font-bold text-center border-b-2 transition-all whitespace-nowrap ${
                 activeSubTab === 'members'
-                  ? 'border-violet-500 text-violet-400'
+                  ? 'border-fuchsia-400 text-fuchsia-300'
                   : 'border-transparent text-zinc-400 hover:text-zinc-200'
               }`}
             >
@@ -999,9 +1003,9 @@ export const Promotion: React.FC = () => {
             </button>
             <button
               onClick={() => setActiveSubTab('tiers')}
-              className={`flex-1 pb-3 text-xs font-bold text-center border-b-2 transition-all ${
+              className={`flex-1 pb-3 text-xs font-bold text-center border-b-2 transition-all whitespace-nowrap ${
                 activeSubTab === 'tiers'
-                  ? 'border-violet-500 text-violet-400'
+                  ? 'border-fuchsia-400 text-fuchsia-300'
                   : 'border-transparent text-zinc-400 hover:text-zinc-200'
               }`}
             >
@@ -1009,9 +1013,9 @@ export const Promotion: React.FC = () => {
             </button>
             <button
               onClick={() => setActiveSubTab('rules')}
-              className={`flex-1 pb-3 text-xs font-bold text-center border-b-2 transition-all ${
+              className={`flex-1 pb-3 text-xs font-bold text-center border-b-2 transition-all whitespace-nowrap ${
                 activeSubTab === 'rules'
-                  ? 'border-violet-500 text-violet-400'
+                  ? 'border-fuchsia-400 text-fuchsia-300'
                   : 'border-transparent text-zinc-400 hover:text-zinc-200'
               }`}
             >
@@ -1033,10 +1037,10 @@ export const Promotion: React.FC = () => {
                     key={String(f.key)}
                     type="button"
                     onClick={() => setLevelFilter(f.key)}
-                    className={`py-1.5 px-2 rounded-xl text-[11px] font-black border transition-all tabular-nums ${
+                    className={`min-h-[38px] py-1.5 px-2 rounded-xl text-[11px] font-black transition-all tabular-nums whitespace-nowrap ${
                       levelFilter === f.key
-                        ? 'bg-[#13131C] text-white border-[#13131C] shadow-2xs'
-                        : 'bg-[#111117] text-zinc-400 border-white/[0.09] hover:bg-white/[0.09]'
+                        ? 'dw-btn-primary'
+                        : 'dw-btn-obsidian text-zinc-300'
                     }`}
                   >
                     {f.label}
@@ -1053,7 +1057,7 @@ export const Promotion: React.FC = () => {
                   return (
                     <div
                       key={`${member.level}_${member.id}`}
-                      className="flex items-center justify-between p-3 rounded-2xl bg-[#111117] border border-white/[0.09]"
+                      className="flex items-center justify-between p-3 rounded-2xl bg-[#090811] border border-white/[0.08]"
                     >
                       <div className="min-w-0 pr-2">
                         <div className="font-extrabold text-xs text-zinc-100 flex items-center gap-1.5 flex-wrap">
@@ -1089,41 +1093,41 @@ export const Promotion: React.FC = () => {
 
           {activeSubTab === 'tiers' && (
             <div className="space-y-2.5">
-              <div className="p-3.5 rounded-2xl bg-violet-500/15 border border-violet-500/28 flex items-center justify-between">
+              <div className="p-3.5 rounded-2xl bg-[#090811] border border-fuchsia-400/25 flex items-center justify-between">
                 <div>
                   <div className="font-bold text-xs text-zinc-100">
                     {getTranslation(language, 'level1Label')} — Direct Referrals
                   </div>
                   <div className="text-[11px] text-zinc-400">Friends who register via your invite link</div>
                 </div>
-                <div className="text-right">
-                  <span className="text-base font-extrabold text-violet-400">0.60%</span>
+                <div className="text-right tabular-nums">
+                  <span className="text-base font-extrabold dw-champagne-text">0.60%</span>
                   <div className="text-[10px] text-zinc-400">{getTranslation(language, 'rebateLabel')}</div>
                 </div>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-violet-500/15 border border-violet-500/28 flex items-center justify-between">
+              <div className="p-3.5 rounded-2xl bg-[#090811] border border-violet-400/25 flex items-center justify-between">
                 <div>
                   <div className="font-bold text-xs text-zinc-100">
                     {getTranslation(language, 'level2Label')} — Sub-Referrals
                   </div>
                   <div className="text-[11px] text-zinc-400">Members invited by your Level 1 friends</div>
                 </div>
-                <div className="text-right">
-                  <span className="text-base font-extrabold text-violet-400">0.18%</span>
+                <div className="text-right tabular-nums">
+                  <span className="text-base font-extrabold text-violet-300">0.18%</span>
                   <div className="text-[10px] text-zinc-400">{getTranslation(language, 'rebateLabel')}</div>
                 </div>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-violet-500/15 border border-blue-200 flex items-center justify-between">
+              <div className="p-3.5 rounded-2xl bg-[#090811] border border-indigo-400/25 flex items-center justify-between">
                 <div>
                   <div className="font-bold text-xs text-zinc-100">
                     {getTranslation(language, 'level3Label')} — Extended Team
                   </div>
                   <div className="text-[11px] text-zinc-400">Members invited by Level 2 members</div>
                 </div>
-                <div className="text-right">
-                  <span className="text-base font-extrabold text-blue-600">0.05%</span>
+                <div className="text-right tabular-nums">
+                  <span className="text-base font-extrabold text-indigo-300">0.05%</span>
                   <div className="text-[10px] text-zinc-400">{getTranslation(language, 'rebateLabel')}</div>
                 </div>
               </div>
@@ -1151,19 +1155,19 @@ export const Promotion: React.FC = () => {
 
       {/* Invitation Chest Rules Modal */}
       {showChestRules && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-          <div className="bg-[#0D0D12] rounded-3xl p-5 w-full max-w-sm shadow-2xl border border-white/[0.09] space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+          <div className="dw-glass-accent rounded-3xl p-5 w-full max-w-sm shadow-2xl space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-black text-zinc-100">Invitation Rewards Guide</h3>
+              <h3 className="text-base font-black text-white font-['Outfit']">Invitation Rewards Guide</h3>
               <button
                 type="button"
                 onClick={() => setShowChestRules(false)}
-                className="w-9 h-9 rounded-full bg-[#16161F] text-zinc-400 flex items-center justify-center active:scale-95"
+                className="w-9 h-9 rounded-full bg-[#090811] border border-white/[0.09] text-zinc-300 flex items-center justify-center active:scale-95"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="space-y-2.5 text-xs text-zinc-400 leading-relaxed">
+            <div className="space-y-2.5 text-xs text-zinc-300 leading-relaxed">
               <p>
                 1. Invite friends using your link — every direct referral who completes at least ৳500 in verified deposits and ৳5,000 in betting (turnover) unlocks 1 chest step.
               </p>
@@ -1180,7 +1184,7 @@ export const Promotion: React.FC = () => {
                 setShowChestRules(false);
                 copyInviteLink();
               }}
-              className="w-full min-h-[44px] py-2.5 rounded-2xl bg-gradient-to-r from-[#13131C] to-[#21173D] text-white font-bold text-xs active:scale-95 transition-all"
+              className="dw-btn-primary w-full min-h-[46px] py-2.5 rounded-2xl font-bold text-xs active:scale-95 transition-all"
             >
               Copy Invitation Link
             </button>
@@ -1190,36 +1194,36 @@ export const Promotion: React.FC = () => {
 
       {/* QR Code Modal */}
       {showQrModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-          <div className="bg-[#0D0D12] rounded-3xl p-6 w-full max-w-xs text-center shadow-2xl border border-white/[0.09] space-y-4">
-            <h3 className="font-bold text-base text-zinc-100">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+          <div className="dw-glass-accent rounded-3xl p-6 w-full max-w-xs text-center shadow-2xl space-y-4">
+            <h3 className="font-bold text-base text-white font-['Outfit']">
               {getTranslation(language, 'scanToRegister')}
             </h3>
-            <div className="bg-violet-500/12 p-4 rounded-2xl border border-violet-500/28 inline-block mx-auto">
-              <div className="w-44 h-44 bg-[#0D0D12] p-2 rounded-xl border border-white/[0.14] flex flex-col items-center justify-center relative">
+            <div className="bg-[#090811] p-4 rounded-2xl border border-violet-400/25 inline-block mx-auto">
+              <div className="w-44 h-44 bg-[#0D0B16] p-2 rounded-xl border border-white/[0.12] flex flex-col items-center justify-center relative">
                 <div className="grid grid-cols-6 gap-1 w-full h-full p-2">
                   {Array.from({ length: 36 }).map((_, i) => (
                     <div
                       key={i}
                       className={`rounded-xs ${
-                        i % 2 === 0 || i % 7 === 0 ? 'bg-[#13131C]' : 'bg-violet-500/20'
+                        i % 2 === 0 || i % 7 === 0 ? 'bg-violet-300/80' : 'bg-white/[0.08]'
                       }`}
                     />
                   ))}
                 </div>
                 <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-[#13131C] to-[#1E1638] text-white flex items-center justify-center font-black text-[10px] border-2 border-white shadow-md">
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-fuchsia-600 to-indigo-600 text-white flex items-center justify-center font-black text-[10px] border-2 border-white/80 shadow-md">
                     DESHI
                   </div>
                 </div>
               </div>
             </div>
             <div className="text-xs font-semibold text-zinc-400">
-              {getTranslation(language, 'inviteCode')}: <span className="text-violet-400 font-bold">{user.inviteCode}</span>
+              {getTranslation(language, 'inviteCode')}: <span className="dw-champagne-text font-bold">{user.inviteCode}</span>
             </div>
             <button
               onClick={() => setShowQrModal(false)}
-              className="w-full py-2.5 rounded-xl bg-[#16161F] text-zinc-300 font-bold text-xs hover:bg-white/[0.12] active:scale-95"
+              className="dw-btn-obsidian w-full min-h-[44px] py-2.5 rounded-xl font-bold text-xs active:scale-95"
             >
               {getTranslation(language, 'close')}
             </button>

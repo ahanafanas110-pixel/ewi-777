@@ -146,22 +146,22 @@ export const GameStatistics: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-[#050507] text-zinc-100 pb-24">
+    <div className="min-h-screen dw-ambient-canvas text-zinc-100 pb-24">
       {/* Header */}
-      <div className="sticky top-0 z-30 bg-[#0C0C11]/95 backdrop-blur-md border-b border-violet-500/20 px-4 py-3 flex items-center justify-between shadow-2xs">
+      <div className="sticky top-0 z-30 dw-hero-vault backdrop-blur-xl px-4 py-3 flex items-center justify-between">
         <button
           type="button"
           onClick={() => {
             setActiveTab('account');
             window.location.hash = '#/account';
           }}
-          className="p-1.5 -ml-1 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full text-zinc-300 hover:bg-violet-500/18 active:scale-95"
+          className="p-1.5 -ml-1 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-zinc-200 hover:bg-violet-500/18 active:scale-95"
           aria-label="Back"
         >
           <ArrowLeft className="w-5 h-5 stroke-[2.3]" />
         </button>
-        <h1 className="text-base font-black text-zinc-100 tracking-tight">Game statistics</h1>
-        <div className="w-9" />
+        <h1 className="text-base font-black text-white tracking-tight font-['Outfit']">Game statistics</h1>
+        <div className="w-10" />
       </div>
 
       <div className="p-4 space-y-4">
@@ -174,10 +174,10 @@ export const GameStatistics: React.FC = () => {
                 key={t.id}
                 type="button"
                 onClick={() => setPeriod(t.id)}
-                className={`py-2 px-1.5 rounded-xl text-[11px] font-black transition-all active:scale-95 truncate ${
+                className={`min-h-[40px] py-2 px-1.5 rounded-xl text-[11px] font-black transition-all active:scale-95 truncate ${
                   active
-                    ? 'bg-gradient-to-r from-[#C026D3] via-[#9333EA] to-[#6366F1] text-white shadow-[0_4px_14px_rgba(147,51,234,0.35)]'
-                    : 'bg-[#121218] text-zinc-400 border border-white/[0.09] hover:border-purple-400/50'
+                    ? 'dw-btn-primary'
+                    : 'dw-btn-obsidian text-zinc-300'
                 }`}
               >
                 {t.label}
@@ -187,7 +187,11 @@ export const GameStatistics: React.FC = () => {
         </div>
 
         {/* Total Bet Hero Card */}
-        <div className="bg-[#121218] rounded-2xl py-6 px-4 border border-purple-500/25 shadow-sm text-center relative overflow-hidden">
+        <div className="dw-glass-accent rounded-2xl py-6 px-4 text-center relative overflow-hidden">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 w-48 h-28 rounded-full bg-fuchsia-600/20 blur-3xl"
+          />
           <div className="flex items-center justify-center gap-2 relative z-10">
             <img
               src="/assets/brand/gold-coin-transparent.png"
@@ -196,7 +200,7 @@ export const GameStatistics: React.FC = () => {
               className="w-6 h-6 object-contain flex-shrink-0"
               draggable={false}
             />
-            <span className="text-3xl font-black text-purple-300 tracking-tight tabular-nums">
+            <span className="text-3xl font-black dw-champagne-text tracking-tight tabular-nums font-['Outfit']">
               ৳{stats.totalBet.toFixed(2)}
             </span>
           </div>
@@ -206,7 +210,7 @@ export const GameStatistics: React.FC = () => {
         </div>
 
         {/* Category Breakdown List Card */}
-        <div className="bg-[#0D0D12] rounded-3xl p-4 border border-white/[0.09] shadow-sm divide-y divide-white/[0.06]">
+        <div className="dw-glass-card rounded-2xl p-4 divide-y divide-white/[0.06]">
           {sections.map((sec) => {
             return (
               <div key={sec.key} className="py-3.5 first:pt-1 last:pb-1 space-y-3">
@@ -228,12 +232,12 @@ export const GameStatistics: React.FC = () => {
                               <stop offset="100%" stopColor="#CFD5E8" />
                             </linearGradient>
                             <linearGradient id="statTradeBar" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="0%" stopColor="#6D28D9" />
+                              <stop offset="0%" stopColor="#991B1B" />
                               <stop offset="100%" stopColor="#14141D" />
                             </linearGradient>
                           </defs>
                           <rect width="48" height="48" rx="12" fill="url(#statTradeBg)" />
-                          <rect x="11" y="23" width="6" height="14" rx="2" fill="#1E1638" />
+                          <rect x="11" y="23" width="6" height="14" rx="2" fill="#2B0F14" />
                           <line x1="14" y1="18" x2="14" y2="23" stroke="#13131C" strokeWidth="2" strokeLinecap="round" />
                           <rect x="21" y="15" width="6" height="22" rx="2" fill="url(#statTradeBar)" />
                           <line x1="24" y1="10" x2="24" y2="15" stroke="#14141D" strokeWidth="2" strokeLinecap="round" />
@@ -261,8 +265,8 @@ export const GameStatistics: React.FC = () => {
 
                   <div className="flex items-center justify-between text-xs relative">
                     <div className="flex items-center gap-2.5">
-                      <span className="w-3.5 h-3.5 rounded-full bg-violet-500/12 border border-cyan-400 flex items-center justify-center relative z-10">
-                        <span className="w-1.5 h-1.5 rounded-full bg-cyan-600" />
+                      <span className="w-3.5 h-3.5 rounded-full bg-fuchsia-500/15 border border-fuchsia-400/60 flex items-center justify-center relative z-10">
+                        <span className="w-1.5 h-1.5 rounded-full bg-fuchsia-400" />
                       </span>
                       <span className="text-zinc-400 font-semibold">Total bet</span>
                     </div>
@@ -273,8 +277,8 @@ export const GameStatistics: React.FC = () => {
 
                   <div className="flex items-center justify-between text-xs relative">
                     <div className="flex items-center gap-2.5">
-                      <span className="w-3.5 h-3.5 rounded-full bg-violet-500/12 border border-sky-300 flex items-center justify-center relative z-10">
-                        <span className="w-1.5 h-1.5 rounded-full bg-sky-500" />
+                      <span className="w-3.5 h-3.5 rounded-full bg-violet-500/15 border border-violet-400/60 flex items-center justify-center relative z-10">
+                        <span className="w-1.5 h-1.5 rounded-full bg-violet-400" />
                       </span>
                       <span className="text-zinc-400 font-semibold">Number of bets</span>
                     </div>
@@ -285,12 +289,12 @@ export const GameStatistics: React.FC = () => {
 
                   <div className="flex items-center justify-between text-xs relative">
                     <div className="flex items-center gap-2.5">
-                      <span className="w-3.5 h-3.5 rounded-full bg-violet-500/12 border border-teal-300 flex items-center justify-center relative z-10">
-                        <span className="w-1.5 h-1.5 rounded-full bg-teal-600" />
+                      <span className="w-3.5 h-3.5 rounded-full bg-emerald-500/15 border border-emerald-400/60 flex items-center justify-center relative z-10">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                       </span>
                       <span className="text-zinc-400 font-semibold">Winning amount</span>
                     </div>
-                    <span className="font-black text-violet-400 tabular-nums">
+                    <span className="font-black text-emerald-400 tabular-nums">
                       ৳{sec.data.win.toFixed(2)}
                     </span>
                   </div>

@@ -275,11 +275,11 @@ export const Activity: React.FC = () => {
       {/* Aviator Multiplier Promo Modal */}
       {showAviatorModal && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4"
           onClick={() => setShowAviatorModal(false)}
         >
           <div
-            className="w-full max-w-md bg-[#0D0D12] rounded-3xl overflow-hidden shadow-2xl border border-violet-500/20 max-h-[90vh] flex flex-col"
+            className="w-full max-w-md dw-glass-accent rounded-2xl overflow-hidden shadow-2xl max-h-[90vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="relative">
@@ -292,7 +292,7 @@ export const Activity: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowAviatorModal(false)}
-                className="absolute top-3 right-3 w-8 h-8 rounded-full bg-slate-900/70 text-white flex items-center justify-center hover:bg-slate-900 active:scale-95"
+                className="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/70 border border-white/15 text-white flex items-center justify-center hover:bg-black/90 active:scale-95"
                 aria-label="Close"
               >
                 <X className="w-4 h-4" />
@@ -300,12 +300,12 @@ export const Activity: React.FC = () => {
             </div>
 
             <div className="p-4 overflow-y-auto space-y-3.5">
-              <div className="flex items-center justify-between">
-                <h3 className="text-base font-black text-zinc-100 flex items-center gap-1.5">
-                  <Award className="w-4 h-4 text-violet-400" />
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-base font-bold font-display text-white flex items-center gap-1.5">
+                  <Award className="w-4 h-4 text-[#E5C88B]" />
                   <span>Aviator Multiplier Rewards</span>
                 </h3>
-                <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-violet-500/12 text-violet-400 border border-violet-500/28">
+                <span className="text-[10.5px] font-semibold text-violet-300 whitespace-nowrap">
                   1x Daily
                 </span>
               </div>
@@ -314,19 +314,19 @@ export const Activity: React.FC = () => {
                 {aviatorRewardTiers.map((tier) => (
                   <div
                     key={tier.mult}
-                    className="rounded-2xl bg-gradient-to-br from-[#161026] to-[#110C1E] border border-violet-500/20 p-2.5 text-center"
+                    className="rounded-xl dw-glass-card p-2.5 text-center"
                   >
-                    <div className="text-xs font-black text-zinc-300">{tier.mult}</div>
-                    <div className="text-sm font-black text-violet-400 mt-0.5 tabular-nums">{tier.reward}</div>
+                    <div className="text-xs font-bold text-zinc-300 tabular-nums">{tier.mult}</div>
+                    <div className="text-sm font-bold font-display dw-champagne-text mt-0.5 tabular-nums">{tier.reward}</div>
                   </div>
                 ))}
               </div>
 
-              <div className="rounded-2xl bg-[#111117] border border-white/[0.09] p-3 space-y-1.5 text-xs text-zinc-400">
-                <div className="font-black text-zinc-100 text-[11px] uppercase tracking-wider">Event Rules</div>
-                <p>• Minimum single bet requirement: <span className="font-black text-zinc-100">100 Tk</span> in Aviator / Plane.</p>
-                <p>• Claim limit: <span className="font-black text-zinc-100">1x per day</span> per verified account.</p>
-                <p>• Submit your winning <span className="font-black text-zinc-100">Screenshot + Round ID</span> to Live Customer Service to claim.</p>
+              <div className="rounded-xl bg-[#090811] border border-white/[0.08] p-3 space-y-1.5 text-xs text-zinc-400">
+                <div className="font-bold text-zinc-100 text-[11px] uppercase tracking-wider">Event Rules</div>
+                <p>• Minimum single bet requirement: <span className="font-bold text-white tabular-nums">100 Tk</span> in Aviator / Plane.</p>
+                <p>• Claim limit: <span className="font-bold text-white">1x per day</span> per verified account.</p>
+                <p>• Submit your winning <span className="font-bold text-white">Screenshot + Round ID</span> to Live Customer Service to claim.</p>
               </div>
 
               <button
@@ -336,7 +336,7 @@ export const Activity: React.FC = () => {
                   setActiveTab('customer-service');
                   window.location.hash = '#/customer-service';
                 }}
-                className="w-full py-3 rounded-2xl bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-xs shadow-md active:scale-98 flex items-center justify-center gap-2"
+                className="w-full py-3 min-h-[46px] rounded-xl dw-btn-primary text-white font-bold text-xs flex items-center justify-center gap-2"
               >
                 <MessageCircle className="w-4 h-4" />
                 <span>Claim via Live Customer Service</span>

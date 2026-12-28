@@ -175,7 +175,7 @@ export const Attendance: React.FC = () => {
           {/* Rules Card */}
           <div className="bg-[#0D0D12] rounded-2xl border border-white/[0.09] shadow-xs overflow-hidden pb-5">
             <div className="flex justify-center mb-3">
-              <div className="px-10 py-2 rounded-b-2xl bg-gradient-to-r from-[#13131C] to-[#21173D] text-white font-black text-sm shadow-xs">
+              <div className="px-10 py-2 rounded-b-2xl bg-gradient-to-r from-[#13131C] to-[#311016] text-white font-black text-sm shadow-xs">
                 Rules
               </div>
             </div>
@@ -219,7 +219,7 @@ export const Attendance: React.FC = () => {
                   <div className="font-black text-sm text-zinc-100 truncate">{item.title}</div>
                   <div className="text-[11px] font-mono text-slate-400 mt-1">{item.time}</div>
                 </div>
-                <div className="flex items-center gap-2 pl-2 pr-4 py-1.5 rounded-full bg-gradient-to-r from-[#13131C] to-[#21173D] text-white font-black text-sm shadow-xs flex-shrink-0 tabular-nums">
+                <div className="flex items-center gap-2 pl-2 pr-4 py-1.5 rounded-full bg-gradient-to-r from-[#13131C] to-[#311016] text-white font-black text-sm shadow-xs flex-shrink-0 tabular-nums">
                   <CoinStarBadge size="sm" />
                   <span className="min-w-[28px] text-center">{item.amount}</span>
                 </div>
@@ -263,7 +263,7 @@ export const Attendance: React.FC = () => {
                 <img
                   src="/assets/aistudio/image_b5280d5f.png"
                   alt="Attendence Bonus"
-                  className="w-full h-full object-contain mix-blend-screen drop-shadow-[0_6px_16px_rgba(139,92,246,0.3)]"
+                  className="w-full h-full object-contain mix-blend-screen drop-shadow-[0_6px_16px_rgba(239,68,68,0.3)]"
                   draggable={false}
                 />
               </div>
@@ -396,8 +396,8 @@ export const Attendance: React.FC = () => {
                 onClick={handleMainClaim}
                 className={`w-full py-3.5 rounded-full font-black text-sm shadow-sm transition-all ${
                   nextAvailableDay
-                    ? 'bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white hover:brightness-105 active:scale-98'
-                    : 'bg-gradient-to-r from-[#13131C]/60 to-[#21173D]/60 text-white/95'
+                    ? 'bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white hover:brightness-105 active:scale-98'
+                    : 'bg-gradient-to-r from-[#13131C]/60 to-[#311016]/60 text-white/95'
                 }`}
               >
                 {nextAvailableDay

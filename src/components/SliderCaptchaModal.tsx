@@ -66,7 +66,7 @@ export const SliderCaptchaModal: React.FC<SliderCaptchaModalProps> = ({
     ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 
     // Subtle security wave grid lines
-    const palette = ['#13131C', '#1E1638', '#21173D', '#2B3B6B', '#1E253D'];
+    const palette = ['#13131C', '#2B0F14', '#311016', '#2B3B6B', '#1E253D'];
     for (let i = 0; i < 6; i++) {
       ctx.beginPath();
       ctx.strokeStyle = palette[i % palette.length];
@@ -154,7 +154,7 @@ export const SliderCaptchaModal: React.FC<SliderCaptchaModalProps> = ({
     <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm animate-fade-in">
       <div className="bg-[#0D0D12] rounded-3xl w-full max-w-[356px] shadow-2xl border border-violet-500/28 overflow-hidden">
         {/* Header */}
-        <div className="px-5 py-3.5 bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white flex items-center justify-between">
+        <div className="px-5 py-3.5 bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white flex items-center justify-between">
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4" />
             <span className="font-extrabold text-sm">Security Captcha Verification</span>
@@ -224,7 +224,7 @@ export const SliderCaptchaModal: React.FC<SliderCaptchaModalProps> = ({
           <button
             type="submit"
             disabled={verified}
-            className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-sm shadow-md active:scale-98 disabled:opacity-60 transition-all flex items-center justify-center gap-2"
+            className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white font-black text-sm shadow-md active:scale-98 disabled:opacity-60 transition-all flex items-center justify-center gap-2"
           >
             <span>{verified ? 'Verified ✓' : 'Verify & Continue'}</span>
             {!verified && <ArrowRight className="w-4 h-4 stroke-[2.5]" />}

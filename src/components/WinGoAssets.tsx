@@ -98,30 +98,60 @@ interface CountdownOverlayProps {
 export const WinGoCountdownOverlay: React.FC<CountdownOverlayProps> = ({ seconds }) => {
   if (seconds > 5 || seconds <= 0) return null;
 
+  const pct = Math.max(0, Math.min(1, seconds / 5));
+  const circumference = 2 * Math.PI * 52;
+  const dashOffset = circumference * (1 - pct);
+
   return (
     <div
-      className="absolute inset-0 z-20 rounded-2xl bg-[#050507]/76 backdrop-blur-[5px] flex flex-col items-center justify-center px-6 select-none"
+      className="absolute inset-0 z-20 rounded-2xl bg-[#050507]/80 backdrop-blur-[6px] flex flex-col items-center justify-center px-6 select-none"
       role="status"
       aria-live="polite"
     >
-      <span
-        key={seconds}
-        className="text-[76px] sm:text-[88px] font-bold leading-none text-violet-400 tabular-nums drop-shadow-[0_0_28px_rgba(139,92,246,0.55)] animate-settle-digit"
-      >
-        {seconds}
-      </span>
-      <div className="mt-4 w-32 h-1 rounded-full bg-white/10 overflow-hidden">
-        <svg viewBox="0 0 100 4" preserveAspectRatio="none" className="w-full h-full block">
-          <rect
-            x="0"
-            y="0"
-            width={Math.max(12, Math.min(100, (seconds / 5) * 100))}
-            height="4"
-            rx="2"
-            fill="#A855F7"
+      <div className="relative w-32 h-32 flex items-center justify-center">
+        <div
+          aria-hidden="true"
+          className="absolute inset-2 rounded-full bg-violet-500/20 blur-xl"
+        />
+        <svg viewBox="0 0 120 120" className="w-full h-full -rotate-90" aria-hidden="true">
+          <defs>
+            <linearGradient id="wingoLockGrad" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#F59E0B" />
+              <stop offset="50%" stopColor="#F43F5E" />
+              <stop offset="100%" stopColor="#DC2626" />
+            </linearGradient>
+          </defs>
+          <circle
+            cx="60"
+            cy="60"
+            r="52"
+            fill="rgba(9,8,17,0.85)"
+            stroke="rgba(255,255,255,0.08)"
+            strokeWidth="6"
+          />
+          <circle
+            cx="60"
+            cy="60"
+            r="52"
+            fill="none"
+            stroke="url(#wingoLockGrad)"
+            strokeWidth="6"
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={dashOffset}
+            style={{ transition: 'stroke-dashoffset 280ms linear' }}
           />
         </svg>
+        <span
+          key={seconds}
+          className="absolute text-[54px] font-display font-black leading-none text-white tabular-nums drop-shadow-[0_0_24px_rgba(220,38,38,0.65)] animate-settle-digit"
+        >
+          {seconds}
+        </span>
       </div>
+      <span className="mt-2.5 text-[10.5px] font-bold uppercase tracking-[0.22em] text-[#E5C88B]">
+        Drawing Result
+      </span>
     </div>
   );
 };
@@ -170,7 +200,7 @@ export const WinGoResultPopupModal: React.FC<ResultPopupModalProps> = ({ popup, 
     num === 0 || [1, 3, 7, 9].includes(num)
       ? 'bg-[#109B4B]'
       : num === 5
-      ? 'bg-gradient-to-br from-[#109B4B] to-[#9333EA]'
+      ? 'bg-gradient-to-br from-[#109B4B] to-[#7C3AED]'
       : 'bg-[#EA3838]';
 
   return (
@@ -289,7 +319,7 @@ export const WinGoResultPopupModal: React.FC<ResultPopupModalProps> = ({ popup, 
                       {hasGreen ? 'Green' : 'Red'}
                     </span>
                     {hasViolet && (
-                      <span className="px-2 py-0.5 rounded-md text-[10.5px] font-bold text-white bg-violet-600/90 border border-violet-400/35">
+                      <span className="px-2 py-0.5 rounded-md text-[10.5px] font-bold text-white bg-[#7C3AED]/90 border border-[#C4B5FD]/35">
                         Violet
                       </span>
                     )}

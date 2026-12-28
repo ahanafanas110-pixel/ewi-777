@@ -157,7 +157,7 @@ export const PartnerRewards: React.FC = () => {
         {/* INVITATION LINK Copy Pill */}
         <div className="space-y-2 pt-1">
           <div className="flex items-center gap-2 px-1">
-            <span className="w-1 h-4 rounded-full bg-gradient-to-b from-[#13131C] to-[#21173D]" />
+            <span className="w-1 h-4 rounded-full bg-gradient-to-b from-[#13131C] to-[#311016]" />
             <h2 className="text-xs font-black tracking-wide text-zinc-100 uppercase">
               INVITATION LINK
             </h2>
@@ -170,7 +170,7 @@ export const PartnerRewards: React.FC = () => {
             <button
               type="button"
               onClick={copyInviteLink}
-              className="h-11 px-6 bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-xs flex items-center justify-center gap-1.5 hover:brightness-105 active:scale-95 transition-all flex-shrink-0"
+              className="h-11 px-6 bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white font-black text-xs flex items-center justify-center gap-1.5 hover:brightness-105 active:scale-95 transition-all flex-shrink-0"
               aria-label="Copy invitation link"
             >
               <Copy className="w-4 h-4" />
@@ -193,7 +193,7 @@ export const PartnerRewards: React.FC = () => {
           </p>
 
           {/* Pill Header */}
-          <div className="rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white py-2.5 px-4 grid grid-cols-2 items-center text-center text-xs font-extrabold shadow-xs">
+          <div className="rounded-full bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white py-2.5 px-4 grid grid-cols-2 items-center text-center text-xs font-extrabold shadow-xs">
             <span className="border-r border-white/25 pr-2">When Player A</span>
             <span className="pl-2">You get bonus</span>
           </div>
@@ -666,7 +666,7 @@ export const AgentLineService: React.FC = () => {
             <button
               type="button"
               onClick={() => setChatOpen(true)}
-              className="w-full min-h-[52px] py-3.5 px-5 rounded-2xl bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-sm shadow-md hover:brightness-105 active:scale-[0.98] transition-all flex items-center justify-center gap-2.5"
+              className="w-full min-h-[52px] py-3.5 px-5 rounded-2xl bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white font-black text-sm shadow-md hover:brightness-105 active:scale-[0.98] transition-all flex items-center justify-center gap-2.5"
             >
               <PhoneCall className="w-5 h-5" />
               <span>LIVE CHAT</span>
@@ -751,7 +751,7 @@ export const AgentLineService: React.FC = () => {
                     <div
                       className={`max-w-[82%] rounded-2xl px-3.5 py-2.5 text-xs font-semibold leading-relaxed shadow-2xs space-y-2 ${
                         m.sender === 'user'
-                          ? 'bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white rounded-tr-xs'
+                          ? 'bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white rounded-tr-xs'
                           : 'bg-[#0D0D12] text-zinc-100 border border-white/[0.09] rounded-tl-xs'
                       }`}
                     >
@@ -814,7 +814,7 @@ export const AgentLineService: React.FC = () => {
               <button
                 type="submit"
                 disabled={isSending || !inputMessage.trim()}
-                className="w-10 h-10 rounded-2xl bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white flex items-center justify-center shadow-xs active:scale-95 flex-shrink-0 disabled:opacity-50"
+                className="w-10 h-10 rounded-2xl bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white flex items-center justify-center shadow-xs active:scale-95 flex-shrink-0 disabled:opacity-50"
               >
                 <Send className="w-4 h-4" />
               </button>

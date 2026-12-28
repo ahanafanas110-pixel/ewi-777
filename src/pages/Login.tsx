@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { ArrowLeft, Smartphone, Mail, Lock, Eye, EyeOff, Check, ShieldCheck, Ban, ChevronDown } from 'lucide-react';
 import { getLanguageBadge, getTranslation } from '../utils/i18n';
 import { Ewi777Logo, LanguageFlagBadge } from '../components/BrandLogos';
 import { EventRewardsModal } from '../components/AccountIcons';
-import { SliderCaptchaModal } from '../components/SliderCaptchaModal';
+import { RegisterBonusBadge } from '../components/RegisterBonusBadge';
 import { isValidBdLocalTenDigits, normalizeBdDigitsInput } from '../utils/phoneAndApi';
 
 interface LoginProps {
@@ -23,6 +23,7 @@ export const Login: React.FC<LoginProps> = ({ onOpenLanguage }) => {
     banNotice,
     clearBanNotice
   } = useApp();
+  const SAVED_LOGIN_KEY = 'deshiwin_saved_login';
   const langBadge = getLanguageBadge(language);
   const [authMode, setAuthMode] = useState<'phone' | 'email'>('phone');
   const [phoneNumber, setPhoneNumber] = useState('');
@@ -33,13 +34,40 @@ export const Login: React.FC<LoginProps> = ({ onOpenLanguage }) => {
   const [countryCode, setCountryCode] = useState('+880');
   const [showCountryMenu, setShowCountryMenu] = useState(false);
 
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(SAVED_LOGIN_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as {
+        authMode?: 'phone' | 'email';
+        countryCode?: string;
+        phoneNumber?: string;
+        email?: string;
+        password?: string;
+        rememberPassword?: boolean;
+      };
+      if (saved && saved.rememberPassword !== false) {
+        if (saved.authMode === 'email' || saved.authMode === 'phone') {
+          setAuthMode(saved.authMode);
+        }
+        if (saved.countryCode === '+880' || saved.countryCode === '+92') {
+          setCountryCode(saved.countryCode);
+        }
+        if (typeof saved.phoneNumber === 'string') setPhoneNumber(saved.phoneNumber);
+        if (typeof saved.email === 'string') setEmail(saved.email);
+        if (typeof saved.password === 'string') setPassword(saved.password);
+        setRememberPassword(true);
+      }
+    } catch {
+      // Ignore malformed stored credentials
+    }
+  }, []);
+
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [captchaOpen, setCaptchaOpen] = useState(false);
-  const [pendingTarget, setPendingTarget] = useState<string | null>(null);
   const [showEventRewards, setShowEventRewards] = useState<boolean>(!user.isLoggedIn);
   const [banAlert, setBanAlert] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
     setBanAlert(null);
@@ -70,17 +98,32 @@ export const Login: React.FC<LoginProps> = ({ onOpenLanguage }) => {
       showToast('Please enter phone/email and password');
       return;
     }
-    setPendingTarget(target);
-    setCaptchaOpen(true);
-  };
 
-  const handleCaptchaVerified = async () => {
-    setCaptchaOpen(false);
-    if (!pendingTarget || isSubmitting) return;
     setIsSubmitting(true);
     try {
-      const res = await login(pendingTarget, password, rememberPassword);
-      if (!res.success) {
+      const res = await login(target, password, rememberPassword);
+      if (res.success) {
+        try {
+          if (rememberPassword) {
+            localStorage.setItem(
+              SAVED_LOGIN_KEY,
+              JSON.stringify({
+                authMode,
+                countryCode,
+                phoneNumber: authMode === 'phone' ? phoneNumber.trim() : '',
+                email: authMode === 'email' ? email.trim() : '',
+                password,
+                rememberPassword: true,
+                savedAt: Date.now()
+              })
+            );
+          } else {
+            localStorage.removeItem(SAVED_LOGIN_KEY);
+          }
+        } catch {
+          // Storage unavailable
+        }
+      } else {
         const lower = res.message.toLowerCase();
         if (lower.includes('banned') || res.message.includes('ব্যান')) {
           setBanAlert(
@@ -92,20 +135,10 @@ export const Login: React.FC<LoginProps> = ({ onOpenLanguage }) => {
       }
     } finally {
       setIsSubmitting(false);
-      setPendingTarget(null);
     }
   };
 
   const activeBanText = banAlert || banNotice;
-
-  const fillDemoCredentials = () => {
-    setAuthMode('phone');
-    setCountryCode('+880');
-    setPhoneNumber('1711223344');
-    setPassword('Demo@777');
-    setShowPassword(true);
-    showToast('Demo ID & password filled! Tap Login to enter.');
-  };
 
   return (
     <div className="min-h-screen dw-ambient-canvas flex flex-col pb-24 text-zinc-100">
@@ -126,7 +159,7 @@ export const Login: React.FC<LoginProps> = ({ onOpenLanguage }) => {
               <ArrowLeft className="w-5 h-5 stroke-[2.25]" />
             </button>
           ) : (
-            <div className="relative z-10 w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-400/30 flex items-center justify-center shadow-[0_0_16px_rgba(139,92,246,0.3)]">
+            <div className="relative z-10 w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-400/30 flex items-center justify-center shadow-[0_0_16px_rgba(239,68,68,0.3)]">
               <ShieldCheck className="w-4.5 h-4.5 text-violet-300" />
             </div>
           )}
@@ -312,13 +345,21 @@ export const Login: React.FC<LoginProps> = ({ onOpenLanguage }) => {
             <div className="flex items-center justify-between text-xs pt-0.5">
               <button
                 type="button"
-                onClick={() => setRememberPassword(!rememberPassword)}
+                onClick={() => {
+                  const next = !rememberPassword;
+                  setRememberPassword(next);
+                  if (!next) {
+                    try {
+                      localStorage.removeItem(SAVED_LOGIN_KEY);
+                    } catch {}
+                  }
+                }}
                 className="flex items-center gap-2 cursor-pointer select-none"
               >
                 <div
                   className={`w-4 h-4 rounded-md flex items-center justify-center transition-colors ${
                     rememberPassword
-                      ? 'bg-gradient-to-br from-fuchsia-500 to-violet-600 text-white shadow-[0_0_8px_rgba(168,85,247,0.45)]'
+                      ? 'bg-gradient-to-br from-fuchsia-500 to-violet-600 text-white shadow-[0_0_8px_rgba(239,68,68,0.45)]'
                       : 'border border-white/[0.18] bg-[#090811]'
                   }`}
                 >
@@ -349,56 +390,23 @@ export const Login: React.FC<LoginProps> = ({ onOpenLanguage }) => {
                 {isSubmitting ? getTranslation(language, 'loggingIn') : getTranslation(language, 'login')}
               </button>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab('register');
-                  window.location.hash = '#/registration';
-                }}
-                className="w-full py-3.5 rounded-xl dw-btn-obsidian text-zinc-100 font-display font-semibold text-sm"
-              >
-                {getTranslation(language, 'register')}
-              </button>
+              <div className="w-full pt-1.5 group">
+                <RegisterBonusBadge className="mb-0.5" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('register');
+                    window.location.hash = '#/registration';
+                  }}
+                  className="w-full py-3.5 rounded-xl dw-btn-obsidian text-zinc-100 font-display font-semibold text-sm"
+                >
+                  {getTranslation(language, 'register')}
+                </button>
+              </div>
             </div>
           </form>
         </div>
-
-        {/* Sleek One-Tap Demo Account Access Card */}
-        <div className="dw-glass-card rounded-2xl p-4 border border-violet-500/25 flex items-center justify-between gap-3">
-          <div className="min-w-0 space-y-1">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-violet-300">
-              Demo Test Account
-            </div>
-            <div className="text-xs font-mono text-zinc-200 tabular-nums space-y-0.5">
-              <div>
-                <span className="text-zinc-500">Phone:</span>{' '}
-                <span className="font-bold text-white">01711223344</span>
-              </div>
-              <div>
-                <span className="text-zinc-500">Pass:</span>{' '}
-                <span className="font-bold text-amber-300">Demo@777</span>
-              </div>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={fillDemoCredentials}
-            className="px-3.5 py-2.5 rounded-xl bg-violet-500/18 hover:bg-violet-500/30 border border-violet-400/40 text-violet-200 font-bold text-xs whitespace-nowrap active:scale-95 transition-all"
-          >
-            Auto Fill
-          </button>
-        </div>
       </div>
-
-      <SliderCaptchaModal
-        isOpen={captchaOpen}
-        onSuccess={handleCaptchaVerified}
-        onClose={() => {
-          setCaptchaOpen(false);
-          setPendingTarget(null);
-        }}
-      />
 
       <EventRewardsModal
         isOpen={showEventRewards && !user.isLoggedIn}

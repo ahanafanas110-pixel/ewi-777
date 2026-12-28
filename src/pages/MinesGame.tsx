@@ -375,7 +375,7 @@ export const MinesGame: React.FC = () => {
                   onClick={() => setBetAmount(String(amt))}
                   className={`py-1.5 rounded-xl text-[11px] font-black border transition-all disabled:opacity-40 ${
                     Number(betAmount) === amt
-                      ? 'bg-gradient-to-r from-[#13131C] to-[#21173D] border-[#13131C] text-white'
+                      ? 'bg-gradient-to-r from-[#13131C] to-[#311016] border-[#13131C] text-white'
                       : 'bg-[#111117] border-white/[0.09] text-zinc-300'
                   }`}
                 >
@@ -410,7 +410,7 @@ export const MinesGame: React.FC = () => {
             <button
               type="button"
               onClick={startRound}
-              className="w-full min-h-[50px] py-3.5 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-sm shadow-lg active:scale-98 transition-all"
+              className="w-full min-h-[50px] py-3.5 rounded-full bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white font-black text-sm shadow-lg active:scale-98 transition-all"
             >
               Start Game (Bet ৳{Math.max(10, Number(betAmount) || 10)})
             </button>

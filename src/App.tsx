@@ -14,6 +14,7 @@ import { ForgotPassword } from './pages/ForgotPassword';
 import { LiveChat } from './pages/LiveChat';
 import { WelcomeLanding } from './components/WelcomeLanding';
 import { TopNotificationBanner } from './components/TopNotificationBanner';
+import { FloatingRefreshDrawer } from './components/FloatingRefreshDrawer';
 import { WithdrawalReturnedModal } from './components/WithdrawalStatusModals';
 import { WithdrawRequest } from './types';
 
@@ -673,7 +674,7 @@ const MainApp: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => window.location.reload()}
-                    className="flex-1 min-h-[44px] px-4 py-2.5 rounded-2xl bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-transform"
+                    className="flex-1 min-h-[44px] px-4 py-2.5 rounded-2xl bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-transform"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                     <span>Check Status</span>
@@ -754,7 +755,7 @@ const MainApp: React.FC = () => {
                     onClick={() => {
                       refreshUserLockStatus();
                     }}
-                    className="flex-1 min-h-[44px] px-3 py-2.5 rounded-2xl bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-transform"
+                    className="flex-1 min-h-[44px] px-3 py-2.5 rounded-2xl bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-transform"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                     <span>Refresh Status</span>
@@ -820,6 +821,7 @@ const MainApp: React.FC = () => {
           </>
         )}
 
+        <FloatingRefreshDrawer />
         <TopNotificationBanner />
         <Toast />
         <NotificationModal />
@@ -902,7 +904,7 @@ class AppErrorBoundary extends React.Component<
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="px-6 py-2.5 rounded-full bg-gradient-to-r from-[#14141D] to-[#1E1638] text-white font-black text-xs shadow-md active:scale-95"
+            className="px-6 py-2.5 rounded-full bg-gradient-to-r from-[#14141D] to-[#2B0F14] text-white font-black text-xs shadow-md active:scale-95"
           >
             Reload App
           </button>

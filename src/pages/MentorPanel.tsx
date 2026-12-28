@@ -469,7 +469,7 @@ export const MentorPanel: React.FC = () => {
                 setActiveTab('login', '#/login');
               }
             }}
-            className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#13131C] to-[#21173D] text-white font-black text-xs shadow-sm active:scale-95 transition-all"
+            className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#13131C] to-[#311016] text-white font-black text-xs shadow-sm active:scale-95 transition-all"
           >
             {user?.isLoggedIn ? 'Return to Account' : 'Go to Login'}
           </button>
@@ -521,7 +521,7 @@ export const MentorPanel: React.FC = () => {
             type="button"
             onClick={handleAssignedUserEnter}
             disabled={isLoggingIn}
-            className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-sm shadow-sm disabled:opacity-60"
+            className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white font-black text-sm shadow-sm disabled:opacity-60"
           >
             {isLoggingIn ? 'Opening Mentor Portal...' : `Open Mentor Panel (${user.nickname || user.uid})`}
           </button>
@@ -591,7 +591,7 @@ export const MentorPanel: React.FC = () => {
               onClick={() => setTab(t.id)}
               className={`flex-shrink-0 px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 border transition-all ${
                 activeTab === t.id
-                  ? 'bg-gradient-to-r from-[#13131C] to-[#21173D] text-white border-transparent shadow-xs'
+                  ? 'bg-gradient-to-r from-[#13131C] to-[#311016] text-white border-transparent shadow-xs'
                   : 'bg-[#0D0D12] border-white/[0.09] text-zinc-400 hover:bg-white/[0.06]'
               }`}
             >
@@ -787,7 +787,7 @@ export const MentorPanel: React.FC = () => {
                           <div
                             className={`max-w-[78%] rounded-2xl px-3.5 py-2 text-xs space-y-1.5 ${
                               m.sender === 'admin'
-                                ? 'bg-gradient-to-r from-[#13131C] to-[#21173D] text-white'
+                                ? 'bg-gradient-to-r from-[#13131C] to-[#311016] text-white'
                                 : 'bg-[#111117] border border-white/[0.09] text-zinc-100'
                             }`}
                           >
@@ -832,7 +832,7 @@ export const MentorPanel: React.FC = () => {
                       />
                       <button
                         type="submit"
-                        className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#13131C] to-[#21173D] text-white font-black text-xs flex items-center gap-1"
+                        className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#13131C] to-[#311016] text-white font-black text-xs flex items-center gap-1"
                       >
                         <Send className="w-3.5 h-3.5" />
                         <span>Send</span>
@@ -1090,7 +1090,7 @@ export const MentorPanel: React.FC = () => {
 
               <button
                 type="submit"
-                className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#13131C] to-[#21173D] text-white font-black text-xs"
+                className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#13131C] to-[#311016] text-white font-black text-xs"
               >
                 CREATE GIFT CODE
               </button>
@@ -1216,7 +1216,7 @@ export const MentorPanel: React.FC = () => {
               </div>
               <button
                 type="submit"
-                className="w-full py-3 rounded-xl bg-gradient-to-r from-[#13131C] to-[#21173D] text-white font-black text-xs"
+                className="w-full py-3 rounded-xl bg-gradient-to-r from-[#13131C] to-[#311016] text-white font-black text-xs"
               >
                 SEND NOTIFICATION
               </button>

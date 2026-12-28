@@ -221,7 +221,7 @@ export const UsdtCheckout: React.FC = () => {
 
       <div className="max-w-md mx-auto p-4 space-y-4">
         {/* Order Amount Hero Card */}
-        <div className="rounded-3xl p-5 bg-gradient-to-br from-[#064E3B] via-[#047857] to-[#21173D] text-white shadow-lg space-y-3">
+        <div className="rounded-3xl p-5 bg-gradient-to-br from-[#064E3B] via-[#047857] to-[#311016] text-white shadow-lg space-y-3">
           <div className="flex items-center justify-between text-xs">
             <span className="px-2.5 py-0.5 rounded-full bg-white/15 font-black uppercase tracking-wider">
               UID: {uidTag}
@@ -433,7 +433,7 @@ export const UsdtCheckout: React.FC = () => {
             <button
               type="submit"
               disabled={isSubmitting || (!binancePayId && !user.isDemo)}
-              className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#059669] via-[#10B981] to-[#21173D] text-white font-black text-sm shadow-md hover:brightness-105 active:scale-98 disabled:opacity-60 uppercase tracking-wider"
+              className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#059669] via-[#10B981] to-[#311016] text-white font-black text-sm shadow-md hover:brightness-105 active:scale-98 disabled:opacity-60 uppercase tracking-wider"
             >
               {isSubmitting
                 ? 'Submitting Payment...'

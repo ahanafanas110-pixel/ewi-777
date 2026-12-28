@@ -11,7 +11,8 @@ import {
 } from '../utils/syncedMarkets';
 import { ArrowLeft, RefreshCw, Clock, CheckCircle2 } from 'lucide-react';
 import { Ewi777Logo } from '../components/BrandLogos';
-import { WinGoBall } from '../components/WinGoAssets';
+import { WinGoBall, WinGoCountdownOverlay } from '../components/WinGoAssets';
+import { WinGoResultStage } from '../components/WinGoResultStage';
 import { apiUrl } from '../utils/phoneAndApi';
 import {
   LotteryTradeDetailCard,
@@ -301,7 +302,7 @@ export const EwiWinGo: React.FC = () => {
               setActiveTab('deposit');
               window.location.hash = '#/deposit';
             }}
-            className="px-4 py-2 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-xs shadow-sm active:scale-95"
+            className="px-4 py-2 rounded-full bg-gradient-to-r from-[#1A0E10] via-[#2B0F14] to-[#311016] text-white font-black text-xs shadow-sm active:scale-95"
           >
             Deposit
           </button>
@@ -317,8 +318,8 @@ export const EwiWinGo: React.FC = () => {
                 onClick={() => setMode(m.id)}
                 className={`py-2.5 rounded-xl text-center transition-all active:scale-95 ${
                   active
-                    ? 'bg-gradient-to-r from-[#13131C] to-[#21173D] text-white shadow-sm'
-                    : 'text-zinc-400 hover:bg-violet-500/18'
+                    ? 'bg-gradient-to-r from-[#DC2626] to-[#991B1B] text-white shadow-sm'
+                    : 'text-zinc-400 hover:bg-red-500/18'
                 }`}
               >
                 <div className="text-xs font-black">{m.sec}</div>
@@ -330,105 +331,136 @@ export const EwiWinGo: React.FC = () => {
           })}
         </div>
 
-        <div className="relative overflow-hidden bg-gradient-to-r from-[#08080C] via-[#101018] to-[#13131C] rounded-3xl p-4 text-white shadow-md flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <div className="dw-glass-accent rounded-3xl p-4 text-white space-y-3">
+          <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <div className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-widest bg-white/15 px-2.5 py-0.5 rounded-full text-amber-200">
+              <div className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest bg-violet-500/20 border border-violet-400/30 px-2.5 py-0.5 rounded-full text-violet-200">
                 <Clock className="w-3 h-3" />
                 <span>Deshi WinGo {mode}</span>
               </div>
-              <div className="text-[11px] font-semibold text-zinc-300 mt-1.5 flex items-center gap-1">
-                <span>Period Number</span>
+              <div className="text-[10.5px] font-semibold text-zinc-400 mt-1.5">
+                Period Number
               </div>
-              <div className="text-sm font-mono font-black tracking-wider tabular-nums">
+              <div className="text-sm font-mono font-black tracking-wider tabular-nums text-white">
                 {periodInfo.period}
               </div>
             </div>
-          </div>
 
-          <div className="text-right">
-            <div className="text-[10px] font-bold text-zinc-300 uppercase tracking-wider mb-1">
-              {isLocked ? 'Drawing...' : 'Time Remaining'}
-            </div>
-            <div className="flex items-center gap-1 justify-end font-mono text-2xl font-black tabular-nums">
-              <span className="bg-[#0D0D12] text-zinc-100 px-2 py-1 rounded-xl shadow-xs">
-                {String(remMins).padStart(2, '0')}
-              </span>
-              <span className="text-violet-300">:</span>
-              <span
-                className={`px-2 py-1 rounded-xl shadow-xs ${
-                  isLocked
-                    ? 'bg-rose-600 text-white animate-pulse'
-                    : 'bg-[#0D0D12] text-zinc-100'
-                }`}
-              >
-                {String(remSecs).padStart(2, '0')}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-[#0D0D12] rounded-3xl p-3.5 border border-white/[0.09] shadow-xs space-y-3 relative">
-          {isLocked && (
-            <div className="absolute inset-0 z-20 bg-slate-950/60 backdrop-blur-[2px] rounded-3xl flex flex-col items-center justify-center text-white">
-              <div className="text-4xl font-black text-violet-300 tabular-nums animate-bounce">
-                {periodInfo.timeRemaining}
+            <div className="text-right">
+              <div className="text-[10px] font-bold text-[#E5C88B]/90 uppercase tracking-wider mb-1">
+                {isLocked ? 'Drawing...' : 'Time Remaining'}
+              </div>
+              <div className="flex items-center gap-1 justify-end font-mono text-2xl font-black tabular-nums">
+                <span className="bg-[#08070D] border border-white/[0.1] text-white px-2.5 py-1 rounded-xl shadow-[inset_0_2px_6px_rgba(0,0,0,0.8)]">
+                  {String(remMins).padStart(2, '0')}
+                </span>
+                <span className="text-zinc-500">:</span>
+                <span
+                  className={`px-2.5 py-1 rounded-xl border shadow-[inset_0_2px_6px_rgba(0,0,0,0.8)] ${
+                    isLocked
+                      ? 'bg-rose-950/80 border-rose-500/50 text-rose-400'
+                      : 'bg-[#08070D] border-white/[0.1] text-[#E5C88B]'
+                  }`}
+                >
+                  {String(remSecs).padStart(2, '0')}
+                </span>
               </div>
             </div>
+          </div>
+
+          {historyRows.length > 0 && (
+            <WinGoResultStage
+              latest={historyRows[0]}
+              recent={historyRows}
+              isLocked={isLocked}
+              label="Latest Draw"
+            />
           )}
+        </div>
+
+        <div className="dw-glass-card rounded-3xl p-3.5 space-y-3 relative overflow-hidden">
+          <WinGoCountdownOverlay seconds={isLocked ? periodInfo.timeRemaining : 0} />
 
           <div className="grid grid-cols-3 gap-2">
             <button
               type="button"
               onClick={() => openBetDrawer('color', 'green', 'Green', '')}
-              className="py-3 rounded-xl bg-gradient-to-b from-emerald-500 to-emerald-700 hover:brightness-105 text-white font-bold text-xs shadow-sm active:scale-95"
+              className="py-2.5 rounded-2xl bg-gradient-to-b from-emerald-500 to-emerald-700 border border-emerald-300/35 text-white shadow-[0_8px_18px_-6px_rgba(16,185,129,0.45)] active:scale-95 transition-all flex flex-col items-center gap-0.5"
             >
-              Green
+              <span className="font-display font-extrabold text-xs">Green</span>
+              <span className="text-[9px] font-mono font-bold text-emerald-100/85">2X</span>
             </button>
             <button
               type="button"
               onClick={() => openBetDrawer('color', 'violet', 'Violet', '4.5X')}
-              className="py-3 rounded-xl bg-gradient-to-b from-fuchsia-500 via-purple-600 to-indigo-700 hover:brightness-105 text-white font-bold text-xs shadow-sm active:scale-95"
+              className="py-2.5 rounded-2xl bg-gradient-to-b from-[#A855F7] via-[#7C3AED] to-[#6D28D9] border border-[#C4B5FD]/40 text-white shadow-[0_8px_20px_-6px_rgba(124,58,237,0.5)] active:scale-95 transition-all flex flex-col items-center gap-0.5"
             >
-              Violet · 4.5X
+              <span className="font-display font-extrabold text-xs">Violet</span>
+              <span className="text-[9px] font-mono font-bold text-[#EDE9FE]/90">4.5X</span>
             </button>
             <button
               type="button"
               onClick={() => openBetDrawer('color', 'red', 'Red', '')}
-              className="py-3 rounded-xl bg-gradient-to-b from-rose-500 to-rose-700 hover:brightness-105 text-white font-bold text-xs shadow-sm active:scale-95"
+              className="py-2.5 rounded-2xl bg-gradient-to-b from-rose-500 to-rose-700 border border-rose-300/35 text-white shadow-[0_8px_18px_-6px_rgba(244,63,94,0.45)] active:scale-95 transition-all flex flex-col items-center gap-0.5"
             >
-              Red
+              <span className="font-display font-extrabold text-xs">Red</span>
+              <span className="text-[9px] font-mono font-bold text-rose-100/85">2X</span>
             </button>
           </div>
 
-          <div className="grid grid-cols-5 gap-2.5 place-items-center bg-[#111117]/70 p-2.5 rounded-2xl border border-white/[0.09]">
-            {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((num) => (
-              <button
-                key={num}
-                type="button"
-                onClick={() => openBetDrawer('number', num, `Number ${num}`, '9X')}
-                aria-label={`Bet on number ${num}`}
-                className="p-0.5 rounded-full active:scale-90 hover:scale-105 transition-transform flex items-center justify-center"
-              >
-                <WinGoBall number={num} size="md" />
-              </button>
-            ))}
+          <div className="bg-gradient-to-b from-[#141220] to-[#0D0C14] p-3 rounded-2xl border border-purple-500/20">
+            <div className="flex items-center justify-between mb-2 px-1">
+              <span className="text-[9.5px] font-bold uppercase tracking-[0.16em] text-zinc-400">
+                Select Number
+              </span>
+              <span className="text-[9.5px] font-mono font-bold text-[#E5C88B]">9X PAYOUT</span>
+            </div>
+            <div className="grid grid-cols-5 gap-2 place-items-center">
+              {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((num) => {
+                const dotCls =
+                  num === 0
+                    ? 'bg-gradient-to-r from-rose-500 to-[#7C3AED]'
+                    : num === 5
+                    ? 'bg-gradient-to-r from-emerald-500 to-[#7C3AED]'
+                    : num % 2 === 1
+                    ? 'bg-emerald-500'
+                    : 'bg-rose-500';
+                return (
+                  <button
+                    key={num}
+                    type="button"
+                    onClick={() => openBetDrawer('number', num, `Number ${num}`, '9X')}
+                    aria-label={`Bet on number ${num}`}
+                    className="w-full aspect-square rounded-2xl bg-[#08070D] border border-white/[0.06] hover:border-violet-400/45 flex flex-col items-center justify-center gap-1 shadow-[inset_0_2px_6px_rgba(0,0,0,0.75)] active:scale-90 transition-all"
+                  >
+                    <WinGoBall number={num} size="md" className="!w-10 !h-10" />
+                    <span className={`w-3.5 h-1 rounded-full ${dotCls}`} />
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-2.5">
             <button
               type="button"
               onClick={() => openBetDrawer('size', 'big', 'Big (5-9)', '')}
-              className="py-3.5 min-h-[46px] px-3 rounded-xl bg-gradient-to-r from-[#C026D3] via-[#9333EA] to-[#7C3AED] text-white font-bold text-sm tracking-wide whitespace-nowrap shadow-[0_6px_18px_rgba(147,51,234,0.3)] active:brightness-95 transition-all"
+              className="py-3 min-h-[50px] px-3 rounded-2xl bg-gradient-to-r from-[#F43F5E] via-[#DC2626] to-[#B91C1C] border border-rose-300/35 text-white whitespace-nowrap shadow-[0_8px_22px_-6px_rgba(220,38,38,0.45)] active:scale-[0.98] transition-all flex flex-col items-center gap-0.5"
             >
-              Big
+              <span className="font-display font-extrabold text-sm leading-tight">Big</span>
+              <span className="text-[9px] font-mono font-bold text-fuchsia-100/85 tracking-widest">
+                5 – 9 · 2X
+              </span>
             </button>
             <button
               type="button"
               onClick={() => openBetDrawer('size', 'small', 'Small (0-4)', '')}
-              className="py-3.5 min-h-[46px] px-3 rounded-xl bg-gradient-to-r from-[#3B82F6] via-[#4F46E5] to-[#3730A3] text-white font-bold text-sm tracking-wide whitespace-nowrap shadow-[0_6px_18px_rgba(79,70,229,0.28)] active:brightness-95 transition-all"
+              className="py-3 min-h-[50px] px-3 rounded-2xl bg-gradient-to-r from-[#3B82F6] via-[#4F46E5] to-[#3730A3] border border-indigo-300/35 text-white whitespace-nowrap shadow-[0_8px_22px_-6px_rgba(79,70,229,0.42)] active:scale-[0.98] transition-all flex flex-col items-center gap-0.5"
             >
-              Small
+              <span className="font-display font-extrabold text-sm leading-tight">Small</span>
+              <span className="text-[9px] font-mono font-bold text-indigo-100/85 tracking-widest">
+                0 – 4 · 2X
+              </span>
             </button>
           </div>
         </div>
@@ -485,7 +517,7 @@ export const EwiWinGo: React.FC = () => {
                   <div className="flex items-center justify-center gap-1">
                     {row.color.includes('green') && <span className="w-3 h-3 rounded-full bg-emerald-500" />}
                     {row.color.includes('red') && <span className="w-3 h-3 rounded-full bg-rose-500" />}
-                    {row.color.includes('violet') && <span className="w-3 h-3 rounded-full bg-purple-600" />}
+                    {row.color.includes('violet') && <span className="w-3 h-3 rounded-full bg-[#8B5CF6]" />}
                   </div>
                 </div>
               ))}
@@ -585,7 +617,7 @@ export const EwiWinGo: React.FC = () => {
           ? 'from-[#FFA852] to-[#FF9B3D]'
           : isSmallBet
           ? 'from-[#6BA6FF] to-[#5694F8]'
-          : 'from-[#13131C] via-[#1E1638] to-[#21173D]';
+          : 'from-[#1A0E10] via-[#2B0F14] to-[#311016]';
         return (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end justify-center">
           <div className="w-full max-w-md bg-[#0D0D12] border-t border-white/[0.09] rounded-t-3xl p-5 space-y-4 shadow-2xl animate-scale-up">

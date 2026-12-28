@@ -33,7 +33,7 @@ export const WithdrawalSuccessModal: React.FC<WithdrawalSuccessModalProps> = ({
           <span className="absolute top-1 right-11 w-3.5 h-1 bg-amber-400 rounded-full -rotate-[52deg]" />
           <span className="absolute bottom-2 right-12 w-3 h-3 border-2 border-cyan-500 border-t-transparent rounded-full rotate-45" />
 
-          <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[#13131C] via-[#1E1638] to-[#21173D] text-white flex items-center justify-center shadow-[0_10px_28px_rgba(42, 52, 87,0.38)] ring-4 ring-cyan-50">
+          <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[#13131C] via-[#2B0F14] to-[#311016] text-white flex items-center justify-center shadow-[0_10px_28px_rgba(42, 52, 87,0.38)] ring-4 ring-cyan-50">
             <Check className="w-8 h-8 stroke-[3.2]" />
           </div>
         </div>
@@ -52,7 +52,7 @@ export const WithdrawalSuccessModal: React.FC<WithdrawalSuccessModalProps> = ({
         <button
           type="button"
           onClick={onClose}
-          className="w-full min-h-[44px] py-3 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-sm shadow-md hover:brightness-105 active:scale-[0.98] transition-all cursor-pointer"
+          className="w-full min-h-[44px] py-3 rounded-full bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white font-black text-sm shadow-md hover:brightness-105 active:scale-[0.98] transition-all cursor-pointer"
         >
           Confirm
         </button>
@@ -137,7 +137,7 @@ export const WithdrawalReturnedModal: React.FC<WithdrawalReturnedModalProps> = (
           <button
             type="button"
             onClick={onWithdrawAgain}
-            className="min-h-[44px] py-2.5 px-3 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-xs shadow-md hover:brightness-105 active:scale-[0.98] transition-all cursor-pointer"
+            className="min-h-[44px] py-2.5 px-3 rounded-full bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white font-black text-xs shadow-md hover:brightness-105 active:scale-[0.98] transition-all cursor-pointer"
           >
             Withdraw Again
           </button>

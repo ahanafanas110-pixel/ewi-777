@@ -446,20 +446,20 @@ export const TransactionHistory: React.FC = () => {
       : copy.emptyAll;
 
   return (
-    <div className="min-h-screen bg-[#050507] text-zinc-100 pb-24">
-      <div className="bg-[#0C0C11]/95 backdrop-blur-md px-4 py-3 border-b border-white/[0.09] flex items-center justify-between sticky top-0 z-30 shadow-2xs">
+    <div className="min-h-screen dw-ambient-canvas text-white pb-24">
+      <div className="dw-hero-vault backdrop-blur-md px-4 py-3 flex items-center justify-between sticky top-0 z-30">
         <button
           type="button"
           onClick={() => goBack('wallet')}
-          className="relative z-20 p-2 -ml-1.5 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-zinc-300 hover:bg-white/[0.09] hover:text-violet-300 active:scale-95 transition-all cursor-pointer"
+          className="relative z-20 p-2 -ml-1.5 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-zinc-300 hover:bg-white/[0.08] hover:text-violet-300 active:scale-95 transition-all cursor-pointer"
           aria-label="Back"
         >
           <ArrowLeft className="w-5 h-5 stroke-[2.5]" />
         </button>
-        <h2 className="text-sm font-black tracking-wider text-zinc-100 uppercase">
+        <h2 className="text-sm font-bold font-display tracking-wider text-white uppercase">
           {headingTitle}
         </h2>
-        <div className="w-8" />
+        <div className="w-10" />
       </div>
 
       <div className="p-4 space-y-3.5">
@@ -472,7 +472,7 @@ export const TransactionHistory: React.FC = () => {
                 setFilterType(e.target.value);
                 setHistoryFilterTab(e.target.value as any);
               }}
-              className="w-full bg-[#0D0D12] border border-white/[0.09] rounded-2xl px-4 py-3 text-xs font-bold text-zinc-100 shadow-2xs appearance-none focus:outline-none focus:ring-2 focus:ring-violet-500"
+              className="w-full dw-glass-card rounded-xl px-3.5 py-3 text-xs font-semibold text-white appearance-none focus:outline-none focus:ring-2 focus:ring-violet-500"
             >
               <option value="all">{copy.allOpt}</option>
               <option value="deposit">{copy.depOpt}</option>
@@ -481,7 +481,7 @@ export const TransactionHistory: React.FC = () => {
               <option value="gift">{copy.giftOpt}</option>
               <option value="lottery_win">{copy.winOpt}</option>
             </select>
-            <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-slate-400 text-[10px]">
+            <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-violet-300 text-[10px]">
               ▼
             </div>
           </div>
@@ -491,7 +491,7 @@ export const TransactionHistory: React.FC = () => {
               type="date"
               value={filterDate}
               onChange={(e) => setFilterDate(e.target.value)}
-              className="w-full bg-[#0D0D12] border border-white/[0.09] rounded-2xl px-4 py-2.5 text-xs font-bold text-zinc-100 shadow-2xs focus:outline-none focus:ring-2 focus:ring-violet-500"
+              className="w-full dw-glass-card rounded-xl px-3.5 py-2.5 text-xs font-semibold text-white focus:outline-none focus:ring-2 focus:ring-violet-500"
             />
           </div>
         </div>
@@ -499,21 +499,21 @@ export const TransactionHistory: React.FC = () => {
         {/* Section Subtitle */}
         <div className="flex items-center justify-between px-1 pt-0.5">
           <div className="flex items-center gap-2">
-            <div className="w-5 h-5 rounded-full bg-cyan-500/15 text-violet-400 flex items-center justify-center">
+            <div className="w-6 h-6 rounded-lg bg-violet-500/15 border border-violet-400/25 text-violet-300 flex items-center justify-center">
               {filterType === 'withdraw' ? (
                 <ArrowUpCircle className="w-3.5 h-3.5" />
               ) : filterType === 'deposit' ? (
                 <ArrowDownCircle className="w-3.5 h-3.5" />
               ) : (
-                <FileText className="w-3 h-3" />
+                <FileText className="w-3.5 h-3.5" />
               )}
             </div>
-            <span className="text-xs font-black tracking-wide text-zinc-300 uppercase">
+            <span className="text-xs font-bold tracking-wide text-zinc-200 uppercase">
               {headingTitle}
             </span>
           </div>
           {filtered.length > 0 && (
-            <span className="text-[11px] font-bold font-mono text-slate-400">
+            <span className="text-[11px] font-bold font-mono text-zinc-400 tabular-nums">
               {filtered.length}
             </span>
           )}
@@ -522,43 +522,41 @@ export const TransactionHistory: React.FC = () => {
         {/* Records Cards */}
         <div className="space-y-3">
           {filtered.length === 0 ? (
-            <div className="text-center py-12 text-slate-400 text-xs bg-[#0D0D12] rounded-3xl p-6 border border-white/[0.09] font-semibold">
+            <div className="text-center py-12 text-zinc-400 text-xs dw-glass-card rounded-2xl p-6 font-medium">
               {emptyMessage}
             </div>
           ) : (
             filtered.map((row) => {
               const isDep = row.source === 'deposit_req';
               const isWd = row.source === 'withdraw_req';
-              const statusStyle =
+              const statusTextColor =
                 row.status === 'COMPLETED'
-                  ? 'border-emerald-300 text-emerald-400 bg-emerald-500/12'
+                  ? 'text-emerald-400'
                   : row.status === 'REJECTED'
-                  ? 'border-rose-300 text-rose-400 bg-rose-500/12'
+                  ? 'text-rose-400'
                   : row.status === 'PROCESSING'
-                  ? 'border-sky-300 text-violet-400 bg-violet-500/12'
-                  : 'border-purple-400/50 text-purple-300 bg-purple-500/12';
+                  ? 'text-violet-300'
+                  : 'text-amber-300';
 
               const typeBadgeStyle = isDep
-                ? 'bg-emerald-500/12 text-emerald-400'
+                ? 'bg-emerald-500/15 border border-emerald-400/25 text-emerald-300'
                 : isWd
-                ? 'bg-rose-500/12 text-rose-400'
-                : 'bg-violet-500/12 text-violet-400';
+                ? 'bg-rose-500/15 border border-rose-400/25 text-rose-300'
+                : 'bg-violet-500/15 border border-violet-400/25 text-violet-300';
 
               return (
                 <div
                   key={row.id}
-                  className="bg-[#0D0D12] rounded-2xl p-4 border border-white/[0.09] shadow-2xs space-y-3"
+                  className="dw-glass-card rounded-2xl p-4 space-y-3"
                 >
                   {/* Card Header: Type Badge Left + Status Right */}
                   <div className="flex items-center justify-between pb-2.5 border-b border-white/[0.06]">
                     <span
-                      className={`px-3 py-1 rounded-md text-[11px] font-black tracking-wide uppercase ${typeBadgeStyle}`}
+                      className={`px-2.5 py-1 rounded-lg text-[10.5px] font-bold tracking-wide uppercase ${typeBadgeStyle}`}
                     >
                       {row.badgeLabel}
                     </span>
-                    <span
-                      className={`px-2.5 py-0.5 rounded-md border text-[10px] font-black tracking-wide ${statusStyle}`}
-                    >
+                    <span className={`text-xs font-bold tracking-wide ${statusTextColor}`}>
                       {row.status === 'COMPLETED'
                         ? copy.completed
                         : row.status === 'PROCESSING'
@@ -610,11 +608,11 @@ export const TransactionHistory: React.FC = () => {
                       const bonusTurn = Number(row.bonusTurnover || getDepositBonusTurnover(bonusAmt));
                       const isExpanded = expandedYouGetId === row.id;
                       return (
-                        <div className="rounded-xl bg-[#161520] border border-purple-500/25 overflow-hidden transition-all">
+                        <div className="rounded-xl bg-[#090811] border border-violet-500/25 overflow-hidden transition-all">
                           <button
                             type="button"
                             onClick={() => setExpandedYouGetId((prev) => (prev === row.id ? null : row.id))}
-                            className="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-purple-500/10 transition-colors"
+                            className="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-violet-500/10 transition-colors"
                           >
                             <span className="text-zinc-200 font-semibold text-xs">You get</span>
                             <span className="flex items-center gap-1.5 font-mono font-black text-emerald-400 text-[13.5px] tabular-nums">
@@ -724,19 +722,19 @@ export const TransactionHistory: React.FC = () => {
                     )}
                   </div>
 
-                  {/* Full-width Cyan COMPLETE PAYMENT button on Pending Checkout Deposits */}
+                  {/* Full-width Primary COMPLETE PAYMENT button on Pending Checkout Deposits */}
                   {isDep && row.status === 'PENDING' && row.checkoutUrl && (
                     <button
                       type="button"
                       disabled={resumingId === row.id}
                       onClick={() => handleCompletePayment(row)}
-                      className="w-full py-3 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-xs tracking-wider uppercase shadow-sm hover:brightness-105 active:scale-98 transition-all disabled:opacity-60"
+                      className="w-full py-3 min-h-[44px] rounded-xl dw-btn-primary text-white font-bold text-xs tracking-wider uppercase disabled:opacity-60"
                     >
                       {resumingId === row.id ? copy.opening : copy.completePay}
                     </button>
                   )}
 
-                  {/* Full-width Cyan Urge Order button on Pending/Processing Withdrawals */}
+                  {/* Full-width Primary Urge Order button on Pending/Processing Withdrawals */}
                   {isWd && (row.status === 'PENDING' || row.status === 'PROCESSING') && row.withdrawId && (
                     <button
                       type="button"
@@ -750,7 +748,7 @@ export const TransactionHistory: React.FC = () => {
                           setUrgingId(null);
                         }
                       }}
-                      className="w-full min-h-[42px] py-2.5 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-xs tracking-wide shadow-sm hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-60 cursor-pointer"
+                      className="w-full min-h-[44px] py-2.5 rounded-xl dw-btn-primary text-white font-bold text-xs tracking-wide disabled:opacity-60 cursor-pointer"
                     >
                       {urgingId === row.withdrawId
                         ? 'Sending Priority Request...'

@@ -289,10 +289,10 @@ export const PopularFlameEmblem: React.FC<IconProps> = ({ className = '', size =
     <defs>
       <linearGradient id="dwFlameRing" x1="8" y1="8" x2="40" y2="42" gradientUnits="userSpaceOnUse">
         <stop offset="0%" stopColor="#2C375D" />
-        <stop offset="100%" stopColor="#21173D" />
+        <stop offset="100%" stopColor="#311016" />
       </linearGradient>
       <linearGradient id="dwFlameOuter" x1="24" y1="6" x2="24" y2="40" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#6D28D9" />
+        <stop offset="0%" stopColor="#991B1B" />
         <stop offset="55%" stopColor="#13131C" />
         <stop offset="100%" stopColor="#1E253D" />
       </linearGradient>
@@ -321,7 +321,7 @@ export const PopularFlameEmblem: React.FC<IconProps> = ({ className = '', size =
     />
     <ellipse cx="24" cy="32.5" rx="3.5" ry="3.2" fill="#FFFBEB" />
     {/* Floating ember sparks */}
-    <circle cx="33" cy="10" r="1.4" fill="#1E1638" />
+    <circle cx="33" cy="10" r="1.4" fill="#2B0F14" />
     <circle cx="15" cy="12" r="1.2" fill="#F59E0B" />
   </svg>
 );

@@ -2,6 +2,8 @@ import React from 'react';
 import { useApp } from '../context/AppContext';
 import { LogIn, UserPlus, ShieldCheck } from 'lucide-react';
 import { Ewi777Logo, LanguageFlagBadge } from './BrandLogos';
+import { RegisterBonusBadge } from './RegisterBonusBadge';
+import { SecurityVerifyWidget } from './SecurityVerifyWidget';
 import { getLanguageBadge, getTranslation } from '../utils/i18n';
 
 interface WelcomeLandingProps {
@@ -69,7 +71,7 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({ onOpenLanguage }
         </div>
 
         <div className="text-center space-y-2.5 px-2">
-          <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-violet-500/15 border border-violet-400/35 text-[11px] font-bold text-violet-300 uppercase tracking-wider shadow-[0_0_18px_rgba(139,92,246,0.22)]">
+          <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-violet-500/15 border border-violet-400/35 text-[11px] font-bold text-violet-300 uppercase tracking-wider shadow-[0_0_18px_rgba(239,68,68,0.22)]">
             <ShieldCheck className="w-3.5 h-3.5 text-amber-300" />
             <span>{getTranslation(language, 'welcomePortalTag')}</span>
           </div>
@@ -81,8 +83,10 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({ onOpenLanguage }
           </p>
         </div>
 
-        {/* Luxury Action Buttons */}
+        {/* Security Check & Luxury Action Buttons */}
         <div className="w-full space-y-3 pt-1">
+          <SecurityVerifyWidget />
+
           <button
             type="button"
             onClick={() => goTab('login', '#/login')}
@@ -92,14 +96,17 @@ export const WelcomeLanding: React.FC<WelcomeLandingProps> = ({ onOpenLanguage }
             <span>{getTranslation(language, 'welcomeLoginBtn')}</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => goTab('register', '#/register')}
-            className="w-full py-3.5 rounded-2xl dw-btn-obsidian text-zinc-100 font-display font-semibold text-[15px] tracking-wide flex items-center justify-center gap-2"
-          >
-            <UserPlus className="w-4.5 h-4.5 stroke-[2.25] text-violet-300" />
-            <span>{getTranslation(language, 'welcomeRegisterBtn')}</span>
-          </button>
+          <div className="w-full pt-1.5 group">
+            <RegisterBonusBadge className="mb-0.5" />
+            <button
+              type="button"
+              onClick={() => goTab('register', '#/register')}
+              className="w-full py-3.5 rounded-2xl dw-btn-obsidian text-zinc-100 font-display font-semibold text-[15px] tracking-wide flex items-center justify-center gap-2"
+            >
+              <UserPlus className="w-4.5 h-4.5 stroke-[2.25] text-violet-300" />
+              <span>{getTranslation(language, 'welcomeRegisterBtn')}</span>
+            </button>
+          </div>
         </div>
       </main>
     </div>

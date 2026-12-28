@@ -10,7 +10,7 @@ export const NotificationModal: React.FC = () => {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fade-in">
       <div className="bg-[#0D0D12] rounded-3xl w-full max-w-sm max-h-[82vh] flex flex-col shadow-2xl border border-violet-500/20 overflow-hidden">
-        <div className="bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] px-5 py-4 text-white flex items-center justify-between">
+        <div className="bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] px-5 py-4 text-white flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Bell className="w-5 h-5" />
             <h3 className="font-black text-base tracking-tight">Notifications</h3>
@@ -108,7 +108,7 @@ export const NotificationModal: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsNotificationOpen(false)}
-            className="w-full py-2.5 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-xs shadow-sm active:scale-98"
+            className="w-full py-2.5 rounded-full bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white font-black text-xs shadow-sm active:scale-98"
           >
             Close
           </button>

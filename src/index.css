@@ -1,43 +1,79 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Deshi Win: Obsidian Glass, Royal Amethyst & Brushed Champagne System */
+/* Deshi Win: Obsidian Glass, Crimson Royal Red & Brushed Champagne System */
 @theme {
-  --color-cyan-50: #181326;
-  --color-cyan-100: #211938;
-  --color-cyan-200: #312352;
-  --color-cyan-300: #A78BFA;
-  --color-cyan-400: #A855F7;
-  --color-cyan-500: #8B5CF6;
-  --color-cyan-600: #7C3AED;
-  --color-cyan-700: #6D28D9;
-  --color-cyan-800: #5B21B6;
-  --color-cyan-900: #2E1065;
-  --color-cyan-950: #16082E;
+  --color-violet-50: #260E12;
+  --color-violet-100: #361218;
+  --color-violet-200: #521A22;
+  --color-violet-300: #FCA5A5;
+  --color-violet-400: #F87171;
+  --color-violet-500: #EF4444;
+  --color-violet-600: #DC2626;
+  --color-violet-700: #B91C1C;
+  --color-violet-800: #991B1B;
+  --color-violet-900: #7F1D1D;
+  --color-violet-950: #3B0A0E;
 
-  --color-teal-50: #15121E;
-  --color-teal-100: #1F192E;
-  --color-teal-200: #2E2445;
-  --color-teal-300: #9E82D6;
-  --color-teal-400: #9333EA;
-  --color-teal-500: #7E22CE;
-  --color-teal-600: #6B21A8;
-  --color-teal-700: #581C87;
-  --color-teal-800: #3B0764;
-  --color-teal-900: #1F0B33;
-  --color-teal-950: #0F061A;
+  --color-purple-50: #240D11;
+  --color-purple-100: #331117;
+  --color-purple-200: #4C1720;
+  --color-purple-300: #FDA4AF;
+  --color-purple-400: #FB7185;
+  --color-purple-500: #E11D48;
+  --color-purple-600: #DC2626;
+  --color-purple-700: #B91C1C;
+  --color-purple-800: #881337;
+  --color-purple-900: #5C0F1C;
+  --color-purple-950: #2E080E;
 
-  --color-sky-50: #161321;
-  --color-sky-100: #201A33;
-  --color-sky-200: #31264D;
-  --color-sky-300: #C4B5FD;
-  --color-sky-400: #A78BFA;
-  --color-sky-500: #8B5CF6;
-  --color-sky-600: #7C3AED;
-  --color-sky-700: #6D28D9;
-  --color-sky-800: #4C1D95;
-  --color-sky-900: #241042;
-  --color-sky-950: #100720;
+  --color-fuchsia-50: #290E14;
+  --color-fuchsia-100: #FFE4E6;
+  --color-fuchsia-200: #FECDD3;
+  --color-fuchsia-300: #FDA4AF;
+  --color-fuchsia-400: #FB7185;
+  --color-fuchsia-500: #F43F5E;
+  --color-fuchsia-600: #E11D48;
+  --color-fuchsia-700: #BE123C;
+  --color-fuchsia-800: #9F1239;
+  --color-fuchsia-900: #6B0E24;
+  --color-fuchsia-950: #330612;
+
+  --color-cyan-50: #210F13;
+  --color-cyan-100: #2E1318;
+  --color-cyan-200: #451B22;
+  --color-cyan-300: #FCA5A5;
+  --color-cyan-400: #F87171;
+  --color-cyan-500: #EF4444;
+  --color-cyan-600: #DC2626;
+  --color-cyan-700: #B91C1C;
+  --color-cyan-800: #991B1B;
+  --color-cyan-900: #450A0A;
+  --color-cyan-950: #240608;
+
+  --color-teal-50: #1D0F12;
+  --color-teal-100: #2B1317;
+  --color-teal-200: #3E1A20;
+  --color-teal-300: #F87171;
+  --color-teal-400: #EF4444;
+  --color-teal-500: #DC2626;
+  --color-teal-600: #B91C1C;
+  --color-teal-700: #991B1B;
+  --color-teal-800: #7F1D1D;
+  --color-teal-900: #3B0B10;
+  --color-teal-950: #1C0508;
+
+  --color-sky-50: #1F0F12;
+  --color-sky-100: #2D1318;
+  --color-sky-200: #441B23;
+  --color-sky-300: #FECACA;
+  --color-sky-400: #F87171;
+  --color-sky-500: #EF4444;
+  --color-sky-600: #DC2626;
+  --color-sky-700: #B91C1C;
+  --color-sky-800: #991B1B;
+  --color-sky-900: #470B10;
+  --color-sky-950: #200508;
 
   --color-gold-50: #1A1610;
   --color-gold-100: #292217;
@@ -57,17 +93,18 @@
 
 :root {
   color-scheme: dark;
-  --dw-canvas: #040406;
-  --dw-surface: #0C0B12;
-  --dw-elevated: #14121F;
-  --dw-obsidian: #040406;
-  --dw-purple: #8B5CF6;
-  --dw-purple-bright: #A855F7;
-  --dw-purple-deep: #6D28D9;
+  --dw-canvas: #050406;
+  --dw-surface: #0D090A;
+  --dw-elevated: #170F12;
+  --dw-obsidian: #050406;
+  --dw-purple: #EF4444;
+  --dw-purple-bright: #F43F5E;
+  --dw-purple-deep: #B91C1C;
+  --dw-crimson: #DC2626;
   --dw-champagne: #D8BE8B;
-  --dw-purple-soft: rgba(139, 92, 246, 0.14);
+  --dw-purple-soft: rgba(239, 68, 68, 0.14);
   --dw-border: rgba(255, 255, 255, 0.08);
-  --dw-border-accent: rgba(167, 139, 250, 0.34);
+  --dw-border-accent: rgba(248, 113, 113, 0.34);
   --dw-text: #F6F6FA;
   --dw-muted: #9897AB;
 }
@@ -98,7 +135,7 @@
   }
 
   html, body {
-    background-color: #030305;
+    background-color: #040304;
     color: #F6F6FA;
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     margin: 0;
@@ -109,7 +146,7 @@
   }
 
   .dark body {
-    background-color: #030305;
+    background-color: #040304;
     color: #F6F6FA;
   }
 
@@ -118,52 +155,52 @@
   }
 }
 
-/* Luxury Obsidian Ambient Canvas */
+/* Luxury Obsidian Crimson Ambient Canvas */
 .dw-ambient-canvas {
-  background-color: #040407;
+  background-color: #050406;
   background-image:
-    radial-gradient(ellipse 80% 42% at 50% -6%, rgba(124, 58, 237, 0.18), transparent 65%),
-    radial-gradient(ellipse 65% 35% at 100% 24%, rgba(88, 28, 135, 0.11), transparent 60%),
-    radial-gradient(ellipse 55% 30% at 0% 60%, rgba(109, 40, 217, 0.08), transparent 65%);
+    radial-gradient(ellipse 80% 42% at 50% -6%, rgba(220, 38, 38, 0.2), transparent 65%),
+    radial-gradient(ellipse 65% 35% at 100% 24%, rgba(153, 27, 27, 0.13), transparent 60%),
+    radial-gradient(ellipse 55% 30% at 0% 60%, rgba(185, 28, 28, 0.09), transparent 65%);
 }
 
 /* Machined Obsidian Glass Card with specular top bevel */
 .dw-glass-card {
-  background: linear-gradient(180deg, rgba(22, 20, 32, 0.92) 0%, rgba(11, 10, 16, 0.98) 100%);
+  background: linear-gradient(180deg, rgba(24, 18, 20, 0.92) 0%, rgba(12, 9, 10, 0.98) 100%);
   border: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.08),
     0 12px 32px -12px rgba(0, 0, 0, 0.72);
 }
 
-/* Elevated Royal Amethyst Glass Card */
+/* Elevated Royal Crimson Glass Card */
 .dw-glass-accent {
   background:
-    radial-gradient(ellipse 90% 80% at 100% 0%, rgba(139, 92, 246, 0.22), transparent 62%),
-    linear-gradient(155deg, rgba(26, 20, 44, 0.96) 0%, rgba(12, 10, 19, 0.98) 65%, rgba(9, 8, 14, 1) 100%);
-  border: 1px solid rgba(167, 139, 250, 0.28);
+    radial-gradient(ellipse 90% 80% at 100% 0%, rgba(239, 68, 68, 0.22), transparent 62%),
+    linear-gradient(155deg, rgba(34, 15, 19, 0.96) 0%, rgba(14, 9, 11, 0.98) 65%, rgba(10, 7, 8, 1) 100%);
+  border: 1px solid rgba(248, 113, 113, 0.28);
   box-shadow:
-    inset 0 1px 0 rgba(216, 196, 255, 0.18),
-    0 18px 40px -16px rgba(91, 33, 182, 0.42);
+    inset 0 1px 0 rgba(254, 202, 202, 0.16),
+    0 18px 40px -16px rgba(153, 27, 27, 0.45);
 }
 
 /* Luxury Hero Surface */
 .dw-hero-vault {
   background:
-    radial-gradient(ellipse 90% 75% at 88% 8%, rgba(147, 51, 234, 0.28), transparent 58%),
-    radial-gradient(ellipse 70% 60% at 8% 100%, rgba(76, 29, 149, 0.2), transparent 62%),
-    linear-gradient(180deg, #0D0A18 0%, #07060C 100%);
-  border-bottom: 1px solid rgba(167, 139, 250, 0.2);
+    radial-gradient(ellipse 90% 75% at 88% 8%, rgba(220, 38, 38, 0.28), transparent 58%),
+    radial-gradient(ellipse 70% 60% at 8% 100%, rgba(127, 29, 29, 0.22), transparent 62%),
+    linear-gradient(180deg, #15090B 0%, #090506 100%);
+  border-bottom: 1px solid rgba(248, 113, 113, 0.22);
   box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.04);
 }
 
-/* Sculpted Electric Violet Primary CTA (matching video palette) */
+/* Sculpted Crimson Royal Red Primary CTA */
 .dw-btn-primary {
-  background: linear-gradient(135deg, #C026D3 0%, #9333EA 48%, #6366F1 100%);
-  border: 1px solid rgba(232, 121, 249, 0.35);
+  background: linear-gradient(135deg, #F43F5E 0%, #DC2626 50%, #991B1B 100%);
+  border: 1px solid rgba(253, 164, 175, 0.36);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.32),
-    0 8px 24px -6px rgba(147, 51, 234, 0.65);
+    0 8px 24px -6px rgba(220, 38, 38, 0.65);
   transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), filter 150ms ease, box-shadow 150ms ease;
 }
 
@@ -171,7 +208,7 @@
   filter: brightness(1.08);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.4),
-    0 10px 28px -6px rgba(192, 38, 211, 0.72);
+    0 10px 28px -6px rgba(239, 68, 68, 0.72);
 }
 
 .dw-btn-primary:active {
@@ -180,14 +217,14 @@
 
 /* Brushed Smoked Titanium Secondary Button */
 .dw-btn-obsidian {
-  background: linear-gradient(180deg, rgba(31, 28, 44, 0.96) 0%, rgba(18, 17, 26, 0.98) 100%);
-  border: 1px solid rgba(167, 139, 250, 0.26);
+  background: linear-gradient(180deg, rgba(36, 22, 25, 0.96) 0%, rgba(19, 13, 15, 0.98) 100%);
+  border: 1px solid rgba(248, 113, 113, 0.26);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
   transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), border-color 150ms ease, background 150ms ease;
 }
 
 .dw-btn-obsidian:hover {
-  border-color: rgba(196, 181, 253, 0.45);
+  border-color: rgba(252, 165, 165, 0.45);
 }
 
 .dw-btn-obsidian:active {
@@ -205,7 +242,7 @@
 /* Subtle metallic divider line */
 .dw-hairline-gradient {
   height: 1px;
-  background: linear-gradient(90deg, transparent 0%, rgba(167, 139, 250, 0.32) 50%, transparent 100%);
+  background: linear-gradient(90deg, transparent 0%, rgba(248, 113, 113, 0.34) 50%, transparent 100%);
 }
 
 /* Home 4-card luxury animations */
@@ -238,18 +275,18 @@
 
 @keyframes dwBorderGlow {
   0%, 100% {
-    border-color: rgba(168, 85, 247, 0.24);
+    border-color: rgba(239, 68, 68, 0.26);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.1),
       0 14px 30px -14px rgba(0, 0, 0, 0.9),
-      0 0 0 rgba(147, 51, 234, 0);
+      0 0 0 rgba(220, 38, 38, 0);
   }
   50% {
-    border-color: rgba(217, 70, 239, 0.52);
+    border-color: rgba(244, 63, 94, 0.54);
     box-shadow:
-      inset 0 1px 0 rgba(232, 121, 249, 0.22),
-      0 16px 34px -12px rgba(88, 28, 135, 0.55),
-      0 0 18px -4px rgba(192, 38, 211, 0.32);
+      inset 0 1px 0 rgba(253, 164, 175, 0.22),
+      0 16px 34px -12px rgba(153, 27, 27, 0.55),
+      0 0 18px -4px rgba(225, 29, 72, 0.32);
   }
 }
 
@@ -276,7 +313,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, transparent 0%, rgba(232, 121, 249, 0.22) 50%, transparent 100%);
+  background: linear-gradient(90deg, transparent 0%, rgba(253, 164, 175, 0.22) 50%, transparent 100%);
   animation: dwSheenSweep 5.5s ease-in-out infinite;
   pointer-events: none;
   z-index: 4;
@@ -303,7 +340,7 @@
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(139, 92, 246, 0.72);
+  background: rgba(239, 68, 68, 0.72);
 }
 
 ::-webkit-scrollbar-corner {
@@ -338,13 +375,13 @@
   animation-play-state: paused;
 }
 
-/* Subtle architectural amethyst accent pulse */
+/* Subtle architectural crimson accent pulse */
 @keyframes goldPulseGlow {
   0%, 100% {
-    box-shadow: 0 0 14px rgba(139, 92, 246, 0.25);
+    box-shadow: 0 0 14px rgba(239, 68, 68, 0.26);
   }
   50% {
-    box-shadow: 0 0 26px rgba(139, 92, 246, 0.48);
+    box-shadow: 0 0 26px rgba(239, 68, 68, 0.5);
   }
 }
 
@@ -379,12 +416,12 @@
 }
 
 .skeleton-shimmer {
-  background: linear-gradient(90deg, #0E0D15 25%, #1D1A2B 50%, #0E0D15 75%);
+  background: linear-gradient(90deg, #100C0D 25%, #241619 50%, #100C0D 75%);
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
 }
 
-/* Restrained violet sheen for premium cards */
+/* Restrained crimson sheen for premium cards */
 @keyframes sheen {
   0% { transform: translateX(-100%) rotate(25deg); }
   100% { transform: translateX(200%) rotate(25deg); }
@@ -400,7 +437,7 @@
   background: linear-gradient(
     60deg,
     rgba(255, 255, 255, 0) 24%,
-    rgba(167, 139, 250, 0.14) 50%,
+    rgba(248, 113, 113, 0.14) 50%,
     rgba(255, 255, 255, 0) 76%
   );
   transform: translateX(-100%) rotate(25deg);
@@ -478,10 +515,10 @@
 
 .classy-card-hover:hover {
   transform: translate3d(0, -1px, 0);
-  border-color: rgba(167, 139, 250, 0.45);
+  border-color: rgba(248, 113, 113, 0.45);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    0 14px 32px -12px rgba(109, 40, 217, 0.35);
+    0 14px 32px -12px rgba(185, 28, 28, 0.38);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -362,7 +362,7 @@ export const CoinFlipGame: React.FC = () => {
             type="button"
             disabled={epoch.isLocked}
             onClick={handlePlaceBet}
-            className="w-full min-h-[50px] py-3.5 rounded-xl bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-sm shadow-lg active:scale-98 disabled:opacity-45 transition-all"
+            className="w-full min-h-[50px] py-3.5 rounded-xl bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white font-black text-sm shadow-lg active:scale-98 disabled:opacity-45 transition-all"
           >
             {epoch.isLocked
               ? `LOCKED — REVEALING IN ${epoch.rem}s`

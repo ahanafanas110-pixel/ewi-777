@@ -130,7 +130,7 @@ export const BettingRebate: React.FC = () => {
                 onClick={() => setSelectedCategory(cat.id)}
                 className={`px-3.5 py-2 rounded-xl text-xs font-black whitespace-nowrap transition-all active:scale-95 ${
                   active
-                    ? 'bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white shadow-sm'
+                    ? 'bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white shadow-sm'
                     : 'bg-[#16161F] text-zinc-400 hover:bg-white/[0.14]'
                 }`}
               >
@@ -153,7 +153,7 @@ export const BettingRebate: React.FC = () => {
 
           <div className="flex items-baseline justify-between gap-3">
             <div className="flex items-center gap-2">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#13131C] to-[#21173D] text-white flex items-center justify-center shadow-xs">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#13131C] to-[#311016] text-white flex items-center justify-center shadow-xs">
                 <Coins className="w-5 h-5" />
               </div>
               <div>
@@ -192,7 +192,7 @@ export const BettingRebate: React.FC = () => {
             type="button"
             disabled={isClaiming}
             onClick={handleClaimRebate}
-            className="w-full py-3 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-sm shadow-md active:scale-98 disabled:opacity-60 transition-transform"
+            className="w-full py-3 rounded-full bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white font-black text-sm shadow-md active:scale-98 disabled:opacity-60 transition-transform"
           >
             {isClaiming ? 'Claiming...' : 'One-Click Rebate'}
           </button>

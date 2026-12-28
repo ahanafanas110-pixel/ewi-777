@@ -26,7 +26,7 @@ export const RiskDisclosureModal: React.FC<RiskDisclosureModalProps> = ({
         onClick={(e) => e.stopPropagation()}
         className="bg-[#0D0D12] w-full max-w-md rounded-3xl shadow-2xl border border-violet-500/28 overflow-hidden flex flex-col max-h-[86vh] text-zinc-100"
       >
-        <div className="px-5 py-4 bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white flex items-center justify-between">
+        <div className="px-5 py-4 bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-2xl bg-white/20 flex items-center justify-center flex-shrink-0">
               <ShieldAlert className="w-5 h-5" />
@@ -90,7 +90,7 @@ export const RiskDisclosureModal: React.FC<RiskDisclosureModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-full py-3 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-xs shadow-sm active:scale-98"
+            className="w-full py-3 rounded-full bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white font-black text-xs shadow-sm active:scale-98"
           >
             {isBn ? 'বুঝেছি ও সম্মত আছি' : 'I Understand & Agree'}
           </button>

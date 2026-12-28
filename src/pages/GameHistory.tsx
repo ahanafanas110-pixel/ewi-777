@@ -162,14 +162,14 @@ function getWingoColorBadge(num: number): { label: string; styleClass: string } 
     return {
       label: 'Red Violet',
       styleClass:
-        'bg-[linear-gradient(125deg,#EF4444_0%,#EF4444_50%,#A855F7_50%,#9333EA_100%)] text-white'
+        'bg-[linear-gradient(125deg,#EF4444_0%,#EF4444_50%,#EF4444_50%,#DC2626_100%)] text-white'
     };
   }
   if (num === 5) {
     return {
       label: 'Green Violet',
       styleClass:
-        'bg-[linear-gradient(125deg,#10B981_0%,#10B981_50%,#A855F7_50%,#9333EA_100%)] text-white'
+        'bg-[linear-gradient(125deg,#10B981_0%,#10B981_50%,#EF4444_50%,#DC2626_100%)] text-white'
     };
   }
   if (num % 2 === 1) {
@@ -440,21 +440,21 @@ export const GameHistory: React.FC = () => {
   const gameOptions = GAME_TYPE_OPTIONS[category];
 
   return (
-    <div className="min-h-screen bg-[#050507] text-white pb-20">
+    <div className="min-h-screen dw-ambient-canvas text-white pb-20">
       {/* Header */}
-      <header className="sticky top-0 z-30 bg-[#0A0A10]/95 backdrop-blur-md border-b border-white/[0.06] px-4 py-3.5 flex items-center justify-between">
+      <header className="sticky top-0 z-30 dw-hero-vault backdrop-blur-xl px-4 py-3.5 flex items-center justify-between">
         <button
           type="button"
           onClick={() => goBack('account')}
           aria-label="Back"
-          className="w-9 h-9 -ml-1.5 rounded-full flex items-center justify-center text-white hover:bg-white/10 active:scale-95 transition-all"
+          className="w-10 h-10 -ml-1.5 rounded-full flex items-center justify-center text-white hover:bg-white/10 active:scale-95 transition-all"
         >
           <ArrowLeft className="w-5 h-5 stroke-[2.5]" />
         </button>
-        <h1 className="font-display font-bold text-[17px] tracking-wide text-white">
+        <h1 className="font-['Outfit'] font-bold text-[17px] tracking-wide text-white">
           Game History
         </h1>
-        <div className="w-9" />
+        <div className="w-10" />
       </header>
 
       <div className="px-3.5 pt-3.5 space-y-3.5">
@@ -469,7 +469,7 @@ export const GameHistory: React.FC = () => {
                 onClick={() => handleCategoryChange(tab)}
                 className={`px-4 py-2 rounded-lg text-[11.5px] font-bold tracking-wider whitespace-nowrap transition-all duration-200 flex-shrink-0 ${
                   active
-                    ? 'bg-gradient-to-r from-[#C026D3] via-[#9333EA] to-[#6366F1] text-white shadow-[0_6px_18px_rgba(147,51,234,0.45)] border border-fuchsia-300/35'
+                    ? 'bg-gradient-to-r from-[#E11D48] via-[#DC2626] to-[#991B1B] text-white shadow-[0_6px_18px_rgba(220,38,38,0.45)] border border-fuchsia-300/35'
                     : 'bg-[#111018] border border-purple-500/45 text-purple-200/90 hover:border-purple-400/75 hover:text-white'
                 }`}
               >
@@ -523,7 +523,7 @@ export const GameHistory: React.FC = () => {
 
         {/* Ticket History List */}
         {filteredRecords.length === 0 ? (
-          <div className="bg-[#121217] border border-white/[0.07] rounded-2xl py-16 px-6 text-center space-y-2 mt-2">
+          <div className="dw-glass-card rounded-2xl py-16 px-6 text-center space-y-2 mt-2">
             <div className="text-sm font-bold text-zinc-200">No game records found</div>
             <div className="text-xs text-zinc-500">
               {selectedDate || selectedGameType !== 'all'
@@ -537,7 +537,7 @@ export const GameHistory: React.FC = () => {
                   setSelectedDate('');
                   setSelectedGameType('all');
                 }}
-                className="mt-3 px-4 py-2 rounded-lg bg-purple-500/20 border border-purple-500/40 text-purple-200 text-xs font-semibold hover:bg-purple-500/30 transition-colors"
+                className="mt-3 px-4 py-2 rounded-lg dw-btn-obsidian text-purple-200 text-xs font-semibold transition-colors"
               >
                 Clear filters
               </button>
@@ -558,7 +558,7 @@ export const GameHistory: React.FC = () => {
               return (
                 <article
                   key={rec.id}
-                  className="relative bg-[#121217] border border-white/[0.07] rounded-2xl px-4 pt-3.5 pb-4 shadow-[0_10px_28px_rgba(0,0,0,0.45)] overflow-hidden"
+                  className="relative dw-glass-card rounded-2xl px-4 pt-3.5 pb-4 overflow-hidden"
                 >
                   {/* Header row */}
                   <div className="flex items-start justify-between pb-3 border-b border-white/[0.07]">
@@ -654,9 +654,9 @@ export const GameHistory: React.FC = () => {
 
                   {/* Ticket Dashed Divider with Punch Notches */}
                   <div className="relative my-1.5 -mx-4 flex items-center">
-                    <span className="w-3.5 h-3.5 -ml-1.5 rounded-full bg-[#050507] border-r border-white/[0.07] flex-shrink-0" />
+                    <span className="w-3.5 h-3.5 -ml-1.5 rounded-full bg-[#040407] border-r border-white/[0.07] flex-shrink-0" />
                     <div className="flex-1 border-t border-dashed border-white/[0.14]" />
-                    <span className="w-3.5 h-3.5 -mr-1.5 rounded-full bg-[#050507] border-l border-white/[0.07] flex-shrink-0" />
+                    <span className="w-3.5 h-3.5 -mr-1.5 rounded-full bg-[#040407] border-l border-white/[0.07] flex-shrink-0" />
                   </div>
 
                   {/* Lottery / Game Results */}
@@ -681,7 +681,7 @@ export const GameHistory: React.FC = () => {
                               <span
                                 className={`px-2.5 py-0.5 rounded-[5px] text-[11px] font-bold ${
                                   isBig
-                                    ? 'bg-gradient-to-r from-[#C026D3] to-[#9333EA] text-white'
+                                    ? 'bg-gradient-to-r from-[#E11D48] to-[#DC2626] text-white'
                                     : 'bg-[#60A5FA] text-white'
                                 }`}
                               >

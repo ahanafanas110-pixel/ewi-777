@@ -60,10 +60,10 @@ export const BottomNav: React.FC = () => {
             >
               {item.isActive && (
                 <>
-                  <span className="absolute -top-1.5 w-8 h-[2px] rounded-full bg-gradient-to-r from-violet-400 via-purple-400 to-violet-400 shadow-[0_0_14px_rgba(167,139,250,0.95)]" />
+                  <span className="absolute -top-1.5 w-8 h-[2px] rounded-full bg-gradient-to-r from-violet-400 via-purple-400 to-violet-400 shadow-[0_0_14px_rgba(248,113,113,0.95)]" />
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute top-0 w-10 h-6 bg-[radial-gradient(ellipse_at_50%_0%,rgba(139,92,246,0.28),transparent_72%)]"
+                    className="pointer-events-none absolute top-0 w-10 h-6 bg-[radial-gradient(ellipse_at_50%_0%,rgba(239,68,68,0.28),transparent_72%)]"
                   />
                 </>
               )}

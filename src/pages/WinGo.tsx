@@ -22,6 +22,7 @@ import {
   WinGoBall,
   WinGoCountdownOverlay
 } from '../components/WinGoAssets';
+import { WinGoResultStage } from '../components/WinGoResultStage';
 import {
   LotteryTradeDetailCard,
   buildLotteryOrderNumber,
@@ -74,10 +75,10 @@ function getSlipTheme(type: 'color' | 'number' | 'size', value: string | number)
     if (valStr === 'violet') {
       return {
         label: 'Violet',
-        headerGrad: 'from-purple-600 to-violet-600',
-        solidBg: 'bg-violet-600',
-        accentText: 'text-violet-600',
-        buttonGrad: 'from-purple-600 to-violet-600'
+        headerGrad: 'from-[#8B5CF6] to-[#6D28D9]',
+        solidBg: 'bg-[#7C3AED]',
+        accentText: 'text-[#C4B5FD]',
+        buttonGrad: 'from-[#8B5CF6] to-[#6D28D9]'
       };
     }
     return {
@@ -93,19 +94,19 @@ function getSlipTheme(type: 'color' | 'number' | 'size', value: string | number)
   if (num === 0) {
     return {
       label: 'Number 0',
-      headerGrad: 'from-rose-500 via-red-500 to-violet-600',
+      headerGrad: 'from-rose-500 via-red-500 to-[#7C3AED]',
       solidBg: 'bg-rose-600',
       accentText: 'text-rose-400',
-      buttonGrad: 'from-rose-500 to-violet-600'
+      buttonGrad: 'from-rose-500 to-[#7C3AED]'
     };
   }
   if (num === 5) {
     return {
       label: 'Number 5',
-      headerGrad: 'from-emerald-500 via-green-500 to-violet-600',
+      headerGrad: 'from-emerald-500 via-green-500 to-[#7C3AED]',
       solidBg: 'bg-emerald-600',
       accentText: 'text-emerald-400',
-      buttonGrad: 'from-emerald-500 to-violet-600'
+      buttonGrad: 'from-emerald-500 to-[#7C3AED]'
     };
   }
   if (num % 2 === 1) {
@@ -128,10 +129,10 @@ function getSlipTheme(type: 'color' | 'number' | 'size', value: string | number)
 
 function getChartBallClass(num: number): string {
   if (num === 0) {
-    return 'bg-gradient-to-br from-rose-500 via-rose-500 to-violet-600 text-white shadow-xs';
+    return 'bg-gradient-to-br from-rose-500 via-rose-500 to-[#7C3AED] text-white shadow-xs';
   }
   if (num === 5) {
-    return 'bg-gradient-to-br from-emerald-500 via-emerald-500 to-violet-600 text-white shadow-xs';
+    return 'bg-gradient-to-br from-emerald-500 via-emerald-500 to-[#7C3AED] text-white shadow-xs';
   }
   if (num % 2 === 1) {
     return 'bg-gradient-to-br from-emerald-500 to-green-600 text-white shadow-xs';
@@ -494,7 +495,7 @@ export const WinGo: React.FC = () => {
             >
               <Bell className="w-5 h-5" />
               {unreadNotificationsCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#8B5CF6] text-white text-[9px] font-black flex items-center justify-center shadow-xs tabular-nums">
+                <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#DC2626] text-white text-[9px] font-black flex items-center justify-center shadow-xs tabular-nums">
                   {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
                 </span>
               )}
@@ -552,7 +553,7 @@ export const WinGo: React.FC = () => {
                 setActiveTab('deposit');
                 window.location.hash = '#/deposit';
               }}
-              className="py-3 min-h-[44px] rounded-xl bg-gradient-to-r from-[#C026D3] via-[#9333EA] to-[#6366F1] text-white font-bold text-sm shadow-[0_6px_20px_rgba(147,51,234,0.38)] active:scale-[0.98] transition-all"
+              className="py-3 min-h-[44px] rounded-xl bg-gradient-to-r from-[#F43F5E] via-[#DC2626] to-[#991B1B] text-white font-bold text-sm shadow-[0_6px_20px_rgba(220,38,38,0.38)] active:scale-[0.98] transition-all"
             >
               {getTranslation(language, 'deposit')}
             </button>
@@ -578,8 +579,8 @@ export const WinGo: React.FC = () => {
                 onClick={() => setActiveWingoMode(mode)}
                 className={`relative py-2.5 px-1 rounded-xl flex flex-col items-center justify-center gap-1 transition-all duration-200 overflow-hidden active:scale-95 ${
                   active
-                    ? 'bg-gradient-to-b from-[#C026D3] via-[#9333EA] to-[#6366F1] text-white border border-fuchsia-300/45 shadow-[0_6px_20px_rgba(147,51,234,0.52),inset_0_1px_0_rgba(255,255,255,0.35)]'
-                    : 'bg-[#171622]/80 border border-white/[0.06] text-zinc-400 hover:text-zinc-100 hover:border-purple-500/35'
+                    ? 'bg-gradient-to-b from-[#F43F5E] via-[#DC2626] to-[#991B1B] text-white border border-rose-300/45 shadow-[0_6px_20px_rgba(220,38,38,0.52),inset_0_1px_0_rgba(255,255,255,0.35)]'
+                    : 'bg-[#171622]/80 border border-white/[0.06] text-zinc-400 hover:text-zinc-100 hover:border-red-500/35'
                 }`}
               >
                 <span
@@ -674,16 +675,12 @@ export const WinGo: React.FC = () => {
             </div>
 
             {historyResults.length > 0 && (
-              <div className="flex items-center justify-between bg-[#08070D]/70 rounded-xl px-3 py-2 border border-white/[0.06]">
-                <span className="text-[10.5px] font-medium text-zinc-400">{getTranslation(language, 'latestResults')}</span>
-                <div className="flex items-center gap-1.5">
-                  {historyResults.slice(0, 5).map((r) => (
-                    <div key={r.periodNumber} title={`Period ${r.periodNumber}`}>
-                      <WinGoBall number={r.number} size="xs" />
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <WinGoResultStage
+                latest={historyResults[0]}
+                recent={historyResults}
+                isLocked={isBetLocked}
+                label={getTranslation(language, 'latestResults')}
+              />
             )}
           </div>
         </div>
@@ -703,39 +700,73 @@ export const WinGo: React.FC = () => {
             <button
               onClick={() => handleOpenBet('color', 'green')}
               disabled={isBetLocked}
-              className="py-3.5 rounded-xl bg-gradient-to-b from-emerald-500 to-emerald-700 border border-emerald-300/30 text-white font-bold text-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_8px_18px_rgba(16,185,129,0.25)] active:scale-95 transition-all disabled:opacity-45"
+              className="py-2.5 px-2 rounded-2xl bg-gradient-to-b from-emerald-500 to-emerald-700 border border-emerald-300/35 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_10px_20px_-6px_rgba(16,185,129,0.45)] active:scale-95 transition-all disabled:opacity-45 flex flex-col items-center justify-center gap-0.5"
             >
-              {getTranslation(language, 'green')}
+              <span className="font-display font-extrabold text-sm tracking-wide leading-tight">
+                {getTranslation(language, 'green')}
+              </span>
+              <span className="text-[9.5px] font-mono font-bold text-emerald-100/85 tracking-wider">
+                2X
+              </span>
             </button>
             <button
               onClick={() => handleOpenBet('color', 'violet')}
               disabled={isBetLocked}
-              className="py-3.5 rounded-xl bg-gradient-to-b from-[#C026D3] via-[#9333EA] to-[#6D28D9] border border-fuchsia-300/35 text-white font-bold text-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_8px_20px_rgba(147,51,234,0.38)] active:scale-95 transition-all disabled:opacity-45"
+              className="py-2.5 px-2 rounded-2xl bg-gradient-to-b from-[#A855F7] via-[#7C3AED] to-[#6D28D9] border border-[#C4B5FD]/40 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_10px_22px_-6px_rgba(124,58,237,0.52)] active:scale-95 transition-all disabled:opacity-45 flex flex-col items-center justify-center gap-0.5"
             >
-              {getTranslation(language, 'violet')}
+              <span className="font-display font-extrabold text-sm tracking-wide leading-tight">
+                {getTranslation(language, 'violet')}
+              </span>
+              <span className="text-[9.5px] font-mono font-bold text-[#EDE9FE]/90 tracking-wider">
+                4.5X
+              </span>
             </button>
             <button
               onClick={() => handleOpenBet('color', 'red')}
               disabled={isBetLocked}
-              className="py-3.5 rounded-xl bg-gradient-to-b from-rose-500 to-rose-700 border border-rose-300/30 text-white font-bold text-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_8px_18px_rgba(244,63,94,0.25)] active:scale-95 transition-all disabled:opacity-45"
+              className="py-2.5 px-2 rounded-2xl bg-gradient-to-b from-rose-500 to-rose-700 border border-rose-300/35 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_10px_20px_-6px_rgba(244,63,94,0.45)] active:scale-95 transition-all disabled:opacity-45 flex flex-col items-center justify-center gap-0.5"
             >
-              {getTranslation(language, 'red')}
+              <span className="font-display font-extrabold text-sm tracking-wide leading-tight">
+                {getTranslation(language, 'red')}
+              </span>
+              <span className="text-[9.5px] font-mono font-bold text-rose-100/85 tracking-wider">
+                2X
+              </span>
             </button>
           </div>
 
-          <div className="bg-[#13131A] rounded-2xl p-4 border border-purple-500/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_12px_28px_rgba(0,0,0,0.45)]">
-            <div className="grid grid-cols-5 gap-2.5 place-items-center">
-              {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
-                <button
-                  key={n}
-                  onClick={() => handleOpenBet('number', n)}
-                  disabled={isBetLocked}
-                  aria-label={`Bet on number ${n}`}
-                  className="flex items-center justify-center p-0.5 rounded-full active:scale-90 hover:scale-105 transition-transform disabled:opacity-45"
-                >
-                  <WinGoBall number={n} size="md" />
-                </button>
-              ))}
+          <div className="bg-gradient-to-b from-[#141220] to-[#0D0C14] rounded-2xl p-3.5 border border-purple-500/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_14px_30px_rgba(0,0,0,0.55)]">
+            <div className="flex items-center justify-between mb-2.5 px-1">
+              <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-zinc-400">
+                Select Number
+              </span>
+              <span className="text-[10px] font-mono font-bold text-[#E5C88B] tracking-wider">
+                9X PAYOUT
+              </span>
+            </div>
+            <div className="grid grid-cols-5 gap-2 place-items-center">
+              {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => {
+                const dotCls =
+                  n === 0
+                    ? 'bg-gradient-to-r from-rose-500 to-[#7C3AED]'
+                    : n === 5
+                    ? 'bg-gradient-to-r from-emerald-500 to-[#7C3AED]'
+                    : n % 2 === 1
+                    ? 'bg-emerald-500'
+                    : 'bg-rose-500';
+                return (
+                  <button
+                    key={n}
+                    onClick={() => handleOpenBet('number', n)}
+                    disabled={isBetLocked}
+                    aria-label={`Bet on number ${n}`}
+                    className="w-full aspect-square rounded-2xl bg-[#08070D] border border-white/[0.06] hover:border-violet-400/45 flex flex-col items-center justify-center gap-1 shadow-[inset_0_2px_6px_rgba(0,0,0,0.75)] active:scale-90 transition-all disabled:opacity-45"
+                  >
+                    <WinGoBall number={n} size="md" className="!w-10 !h-10" />
+                    <span className={`w-3.5 h-1 rounded-full ${dotCls}`} />
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -744,17 +775,27 @@ export const WinGo: React.FC = () => {
               type="button"
               onClick={() => handleOpenBet('size', 'big')}
               disabled={isBetLocked}
-              className="py-3.5 min-h-[48px] px-3 rounded-xl bg-gradient-to-r from-[#C026D3] via-[#9333EA] to-[#7C3AED] border border-fuchsia-300/30 text-white font-bold text-sm tracking-wide whitespace-nowrap shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_10px_22px_rgba(147,51,234,0.35)] active:scale-[0.98] transition-all disabled:opacity-45"
+              className="py-3 min-h-[52px] px-3 rounded-2xl bg-gradient-to-r from-[#F43F5E] via-[#DC2626] to-[#B91C1C] border border-rose-300/35 text-white whitespace-nowrap shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_10px_24px_-6px_rgba(220,38,38,0.45)] active:scale-[0.98] transition-all disabled:opacity-45 flex flex-col items-center justify-center gap-0.5"
             >
-              {getTranslation(language, 'big')}
+              <span className="font-display font-extrabold text-sm tracking-wide leading-tight">
+                {getTranslation(language, 'big')}
+              </span>
+              <span className="text-[9.5px] font-mono font-bold text-fuchsia-100/85 tracking-widest">
+                5 – 9 · 2X
+              </span>
             </button>
             <button
               type="button"
               onClick={() => handleOpenBet('size', 'small')}
               disabled={isBetLocked}
-              className="py-3.5 min-h-[48px] px-3 rounded-xl bg-gradient-to-r from-[#3B82F6] via-[#4F46E5] to-[#3730A3] border border-indigo-300/30 text-white font-bold text-sm tracking-wide whitespace-nowrap shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_10px_22px_rgba(79,70,229,0.32)] active:scale-[0.98] transition-all disabled:opacity-45"
+              className="py-3 min-h-[52px] px-3 rounded-2xl bg-gradient-to-r from-[#3B82F6] via-[#4F46E5] to-[#3730A3] border border-indigo-300/35 text-white whitespace-nowrap shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_10px_24px_-6px_rgba(79,70,229,0.42)] active:scale-[0.98] transition-all disabled:opacity-45 flex flex-col items-center justify-center gap-0.5"
             >
-              {getTranslation(language, 'small')}
+              <span className="font-display font-extrabold text-sm tracking-wide leading-tight">
+                {getTranslation(language, 'small')}
+              </span>
+              <span className="text-[9.5px] font-mono font-bold text-indigo-100/85 tracking-widest">
+                0 – 4 · 2X
+              </span>
             </button>
           </div>
         </div>
@@ -798,11 +839,25 @@ export const WinGo: React.FC = () => {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-white/[0.05] font-mono tabular-nums">
-                      {paginatedResults.map((res) => (
-                        <tr key={res.periodNumber} className="hover:bg-violet-500/10 transition-colors">
-                          <td className="py-2.5 text-zinc-300 font-medium text-[11px]">
-                            {res.periodNumber}
-                          </td>
+                      {paginatedResults.map((res, idx) => {
+                        const isLatestRow = safeHistoryPage === 1 && idx === 0;
+                        return (
+                          <tr
+                            key={res.periodNumber}
+                            className={`transition-colors ${
+                              isLatestRow
+                                ? 'bg-violet-500/12'
+                                : 'hover:bg-violet-500/8'
+                            }`}
+                          >
+                            <td className="py-2.5 text-zinc-300 font-medium text-[11px]">
+                              <div className="flex items-center gap-1.5">
+                                {isLatestRow && (
+                                  <span className="w-1.5 h-1.5 rounded-full bg-[#E5C88B] shrink-0" />
+                                )}
+                                <span>{res.periodNumber}</span>
+                              </div>
+                            </td>
                           <td className="py-2.5 text-center">
                             <div className="inline-flex items-center justify-center">
                               <WinGoBall number={res.number} size="sm" />
@@ -825,12 +880,13 @@ export const WinGo: React.FC = () => {
                                 }`}
                               />
                               {res.color.includes('violet') && (
-                                <span className="w-3 h-3 rounded-full bg-violet-500" />
+                                <span className="w-3 h-3 rounded-full bg-[#8B5CF6]" />
                               )}
                             </div>
                           </td>
                         </tr>
-                      ))}
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -845,7 +901,7 @@ export const WinGo: React.FC = () => {
                         className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all active:scale-95 ${
                           safeHistoryPage <= 1
                             ? 'bg-[#1A1A22] border border-white/[0.08] text-zinc-500 cursor-not-allowed'
-                            : 'bg-gradient-to-r from-[#C026D3] via-[#9333EA] to-[#7C3AED] text-white shadow-[0_6px_16px_rgba(147,51,234,0.35)] hover:brightness-110'
+                            : 'bg-gradient-to-r from-[#F43F5E] via-[#DC2626] to-[#B91C1C] text-white shadow-[0_6px_16px_rgba(220,38,38,0.35)] hover:brightness-110'
                         }`}
                         aria-label="Previous page"
                       >
@@ -861,7 +917,7 @@ export const WinGo: React.FC = () => {
                         className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all active:scale-95 ${
                           safeHistoryPage >= totalHistoryPages
                             ? 'bg-[#1A1A22] border border-white/[0.08] text-zinc-500 cursor-not-allowed'
-                            : 'bg-gradient-to-r from-[#C026D3] via-[#9333EA] to-[#7C3AED] text-white shadow-[0_6px_16px_rgba(147,51,234,0.35)] hover:brightness-110'
+                            : 'bg-gradient-to-r from-[#F43F5E] via-[#DC2626] to-[#B91C1C] text-white shadow-[0_6px_16px_rgba(220,38,38,0.35)] hover:brightness-110'
                         }`}
                         aria-label="Next page"
                       >
@@ -874,7 +930,7 @@ export const WinGo: React.FC = () => {
             ) : activeHistoryTab === 'chart' ? (
               <div>
                 {/* Chart Top Header */}
-                <div className="bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white px-4 py-3 flex items-center text-xs font-black">
+                <div className="bg-gradient-to-r from-[#1A0E10] via-[#2B0F14] to-[#311016] text-white px-4 py-3 flex items-center text-xs font-black">
                   <div className="w-[34%] text-left">Period</div>
                   <div className="flex-1 text-center">Number</div>
                 </div>
@@ -1058,7 +1114,7 @@ export const WinGo: React.FC = () => {
                       type="button"
                       disabled={safeHistoryPage >= totalHistoryPages}
                       onClick={() => setHistoryPage((p) => Math.min(totalHistoryPages, p + 1))}
-                      className="w-9 h-9 rounded-xl bg-gradient-to-r from-[#13131C] to-[#21173D] text-white flex items-center justify-center disabled:opacity-40 active:scale-95"
+                      className="w-9 h-9 rounded-xl bg-gradient-to-r from-[#DC2626] to-[#991B1B] text-white flex items-center justify-center disabled:opacity-40 active:scale-95"
                       aria-label="Next chart page"
                     >
                       <ChevronRight className="w-4 h-4" />
@@ -1317,7 +1373,7 @@ export const WinGo: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowPresaleRulesModal(false)}
-              className="w-full py-2.5 rounded-full bg-gradient-to-r from-[#C026D3] via-[#9333EA] to-[#6366F1] text-white font-bold text-xs"
+              className="w-full py-2.5 rounded-full bg-gradient-to-r from-[#F43F5E] via-[#DC2626] to-[#991B1B] text-white font-bold text-xs"
             >
               I Know
             </button>
@@ -1339,7 +1395,7 @@ export const WinGo: React.FC = () => {
             </div>
             <button
               onClick={() => setShowRulesModal(false)}
-              className="w-full py-2.5 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-bold text-xs"
+              className="w-full py-2.5 rounded-full bg-gradient-to-r from-[#1A0E10] via-[#2B0F14] to-[#311016] text-white font-bold text-xs"
             >
               {getTranslation(language, 'understood')}
             </button>
@@ -1383,28 +1439,28 @@ export const WinGo: React.FC = () => {
           <path
             d="M 36 17 A 35 35 0 0 1 64 17"
             fill="none"
-            stroke={roundEnergy >= 1 ? '#A855F7' : 'rgba(139,92,246,0.22)'}
+            stroke={roundEnergy >= 1 ? '#EF4444' : 'rgba(239,68,68,0.22)'}
             strokeWidth="3.6"
             strokeLinecap="round"
           />
           <path
             d="M 83 36 A 35 35 0 0 1 83 64"
             fill="none"
-            stroke={roundEnergy >= 25 ? '#A855F7' : 'rgba(139,92,246,0.22)'}
+            stroke={roundEnergy >= 25 ? '#EF4444' : 'rgba(239,68,68,0.22)'}
             strokeWidth="3.6"
             strokeLinecap="round"
           />
           <path
             d="M 64 83 A 35 35 0 0 1 36 83"
             fill="none"
-            stroke={roundEnergy >= 50 ? '#A855F7' : 'rgba(139,92,246,0.22)'}
+            stroke={roundEnergy >= 50 ? '#EF4444' : 'rgba(239,68,68,0.22)'}
             strokeWidth="3.6"
             strokeLinecap="round"
           />
           <path
             d="M 17 64 A 35 35 0 0 1 17 36"
             fill="none"
-            stroke={roundEnergy >= 75 ? '#A855F7' : 'rgba(139,92,246,0.22)'}
+            stroke={roundEnergy >= 75 ? '#EF4444' : 'rgba(239,68,68,0.22)'}
             strokeWidth="3.6"
             strokeLinecap="round"
           />
@@ -1420,7 +1476,7 @@ export const WinGo: React.FC = () => {
         <span
           className={`absolute -top-0.5 -right-0.5 min-w-[20px] h-[20px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center border border-[#050507] tabular-nums ${
             roundEnergy > 0
-              ? 'bg-violet-600 text-white shadow-[0_0_12px_rgba(139,92,246,0.6)]'
+              ? 'bg-red-600 text-white shadow-[0_0_12px_rgba(239,68,68,0.6)]'
               : 'bg-zinc-800 text-zinc-200 border-white/15'
           }`}
         >

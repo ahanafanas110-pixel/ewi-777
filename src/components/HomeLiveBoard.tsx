@@ -498,7 +498,7 @@ export const HomeLiveBoard: React.FC = () => {
             <div className="relative rounded-2xl dw-glass-accent overflow-hidden pt-6 px-3 pb-0">
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(167,139,250,0.22),transparent_62%)]"
+                className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(248,113,113,0.22),transparent_62%)]"
               />
 
               <div className="relative z-10 grid grid-cols-3 items-end gap-1.5">
@@ -593,7 +593,7 @@ export const HomeLiveBoard: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="w-full rounded-t-xl bg-gradient-to-b from-[#1D162B] to-[#0E0C15] border-t border-x border-violet-500/28 shadow-[inset_0_1px_0_rgba(167,139,250,0.14)] h-[72px] flex flex-col items-center justify-center">
+                  <div className="w-full rounded-t-xl bg-gradient-to-b from-[#1D162B] to-[#0E0C15] border-t border-x border-violet-500/28 shadow-[inset_0_1px_0_rgba(248,113,113,0.14)] h-[72px] flex flex-col items-center justify-center">
                     <span className="text-[28px] font-bold font-display text-violet-300/45 tracking-tight leading-none select-none tabular-nums">
                       03
                     </span>

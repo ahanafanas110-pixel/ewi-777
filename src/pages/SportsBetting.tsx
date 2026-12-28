@@ -21,7 +21,7 @@ const TEAM_PALETTES: Array<{ primary: string; secondary: string; accent: string 
   { primary: '#B91C1C', secondary: '#7F1D1D', accent: '#F87171' },
   { primary: '#B45309', secondary: '#78350F', accent: '#FBBF24' },
   { primary: '#1F2847', secondary: '#08080C', accent: '#4A5B8D' },
-  { primary: '#6D28D9', secondary: '#4C1D95', accent: '#A78BFA' }
+  { primary: '#991B1B', secondary: '#5C0F1C', accent: '#F87171' }
 ];
 
 function getTeamTheme(name: string) {
@@ -470,7 +470,7 @@ export const SportsBetting: React.FC = () => {
             onClick={() => setSectionTab('markets')}
             className={`py-2.5 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all ${
               sectionTab === 'markets'
-                ? 'bg-gradient-to-r from-[#13131C] to-[#21173D] text-white shadow-xs'
+                ? 'bg-gradient-to-r from-[#13131C] to-[#311016] text-white shadow-xs'
                 : 'text-zinc-400 hover:bg-white/[0.06]'
             }`}
           >
@@ -482,7 +482,7 @@ export const SportsBetting: React.FC = () => {
             onClick={() => setSectionTab('slips')}
             className={`py-2.5 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all ${
               sectionTab === 'slips'
-                ? 'bg-gradient-to-r from-[#13131C] to-[#21173D] text-white shadow-xs'
+                ? 'bg-gradient-to-r from-[#13131C] to-[#311016] text-white shadow-xs'
                 : 'text-zinc-400 hover:bg-white/[0.06]'
             }`}
           >
@@ -662,11 +662,11 @@ export const SportsBetting: React.FC = () => {
                           </div>
                           <div className="h-1.5 rounded-full bg-[#1E1E28] overflow-hidden flex">
                             <div
-                              className="bg-gradient-to-r from-[#13131C] to-[#1E1638] transition-all"
+                              className="bg-gradient-to-r from-[#13131C] to-[#2B0F14] transition-all"
                               style={{ width: `${pctA}%` }}
                             />
                             <div
-                              className="bg-gradient-to-r from-[#3E4D78] to-[#21173D] transition-all"
+                              className="bg-gradient-to-r from-[#3E4D78] to-[#311016] transition-all"
                               style={{ width: `${pctB}%` }}
                             />
                           </div>
@@ -688,7 +688,7 @@ export const SportsBetting: React.FC = () => {
                                 ? 'bg-emerald-500/12 border-emerald-400 text-emerald-400'
                                 : 'bg-[#16161F] border-white/[0.09] text-slate-400 cursor-not-allowed'
                               : isSelectedA
-                              ? 'bg-gradient-to-r from-[#13131C] to-[#21173D] border-[#13131C] text-white shadow-md'
+                              ? 'bg-gradient-to-r from-[#13131C] to-[#311016] border-[#13131C] text-white shadow-md'
                               : 'bg-violet-500/15 hover:bg-violet-500/18 border-violet-500/28 text-zinc-100 active:scale-98'
                           }`}
                         >
@@ -717,7 +717,7 @@ export const SportsBetting: React.FC = () => {
                                 ? 'bg-emerald-500/12 border-emerald-400 text-emerald-400'
                                 : 'bg-[#16161F] border-white/[0.09] text-slate-400 cursor-not-allowed'
                               : isSelectedB
-                              ? 'bg-gradient-to-r from-[#13131C] to-[#21173D] border-[#13131C] text-white shadow-md'
+                              ? 'bg-gradient-to-r from-[#13131C] to-[#311016] border-[#13131C] text-white shadow-md'
                               : 'bg-violet-500/15 hover:bg-violet-500/18 border-violet-500/28 text-zinc-100 active:scale-98'
                           }`}
                         >
@@ -899,7 +899,7 @@ export const SportsBetting: React.FC = () => {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-sm shadow-md active:scale-99 transition-all disabled:opacity-60"
+              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white font-black text-sm shadow-md active:scale-99 transition-all disabled:opacity-60"
             >
               {submitting ? 'Placing Bet...' : `Confirm Team Bet • ৳${cleanStake.toFixed(0)}`}
             </button>

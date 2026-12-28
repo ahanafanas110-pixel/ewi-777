@@ -335,7 +335,7 @@ export const EnergyBoostModal: React.FC<EnergyBoostModalProps> = ({
       : 'bg-white/[0.06] text-zinc-400';
 
     const cardSurfaceClass = isTop1
-      ? 'border-violet-500/70 bg-gradient-to-b from-[#21153B] to-[#0B0A12] shadow-[0_0_18px_rgba(139,92,246,0.2)]'
+      ? 'border-violet-500/70 bg-gradient-to-b from-[#21153B] to-[#0B0A12] shadow-[0_0_18px_rgba(239,68,68,0.2)]'
       : isTop2
       ? 'border-zinc-500/45 bg-gradient-to-b from-[#1A1A24] to-[#0B0B10]'
       : isTop3
@@ -345,11 +345,11 @@ export const EnergyBoostModal: React.FC<EnergyBoostModalProps> = ({
       : 'border-white/[0.08] bg-[#0D0D12]';
 
     const barFill = isTop1
-      ? '#A855F7'
+      ? '#EF4444'
       : isTop2
       ? '#A1A1AA'
       : isTop3
-      ? '#9333EA'
+      ? '#DC2626'
       : '#3F3F46';
 
     return (
@@ -358,7 +358,7 @@ export const EnergyBoostModal: React.FC<EnergyBoostModalProps> = ({
         type="button"
         disabled={panel.isLocked}
         onClick={() => openQuickBet('single', [item.digit])}
-        className={`relative rounded-2xl border px-1.5 pt-2 pb-2 flex flex-col items-center justify-between transition-all active:scale-95 hover:border-[#8B5CF6] disabled:opacity-75 ${cardSurfaceClass}`}
+        className={`relative rounded-2xl border px-1.5 pt-2 pb-2 flex flex-col items-center justify-between transition-all active:scale-95 hover:border-[#EF4444] disabled:opacity-75 ${cardSurfaceClass}`}
       >
         {/* Clean centered Rank indicator (no arrow/delta clutter) */}
         <span
@@ -373,7 +373,7 @@ export const EnergyBoostModal: React.FC<EnergyBoostModalProps> = ({
           {hasMyBet && (
             <span
               title="Active bet"
-              className="absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-[#8B5CF6] border-2 border-[#08080C] flex items-center justify-center"
+              className="absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-[#EF4444] border-2 border-[#08080C] flex items-center justify-center"
             >
               <Check className="w-1.5 h-1.5 text-white stroke-[4]" />
             </span>
@@ -428,13 +428,13 @@ export const EnergyBoostModal: React.FC<EnergyBoostModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-md bg-[#050507] rounded-t-[2rem] sm:rounded-[2rem] shadow-[0_24px_60px_rgba(0,0,0,0.55)] overflow-hidden max-h-[92vh] flex flex-col animate-sheet-up border border-[#8B5CF6]/25"
+        className="relative w-full max-w-md bg-[#050507] rounded-t-[2rem] sm:rounded-[2rem] shadow-[0_24px_60px_rgba(0,0,0,0.55)] overflow-hidden max-h-[92vh] flex flex-col animate-sheet-up border border-[#EF4444]/25"
       >
         {/* Obsidian Indigo & Champagne Gold Header */}
-        <div className="bg-gradient-to-br from-[#08080C] via-[#101018] to-[#1B1330] px-4 pt-3.5 pb-4 text-white flex-shrink-0 border-b border-[#8B5CF6]/25">
+        <div className="bg-gradient-to-br from-[#08080C] via-[#101018] to-[#1B1330] px-4 pt-3.5 pb-4 text-white flex-shrink-0 border-b border-[#EF4444]/25">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-500 to-purple-700 flex items-center justify-center shadow-[0_4px_14px_rgba(139,92,246,0.35)] flex-shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-500 to-purple-700 flex items-center justify-center shadow-[0_4px_14px_rgba(239,68,68,0.35)] flex-shrink-0">
                 <Zap className="w-4.5 h-4.5 text-white fill-white" />
               </div>
               <div className="min-w-0">
@@ -456,7 +456,7 @@ export const EnergyBoostModal: React.FC<EnergyBoostModalProps> = ({
                 aria-label="Energy Boost Rules"
                 className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/18 border border-white/10 flex items-center justify-center transition-colors"
               >
-                <HelpCircle className="w-4 h-4 text-[#8B5CF6]" />
+                <HelpCircle className="w-4 h-4 text-[#EF4444]" />
               </button>
               <button
                 type="button"
@@ -473,7 +473,7 @@ export const EnergyBoostModal: React.FC<EnergyBoostModalProps> = ({
           <div className="mt-3.5 rounded-2xl bg-white/7 border border-white/10 p-3 space-y-2.5">
             <div className="flex items-baseline justify-between gap-2">
               <div className="flex items-baseline gap-2">
-                <span className="text-2xl font-black text-[#8B5CF6] tabular-nums leading-none">
+                <span className="text-2xl font-black text-[#EF4444] tabular-nums leading-none">
                   {panel.userEnergy}
                 </span>
                 <span className="text-[11px] font-semibold text-zinc-400">
@@ -495,7 +495,7 @@ export const EnergyBoostModal: React.FC<EnergyBoostModalProps> = ({
               <defs>
                 <linearGradient id="ebGoldGauge" x1="0%" y1="0%" x2="100%" y2="0%">
                   <stop offset="0%" stopColor="#D99B16" />
-                  <stop offset="55%" stopColor="#8B5CF6" />
+                  <stop offset="55%" stopColor="#EF4444" />
                   <stop offset="100%" stopColor="#FFE184" />
                 </linearGradient>
               </defs>
@@ -516,11 +516,11 @@ export const EnergyBoostModal: React.FC<EnergyBoostModalProps> = ({
             <div className="flex items-center justify-between gap-2 pt-0.5">
               <div className="flex items-center gap-1.5 min-w-0">
                 {panel.isLocked ? (
-                  <Lock className="w-3.5 h-3.5 text-[#8B5CF6] flex-shrink-0" />
+                  <Lock className="w-3.5 h-3.5 text-[#EF4444] flex-shrink-0" />
                 ) : panel.isFinalBoost ? (
                   <Flame className="w-3.5 h-3.5 text-orange-400 flex-shrink-0" />
                 ) : (
-                  <Zap className="w-3.5 h-3.5 text-[#8B5CF6] flex-shrink-0" />
+                  <Zap className="w-3.5 h-3.5 text-[#EF4444] flex-shrink-0" />
                 )}
                 <p className="text-[11px] font-semibold text-white/90 truncate">
                   {panel.isLocked
@@ -537,10 +537,10 @@ export const EnergyBoostModal: React.FC<EnergyBoostModalProps> = ({
               <span
                 className={`text-xs font-black tabular-nums px-2 py-0.5 rounded-lg flex-shrink-0 ${
                   panel.isLocked
-                    ? 'bg-[#8B5CF6] text-white'
+                    ? 'bg-[#EF4444] text-white'
                     : panel.isFinalBoost
                     ? 'bg-orange-500 text-white'
-                    : 'bg-white/15 text-[#8B5CF6]'
+                    : 'bg-white/15 text-[#EF4444]'
                 }`}
               >
                 {panel.isLocked ? 'Locked' : `${panel.timeRemaining}s`}
@@ -574,7 +574,7 @@ export const EnergyBoostModal: React.FC<EnergyBoostModalProps> = ({
                     onClick={() => openQuickBet('single', [digit])}
                     className={`rounded-xl py-2 px-1.5 flex items-center justify-center gap-1.5 border transition-all active:scale-95 ${
                       idx === 0
-                        ? 'bg-gradient-to-b from-[#2A1647] to-[#130D20] border-fuchsia-400/50 shadow-[0_0_16px_rgba(192,38,211,0.22)]'
+                        ? 'bg-gradient-to-b from-[#2A1647] to-[#130D20] border-fuchsia-400/50 shadow-[0_0_16px_rgba(225,29,72,0.22)]'
                         : 'bg-[#14131E] border-white/[0.08] hover:border-purple-400/45'
                     }`}
                   >
@@ -665,17 +665,17 @@ export const EnergyBoostModal: React.FC<EnergyBoostModalProps> = ({
           </div>
 
           {/* Today's Jackpot Card */}
-          <div className="bg-gradient-to-r from-[#08080C] via-[#12101B] to-[#1C1433] rounded-2xl p-3.5 text-white border border-[#8B5CF6]/25 shadow-sm">
+          <div className="bg-gradient-to-r from-[#08080C] via-[#12101B] to-[#1C1433] rounded-2xl p-3.5 text-white border border-[#EF4444]/25 shadow-sm">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Trophy className="w-4 h-4 text-[#8B5CF6]" />
+                <Trophy className="w-4 h-4 text-[#EF4444]" />
                 <span className="text-xs font-black tracking-tight">Today&apos;s Jackpot</span>
               </div>
-              <span className="text-[10px] font-semibold text-[#8B5CF6]">Top 3 bonus feed</span>
+              <span className="text-[10px] font-semibold text-[#EF4444]">Top 3 bonus feed</span>
             </div>
             <p className="text-xs font-bold text-zinc-200 mt-1.5 tabular-nums">
               Congrats <span className="text-white font-black">{currentJackpot.maskedUser}</span> won{' '}
-              <span className="text-[#8B5CF6] font-black">
+              <span className="text-[#EF4444] font-black">
                 ৳{currentJackpot.amount.toLocaleString('en-US')}
               </span>
             </p>
@@ -693,7 +693,7 @@ export const EnergyBoostModal: React.FC<EnergyBoostModalProps> = ({
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="w-full bg-[#0D0D12] rounded-t-[2rem] shadow-2xl overflow-hidden animate-sheet-up border-t border-[#8B5CF6]/30"
+              className="w-full bg-[#0D0D12] rounded-t-[2rem] shadow-2xl overflow-hidden animate-sheet-up border-t border-[#EF4444]/30"
             >
               {/* Obsidian & Gold Quick-Bet Header */}
               <div className="bg-gradient-to-br from-[#08080C] via-[#1A213A] to-[#1C1433] px-4 pt-4 pb-4 text-white">
@@ -706,16 +706,16 @@ export const EnergyBoostModal: React.FC<EnergyBoostModalProps> = ({
                     type="button"
                     onClick={handleRerollQuickBet}
                     aria-label="Refresh selected numbers"
-                    className="w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 border border-[#8B5CF6]/30 flex items-center justify-center active:rotate-90 transition-all flex-shrink-0"
+                    className="w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 border border-[#EF4444]/30 flex items-center justify-center active:rotate-90 transition-all flex-shrink-0"
                   >
-                    <RefreshCw className="w-4 h-4 text-[#8B5CF6]" />
+                    <RefreshCw className="w-4 h-4 text-[#EF4444]" />
                   </button>
                 </div>
 
                 {/* Selected Ball Chips */}
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   {quickBet.numbers.length === 0 ? (
-                    <span className="text-xs font-bold text-[#8B5CF6] bg-white/10 px-3 py-1.5 rounded-xl">
+                    <span className="text-xs font-bold text-[#EF4444] bg-white/10 px-3 py-1.5 rounded-xl">
                       No numbers selected — tap refresh to pick again
                     </span>
                   ) : (
@@ -741,7 +741,7 @@ export const EnergyBoostModal: React.FC<EnergyBoostModalProps> = ({
                 <p className="mt-3 text-[11px] font-bold text-[#E6EBF7] tabular-nums">
                   {selectedCount} {selectedCount === 1 ? 'number' : 'numbers'} · ৳
                   {singleNumberCost.toFixed(2)} each · total{' '}
-                  <span className="text-[#8B5CF6]">৳{totalQuickCost.toFixed(2)}</span>
+                  <span className="text-[#EF4444]">৳{totalQuickCost.toFixed(2)}</span>
                 </p>
               </div>
 
@@ -758,7 +758,7 @@ export const EnergyBoostModal: React.FC<EnergyBoostModalProps> = ({
                         onClick={() => setBaseUnit(unit)}
                         className={`min-w-[44px] min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs font-black transition-all tabular-nums ${
                           baseUnit === unit
-                            ? 'bg-[#08080C] text-[#8B5CF6] shadow-xs'
+                            ? 'bg-[#08080C] text-[#EF4444] shadow-xs'
                             : 'bg-[#050507] text-zinc-300 hover:bg-white/10'
                         }`}
                       >
@@ -783,7 +783,7 @@ export const EnergyBoostModal: React.FC<EnergyBoostModalProps> = ({
                       onClick={() =>
                         setQuantityInput(String(Math.max(1, (Number(quantityInput) || 1) - 1)))
                       }
-                      className="w-9 h-9 rounded-lg bg-[#08080C] text-[#8B5CF6] flex items-center justify-center font-black active:scale-95"
+                      className="w-9 h-9 rounded-lg bg-[#08080C] text-[#EF4444] flex items-center justify-center font-black active:scale-95"
                     >
                       <Minus className="w-4 h-4" />
                     </button>
@@ -823,7 +823,7 @@ export const EnergyBoostModal: React.FC<EnergyBoostModalProps> = ({
                       onClick={() => setQuantityInput(String(mul))}
                       className={`min-h-[34px] px-2.5 py-1.5 rounded-lg text-[11px] font-black transition-all tabular-nums ${
                         parsedQty === mul
-                          ? 'bg-gradient-to-r from-[#C026D3] to-[#7C3AED] text-white shadow-xs'
+                          ? 'bg-gradient-to-r from-[#E11D48] to-[#B91C1C] text-white shadow-xs'
                           : 'bg-[#13121B] text-zinc-300 hover:bg-white/10'
                       }`}
                     >
@@ -870,7 +870,7 @@ export const EnergyBoostModal: React.FC<EnergyBoostModalProps> = ({
                   type="button"
                   disabled={panel.isLocked || selectedCount === 0 || isSubmitting}
                   onClick={handleConfirmQuickBet}
-                  className="col-span-2 py-4 bg-gradient-to-r from-[#C026D3] via-[#9333EA] to-[#6366F1] text-white font-black text-sm tracking-wide hover:brightness-105 active:opacity-90 disabled:opacity-45 tabular-nums px-2"
+                  className="col-span-2 py-4 bg-gradient-to-r from-[#E11D48] via-[#DC2626] to-[#991B1B] text-white font-black text-sm tracking-wide hover:brightness-105 active:opacity-90 disabled:opacity-45 tabular-nums px-2"
                 >
                   {panel.isLocked
                     ? 'Ranking Locked (Final 5s)'
@@ -928,7 +928,7 @@ export const EnergyBoostModal: React.FC<EnergyBoostModalProps> = ({
               className="bg-[#0D0D12] rounded-3xl p-5 w-full max-w-xs space-y-3 shadow-2xl border border-white/[0.09]"
             >
               <div className="flex items-center gap-2">
-                <Zap className="w-4 h-4 text-[#7C3AED] fill-[#8B5CF6]" />
+                <Zap className="w-4 h-4 text-[#B91C1C] fill-[#EF4444]" />
                 <h4 className="font-black text-base text-white">Energy Boost Rules</h4>
               </div>
               <div className="text-xs text-zinc-300 space-y-2 leading-relaxed max-h-60 overflow-y-auto">

@@ -96,7 +96,7 @@ export const AnnouncementModal: React.FC = () => {
         className="w-full max-w-[348px] rounded-2xl overflow-hidden bg-[#0D0D12] border border-violet-500/30 shadow-[0_24px_60px_rgba(0,0,0,0.7)] flex flex-col max-h-[84vh]"
       >
         {/* Top Announcement Header with Transparent Megaphone Sprite */}
-        <div className="bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] px-4 py-2.5 text-white flex items-center justify-center gap-2">
+        <div className="bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] px-4 py-2.5 text-white flex items-center justify-center gap-2">
           {megaphoneUrl ? (
             <img
               src={megaphoneUrl}

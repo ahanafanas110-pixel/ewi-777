@@ -225,17 +225,21 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onOpenLanguage }
   const showMismatchError = confirmPassword.length > 0 && confirmPassword !== newPassword;
 
   return (
-    <div className="min-h-screen bg-[#050507] flex flex-col pb-24">
-      {/* Matte Black & Royal Purple Header matching Login */}
-      <div className="bg-gradient-to-br from-[#08080C] via-[#0F0C18] to-[#1A1130] text-white pt-3 pb-8 px-4 rounded-b-2xl border-b border-violet-500/25 shadow-md">
-        <div className="relative flex items-center justify-between min-h-[62px] mb-4">
+    <div className="min-h-screen dw-ambient-canvas flex flex-col pb-24 text-zinc-100">
+      {/* Luxury Obsidian & Electric Violet Header matching Login */}
+      <div className="relative overflow-hidden dw-hero-vault pt-3 pb-10 px-4 rounded-b-[28px]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-16 left-1/2 -translate-x-1/2 w-[320px] h-[200px] rounded-full bg-fuchsia-600/20 blur-[64px]"
+        />
+        <div className="relative flex items-center justify-between min-h-[60px] mb-5">
           <button
             type="button"
             onClick={() => goBack(user.isLoggedIn ? 'account' : 'login')}
             aria-label="Back"
-            className="relative z-20 p-2 -ml-1.5 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-white hover:bg-white/15 active:scale-95 transition-all cursor-pointer"
+            className="relative z-20 p-2 -ml-1 min-w-[40px] min-h-[40px] rounded-xl bg-white/[0.06] border border-white/[0.1] flex items-center justify-center text-white hover:bg-white/[0.12] active:scale-95 transition-all cursor-pointer"
           >
-            <ArrowLeft className="w-5 h-5 stroke-[2.5]" />
+            <ArrowLeft className="w-5 h-5 stroke-[2.25]" />
           </button>
 
           <div className="absolute left-1/2 -translate-x-1/2 flex items-center justify-center pointer-events-none">
@@ -245,44 +249,42 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onOpenLanguage }
           <button
             type="button"
             onClick={onOpenLanguage}
-            className="relative z-10 flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] rounded-full bg-white/20 backdrop-blur-xs text-xs font-bold text-white hover:bg-white/30 active:scale-95 transition-all"
+            className="relative z-10 flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.07] border border-white/[0.12] backdrop-blur-md text-xs font-bold text-white hover:bg-white/[0.14] active:scale-95 transition-all"
           >
             <LanguageFlagBadge code={language} size="sm" />
             <span>{langBadge.short}</span>
           </button>
         </div>
 
-        <div className="px-1 mt-2">
-          <h1 className="text-2xl font-black tracking-tight mb-2">
+        <div className="relative z-10 px-1 mt-1 text-center">
+          <h1 className="text-[26px] font-display font-extrabold tracking-tight text-white leading-tight mb-2">
             {getTranslation(language, 'forgotPasswordTitle')}
           </h1>
-          <p className="text-xs text-zinc-400 leading-relaxed font-normal max-w-sm">
+          <p className="text-xs text-zinc-400 leading-relaxed font-medium max-w-xs mx-auto">
             {getTranslation(language, 'forgotPasswordSubtitle')}
           </p>
         </div>
       </div>
 
-      {/* Main Dark Card */}
-      <div className="px-4 -mt-3">
-        <div className="bg-[#0D0D12] rounded-2xl p-5 shadow-xs border border-violet-500/20">
+      {/* Main Obsidian Glass Card */}
+      <div className="px-4 -mt-5 relative z-20">
+        <div className="dw-glass-accent rounded-[24px] p-5">
           {/* Centered Phone Reset Tab Header */}
-          <div className="border-b border-white/[0.06] mb-6 flex justify-center">
-            <div className="pb-3 flex flex-col items-center gap-1.5 text-sm font-bold relative text-violet-400 w-full max-w-[200px]">
-              <div className="w-8 h-8 rounded-xl bg-violet-500/12 text-violet-400 flex items-center justify-center">
-                <Smartphone className="w-4 h-4 stroke-[2.5]" />
+          <div className="border-b border-white/[0.08] mb-5 flex justify-center">
+            <div className="pb-3 flex items-center gap-2 text-xs font-bold relative text-violet-300">
+              <div className="w-6 h-6 rounded-lg bg-violet-500/18 border border-violet-400/30 text-violet-300 flex items-center justify-center">
+                <Smartphone className="w-3.5 h-3.5 stroke-[2.25]" />
               </div>
               <span>{getTranslation(language, 'phoneResetTab')}</span>
-              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-violet-500 rounded-full" />
+              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-fuchsia-500 to-violet-500 rounded-full shadow-[0_0_10px_rgba(225,29,72,0.6)]" />
             </div>
           </div>
 
           <form onSubmit={handleResetSubmit} className="space-y-4">
             {/* Phone number */}
             <div>
-              <label className="flex items-center gap-2 text-xs font-bold text-zinc-300 mb-2">
-                <div className="w-6 h-6 rounded-lg bg-violet-500/12 text-violet-400 flex items-center justify-center">
-                  <Smartphone className="w-3.5 h-3.5 stroke-[2.5]" />
-                </div>
+              <label className="flex items-center gap-2 text-[11.5px] font-semibold text-zinc-300 mb-2">
+                <Smartphone className="w-3.5 h-3.5 text-violet-400" />
                 <span>{getTranslation(language, 'phoneNumber')}</span>
               </label>
               <div className="flex gap-2">
@@ -290,16 +292,16 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onOpenLanguage }
                   <button
                     type="button"
                     onClick={() => setShowCountryMenu((v) => !v)}
-                    className="w-full min-h-[44px] bg-[#111117] border border-white/[0.09] rounded-xl px-2.5 py-2.5 text-xs font-bold text-zinc-100 flex items-center justify-between gap-1.5 focus:outline-none focus:ring-1 focus:ring-violet-500"
+                    className="w-full h-full min-h-[44px] bg-[#090811] border border-white/[0.1] rounded-xl px-2.5 py-2.5 text-xs font-bold text-zinc-100 flex items-center justify-between gap-1.5 hover:border-violet-400/50 transition-colors focus:outline-none focus:border-violet-400"
                   >
                     <span className="flex items-center gap-1.5">
                       <LanguageFlagBadge code={countryCode === '+880' ? 'bd' : 'pk'} />
-                      <span className="font-mono font-black tabular-nums">{countryCode}</span>
+                      <span className="font-mono font-bold tabular-nums">{countryCode}</span>
                     </span>
-                    <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
+                    <ChevronDown className="w-3.5 h-3.5 text-zinc-500" />
                   </button>
                   {showCountryMenu && (
-                    <div className="absolute left-0 top-full mt-1 w-full bg-[#0D0D12] border border-white/[0.09] rounded-xl shadow-lg z-20 overflow-hidden">
+                    <div className="absolute left-0 top-full mt-1.5 w-full bg-[#12101C] border border-violet-500/25 rounded-xl shadow-2xl z-20 overflow-hidden">
                       {[
                         { code: '+880', flag: 'bd' as const },
                         { code: '+92', flag: 'pk' as const }
@@ -312,8 +314,8 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onOpenLanguage }
                             setPhoneNumber('');
                             setShowCountryMenu(false);
                           }}
-                          className={`w-full min-h-[40px] px-2.5 py-2 text-xs font-black flex items-center gap-2 hover:bg-violet-500/18 ${
-                            countryCode === opt.code ? 'bg-violet-500/12 text-violet-400' : 'text-zinc-300'
+                          className={`w-full min-h-[40px] px-2.5 py-2 text-xs font-bold flex items-center gap-2 hover:bg-violet-500/20 ${
+                            countryCode === opt.code ? 'bg-violet-500/15 text-violet-300' : 'text-zinc-300'
                           }`}
                         >
                           <LanguageFlagBadge code={opt.flag} />
@@ -342,7 +344,7 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onOpenLanguage }
                     if (resetError) setResetError('');
                   }}
                   placeholder={getTranslation(language, 'pleaseEnterPhone')}
-                  className="flex-1 min-h-[44px] bg-[#111117] border border-white/[0.09] rounded-xl px-3.5 py-3 text-xs font-semibold text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
+                  className="flex-1 min-h-[44px] bg-[#090811] border border-white/[0.1] rounded-xl px-3.5 py-3 text-sm font-mono font-semibold text-white placeholder-zinc-600 focus:outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-500/20 transition-all tabular-nums"
                   required
                 />
               </div>
@@ -350,10 +352,8 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onOpenLanguage }
 
             {/* A new password */}
             <div>
-              <label className="flex items-center gap-2 text-xs font-bold text-zinc-300 mb-2">
-                <div className="w-6 h-6 rounded-lg bg-violet-500/12 text-violet-400 flex items-center justify-center">
-                  <Lock className="w-3.5 h-3.5 stroke-[2.5]" />
-                </div>
+              <label className="flex items-center gap-2 text-[11.5px] font-semibold text-zinc-300 mb-2">
+                <Lock className="w-3.5 h-3.5 text-violet-400" />
                 <span>{getTranslation(language, 'newPasswordLabel')}</span>
               </label>
               <div className="relative">
@@ -366,14 +366,14 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onOpenLanguage }
                     if (resetError) setResetError('');
                   }}
                   placeholder={getTranslation(language, 'newPasswordLabel')}
-                  className="w-full min-h-[44px] bg-[#111117] border border-white/[0.09] rounded-xl px-3.5 py-3 pr-11 text-xs font-semibold text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
+                  className="w-full min-h-[44px] bg-[#090811] border border-white/[0.1] rounded-xl px-3.5 py-3 pr-11 text-sm font-medium text-white placeholder-zinc-600 focus:outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-500/20 transition-all"
                   required
                 />
                 <button
                   type="button"
                   onClick={() => setShowNewPassword((v) => !v)}
                   aria-label={showNewPassword ? 'Hide password' : 'Show password'}
-                  className="absolute inset-y-0 right-1 min-w-[40px] flex items-center justify-center text-zinc-400 hover:text-zinc-200"
+                  className="absolute inset-y-0 right-1 min-w-[40px] flex items-center justify-center text-zinc-500 hover:text-violet-300 transition-colors"
                 >
                   {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -388,10 +388,8 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onOpenLanguage }
 
             {/* Confirm new password */}
             <div>
-              <label className="flex items-center gap-2 text-xs font-bold text-zinc-300 mb-2">
-                <div className="w-6 h-6 rounded-lg bg-violet-500/12 text-violet-400 flex items-center justify-center">
-                  <Lock className="w-3.5 h-3.5 stroke-[2.5]" />
-                </div>
+              <label className="flex items-center gap-2 text-[11.5px] font-semibold text-zinc-300 mb-2">
+                <Lock className="w-3.5 h-3.5 text-violet-400" />
                 <span>{getTranslation(language, 'confirmNewPasswordLabel')}</span>
               </label>
               <div className="relative">
@@ -403,14 +401,14 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onOpenLanguage }
                     if (resetError) setResetError('');
                   }}
                   placeholder={getTranslation(language, 'confirmNewPasswordLabel')}
-                  className="w-full min-h-[44px] bg-[#111117] border border-white/[0.09] rounded-xl px-3.5 py-3 pr-11 text-xs font-semibold text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
+                  className="w-full min-h-[44px] bg-[#090811] border border-white/[0.1] rounded-xl px-3.5 py-3 pr-11 text-sm font-medium text-white placeholder-zinc-600 focus:outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-500/20 transition-all"
                   required
                 />
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword((v) => !v)}
                   aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
-                  className="absolute inset-y-0 right-1 min-w-[40px] flex items-center justify-center text-zinc-400 hover:text-zinc-200"
+                  className="absolute inset-y-0 right-1 min-w-[40px] flex items-center justify-center text-zinc-500 hover:text-violet-300 transition-colors"
                 >
                   {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -425,13 +423,11 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onOpenLanguage }
 
             {/* Verification Code with inline Send button */}
             <div>
-              <label className="flex items-center gap-2 text-xs font-bold text-zinc-300 mb-2">
-                <div className="w-6 h-6 rounded-lg bg-violet-500/12 text-violet-400 flex items-center justify-center">
-                  <ShieldCheck className="w-3.5 h-3.5 stroke-[2.5]" />
-                </div>
+              <label className="flex items-center gap-2 text-[11.5px] font-semibold text-zinc-300 mb-2">
+                <ShieldCheck className="w-3.5 h-3.5 text-violet-400" />
                 <span>{getTranslation(language, 'verificationCodeLabel')}</span>
               </label>
-              <div className="flex items-center bg-[#111117] border border-white/[0.09] rounded-xl pl-3.5 pr-1.5 focus-within:ring-1 focus-within:ring-cyan-500">
+              <div className="flex items-center bg-[#090811] border border-white/[0.1] rounded-xl pl-3.5 pr-1.5 focus-within:border-violet-400 focus-within:ring-2 focus-within:ring-violet-500/20 transition-all">
                 <input
                   type="text"
                   inputMode="numeric"
@@ -442,14 +438,14 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onOpenLanguage }
                     if (resetError) setResetError('');
                   }}
                   placeholder={getTranslation(language, 'enterConfirmationCode')}
-                  className="flex-1 min-w-0 min-h-[44px] bg-transparent py-2.5 text-xs font-semibold text-zinc-100 placeholder-zinc-500 focus:outline-none font-mono tracking-wider tabular-nums"
+                  className="flex-1 min-w-0 min-h-[44px] bg-transparent py-2.5 text-sm font-semibold text-white placeholder-zinc-600 focus:outline-none font-mono tracking-wider tabular-nums"
                   required
                 />
                 <button
                   type="button"
                   onClick={handleRequestCodeClick}
                   disabled={isSendingCode || resendCooldown > 0}
-                  className="min-h-[36px] px-5 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-bold text-xs shadow-xs active:scale-95 transition-all hover:brightness-105 disabled:opacity-60 whitespace-nowrap shrink-0 tabular-nums"
+                  className="min-h-[34px] px-4 rounded-lg dw-btn-primary text-white font-bold text-xs disabled:opacity-60 whitespace-nowrap shrink-0 tabular-nums"
                 >
                   {isSendingCode
                     ? '...'
@@ -460,14 +456,14 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onOpenLanguage }
               </div>
 
               {codeIssuedForPhone && (
-                <div className="mt-2 p-3 rounded-2xl bg-violet-500/15 border border-violet-500/28 text-[11px] text-violet-400 space-y-1.5">
+                <div className="mt-2 p-3 rounded-2xl bg-violet-500/12 border border-violet-500/28 text-[11px] text-violet-300 space-y-1.5">
                   <p className="font-semibold leading-relaxed">
-                    Verification code requested for <span className="font-mono font-bold">{codeIssuedForPhone}</span>. Contact 24/7 Live Support or Admin to receive your 6-digit code.
+                    Verification code requested for <span className="font-mono font-bold text-white">{codeIssuedForPhone}</span>. Contact 24/7 Live Support or Admin to receive your 6-digit code.
                   </p>
                   <button
                     type="button"
                     onClick={handleContactSupportForCode}
-                    className="inline-flex items-center gap-1.5 font-extrabold text-violet-400 hover:underline"
+                    className="inline-flex items-center gap-1.5 font-bold text-fuchsia-300 hover:underline"
                   >
                     <Headphones className="w-3.5 h-3.5" />
                     <span>Open 24/7 Support Chat to Get Code →</span>
@@ -484,7 +480,7 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onOpenLanguage }
             )}
 
             {/* Privacy Agreement */}
-            <div className="pt-2">
+            <div className="pt-1">
               <div className="flex items-start gap-2.5 select-none">
                 <button
                   type="button"
@@ -494,8 +490,10 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onOpenLanguage }
                   className="flex items-start gap-2.5 text-left cursor-pointer focus:outline-none"
                 >
                   <span
-                    className={`w-4 h-4 rounded-full mt-0.5 flex items-center justify-center transition-colors flex-shrink-0 ${
-                      agreePrivacy ? 'bg-violet-600 text-white' : 'border border-white/[0.14] bg-[#0B0A12]'
+                    className={`w-4 h-4 rounded-md mt-0.5 flex items-center justify-center transition-colors flex-shrink-0 ${
+                      agreePrivacy
+                        ? 'bg-gradient-to-br from-fuchsia-500 to-violet-600 text-white shadow-[0_0_8px_rgba(239,68,68,0.45)]'
+                        : 'border border-white/[0.18] bg-[#090811]'
                     }`}
                   >
                     {agreePrivacy && <Check className="w-3 h-3 stroke-[3]" />}
@@ -510,7 +508,7 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onOpenLanguage }
                     setActiveTab('privacy-&-risk');
                     window.location.hash = '#/privacy-&-risk';
                   }}
-                  className="text-xs text-violet-400 font-bold hover:underline leading-tight text-left"
+                  className="text-xs text-violet-300 font-semibold hover:text-fuchsia-300 hover:underline leading-tight text-left"
                 >
                   {getTranslation(language, 'privacyAgreement')}
                 </button>
@@ -518,11 +516,11 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onOpenLanguage }
             </div>
 
             {/* Reset CTA Button */}
-            <div className="pt-3 space-y-3">
+            <div className="pt-3 space-y-2.5">
               <button
                 type="submit"
                 disabled={isResetting}
-                className="w-full min-h-[48px] py-3.5 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-bold text-sm shadow-md active:scale-98 transition-all hover:brightness-105 tracking-wide disabled:opacity-60"
+                className="w-full min-h-[48px] py-3.5 rounded-xl dw-btn-primary text-white font-display font-bold text-[15px] tracking-wide disabled:opacity-60"
               >
                 {isResetting ? 'Resetting...' : getTranslation(language, 'resetBtn')}
               </button>
@@ -531,7 +529,7 @@ export const ForgotPassword: React.FC<ForgotPasswordProps> = ({ onOpenLanguage }
                 <button
                   type="button"
                   onClick={() => setActiveTab('login', '#/login')}
-                  className="text-violet-400 hover:underline py-1"
+                  className="text-violet-300 hover:text-fuchsia-300 hover:underline py-1"
                 >
                   Back to Login
                 </button>

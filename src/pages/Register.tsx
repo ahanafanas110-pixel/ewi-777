@@ -1,9 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useApp, PASSWORD_REGEX, PASSWORD_RULE_MSG } from '../context/AppContext';
 import { ArrowLeft, Smartphone, Lock, Eye, EyeOff, Gift, Check, AlertCircle, ChevronDown } from 'lucide-react';
 import { getLanguageBadge, getTranslation } from '../utils/i18n';
 import { Ewi777Logo, LanguageFlagBadge } from '../components/BrandLogos';
 import { SliderCaptchaModal } from '../components/SliderCaptchaModal';
+import { RegisterBonusBadge } from '../components/RegisterBonusBadge';
+import { SecurityVerifyWidget, type SecurityVerifyStatus } from '../components/SecurityVerifyWidget';
 import {
   apiUrl,
   isValidBdLocalTenDigits,
@@ -33,6 +35,9 @@ export const Register: React.FC<RegisterProps> = ({ onOpenLanguage }) => {
   const [inviteError, setInviteError] = useState('');
   const [remoteInviteState, setRemoteInviteState] = useState<'idle' | 'checking' | 'valid' | 'invalid'>('idle');
   const [captchaOpen, setCaptchaOpen] = useState(false);
+  const [verifyWidgetStatus, setVerifyWidgetStatus] = useState<SecurityVerifyStatus>('verifying');
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const verifiedTokenRef = useRef<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -161,6 +166,30 @@ export const Register: React.FC<RegisterProps> = ({ onOpenLanguage }) => {
       setRemoteInviteState('valid');
     }
 
+    if (verifyWidgetStatus !== 'verified' || !turnstileToken) {
+      showToast('Please complete Cloudflare verification first...');
+      return;
+    }
+
+    if (verifiedTokenRef.current !== turnstileToken) {
+      try {
+        const cfRes = await fetch(apiUrl('/api/turnstile/verify'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token: turnstileToken })
+        });
+        const cfData = await cfRes.json().catch(() => null);
+        if (!cfRes.ok || !cfData?.success) {
+          showToast(cfData?.message || 'Cloudflare verification failed. Please retry.');
+          return;
+        }
+        verifiedTokenRef.current = turnstileToken;
+      } catch {
+        showToast('Unable to verify Cloudflare check. Please retry.');
+        return;
+      }
+    }
+
     setCaptchaOpen(true);
   };
 
@@ -187,17 +216,21 @@ export const Register: React.FC<RegisterProps> = ({ onOpenLanguage }) => {
   const showPwLiveError = password.length > 0 && !PASSWORD_REGEX.test(password);
 
   return (
-    <div className="min-h-screen bg-[#050507] flex flex-col pb-24">
-      {/* Matte Black & Royal Purple Header matching Login */}
-      <div className="bg-gradient-to-br from-[#08080C] via-[#0F0C18] to-[#1A1130] text-white pt-3 pb-8 px-4 rounded-b-2xl border-b border-violet-500/25 shadow-md">
-        <div className="relative flex items-center justify-between min-h-[62px] mb-4">
+    <div className="min-h-screen dw-ambient-canvas flex flex-col pb-24 text-zinc-100">
+      {/* Luxury Obsidian & Electric Violet Header matching Login */}
+      <div className="relative overflow-hidden dw-hero-vault pt-3 pb-10 px-4 rounded-b-[28px]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-16 left-1/2 -translate-x-1/2 w-[320px] h-[200px] rounded-full bg-fuchsia-600/20 blur-[64px]"
+        />
+        <div className="relative flex items-center justify-between min-h-[60px] mb-5">
           <button
             type="button"
             onClick={() => goBack(user.isLoggedIn ? 'home' : 'login')}
             aria-label="Back"
-            className="relative z-20 p-2 -ml-1.5 min-w-[40px] min-h-[40px] rounded-full flex items-center justify-center text-white hover:bg-white/15 active:scale-95 transition-all cursor-pointer"
+            className="relative z-20 p-2 -ml-1 min-w-[40px] min-h-[40px] rounded-xl bg-white/[0.06] border border-white/[0.1] flex items-center justify-center text-white hover:bg-white/[0.12] active:scale-95 transition-all cursor-pointer"
           >
-            <ArrowLeft className="w-5 h-5 stroke-[2.5]" />
+            <ArrowLeft className="w-5 h-5 stroke-[2.25]" />
           </button>
 
           <div className="absolute left-1/2 -translate-x-1/2 flex items-center justify-center pointer-events-none">
@@ -206,43 +239,41 @@ export const Register: React.FC<RegisterProps> = ({ onOpenLanguage }) => {
 
           <button
             onClick={onOpenLanguage}
-            className="relative z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/20 backdrop-blur-xs text-xs font-bold text-white hover:bg-white/30 active:scale-95 transition-all"
+            className="relative z-10 flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.07] border border-white/[0.12] backdrop-blur-md text-xs font-bold text-white hover:bg-white/[0.14] active:scale-95 transition-all"
           >
             <LanguageFlagBadge code={language} size="sm" />
             <span>{langBadge.short}</span>
           </button>
         </div>
 
-        <div className="px-1 mt-2">
-          <h2 className="text-2xl font-black tracking-tight mb-2">
+        <div className="relative z-10 px-1 mt-1 text-center">
+          <h2 className="text-[28px] font-display font-extrabold tracking-tight text-white leading-none mb-2">
             {getTranslation(language, 'register')}
           </h2>
-          <p className="text-xs text-zinc-400 leading-relaxed font-normal">
+          <p className="text-xs text-zinc-400 leading-relaxed font-medium max-w-xs mx-auto">
             {getTranslation(language, 'registerSubtitle')}
           </p>
         </div>
       </div>
 
-      {/* Main Card Content */}
-      <div className="px-4 -mt-3">
-        <div className="bg-[#0D0D12] rounded-2xl p-5 shadow-xs border border-violet-500/20">
-          <div className="border-b border-white/[0.06] mb-6 flex justify-center">
-            <div className="pb-3 flex flex-col items-center gap-1 text-sm font-bold relative text-violet-400">
-              <div className="w-7 h-7 rounded-lg bg-violet-500/12 text-violet-400 flex items-center justify-center">
-                <Smartphone className="w-4 h-4 stroke-[2.5]" />
+      {/* Main Obsidian Glass Card */}
+      <div className="px-4 -mt-5 relative z-20">
+        <div className="dw-glass-accent rounded-[24px] p-5">
+          <div className="border-b border-white/[0.08] mb-5 flex justify-center">
+            <div className="pb-3 flex items-center gap-2 text-xs font-bold relative text-violet-300">
+              <div className="w-6 h-6 rounded-lg bg-violet-500/18 border border-violet-400/30 text-violet-300 flex items-center justify-center">
+                <Smartphone className="w-3.5 h-3.5 stroke-[2.25]" />
               </div>
               <span>{getTranslation(language, 'registerPhoneTab')}</span>
-              <div className="absolute bottom-0 left-2 right-2 h-0.5 bg-violet-500 rounded-full" />
+              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-fuchsia-500 to-violet-500 rounded-full shadow-[0_0_10px_rgba(225,29,72,0.6)]" />
             </div>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Phone Number */}
             <div>
-              <label className="flex items-center gap-2 text-xs font-bold text-zinc-300 mb-2">
-                <div className="w-5 h-5 rounded bg-violet-500/12 text-violet-400 flex items-center justify-center">
-                  <Smartphone className="w-3.5 h-3.5 stroke-[2.5]" />
-                </div>
+              <label className="flex items-center gap-2 text-[11.5px] font-semibold text-zinc-300 mb-2">
+                <Smartphone className="w-3.5 h-3.5 text-violet-400" />
                 <span>{getTranslation(language, 'phoneNumber')}</span>
               </label>
               <div className="flex gap-2">
@@ -250,16 +281,16 @@ export const Register: React.FC<RegisterProps> = ({ onOpenLanguage }) => {
                   <button
                     type="button"
                     onClick={() => setShowCountryMenu((v) => !v)}
-                    className="w-full bg-[#111117] border border-white/[0.09] rounded-xl px-2.5 py-2.5 text-xs font-bold text-zinc-100 flex items-center justify-between gap-1.5 focus:outline-none focus:ring-1 focus:ring-violet-500"
+                    className="w-full h-full bg-[#090811] border border-white/[0.1] rounded-xl px-2.5 py-3 text-xs font-bold text-zinc-100 flex items-center justify-between gap-1.5 hover:border-violet-400/50 transition-colors focus:outline-none focus:border-violet-400"
                   >
                     <span className="flex items-center gap-1.5">
                       <LanguageFlagBadge code={countryCode === '+880' ? 'bd' : 'pk'} />
-                      <span className="font-mono font-black">{countryCode}</span>
+                      <span className="font-mono font-bold tabular-nums">{countryCode}</span>
                     </span>
-                    <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
+                    <ChevronDown className="w-3.5 h-3.5 text-zinc-500" />
                   </button>
                   {showCountryMenu && (
-                    <div className="absolute left-0 top-full mt-1 w-full bg-[#0D0D12] border border-white/[0.09] rounded-xl shadow-lg z-20 overflow-hidden">
+                    <div className="absolute left-0 top-full mt-1.5 w-full bg-[#12101C] border border-violet-500/25 rounded-xl shadow-2xl z-20 overflow-hidden">
                       {[
                         { code: '+880', flag: 'bd' as const },
                         { code: '+92', flag: 'pk' as const }
@@ -272,12 +303,12 @@ export const Register: React.FC<RegisterProps> = ({ onOpenLanguage }) => {
                             setPhoneNumber('');
                             setShowCountryMenu(false);
                           }}
-                          className={`w-full px-2.5 py-2 text-xs font-black flex items-center gap-2 hover:bg-violet-500/18 ${
-                            countryCode === opt.code ? 'bg-violet-500/12 text-violet-400' : 'text-zinc-300'
+                          className={`w-full px-2.5 py-2.5 text-xs font-bold flex items-center gap-2 hover:bg-violet-500/20 ${
+                            countryCode === opt.code ? 'bg-violet-500/15 text-violet-300' : 'text-zinc-300'
                           }`}
                         >
                           <LanguageFlagBadge code={opt.flag} />
-                          <span className="font-mono">{opt.code}</span>
+                          <span className="font-mono tabular-nums">{opt.code}</span>
                         </button>
                       ))}
                     </div>
@@ -302,7 +333,7 @@ export const Register: React.FC<RegisterProps> = ({ onOpenLanguage }) => {
                       setPhoneNumber(val);
                     }}
                     placeholder={countryCode === '+880' ? '1XXXXXXXXX' : '3XXXXXXXXX'}
-                    className="w-full bg-[#111117] border border-white/[0.09] rounded-xl px-3 py-3 text-xs font-semibold text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
+                    className="w-full bg-[#090811] border border-white/[0.1] rounded-xl px-3.5 py-3 text-sm font-mono font-semibold text-white placeholder-zinc-600 focus:outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-500/20 transition-all tabular-nums"
                     required
                   />
                 </div>
@@ -311,10 +342,8 @@ export const Register: React.FC<RegisterProps> = ({ onOpenLanguage }) => {
 
             {/* Set Password */}
             <div>
-              <label className="flex items-center gap-2 text-xs font-bold text-zinc-300 mb-2">
-                <div className="w-5 h-5 rounded bg-violet-500/12 text-violet-400 flex items-center justify-center">
-                  <Lock className="w-3.5 h-3.5 stroke-[2.5]" />
-                </div>
+              <label className="flex items-center gap-2 text-[11.5px] font-semibold text-zinc-300 mb-2">
+                <Lock className="w-3.5 h-3.5 text-violet-400" />
                 <span>{getTranslation(language, 'password')}</span>
               </label>
               <div className="relative">
@@ -326,19 +355,20 @@ export const Register: React.FC<RegisterProps> = ({ onOpenLanguage }) => {
                     if (passwordError) setPasswordError('');
                   }}
                   placeholder={getTranslation(language, 'password')}
-                  className="w-full bg-[#111117] border border-white/[0.09] rounded-xl px-3 py-3 pr-10 text-xs font-semibold text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
+                  className="w-full bg-[#090811] border border-white/[0.1] rounded-xl px-3.5 py-3 pr-11 text-sm font-medium text-white placeholder-zinc-600 focus:outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-500/20 transition-all"
                   required
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-3 flex items-center text-zinc-400 hover:text-zinc-200"
+                  aria-label="Toggle password visibility"
+                  className="absolute inset-y-0 right-3 flex items-center text-zinc-500 hover:text-violet-300 transition-colors"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
               {(showPwLiveError || passwordError) && (
-                <div className="mt-1.5 flex items-start gap-1.5 text-[11px] font-semibold text-rose-500 leading-snug">
+                <div className="mt-1.5 flex items-start gap-1.5 text-[11px] font-semibold text-rose-400 leading-snug">
                   <AlertCircle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
                   <span>{passwordError || PASSWORD_RULE_MSG}</span>
                 </div>
@@ -347,10 +377,8 @@ export const Register: React.FC<RegisterProps> = ({ onOpenLanguage }) => {
 
             {/* Confirm Password */}
             <div>
-              <label className="flex items-center gap-2 text-xs font-bold text-zinc-300 mb-2">
-                <div className="w-5 h-5 rounded bg-violet-500/12 text-violet-400 flex items-center justify-center">
-                  <Lock className="w-3.5 h-3.5 stroke-[2.5]" />
-                </div>
+              <label className="flex items-center gap-2 text-[11.5px] font-semibold text-zinc-300 mb-2">
+                <Lock className="w-3.5 h-3.5 text-violet-400" />
                 <span>{getTranslation(language, 'confirmPassword')}</span>
               </label>
               <div className="relative">
@@ -359,13 +387,14 @@ export const Register: React.FC<RegisterProps> = ({ onOpenLanguage }) => {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder={getTranslation(language, 'confirmPassword')}
-                  className="w-full bg-[#111117] border border-white/[0.09] rounded-xl px-3 py-3 pr-10 text-xs font-semibold text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
+                  className="w-full bg-[#090811] border border-white/[0.1] rounded-xl px-3.5 py-3 pr-11 text-sm font-medium text-white placeholder-zinc-600 focus:outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-500/20 transition-all"
                   required
                 />
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute inset-y-0 right-3 flex items-center text-zinc-400 hover:text-zinc-200"
+                  aria-label="Toggle confirm password visibility"
+                  className="absolute inset-y-0 right-3 flex items-center text-zinc-500 hover:text-violet-300 transition-colors"
                 >
                   {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -374,10 +403,8 @@ export const Register: React.FC<RegisterProps> = ({ onOpenLanguage }) => {
 
             {/* Invite code */}
             <div>
-              <label className="flex items-center gap-2 text-xs font-bold text-zinc-300 mb-2">
-                <div className="w-5 h-5 rounded bg-violet-500/12 text-violet-400 flex items-center justify-center">
-                  <Gift className="w-3.5 h-3.5 stroke-[2.5]" />
-                </div>
+              <label className="flex items-center gap-2 text-[11.5px] font-semibold text-zinc-300 mb-2">
+                <Gift className="w-3.5 h-3.5 text-violet-400" />
                 <span>{getTranslation(language, 'inviteCode')}</span>
               </label>
               <input
@@ -388,12 +415,12 @@ export const Register: React.FC<RegisterProps> = ({ onOpenLanguage }) => {
                   if (inviteError) setInviteError('');
                 }}
                 placeholder={getTranslation(language, 'pleaseEnterInvite')}
-                className={`w-full bg-[#111117] border rounded-xl px-3 py-3 text-xs font-semibold text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-1 ${
-                  inviteError ? 'border-rose-400 focus:ring-rose-500' : 'border-white/[0.09] focus:ring-violet-500'
+                className={`w-full bg-[#090811] border rounded-xl px-3.5 py-3 text-sm font-mono font-semibold text-white placeholder-zinc-600 focus:outline-none focus:ring-2 transition-all ${
+                  inviteError ? 'border-rose-400 focus:ring-rose-500/25' : 'border-white/[0.1] focus:border-violet-400 focus:ring-violet-500/20'
                 }`}
               />
               {inviteError && (
-                <div className="mt-1.5 flex items-center gap-1.5 text-[11px] font-black text-rose-400">
+                <div className="mt-1.5 flex items-center gap-1.5 text-[11px] font-bold text-rose-400">
                   <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                   <span>{inviteError}</span>
                 </div>
@@ -407,7 +434,7 @@ export const Register: React.FC<RegisterProps> = ({ onOpenLanguage }) => {
                 );
                 if (inviter || remoteInviteState === 'valid') {
                   return (
-                    <div className="mt-1.5 p-2.5 rounded-xl bg-emerald-500/12 border border-emerald-500/30 text-xs text-emerald-400 font-extrabold flex items-center gap-1.5">
+                    <div className="mt-1.5 p-2.5 rounded-xl bg-emerald-500/12 border border-emerald-500/30 text-xs text-emerald-400 font-bold flex items-center gap-1.5">
                       <Check className="w-3.5 h-3.5 stroke-[3] flex-shrink-0" />
                       <span>Invite Code Valid</span>
                     </div>
@@ -415,14 +442,14 @@ export const Register: React.FC<RegisterProps> = ({ onOpenLanguage }) => {
                 }
                 if (remoteInviteState === 'checking') {
                   return (
-                    <div className="mt-1.5 p-2.5 rounded-xl bg-violet-500/12 border border-violet-500/28 text-xs text-violet-400 font-bold">
+                    <div className="mt-1.5 p-2.5 rounded-xl bg-violet-500/12 border border-violet-500/28 text-xs text-violet-300 font-semibold">
                       Checking Invite Code...
                     </div>
                   );
                 }
                 if (remoteInviteState === 'invalid') {
                   return (
-                    <div className="mt-1.5 p-2.5 rounded-xl bg-rose-500/12 border border-rose-500/30 text-xs text-rose-400 font-extrabold flex items-center gap-1.5">
+                    <div className="mt-1.5 p-2.5 rounded-xl bg-rose-500/12 border border-rose-500/30 text-xs text-rose-400 font-bold flex items-center gap-1.5">
                       <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                       <span>Refer Code is not Valid</span>
                     </div>
@@ -433,7 +460,7 @@ export const Register: React.FC<RegisterProps> = ({ onOpenLanguage }) => {
             </div>
 
             {/* Privacy Agreement */}
-            <div className="pt-2">
+            <div className="pt-1">
               <div className="flex items-start gap-2.5 select-none">
                 <button
                   type="button"
@@ -443,8 +470,10 @@ export const Register: React.FC<RegisterProps> = ({ onOpenLanguage }) => {
                   className="flex items-start gap-2.5 text-left cursor-pointer focus:outline-none"
                 >
                   <span
-                    className={`w-4 h-4 rounded-full mt-0.5 flex items-center justify-center transition-colors flex-shrink-0 ${
-                      agreePrivacy ? 'bg-violet-600 text-white' : 'border border-white/[0.14] bg-[#0B0A12]'
+                    className={`w-4 h-4 rounded-md mt-0.5 flex items-center justify-center transition-colors flex-shrink-0 ${
+                      agreePrivacy
+                        ? 'bg-gradient-to-br from-fuchsia-500 to-violet-600 text-white shadow-[0_0_8px_rgba(239,68,68,0.45)]'
+                        : 'border border-white/[0.18] bg-[#090811]'
                     }`}
                   >
                     {agreePrivacy && <Check className="w-3 h-3 stroke-[3]" />}
@@ -459,7 +488,7 @@ export const Register: React.FC<RegisterProps> = ({ onOpenLanguage }) => {
                     setActiveTab('privacy-&-risk');
                     window.location.hash = '#/privacy-&-risk';
                   }}
-                  className="text-xs text-violet-400 font-bold hover:underline leading-tight text-left"
+                  className="text-xs text-violet-300 font-semibold hover:text-fuchsia-300 hover:underline leading-tight text-left"
                 >
                   {getTranslation(language, 'privacyAgreement')}
                 </button>
@@ -472,16 +501,27 @@ export const Register: React.FC<RegisterProps> = ({ onOpenLanguage }) => {
               </div>
             )}
 
-            <div className="pt-4 space-y-3">
-              <button
-                type="submit"
-                disabled={registrationDisabled || isSubmitting}
-                className="w-full py-3.5 rounded-xl dw-btn-primary text-white font-semibold text-sm active:scale-[0.98] transition-all tracking-wide disabled:opacity-50"
-              >
-                {registrationDisabled
-                  ? getTranslation(language, 'registrationPaused')
-                  : getTranslation(language, 'register')}
-              </button>
+            <div className="pt-3 space-y-2.5">
+              {!registrationDisabled && (
+                <SecurityVerifyWidget
+                  onStatusChange={setVerifyWidgetStatus}
+                  onTokenChange={setTurnstileToken}
+                  className="mb-1"
+                />
+              )}
+
+              <div className="w-full group">
+                {!registrationDisabled && <RegisterBonusBadge className="mb-0.5" />}
+                <button
+                  type="submit"
+                  disabled={registrationDisabled || isSubmitting}
+                  className="w-full py-3.5 rounded-xl dw-btn-primary text-white font-display font-bold text-[15px] tracking-wide disabled:opacity-50"
+                >
+                  {registrationDisabled
+                    ? getTranslation(language, 'registrationPaused')
+                    : getTranslation(language, 'register')}
+                </button>
+              </div>
 
               <button
                 type="button"
@@ -489,10 +529,10 @@ export const Register: React.FC<RegisterProps> = ({ onOpenLanguage }) => {
                   setActiveTab('login');
                   window.location.hash = '#/login';
                 }}
-                className="w-full py-3.5 rounded-xl dw-btn-obsidian font-semibold text-sm active:scale-[0.98] transition-all flex items-center justify-center gap-1"
+                className="w-full py-3.5 rounded-xl dw-btn-obsidian font-display font-semibold text-sm text-zinc-100 flex items-center justify-center gap-1"
               >
                 <span>{getTranslation(language, 'haveAccount')}</span>
-                <span className="font-bold underline">
+                <span className="font-bold text-violet-300 underline">
                   {getTranslation(language, 'haveAccountLogin')}
                 </span>
               </button>

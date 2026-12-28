@@ -347,7 +347,7 @@ export const AllCharts: React.FC = () => {
               onClick={() => setActiveChart(t.id)}
               className={`px-3.5 py-2 rounded-xl text-xs font-black whitespace-nowrap flex-shrink-0 transition-all ${
                 activeChart === t.id
-                  ? 'bg-gradient-to-r from-[#13131C] to-[#21173D] text-white shadow-sm'
+                  ? 'bg-gradient-to-r from-[#13131C] to-[#311016] text-white shadow-sm'
                   : 'bg-[#16161F] text-zinc-300 border border-white/[0.09]'
               }`}
             >
@@ -372,7 +372,7 @@ export const AllCharts: React.FC = () => {
             </div>
 
             <div className="bg-[#0D0D12] rounded-3xl overflow-hidden border border-white/[0.09] shadow-xs">
-              <div className="bg-gradient-to-r from-[#13131C] to-[#21173D] text-white grid grid-cols-2 text-center py-3 px-4 text-xs font-black uppercase tracking-wider">
+              <div className="bg-gradient-to-r from-[#13131C] to-[#311016] text-white grid grid-cols-2 text-center py-3 px-4 text-xs font-black uppercase tracking-wider">
                 <div>WEEKLY DEPOSIT</div>
                 <div>CASH BONUS</div>
               </div>
@@ -403,7 +403,7 @@ export const AllCharts: React.FC = () => {
                 onClick={handleApplyWeeklyDeposit}
                 className={`w-full py-3.5 rounded-full font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all ${
                   qualifiedWeeklyTier
-                    ? 'bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white shadow-md active:scale-98'
+                    ? 'bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white shadow-md active:scale-98'
                     : 'bg-[#1E1E28] text-zinc-400 opacity-50 blur-[0.5px]'
                 }`}
               >
@@ -496,7 +496,7 @@ export const AllCharts: React.FC = () => {
                   streakAlreadyClaimed
                     ? 'bg-emerald-500/12 text-emerald-400 border border-emerald-500/30 cursor-not-allowed opacity-70'
                     : isStreakEligible
-                    ? 'bg-gradient-to-r from-[#13131C] to-[#21173D] text-white shadow-sm active:scale-95'
+                    ? 'bg-gradient-to-r from-[#13131C] to-[#311016] text-white shadow-sm active:scale-95'
                     : 'bg-[#1E1E28] text-zinc-400 opacity-50 blur-[0.5px]'
                 }`}
               >
@@ -505,7 +505,7 @@ export const AllCharts: React.FC = () => {
             </div>
 
             <div className="bg-[#0D0D12] rounded-3xl overflow-hidden border border-white/[0.09] shadow-xs">
-              <div className="bg-gradient-to-r from-[#13131C] to-[#21173D] text-white px-4 py-2.5 text-xs font-black uppercase">
+              <div className="bg-gradient-to-r from-[#13131C] to-[#311016] text-white px-4 py-2.5 text-xs font-black uppercase">
                 Bet Amount ৳100 &amp; Above
               </div>
               <div className="divide-y divide-white/[0.06] tabular-nums">
@@ -550,7 +550,7 @@ export const AllCharts: React.FC = () => {
             </div>
 
             <div className="bg-[#0D0D12] rounded-3xl overflow-hidden border border-white/[0.09] shadow-xs">
-              <div className="bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white grid grid-cols-2 text-center py-3 px-4 text-xs font-black uppercase">
+              <div className="bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white grid grid-cols-2 text-center py-3 px-4 text-xs font-black uppercase">
                 <div>7-DAY ACTIVE INVITES</div>
                 <div>WEEKLY SALARY</div>
               </div>
@@ -582,7 +582,7 @@ export const AllCharts: React.FC = () => {
                 onClick={handleApplyAgentWeekly}
                 className={`w-full py-3.5 rounded-full font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all ${
                   qualifiedAgentTier
-                    ? 'bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white shadow-md active:scale-98'
+                    ? 'bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white shadow-md active:scale-98'
                     : 'bg-[#1E1E28] text-zinc-400 opacity-50 blur-[0.5px]'
                 }`}
               >
@@ -630,7 +630,7 @@ export const AllCharts: React.FC = () => {
             </div>
 
             <div className="bg-[#0D0D12] rounded-3xl overflow-hidden border border-white/[0.09] shadow-xs">
-              <div className="bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white grid grid-cols-2 text-center py-3 px-4 text-xs font-black uppercase">
+              <div className="bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white grid grid-cols-2 text-center py-3 px-4 text-xs font-black uppercase">
                 <div>QUALIFIED REFERS</div>
                 <div>AUTO BONUS</div>
               </div>
@@ -660,7 +660,7 @@ export const AllCharts: React.FC = () => {
               onClick={handleApplyDailyRefer}
               className={`w-full py-3.5 rounded-full font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all ${
                 qualifiedDailyTier
-                  ? 'bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white shadow-md active:scale-98'
+                  ? 'bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white shadow-md active:scale-98'
                   : 'bg-[#1E1E28] text-zinc-400 opacity-50 blur-[0.5px]'
               }`}
             >
@@ -691,7 +691,7 @@ export const AllCharts: React.FC = () => {
               <div className="overflow-x-auto">
                 <table className="w-full text-center text-[11px] tabular-nums">
                   <thead>
-                    <tr className="bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black uppercase">
+                    <tr className="bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white font-black uppercase">
                       <th className="py-2.5 px-2 text-left">Start From</th>
                       {SIX_STEP_STARTS.map((s) => (
                         <th key={s} className="py-2.5 px-2">
@@ -817,7 +817,7 @@ export const AllCharts: React.FC = () => {
                   disabled={refundSubmitting || !refundProofImage}
                   className={`w-full py-3.5 rounded-full font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all min-h-[44px] ${
                     refundProofImage && !refundSubmitting
-                      ? 'bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white shadow-md active:scale-98'
+                      ? 'bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white shadow-md active:scale-98'
                       : 'bg-[#1E1E28] text-zinc-400 cursor-not-allowed'
                   }`}
                 >

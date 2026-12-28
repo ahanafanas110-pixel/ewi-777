@@ -318,14 +318,14 @@ export const Account: React.FC<AccountProps> = () => {
                 <img
                   src={user.avatar}
                   alt={user.nickname}
-                  className="w-13 h-13 rounded-full object-cover border-2 border-[#8B5CF6] shadow-md"
+                  className="w-13 h-13 rounded-full object-cover border-2 border-[#EF4444] shadow-md"
                 />
               ) : (
-                <div className="w-13 h-13 rounded-full bg-white/10 border-2 border-[#8B5CF6] shadow-md flex items-center justify-center text-[#8B5CF6] font-black text-lg">
+                <div className="w-13 h-13 rounded-full bg-white/10 border-2 border-[#EF4444] shadow-md flex items-center justify-center text-[#EF4444] font-black text-lg">
                   {(user.nickname || user.phone || 'M').charAt(0).toUpperCase() || <UserIcon className="w-6 h-6" />}
                 </div>
               )}
-              <div className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-[#8B5CF6] text-white flex items-center justify-center shadow border border-[#08080C]">
+              <div className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-gradient-to-br from-[#E11D48] to-[#B91C1C] text-white flex items-center justify-center shadow border border-[#07060C]">
                 <Camera className="w-3 h-3" />
               </div>
             </div>
@@ -338,7 +338,7 @@ export const Account: React.FC<AccountProps> = () => {
                 <button
                   type="button"
                   onClick={() => go('vip')}
-                  className="px-2 py-0.5 rounded-lg bg-gradient-to-r from-[#A855F7] to-[#7C3AED] text-white font-black flex items-center gap-1 shadow-2xs active:scale-95"
+                  className="px-2 py-0.5 rounded-lg bg-gradient-to-r from-[#EF4444] to-[#B91C1C] text-white font-black flex items-center gap-1 shadow-2xs active:scale-95"
                 >
                   <img
                     src={user.vipLevel >= 1 ? getVipBadgeImage(user.vipLevel) : '/assets/media/image_b85a3980.png'}
@@ -359,7 +359,7 @@ export const Account: React.FC<AccountProps> = () => {
                       type="button"
                       onClick={copyUid}
                       aria-label="Copy UID"
-                      className="p-0.5 rounded text-[#8B5CF6] hover:bg-white/10 active:scale-90"
+                      className="p-0.5 rounded text-[#EF4444] hover:bg-white/10 active:scale-90"
                     >
                       <Copy className="w-3 h-3" />
                     </button>
@@ -377,7 +377,7 @@ export const Account: React.FC<AccountProps> = () => {
                   className={`inline-flex items-center gap-1 font-black transition-colors ${
                     user.gmailVerified
                       ? 'text-emerald-300'
-                      : 'text-[#8B5CF6] hover:underline active:scale-95'
+                      : 'text-[#EF4444] hover:underline active:scale-95'
                   }`}
                 >
                   {user.gmailVerified ? (
@@ -409,7 +409,7 @@ export const Account: React.FC<AccountProps> = () => {
             >
               <NotificationRowIcon size={20} />
               {unreadNotificationsCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#8B5CF6] ring-2 ring-[#08080C]" />
+                <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#EF4444] ring-2 ring-[#08080C]" />
               )}
             </button>
 
@@ -667,7 +667,7 @@ export const Account: React.FC<AccountProps> = () => {
         <button
           type="button"
           onClick={() => setShowLogoutConfirm(true)}
-          className="w-full py-3.5 rounded-xl border border-rose-500/30 text-rose-400 bg-[#0D0B12] font-bold text-xs hover:bg-rose-500/12 active:scale-98 transition-colors flex items-center justify-center gap-2"
+          className="w-full py-3.5 min-h-[46px] rounded-xl border border-rose-500/35 text-rose-300 bg-gradient-to-b from-rose-500/[0.08] to-[#0B0A12] font-bold text-xs hover:bg-rose-500/15 hover:border-rose-400/50 active:scale-[0.98] transition-all flex items-center justify-center gap-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
         >
           <LogOut className="w-4 h-4" />
           <span>{getTranslation(language, 'logout') || 'Log out'}</span>

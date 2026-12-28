@@ -401,7 +401,7 @@ export const LuckyJetGame: React.FC = () => {
       const originX = 18 * dpr;
       const originY = h - 20 * dpr;
 
-      ctx.strokeStyle = 'rgba(167, 139, 250, 0.16)';
+      ctx.strokeStyle = 'rgba(248,113,113, 0.16)';
       ctx.lineWidth = 1 * dpr;
       ctx.beginPath();
       ctx.moveTo(originX, 12 * dpr);
@@ -436,8 +436,8 @@ export const LuckyJetGame: React.FC = () => {
 
       if (currentPhase === 'flying') {
         const fillGrad = ctx.createLinearGradient(0, tipY, 0, startY);
-        fillGrad.addColorStop(0, 'rgba(139, 92, 246, 0.42)');
-        fillGrad.addColorStop(1, 'rgba(139, 92, 246, 0.02)');
+        fillGrad.addColorStop(0, 'rgba(239,68,68, 0.42)');
+        fillGrad.addColorStop(1, 'rgba(239,68,68, 0.02)');
 
         ctx.beginPath();
         ctx.moveTo(startX, startY);
@@ -448,7 +448,7 @@ export const LuckyJetGame: React.FC = () => {
         ctx.fill();
 
         const lineGrad = ctx.createLinearGradient(startX, startY, tipX, tipY);
-        lineGrad.addColorStop(0, '#8B5CF6');
+        lineGrad.addColorStop(0, '#EF4444');
         lineGrad.addColorStop(1, '#F59E0B');
 
         ctx.beginPath();
@@ -564,7 +564,7 @@ export const LuckyJetGame: React.FC = () => {
           if (flyingMultElRef.current) {
             flyingMultElRef.current.textContent = `${curMult.toFixed(2)}x`;
             flyingMultElRef.current.style.color =
-              curMult >= 10 ? '#FCD34D' : curMult >= 2 ? '#C4B5FD' : '#FFFFFF';
+              curMult >= 10 ? '#FCD34D' : curMult >= 2 ? '#FCA5A5' : '#FFFFFF';
           }
           drawArena('flying', elapsedSec);
 
@@ -829,7 +829,7 @@ export const LuckyJetGame: React.FC = () => {
               <div>
                 <div
                   ref={flyingMultElRef}
-                  className="text-5xl font-black font-mono tabular-nums tracking-tight drop-shadow-[0_4px_20px_rgba(139,92,246,0.7)] text-white"
+                  className="text-5xl font-black font-mono tabular-nums tracking-tight drop-shadow-[0_4px_20px_rgba(239,68,68,0.7)] text-white"
                 >
                   {multiplier.toFixed(2)}x
                 </div>
@@ -980,7 +980,7 @@ export const LuckyJetGame: React.FC = () => {
                       onClick={() => updateSlot(slotId, { betAmount: String(chip) })}
                       className={`min-h-[34px] rounded-xl text-[11px] font-black font-mono tabular-nums border transition-all disabled:opacity-50 ${
                         Number(sl.betAmount) === chip
-                          ? 'bg-gradient-to-r from-[#13131C] to-[#1E1638] border-cyan-600 text-white shadow-2xs'
+                          ? 'bg-gradient-to-r from-[#13131C] to-[#2B0F14] border-cyan-600 text-white shadow-2xs'
                           : 'bg-[#111117] border-white/[0.09] text-zinc-300 hover:bg-white/[0.09]'
                       }`}
                     >
@@ -993,7 +993,7 @@ export const LuckyJetGame: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleCashOut(slotId)}
-                    className="w-full min-h-[46px] py-2.5 rounded-xl bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-sm shadow-md active:scale-97 transition-all flex items-center justify-center gap-2"
+                    className="w-full min-h-[46px] py-2.5 rounded-xl bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white font-black text-sm shadow-md active:scale-97 transition-all flex items-center justify-center gap-2"
                   >
                     <span>WITHDRAW #{slotId}</span>
                     <span
@@ -1169,7 +1169,7 @@ export const LuckyJetGame: React.FC = () => {
       {showHowToPlay && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
           <div className="w-full max-w-xs bg-[#0D0D12] border border-white/[0.09] rounded-2xl overflow-hidden shadow-2xl">
-            <div className="bg-gradient-to-r from-[#13131C] to-[#21173D] p-4 flex items-center justify-between text-white">
+            <div className="bg-gradient-to-r from-[#13131C] to-[#311016] p-4 flex items-center justify-between text-white">
               <span className="font-black text-sm">How to Play Lucky Jet</span>
               <button type="button" onClick={() => setShowHowToPlay(false)} className="p-1 rounded-full bg-white/20">
                 <X className="w-4 h-4" />

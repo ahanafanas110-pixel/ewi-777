@@ -25,15 +25,15 @@ export const PinkSafePlateLogo: React.FC<{ size?: number; className?: string }> 
         </linearGradient>
 
         <radialGradient id="goldSunkenHole" cx="45%" cy="38%" r="58%">
-          <stop offset="0%" stopColor="#9333EA" />
-          <stop offset="48%" stopColor="#5B21B6" />
+          <stop offset="0%" stopColor="#DC2626" />
+          <stop offset="48%" stopColor="#7F1D1D" />
           <stop offset="100%" stopColor="#1A0B33" />
         </radialGradient>
 
         <linearGradient id="vaultRimStroke" x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor="#E5C88B" />
-          <stop offset="50%" stopColor="#A78BFA" />
-          <stop offset="100%" stopColor="#6D28D9" />
+          <stop offset="50%" stopColor="#F87171" />
+          <stop offset="100%" stopColor="#991B1B" />
         </linearGradient>
 
         <filter id="goldPlateShadow" x="-12%" y="-12%" width="124%" height="124%">
@@ -266,13 +266,13 @@ export const Ewi777Logo: React.FC<{
         src="/assets/brand/deshi-word.png"
         alt="DESHI"
         style={{ height: wordHeight }}
-        className="w-auto max-w-full object-contain select-none pointer-events-none drop-shadow-[0_2px_8px_rgba(139,92,246,0.28)]"
+        className="w-auto max-w-full object-contain select-none pointer-events-none drop-shadow-[0_2px_8px_rgba(239,68,68,0.28)]"
       />
       <img
         src="/assets/brand/win-word.png"
         alt="WIN"
         style={{ height: wordHeight }}
-        className="w-auto max-w-full object-contain select-none pointer-events-none drop-shadow-[0_2px_8px_rgba(139,92,246,0.28)]"
+        className="w-auto max-w-full object-contain select-none pointer-events-none drop-shadow-[0_2px_8px_rgba(239,68,68,0.28)]"
       />
     </div>
   );
@@ -323,7 +323,7 @@ export const BinaryMarketLogo: React.FC<{ size?: number; className?: string }> =
         <line x1="16" y1="9" x2="16" y2="27" stroke="#E11D48" strokeWidth="2" strokeLinecap="round" />
         <rect x="13.5" y="13" width="5" height="9" rx="1.5" fill="#F43F5E" />
         <line x1="25" y1="4" x2="25" y2="22" stroke="#13131C" strokeWidth="2" strokeLinecap="round" />
-        <rect x="22.5" y="7" width="5" height="10" rx="1.5" fill="#1E1638" />
+        <rect x="22.5" y="7" width="5" height="10" rx="1.5" fill="#2B0F14" />
       </svg>
     </div>
   );
@@ -383,7 +383,7 @@ export const CustomerServiceLogo: React.FC<{ size?: number; className?: string }
     >
       <defs>
         <linearGradient id="csCyanOuter" x1="15%" y1="10%" x2="85%" y2="90%">
-          <stop offset="0%" stopColor="#6D28D9" />
+          <stop offset="0%" stopColor="#991B1B" />
           <stop offset="50%" stopColor="#13131C" />
           <stop offset="100%" stopColor="#14141D" />
         </linearGradient>
@@ -397,7 +397,7 @@ export const CustomerServiceLogo: React.FC<{ size?: number; className?: string }
         d="M50 18C32.3 18 18 31.7 18 48.7C18 57.6 22 65.6 28.4 71.1L21 81.5L36.5 76.7C40.7 78.4 45.2 79.3 50 79.3C67.7 79.3 82 65.6 82 48.7C82 31.7 67.7 18 50 18Z"
         fill="url(#csCyanOuter)"
       />
-      <path d="M44 26C48 16 58 14 63 20C57 21 54 25 54 30Z" fill="#6D28D9" />
+      <path d="M44 26C48 16 58 14 63 20C57 21 54 25 54 30Z" fill="#991B1B" />
       <circle cx="50" cy="49" r="21" stroke="rgba(255,255,255,0.65)" strokeWidth="2" fill="url(#csCyanInner)" />
       <rect x="39" y="42" width="6.5" height="13" rx="3.25" fill="#FFFFFF" />
       <rect x="54.5" y="42" width="6.5" height="13" rx="3.25" fill="#FFFFFF" />
@@ -434,7 +434,7 @@ export const BinaryWaterdropLogo: React.FC<{ size?: number; className?: string }
         </linearGradient>
         <radialGradient id={`binDropCaustic_${uid}`} cx="50%" cy="76%" r="46%">
           <stop offset="0%" stopColor="#E0F7FF" stopOpacity="0.72" />
-          <stop offset="55%" stopColor="#6D28D9" stopOpacity="0.28" />
+          <stop offset="55%" stopColor="#991B1B" stopOpacity="0.28" />
           <stop offset="100%" stopColor="#2C375D" stopOpacity="0" />
         </radialGradient>
         <linearGradient id={`binDropRim_${uid}`} x1="15%" y1="5%" x2="85%" y2="95%">
@@ -584,7 +584,7 @@ export const EwiWingoLogo: React.FC<{ size?: number; className?: string }> = ({
   return (
     <div
       style={{ width: size, height: size }}
-      className={`inline-flex items-center justify-center flex-shrink-0 select-none rounded-xl bg-gradient-to-br from-[#14141D] via-[#13131C] to-[#1E1638] border border-violet-500/28 shadow-xs p-0.5 ${className}`}
+      className={`inline-flex items-center justify-center flex-shrink-0 select-none rounded-xl bg-gradient-to-br from-[#14141D] via-[#13131C] to-[#2B0F14] border border-violet-500/28 shadow-xs p-0.5 ${className}`}
     >
       <BrandBallsLogo size={Math.round(size * 0.84)} />
     </div>

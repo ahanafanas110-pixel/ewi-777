@@ -2542,7 +2542,7 @@ export const Admin: React.FC = () => {
             <button
               type="submit"
               disabled={isVerifyingLogin}
-              className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-sm shadow-sm active:scale-98 transition-all hover:brightness-105 disabled:opacity-60"
+              className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white font-black text-sm shadow-sm active:scale-98 transition-all hover:brightness-105 disabled:opacity-60"
             >
               {isVerifyingLogin ? 'Verifying...' : 'Open Super Controller'}
             </button>
@@ -4485,7 +4485,7 @@ export const Admin: React.FC = () => {
                       onClick={() => setEngineTab(et.id)}
                       className={`px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-2 transition-all border ${
                         engineTab === et.id
-                          ? 'bg-gradient-to-r from-[#13131C] to-[#1E1638] text-white border-cyan-500 shadow-sm'
+                          ? 'bg-gradient-to-r from-[#13131C] to-[#2B0F14] text-white border-cyan-500 shadow-sm'
                           : 'bg-[#111117] text-zinc-300 border-white/[0.09] hover:border-cyan-400'
                       }`}
                     >
@@ -5992,7 +5992,7 @@ export const Admin: React.FC = () => {
                           binaryNextCandleBias: binaryBiasDraft
                         })
                       }
-                      className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] hover:brightness-110 text-white font-black text-xs shadow-md"
+                      className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] hover:brightness-110 text-white font-black text-xs shadow-md"
                     >
                       SAVE ENGINE CONTROLS &amp; APPLY LIVE
                     </button>
@@ -6506,7 +6506,7 @@ export const Admin: React.FC = () => {
                           setIsRefreshingFinance(false);
                         }
                       }}
-                      className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] hover:brightness-110 disabled:opacity-60 text-white text-xs font-black flex items-center gap-1.5"
+                      className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] hover:brightness-110 disabled:opacity-60 text-white text-xs font-black flex items-center gap-1.5"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingFinance ? 'animate-spin' : ''}`} />
                       <span>Refresh Deposits</span>
@@ -6550,7 +6550,7 @@ export const Admin: React.FC = () => {
                         onClick={() => setDepChannelFilter(ch.id)}
                         className={`px-3 py-1.5 rounded-xl text-[11px] font-black border transition-all ${
                           depChannelFilter === ch.id
-                            ? 'bg-gradient-to-r from-[#13131C] to-[#21173D] border-transparent text-white'
+                            ? 'bg-gradient-to-r from-[#13131C] to-[#311016] border-transparent text-white'
                             : 'bg-[#111117] border-white/[0.09] text-zinc-400'
                         }`}
                       >
@@ -6798,7 +6798,7 @@ export const Admin: React.FC = () => {
                         setIsRefreshingFinance(false);
                       }
                     }}
-                    className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] hover:brightness-110 disabled:opacity-60 text-white text-xs font-black flex items-center gap-1.5 whitespace-nowrap"
+                    className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] hover:brightness-110 disabled:opacity-60 text-white text-xs font-black flex items-center gap-1.5 whitespace-nowrap"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingFinance ? 'animate-spin' : ''}`} />
                     <span>Refresh Withdraws</span>
@@ -7068,7 +7068,7 @@ export const Admin: React.FC = () => {
                         active: true
                       });
                     }}
-                    className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#13131C] to-[#21173D] text-white text-xs font-black flex items-center gap-1 shadow-sm"
+                    className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#13131C] to-[#311016] text-white text-xs font-black flex items-center gap-1 shadow-sm"
                   >
                     <Gift className="w-3.5 h-3.5" />
                     <span>+ 200% DEP BONUS</span>
@@ -7613,7 +7613,7 @@ export const Admin: React.FC = () => {
                         updateAdminSettings({ paymentGateways: gwSlots });
                         showToast(`Saved ${gwSlots.length} Payment Channel(s)!`);
                       }}
-                      className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#13131C] to-[#21173D] text-white font-black text-xs"
+                      className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#13131C] to-[#311016] text-white font-black text-xs"
                     >
                       SAVE CHANNELS
                     </button>
@@ -8096,7 +8096,7 @@ export const Admin: React.FC = () => {
                       maintenanceMode: maintMode
                     })
                   }
-                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] hover:brightness-110 text-white font-black text-xs"
+                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] hover:brightness-110 text-white font-black text-xs"
                 >
                   SAVE GLOBAL SYSTEM
                 </button>
@@ -8837,7 +8837,7 @@ export const Admin: React.FC = () => {
                   />
                   <button
                     type="submit"
-                    className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#13131C] to-[#21173D] text-white font-black text-xs whitespace-nowrap"
+                    className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#13131C] to-[#311016] text-white font-black text-xs whitespace-nowrap"
                   >
                     + GRANT MENTOR ACCESS
                   </button>
@@ -9008,7 +9008,7 @@ export const Admin: React.FC = () => {
                       type="button"
                       disabled={demoBusy}
                       onClick={() => handleCreateDemoAccount(undefined, true)}
-                      className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#13131C] to-[#21173D] text-white text-xs font-black flex items-center gap-1.5 shadow-sm hover:brightness-105 active:scale-95 disabled:opacity-60"
+                      className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#13131C] to-[#311016] text-white text-xs font-black flex items-center gap-1.5 shadow-sm hover:brightness-105 active:scale-95 disabled:opacity-60"
                     >
                       <Dices className="w-4 h-4" />
                       <span>INSTANT RANDOM CREATE</span>
@@ -9950,7 +9950,7 @@ export const Admin: React.FC = () => {
                               <div
                                 className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-xs font-semibold space-y-1.5 ${
                                   m.sender === 'admin'
-                                    ? 'bg-gradient-to-r from-[#13131C] to-[#21173D] text-white'
+                                    ? 'bg-gradient-to-r from-[#13131C] to-[#311016] text-white'
                                     : 'bg-[#16161F] text-zinc-100 border border-white/[0.09]'
                                 }`}
                               >
@@ -10050,7 +10050,7 @@ export const Admin: React.FC = () => {
                           />
                           <button
                             type="submit"
-                            className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#13131C] to-[#21173D] text-white font-black text-xs flex items-center gap-1"
+                            className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#13131C] to-[#311016] text-white font-black text-xs flex items-center gap-1"
                           >
                             <Send className="w-3.5 h-3.5" />
                             <span>Send</span>

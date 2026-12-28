@@ -130,11 +130,11 @@ const MARKET_VISUALS: Record<string, MarketVisualMeta> = {
     tag: 'CRYPTO',
     glyph: '◎',
     badgeGradient: 'from-violet-600 via-fuchsia-500 to-cyan-500',
-    accentHex: '#8B5CF6',
-    areaRgba: 'rgba(139, 92, 246, 0.15)',
+    accentHex: '#EF4444',
+    areaRgba: 'rgba(239,68,68, 0.15)',
     chipBorder: 'border-violet-300',
     chipBg: 'bg-violet-500/12',
-    bullCol: '#1E1638',
+    bullCol: '#2B0F14',
     bearCol: '#E11D48',
     shortDesc: 'High-Speed L1'
   },
@@ -190,7 +190,7 @@ const MARKET_VISUALS: Record<string, MarketVisualMeta> = {
     areaRgba: 'rgba(20, 184, 166, 0.13)',
     chipBorder: 'border-teal-300',
     chipBg: 'bg-violet-500/12',
-    bullCol: '#21173D',
+    bullCol: '#311016',
     bearCol: '#E11D48',
     shortDesc: 'Tokyo Session'
   },
@@ -228,7 +228,7 @@ const MARKET_VISUALS: Record<string, MarketVisualMeta> = {
     secondaryGlyph: '¥',
     badgeGradient: 'from-indigo-600 to-blue-700',
     secondaryBg: 'from-rose-500 to-pink-600',
-    accentHex: '#21173D',
+    accentHex: '#311016',
     areaRgba: 'rgba(44, 54, 88, 0.13)',
     chipBorder: 'border-teal-300',
     chipBg: 'bg-violet-500/12',
@@ -272,7 +272,7 @@ const MARKET_VISUALS: Record<string, MarketVisualMeta> = {
     areaRgba: 'rgba(28, 36, 62, 0.15)',
     chipBorder: 'border-cyan-300',
     chipBg: 'bg-violet-500/12',
-    bullCol: '#1E1638',
+    bullCol: '#2B0F14',
     bearCol: '#F43F5E',
     shortDesc: 'Nasdaq Tech 100'
   },
@@ -977,7 +977,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
           const priceToY = (p: number) => topPad + ((maxP - p) / rangeP) * plotH;
 
           // Subtle Dark Horizontal & Vertical Gridlines
-          ctx.strokeStyle = goldDark ? 'rgba(245, 158, 11, 0.11)' : 'rgba(168, 85, 247, 0.11)';
+          ctx.strokeStyle = goldDark ? 'rgba(245, 158, 11, 0.11)' : 'rgba(239,68,68, 0.11)';
           ctx.lineWidth = 1 * dpr;
           ctx.font = `600 ${9.5 * dpr}px ui-monospace, SFMono-Regular, Menlo, monospace`;
           ctx.fillStyle = goldDark ? '#D6C4A3' : '#9E99B8';
@@ -1001,7 +1001,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
             const vx = (plotW / 5) * i;
             ctx.beginPath();
             ctx.setLineDash([3 * dpr, 5 * dpr]);
-            ctx.strokeStyle = goldDark ? 'rgba(245, 158, 11, 0.065)' : 'rgba(168, 85, 247, 0.07)';
+            ctx.strokeStyle = goldDark ? 'rgba(245, 158, 11, 0.065)' : 'rgba(239,68,68, 0.07)';
             ctx.moveTo(vx, topPad);
             ctx.lineTo(vx, topPad + plotH);
             ctx.stroke();
@@ -1009,7 +1009,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
           }
 
           // Right Axis Divider
-          ctx.strokeStyle = goldDark ? 'rgba(245, 158, 11, 0.22)' : 'rgba(168, 85, 247, 0.22)';
+          ctx.strokeStyle = goldDark ? 'rgba(245, 158, 11, 0.22)' : 'rgba(239,68,68, 0.22)';
           ctx.beginPath();
           ctx.moveTo(plotW, 0);
           ctx.lineTo(plotW, h - bottomAxisH);
@@ -1246,7 +1246,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
           }
 
           if (endX >= 0 && endX <= plotW) {
-            ctx.strokeStyle = goldDark ? '#F59E0B' : '#A855F7';
+            ctx.strokeStyle = goldDark ? '#F59E0B' : '#EF4444';
             ctx.beginPath();
             ctx.moveTo(endX, topPad);
             ctx.lineTo(endX, topPad + plotH);
@@ -1275,7 +1275,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
               ctx.arc(liveCandleX, liveY, ringR, 0, Math.PI * 2);
               ctx.fillStyle = goldDark
                 ? `rgba(251, 191, 36, ${ringAlpha.toFixed(3)})`
-                : `rgba(168, 85, 247, ${ringAlpha.toFixed(3)})`;
+                : `rgba(239,68,68, ${ringAlpha.toFixed(3)})`;
               ctx.fill();
 
               ctx.beginPath();
@@ -1290,7 +1290,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
 
           const cdText = formatCountdownClock(secRemaining);
           if (beginX >= 22 * dpr && beginX <= plotW - 22 * dpr) {
-            ctx.fillStyle = goldDark ? 'rgba(217, 119, 6, 0.92)' : 'rgba(147, 51, 234, 0.92)';
+            ctx.fillStyle = goldDark ? 'rgba(217, 119, 6, 0.92)' : 'rgba(220,38,38, 0.92)';
             ctx.beginPath();
             ctx.roundRect(beginX - 20 * dpr, topPad + 6 * dpr, 40 * dpr, 16 * dpr, 6 * dpr);
             ctx.fill();
@@ -1386,7 +1386,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
               ctx.beginPath();
               ctx.roundRect(8 * dpr, topPad + 4 * dpr, hudW, 17 * dpr, 5 * dpr);
               ctx.fill();
-              ctx.strokeStyle = goldDark ? 'rgba(245, 158, 11, 0.35)' : 'rgba(168, 85, 247, 0.35)';
+              ctx.strokeStyle = goldDark ? 'rgba(245, 158, 11, 0.35)' : 'rgba(239,68,68, 0.35)';
               ctx.lineWidth = 0.8 * dpr;
               ctx.stroke();
               ctx.fillStyle = '#F8FAFC';
@@ -1436,7 +1436,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
             const rsiToY = (val: number) => pInnerTop + ((100 - Math.max(0, Math.min(100, val))) / 100) * pInnerH;
 
             // Pane Separator & Background Band (30-70 Zone)
-            ctx.strokeStyle = goldDark ? 'rgba(245, 158, 11, 0.2)' : 'rgba(168, 85, 247, 0.22)';
+            ctx.strokeStyle = goldDark ? 'rgba(245, 158, 11, 0.2)' : 'rgba(239,68,68, 0.22)';
             ctx.lineWidth = 1 * dpr;
             ctx.beginPath();
             ctx.moveTo(0, pTop);
@@ -1519,7 +1519,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
             const pInnerTop = pTop + 6 * dpr;
             const pInnerH = Math.max(24 * dpr, oscPaneH - 10 * dpr);
 
-            ctx.strokeStyle = goldDark ? 'rgba(245, 158, 11, 0.2)' : 'rgba(168, 85, 247, 0.22)';
+            ctx.strokeStyle = goldDark ? 'rgba(245, 158, 11, 0.2)' : 'rgba(239,68,68, 0.22)';
             ctx.lineWidth = 1 * dpr;
             ctx.beginPath();
             ctx.moveTo(0, pTop);
@@ -1616,7 +1616,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
           const safeEndX = Math.max(safeBeginX + (beginPillW + expPillW) / 2 + 6 * dpr, Math.min(plotW - expPillW / 2 - 4 * dpr, endX));
 
           if (beginX >= 10 * dpr && beginX <= plotW + 20 * dpr) {
-            ctx.fillStyle = goldDark ? 'rgba(180, 83, 9, 0.25)' : 'rgba(147, 51, 234, 0.25)';
+            ctx.fillStyle = goldDark ? 'rgba(180, 83, 9, 0.25)' : 'rgba(220,38,38, 0.25)';
             ctx.beginPath();
             ctx.roundRect(safeBeginX - beginPillW / 2, 3 * dpr, beginPillW, 12.5 * dpr, 4 * dpr);
             ctx.fill();
@@ -1624,7 +1624,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
             ctx.fillText('ENTRY', safeBeginX, 11.6 * dpr);
           }
           if (endX >= 20 * dpr && endX <= plotW + 20 * dpr) {
-            ctx.fillStyle = goldDark ? 'rgba(245, 158, 11, 0.25)' : 'rgba(192, 38, 211, 0.25)';
+            ctx.fillStyle = goldDark ? 'rgba(245, 158, 11, 0.25)' : 'rgba(225,29,72, 0.25)';
             ctx.beginPath();
             ctx.roundRect(safeEndX - expPillW / 2, 3 * dpr, expPillW, 12.5 * dpr, 4 * dpr);
             ctx.fill();
@@ -1636,7 +1636,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
           // Right-axis Current Price Pill (smoothly tracks smoothPrice)
           const clampedPillY = Math.max(topPad + 8 * dpr, Math.min(topPad + plotH - 8 * dpr, liveY));
           const tagH = 19 * dpr;
-          ctx.fillStyle = goldDark ? '#D97706' : '#9333EA';
+          ctx.fillStyle = goldDark ? '#D97706' : '#DC2626';
           ctx.beginPath();
           ctx.roundRect(plotW + 2 * dpr, clampedPillY - tagH / 2, axisRightW - 5 * dpr, tagH, 5 * dpr);
           ctx.fill();
@@ -1650,7 +1650,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
           // Bottom Time Axis Strip (Deep Obsidian)
           ctx.fillStyle = '#07060B';
           ctx.fillRect(0, h - bottomAxisH, w, bottomAxisH);
-          ctx.strokeStyle = goldDark ? 'rgba(245, 158, 11, 0.2)' : 'rgba(168, 85, 247, 0.2)';
+          ctx.strokeStyle = goldDark ? 'rgba(245, 158, 11, 0.2)' : 'rgba(239,68,68, 0.2)';
           ctx.beginPath();
           ctx.moveTo(0, h - bottomAxisH);
           ctx.lineTo(w, h - bottomAxisH);
@@ -1836,7 +1836,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                       isSelected
                         ? isGoldMode
                           ? 'bg-amber-500 text-white shadow-2xs'
-                          : 'bg-gradient-to-r from-[#C026D3] to-[#7C3AED] text-white shadow-[0_2px_10px_rgba(147,51,234,0.45)]'
+                          : 'bg-gradient-to-r from-[#E11D48] to-[#B91C1C] text-white shadow-[0_2px_10px_rgba(220,38,38,0.45)]'
                         : 'text-zinc-400 hover:text-white'
                     }`}
                   >
@@ -2021,7 +2021,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                     onClick={() => setSelectedCategory(cat)}
                     className={`px-3 py-1.5 rounded-lg text-[11px] font-bold flex-shrink-0 transition-colors ${
                       selectedCategory === cat
-                        ? 'bg-gradient-to-r from-[#C026D3] to-[#7C3AED] text-white shadow-[0_4px_12px_rgba(147,51,234,0.4)]'
+                        ? 'bg-gradient-to-r from-[#E11D48] to-[#B91C1C] text-white shadow-[0_4px_12px_rgba(220,38,38,0.4)]'
                         : 'bg-[#16161F] text-zinc-400 hover:bg-violet-500/18'
                     }`}
                   >
@@ -2111,7 +2111,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                       tradesPopover === t.id
                         ? isGoldMode
                           ? 'bg-amber-500 text-white'
-                          : 'bg-gradient-to-r from-[#C026D3] to-[#7C3AED] text-white'
+                          : 'bg-gradient-to-r from-[#E11D48] to-[#B91C1C] text-white'
                         : 'bg-[#16161F] text-zinc-400'
                     }`}
                   >
@@ -2280,7 +2280,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                   showCandleMenu
                     ? isGoldMode
                       ? 'bg-amber-500 text-white border-amber-500'
-                      : 'bg-gradient-to-r from-[#C026D3] to-[#7C3AED] text-white border-fuchsia-300/40 shadow-[0_2px_12px_rgba(147,51,234,0.45)]'
+                      : 'bg-gradient-to-r from-[#E11D48] to-[#B91C1C] text-white border-fuchsia-300/40 shadow-[0_2px_12px_rgba(220,38,38,0.45)]'
                     : isGoldMode
                     ? 'bg-[#0D0D12] border-amber-500/30 text-amber-400 hover:border-amber-400'
                     : 'bg-[#0D0D12] border-white/[0.09] text-zinc-300 hover:border-purple-400/70'
@@ -2306,7 +2306,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                   showChartStyleMenu
                     ? isGoldMode
                       ? 'bg-amber-500 text-white border-amber-500'
-                      : 'bg-gradient-to-r from-[#C026D3] to-[#7C3AED] text-white border-fuchsia-300/40 shadow-[0_2px_12px_rgba(147,51,234,0.45)]'
+                      : 'bg-gradient-to-r from-[#E11D48] to-[#B91C1C] text-white border-fuchsia-300/40 shadow-[0_2px_12px_rgba(220,38,38,0.45)]'
                     : isGoldMode
                     ? 'bg-[#0D0D12] border-amber-500/30 text-amber-400 hover:border-amber-400'
                     : 'bg-[#0D0D12] border-white/[0.09] text-zinc-300 hover:border-purple-400/70'
@@ -2332,7 +2332,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                   showIndicatorsMenu
                     ? isGoldMode
                       ? 'bg-amber-500 text-white border-amber-500'
-                      : 'bg-gradient-to-r from-[#C026D3] to-[#7C3AED] text-white border-fuchsia-300/40 shadow-[0_2px_12px_rgba(147,51,234,0.45)]'
+                      : 'bg-gradient-to-r from-[#E11D48] to-[#B91C1C] text-white border-fuchsia-300/40 shadow-[0_2px_12px_rgba(220,38,38,0.45)]'
                     : isGoldMode
                     ? 'bg-[#0D0D12] border-amber-500/30 text-amber-400 hover:border-amber-400'
                     : 'bg-[#0D0D12] border-white/[0.09] text-zinc-300 hover:border-purple-400/70'
@@ -2369,7 +2369,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                   tradesPopover !== 'none'
                     ? isGoldMode
                       ? 'bg-amber-500 text-white border-amber-500'
-                      : 'bg-gradient-to-r from-[#C026D3] to-[#7C3AED] text-white border-fuchsia-300/40'
+                      : 'bg-gradient-to-r from-[#E11D48] to-[#B91C1C] text-white border-fuchsia-300/40'
                     : isGoldMode
                     ? 'bg-[#0D0D12] border-amber-500/30 text-amber-400 hover:border-amber-400'
                     : 'bg-[#0D0D12] border-white/[0.09] text-zinc-300 hover:border-purple-400/70'
@@ -2394,7 +2394,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                   }}
                   className={`px-2 py-1 rounded-lg border text-xs font-black flex items-center gap-1 flex-shrink-0 transition-colors ${
                     showAssetPicker
-                      ? 'bg-gradient-to-r from-[#C026D3] to-[#7C3AED] text-white border-fuchsia-300/40'
+                      ? 'bg-gradient-to-r from-[#E11D48] to-[#B91C1C] text-white border-fuchsia-300/40'
                       : 'bg-violet-500/12 border-violet-500/28 text-violet-300 hover:border-purple-400/70'
                   }`}
                   aria-label="Open Markets"
@@ -2509,7 +2509,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                               enabled
                                 ? isGoldMode
                                   ? 'bg-amber-500 border-amber-500 text-white'
-                                  : 'bg-gradient-to-r from-[#C026D3] to-[#7C3AED] border-fuchsia-300/40 text-white'
+                                  : 'bg-gradient-to-r from-[#E11D48] to-[#B91C1C] border-fuchsia-300/40 text-white'
                                 : 'bg-[#0D0D12] border-white/[0.14] text-transparent'
                             }`}
                           >
@@ -2563,7 +2563,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                           chartStyleMode === st.id
                             ? isGoldMode
                               ? 'bg-amber-500 text-white shadow-xs'
-                              : 'bg-gradient-to-r from-[#C026D3] to-[#7C3AED] text-white shadow-xs'
+                              : 'bg-gradient-to-r from-[#E11D48] to-[#B91C1C] text-white shadow-xs'
                             : isGoldMode
                             ? 'bg-amber-500/15 text-amber-300 hover:bg-amber-500/25'
                             : 'bg-[#16161F] text-zinc-300 hover:bg-violet-500/18'
@@ -2610,7 +2610,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                           candleTimeframeSec === ci.sec
                             ? isGoldMode
                               ? 'bg-amber-500 text-white shadow-xs'
-                              : 'bg-gradient-to-r from-[#C026D3] to-[#7C3AED] text-white shadow-xs'
+                              : 'bg-gradient-to-r from-[#E11D48] to-[#B91C1C] text-white shadow-xs'
                             : isGoldMode
                             ? 'bg-amber-500/15 text-amber-300 hover:bg-amber-500/25'
                             : 'bg-[#16161F] text-zinc-300 hover:bg-violet-500/18'
@@ -3049,7 +3049,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                     timerModalTab === 'timer'
                       ? isGoldMode
                         ? 'bg-amber-500 text-white'
-                        : 'bg-gradient-to-r from-[#C026D3] to-[#7C3AED] text-white'
+                        : 'bg-gradient-to-r from-[#E11D48] to-[#B91C1C] text-white'
                       : 'text-zinc-400'
                   }`}
                 >
@@ -3091,7 +3091,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                         tradeDurationSec === tf.sec
                           ? isGoldMode
                             ? 'bg-amber-500 text-white shadow-xs'
-                            : 'bg-gradient-to-r from-[#C026D3] to-[#7C3AED] text-white shadow-xs'
+                            : 'bg-gradient-to-r from-[#E11D48] to-[#B91C1C] text-white shadow-xs'
                           : isGoldMode
                           ? 'bg-amber-500/12 border border-amber-500/30 text-amber-400'
                           : 'bg-[#111117] border border-white/[0.09] text-zinc-300'
@@ -3275,7 +3275,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                 >
                   <Minus className="w-4 h-4" />
                 </button>
-                <div className="flex-1 flex items-center bg-[#0D0D12] border-2 border-purple-500/70 rounded-xl px-3 h-11 shadow-[0_0_16px_rgba(147,51,234,0.22)]">
+                <div className="flex-1 flex items-center bg-[#0D0D12] border-2 border-purple-500/70 rounded-xl px-3 h-11 shadow-[0_0_16px_rgba(220,38,38,0.22)]">
                   <span className="font-mono font-black text-base text-violet-400 mr-1">{currencySymbol}</span>
                   <input
                     ref={amountInputRef}
@@ -3317,7 +3317,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                     }}
                     className={`py-1.5 rounded-lg text-[10.5px] font-black border tabular-nums ${
                       Number(customAmountStr) === amt
-                        ? 'bg-gradient-to-r from-[#C026D3] to-[#7C3AED] border-fuchsia-300/45 text-white shadow-[0_4px_12px_rgba(147,51,234,0.4)]'
+                        ? 'bg-gradient-to-r from-[#E11D48] to-[#B91C1C] border-fuchsia-300/45 text-white shadow-[0_4px_12px_rgba(220,38,38,0.4)]'
                         : 'bg-[#0D0D12] border-white/[0.09] text-zinc-300 hover:bg-white/[0.09]'
                     }`}
                   >
@@ -3359,7 +3359,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                       tradeDurationSec === sec
                         ? isGoldMode
                           ? 'bg-amber-500 border-amber-500 text-white'
-                          : 'bg-gradient-to-r from-[#C026D3] to-[#7C3AED] border-fuchsia-300/45 text-white shadow-[0_4px_12px_rgba(147,51,234,0.4)]'
+                          : 'bg-gradient-to-r from-[#E11D48] to-[#B91C1C] border-fuchsia-300/45 text-white shadow-[0_4px_12px_rgba(220,38,38,0.4)]'
                         : 'bg-[#111117] border-white/[0.09] text-zinc-300'
                     }`}
                   >
@@ -3441,7 +3441,7 @@ export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 
                 type="button"
                 disabled={isSwitchingCurrency}
                 onClick={handleConfirmCurrencySwitch}
-                className="py-2.5 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white text-xs font-black shadow-md disabled:opacity-50"
+                className="py-2.5 rounded-full bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white text-xs font-black shadow-md disabled:opacity-50"
               >
                 {isSwitchingCurrency ? 'Switching...' : 'Switch (৳5)'}
               </button>

@@ -472,7 +472,7 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
       <div className="px-3.5 pt-3.5 space-y-5">
         {/* Framed Obsidian Hero Carousel */}
         <div
-          className="relative rounded-2xl overflow-hidden bg-[#0A0911] border border-violet-500/25 shadow-[0_20px_44px_-18px_rgba(109,40,217,0.45)] select-none"
+          className="relative rounded-2xl overflow-hidden bg-[#0A0911] border border-violet-500/25 shadow-[0_20px_44px_-18px_rgba(153,27,27,0.45)] select-none"
           data-banner-active={currentBanner.id}
         >
           <div
@@ -508,7 +508,7 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                   onClick={() => setBannerIdx(i)}
                   className={`h-[3px] rounded-full transition-all ${
                     i === bannerIdx % allBanners.length
-                      ? 'w-7 bg-violet-400 shadow-[0_0_8px_rgba(167,139,250,0.85)]'
+                      ? 'w-7 bg-violet-400 shadow-[0_0_8px_rgba(248,113,113,0.85)]'
                       : 'w-2 bg-white/30 hover:bg-white/55'
                   }`}
                 />
@@ -719,7 +719,7 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                       {cat.sub}
                     </div>
                   </div>
-                  <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#C026D3] via-[#9333EA] to-[#6366F1] border border-fuchsia-300/45 text-white shadow-[0_0_16px_rgba(147,51,234,0.55)] group-hover:scale-110 flex items-center justify-center flex-shrink-0 transition-transform">
+                  <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#E11D48] via-[#DC2626] to-[#991B1B] border border-fuchsia-300/45 text-white shadow-[0_0_16px_rgba(220,38,38,0.55)] group-hover:scale-110 flex items-center justify-center flex-shrink-0 transition-transform">
                     <ChevronRight className="w-4 h-4 stroke-[2.5]" />
                   </span>
                 </div>
@@ -737,7 +737,7 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
           >
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_90%_50%,rgba(124,58,237,0.16),transparent_60%)]"
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_90%_50%,rgba(185,28,28,0.16),transparent_60%)]"
             />
             <div className="min-w-0 flex-1 relative z-10">
               <div className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#E5C88B] truncate mb-1">
@@ -783,7 +783,7 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                 <div
                   key={g.id}
                   onClick={() => handleCustomGameClick(g)}
-                  className="bg-[#0D0D12] rounded-xl p-2.5 border border-white/[0.08] cursor-pointer hover:border-violet-500/45 transition-colors active:scale-[0.98] flex flex-col gap-2"
+                  className="dw-glass-card classy-card-hover rounded-xl p-2.5 cursor-pointer active:scale-[0.98] flex flex-col gap-2"
                 >
                   <div className="relative h-24 rounded-lg bg-[#14141D] overflow-hidden flex items-center justify-center">
                     {g.imageUrl ? (
@@ -820,8 +820,8 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
       {/* Custom Game Embedded Frame Modal */}
       {activeCustomGame && (
         <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-3">
-          <div className="w-full max-w-md h-[85vh] bg-[#0D0D12] rounded-2xl overflow-hidden border border-white/[0.12] flex flex-col shadow-2xl">
-            <div className="bg-[#111118] border-b border-white/[0.08] px-4 py-3 text-white flex items-center justify-between">
+          <div className="w-full max-w-md h-[85vh] dw-glass-accent rounded-2xl overflow-hidden flex flex-col shadow-2xl">
+            <div className="bg-[#090811]/95 border-b border-white/[0.08] px-4 py-3 text-white flex items-center justify-between">
               <div className="font-bold text-sm truncate">{activeCustomGame.title}</div>
               <button
                 onClick={() => setActiveCustomGame(null)}
@@ -830,7 +830,7 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="flex-1 bg-[#050507]">
+            <div className="flex-1 bg-[#040407]">
               {activeCustomGame.url ? (
                 <iframe
                   src={activeCustomGame.url}

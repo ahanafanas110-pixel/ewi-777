@@ -872,7 +872,7 @@ export const AviatorPlane: React.FC = () => {
                       onClick={() => updateSlot(slotId, { betAmount: String(chip) })}
                       className={`min-h-[34px] rounded-xl text-[11px] font-black font-mono tabular-nums border transition-all active:scale-95 disabled:opacity-50 ${
                         Number(sl.betAmount) === chip
-                          ? 'bg-gradient-to-r from-[#13131C] to-[#1E1638] border-cyan-600 text-white'
+                          ? 'bg-gradient-to-r from-[#13131C] to-[#2B0F14] border-cyan-600 text-white'
                           : 'bg-[#111117] border-white/[0.09] text-zinc-300 hover:bg-white/[0.09]'
                       }`}
                     >
@@ -911,7 +911,7 @@ export const AviatorPlane: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleCashOut(slotId)}
-                    className="w-full min-h-[46px] py-2.5 rounded-xl bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-sm shadow-md active:scale-97 transition-all flex items-center justify-center gap-2"
+                    className="w-full min-h-[46px] py-2.5 rounded-xl bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white font-black text-sm shadow-md active:scale-97 transition-all flex items-center justify-center gap-2"
                   >
                     <span>CASH OUT #{slotId}</span>
                     <span

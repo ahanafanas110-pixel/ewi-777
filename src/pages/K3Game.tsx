@@ -663,7 +663,7 @@ export const K3Game: React.FC = () => {
                 setActiveTab('wallet');
                 window.location.hash = '#/wallet';
               }}
-              className="py-3 rounded-full bg-gradient-to-r from-[#13131C] to-[#21173D] text-white font-extrabold text-sm shadow-xs active:scale-98"
+              className="py-3 rounded-full bg-gradient-to-r from-[#13131C] to-[#311016] text-white font-extrabold text-sm shadow-xs active:scale-98"
             >
               Withdraw
             </button>
@@ -688,7 +688,7 @@ export const K3Game: React.FC = () => {
               onClick={() => setMode(m)}
               className={`py-2 px-1 rounded-xl text-xs font-black text-center transition-all ${
                 mode === m
-                  ? 'bg-gradient-to-r from-[#13131C] to-[#21173D] text-white shadow-xs'
+                  ? 'bg-gradient-to-r from-[#13131C] to-[#311016] text-white shadow-xs'
                   : 'text-zinc-400 hover:bg-violet-500/18'
               }`}
             >
@@ -802,7 +802,7 @@ export const K3Game: React.FC = () => {
                 onClick={() => setActiveBetTab(t.id)}
                 className={`py-2 rounded-xl text-xs font-extrabold transition-all ${
                   activeBetTab === t.id
-                    ? 'bg-gradient-to-r from-[#13131C] to-[#21173D] text-white shadow-xs'
+                    ? 'bg-gradient-to-r from-[#13131C] to-[#311016] text-white shadow-xs'
                     : 'text-zinc-400 hover:bg-white/[0.08] hover:text-zinc-200'
                 }`}
               >
@@ -896,7 +896,7 @@ export const K3Game: React.FC = () => {
                         }
                         className={`relative py-3 rounded-xl font-black text-sm tabular-nums transition-all active:scale-95 ${
                           active
-                            ? 'bg-gradient-to-b from-[#A855F7] to-[#7E22CE] text-white shadow-sm ring-2 ring-purple-300'
+                            ? 'bg-gradient-to-b from-[#EF4444] to-[#7E22CE] text-white shadow-sm ring-2 ring-purple-300'
                             : 'bg-violet-500/15 text-[#6B21A8] border border-violet-500/28 hover:bg-purple-100'
                         }`}
                       >
@@ -1003,7 +1003,7 @@ export const K3Game: React.FC = () => {
                         }
                         className={`py-3 rounded-xl font-black text-[13px] tabular-nums transition-all active:scale-95 ${
                           active
-                            ? 'bg-gradient-to-b from-[#A855F7] to-[#7E22CE] text-white shadow-sm ring-2 ring-purple-300'
+                            ? 'bg-gradient-to-b from-[#EF4444] to-[#7E22CE] text-white shadow-sm ring-2 ring-purple-300'
                             : 'bg-violet-500/15 text-[#6B21A8] border border-violet-500/28 hover:bg-purple-100'
                         }`}
                       >
@@ -1073,7 +1073,7 @@ export const K3Game: React.FC = () => {
                         }
                         className={`py-2.5 rounded-xl font-black text-sm tabular-nums transition-all active:scale-95 ${
                           active
-                            ? 'bg-gradient-to-b from-[#A855F7] to-[#7E22CE] text-white shadow-sm ring-2 ring-purple-300'
+                            ? 'bg-gradient-to-b from-[#EF4444] to-[#7E22CE] text-white shadow-sm ring-2 ring-purple-300'
                             : 'bg-violet-500/15 text-[#6B21A8] border border-violet-500/28 hover:bg-purple-100'
                         }`}
                       >
@@ -1139,7 +1139,7 @@ export const K3Game: React.FC = () => {
                         }
                         className={`py-2.5 rounded-xl font-black text-sm tabular-nums transition-all active:scale-95 ${
                           active
-                            ? 'bg-gradient-to-b from-[#A855F7] to-[#7E22CE] text-white shadow-sm ring-2 ring-purple-300'
+                            ? 'bg-gradient-to-b from-[#EF4444] to-[#7E22CE] text-white shadow-sm ring-2 ring-purple-300'
                             : 'bg-violet-500/15 text-[#6B21A8] border border-violet-500/28 hover:bg-purple-100'
                         }`}
                       >
@@ -1186,7 +1186,7 @@ export const K3Game: React.FC = () => {
                   type="button"
                   onClick={handleSubmitComboBet}
                   disabled={isLocked}
-                  className="px-4 py-2 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-xs shadow-sm active:scale-95 disabled:opacity-50"
+                  className="px-4 py-2 rounded-full bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white font-black text-xs shadow-sm active:scale-95 disabled:opacity-50"
                 >
                   Bet Now
                 </button>
@@ -1209,7 +1209,7 @@ export const K3Game: React.FC = () => {
                 onClick={() => setActiveRecordTab(t.id)}
                 className={`py-2 rounded-xl text-xs font-extrabold transition-all ${
                   activeRecordTab === t.id
-                    ? 'bg-gradient-to-r from-[#13131C] to-[#21173D] text-white shadow-xs'
+                    ? 'bg-gradient-to-r from-[#13131C] to-[#311016] text-white shadow-xs'
                     : 'bg-[#16161F] text-zinc-400'
                 }`}
               >
@@ -1222,7 +1222,7 @@ export const K3Game: React.FC = () => {
             <div className="space-y-3">
               <table className="w-full text-xs text-left">
                 <thead>
-                  <tr className="bg-gradient-to-r from-[#13131C] to-[#21173D] text-white">
+                  <tr className="bg-gradient-to-r from-[#13131C] to-[#311016] text-white">
                     <th className="py-2 px-2 rounded-l-xl font-bold">Period</th>
                     <th className="py-2 px-1 text-center font-bold">Sum</th>
                     <th className="py-2 px-2 rounded-r-xl text-right font-bold">Results</th>
@@ -1265,7 +1265,7 @@ export const K3Game: React.FC = () => {
                 <button
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                   disabled={page === totalPages}
-                  className="p-1.5 rounded-lg bg-gradient-to-r from-[#13131C] to-[#21173D] text-white disabled:opacity-40"
+                  className="p-1.5 rounded-lg bg-gradient-to-r from-[#13131C] to-[#311016] text-white disabled:opacity-40"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -1378,7 +1378,7 @@ export const K3Game: React.FC = () => {
           ? 'from-[#FFA852] to-[#FF9B3D]'
           : isSmallSlip
           ? 'from-[#6BA6FF] to-[#5694F8]'
-          : 'from-[#13131C] to-[#21173D]';
+          : 'from-[#13131C] to-[#311016]';
         return (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-xs">
           <div className="w-full max-w-md bg-[#0D0D12] border-t border-white/[0.09] rounded-t-3xl p-5 space-y-4 shadow-2xl animate-fade-in">
@@ -1504,7 +1504,7 @@ export const K3Game: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveRuleTip(null)}
-                className="w-full py-2 rounded-full bg-gradient-to-r from-[#13131C] to-[#21173D] text-white font-black text-xs"
+                className="w-full py-2 rounded-full bg-gradient-to-r from-[#13131C] to-[#311016] text-white font-black text-xs"
               >
                 Got it
               </button>
@@ -1530,7 +1530,7 @@ export const K3Game: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowRulesModal(false)}
-                className="w-full py-2.5 rounded-full bg-gradient-to-r from-[#13131C] to-[#21173D] text-white font-black text-xs"
+                className="w-full py-2.5 rounded-full bg-gradient-to-r from-[#13131C] to-[#311016] text-white font-black text-xs"
               >
                 Close
               </button>

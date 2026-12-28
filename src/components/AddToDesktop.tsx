@@ -31,7 +31,7 @@ export const AddToDesktop: React.FC = () => {
     <div className="flex justify-center my-4 px-4">
       <button
         onClick={handleClick}
-        className="w-full max-w-xs py-3 px-6 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-sm shadow-md hover:shadow-lg active:scale-98 transition-all flex items-center justify-center gap-2.5"
+        className="w-full max-w-xs py-3 px-6 rounded-full bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white font-black text-sm shadow-md hover:shadow-lg active:scale-98 transition-all flex items-center justify-center gap-2.5"
       >
         <div className="w-6 h-6 rounded-lg bg-white/20 flex items-center justify-center">
           {isInstalled ? (
@@ -91,7 +91,7 @@ export const AddToDesktopModal: React.FC = () => {
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs animate-fade-in">
       <div className="w-full max-w-md bg-[#0D0D12] text-zinc-100 rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl border border-violet-500/20 max-h-[92vh] flex flex-col">
         {/* Top Cyan Header with App Icon Preview */}
-        <div className="bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] p-5 text-white relative">
+        <div className="bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] p-5 text-white relative">
           <button
             onClick={() => setShowInstallModal(false)}
             aria-label="Close"
@@ -338,7 +338,7 @@ export const AddToDesktopModal: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowInstallModal(false)}
-            className="w-full py-3 rounded-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-xs shadow-md active:scale-98"
+            className="w-full py-3 rounded-full bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white font-black text-xs shadow-md active:scale-98"
           >
             Got It
           </button>

@@ -464,7 +464,7 @@ export const LiveChat: React.FC = () => {
               className="chat-bubble-in group w-full p-4 rounded-3xl bg-[#0D0D12] border border-violet-500/25 shadow-[0_6px_20px_rgba(44, 54, 88,0.06)] hover:border-teal-400 hover:shadow-[0_8px_24px_rgba(44, 54, 88,0.12)] active:scale-[0.99] transition-all flex items-center justify-between gap-3.5 text-left min-h-[76px]"
             >
               <div className="flex items-center gap-3.5 min-w-0">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#21173D] to-[#059669] text-white flex items-center justify-center flex-shrink-0 shadow-[0_6px_14px_rgba(44, 54, 88,0.28)]">
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#311016] to-[#059669] text-white flex items-center justify-center flex-shrink-0 shadow-[0_6px_14px_rgba(44, 54, 88,0.28)]">
                   <Users className="w-5.5 h-5.5 stroke-[2.3]" />
                 </div>
                 <div className="min-w-0">
@@ -682,7 +682,7 @@ export const LiveChat: React.FC = () => {
                     className={`max-w-[84%] sm:max-w-[78%] rounded-2xl px-3.5 py-2.5 text-xs font-semibold leading-relaxed space-y-2 transition-transform duration-150 ${
                       isUserSender
                         ? isMentor
-                          ? 'bg-gradient-to-br from-[#21173D] to-[#059669] text-white rounded-tr-sm shadow-[0_4px_12px_rgba(44, 54, 88,0.22)]'
+                          ? 'bg-gradient-to-br from-[#311016] to-[#059669] text-white rounded-tr-sm shadow-[0_4px_12px_rgba(44, 54, 88,0.22)]'
                           : 'bg-gradient-to-br from-[#13131C] to-[#2B3B6B] text-white rounded-tr-sm shadow-[0_4px_12px_rgba(28, 36, 62,0.22)]'
                         : 'bg-[#0D0D12] text-zinc-100 border border-white/[0.09] rounded-tl-sm shadow-[0_2px_8px_rgba(15,23,42,0.04)]'
                     }`}
@@ -813,7 +813,7 @@ export const LiveChat: React.FC = () => {
             aria-label="Send message"
             className={`min-w-[44px] min-h-[44px] rounded-2xl text-white flex items-center justify-center shadow-sm active:scale-95 flex-shrink-0 disabled:opacity-45 transition-all ${
               isMentor
-                ? 'bg-gradient-to-br from-[#21173D] to-[#059669]'
+                ? 'bg-gradient-to-br from-[#311016] to-[#059669]'
                 : 'bg-gradient-to-br from-[#13131C] to-[#2B3B6B]'
             }`}
           >

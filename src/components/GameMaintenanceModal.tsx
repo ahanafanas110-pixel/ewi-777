@@ -109,7 +109,7 @@ export const GameMaintenanceModal: React.FC<GameMaintenanceModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 min-h-[44px] px-4 py-2.5 rounded-2xl bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-xs shadow-sm flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all"
+              className="flex-1 min-h-[44px] px-4 py-2.5 rounded-2xl bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white font-black text-xs shadow-sm flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Back to Live Games</span>

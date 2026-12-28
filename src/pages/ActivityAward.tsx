@@ -143,7 +143,7 @@ export const ActivityAward: React.FC = () => {
             onClick={() => setTab('daily')}
             className={`px-5 py-2 rounded-xl text-xs font-black transition-all ${
               tab === 'daily'
-                ? 'bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white shadow-sm'
+                ? 'bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white shadow-sm'
                 : 'bg-[#0D0D12] text-zinc-400 border border-white/[0.09]'
             }`}
           >
@@ -153,7 +153,7 @@ export const ActivityAward: React.FC = () => {
             onClick={() => setTab('weekly')}
             className={`px-5 py-2 rounded-xl text-xs font-bold transition-all ${
               tab === 'weekly'
-                ? 'bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white shadow-sm'
+                ? 'bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white shadow-sm'
                 : 'bg-[#0D0D12] text-zinc-400 border border-white/[0.09]'
             }`}
           >
@@ -222,7 +222,7 @@ export const ActivityAward: React.FC = () => {
                     </div>
                     <div className="w-full h-1.5 rounded-full bg-violet-500/20 overflow-hidden">
                       <div
-                        className="h-full bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] rounded-full transition-all"
+                        className="h-full bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] rounded-full transition-all"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -245,7 +245,7 @@ export const ActivityAward: React.FC = () => {
                       claimed
                         ? 'bg-emerald-500/12 text-emerald-400 border border-emerald-500/30 cursor-not-allowed'
                         : completed
-                        ? 'bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white shadow-sm'
+                        ? 'bg-gradient-to-r from-[#13131C] via-[#2B0F14] to-[#311016] text-white shadow-sm'
                         : 'bg-[#0D0D12] border border-cyan-600 text-violet-400 hover:bg-violet-500/18'
                     }`}
                   >

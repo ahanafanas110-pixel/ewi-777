@@ -299,26 +299,27 @@ export const Salary: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#050507] text-zinc-100 pb-24">
+    <div className="min-h-screen dw-ambient-canvas text-white pb-24">
       {/* Top Navbar */}
-      <div className="sticky top-0 z-30 bg-[#0C0C11]/95 backdrop-blur-md border-b border-white/[0.09] px-4 py-3 flex items-center justify-between shadow-2xs">
+      <div className="sticky top-0 z-30 dw-hero-vault backdrop-blur-md px-4 py-3 flex items-center justify-between">
         <button
           type="button"
           onClick={() => goBack('promotion')}
-          className="relative z-20 p-2 -ml-1 rounded-full text-zinc-300 hover:bg-white/[0.09] active:scale-95 min-w-[44px] min-h-[44px] flex items-center justify-center transition-all cursor-pointer"
+          className="relative z-20 p-2 -ml-1 rounded-xl text-zinc-200 hover:bg-white/[0.08] hover:text-violet-300 active:scale-95 min-w-[44px] min-h-[44px] flex items-center justify-center transition-all cursor-pointer"
           aria-label="Back"
         >
           <ArrowLeft className="w-5 h-5 stroke-[2.5]" />
         </button>
-        <h1 className="text-base font-black tracking-tight text-zinc-100">
+        <h1 className="text-base font-bold font-display tracking-tight text-white">
           {getTranslation(language, 'threeLevelSalary')}
         </h1>
         <button
+          type="button"
           onClick={() => {
             setActiveTab('promotion');
             window.location.hash = '#/promotion';
           }}
-          className="text-[11px] font-black text-violet-400 bg-violet-500/12 px-3 py-2 rounded-lg border border-violet-500/28 hover:bg-violet-500/25 whitespace-nowrap"
+          className="text-[11px] font-bold text-violet-200 dw-btn-obsidian px-3 py-2 rounded-xl whitespace-nowrap"
         >
           {getTranslation(language, 'inviteTeam')}
         </button>
@@ -326,22 +327,22 @@ export const Salary: React.FC = () => {
 
       <div className="p-4 space-y-4">
         {/* Manual Apply Banner (No Auto-Collect) */}
-        <div className="bg-gradient-to-br from-[#08080C] via-[#101018] to-[#13131C] rounded-2xl p-4 text-white shadow-sm flex items-center justify-between gap-3">
+        <div className="dw-glass-accent rounded-2xl p-4 text-white flex items-center justify-between gap-3">
           <div>
-            <div className="text-[10px] font-black uppercase tracking-wider text-violet-300">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-violet-300">
               {getTranslation(language, 'threeLevelSalaryShort')} • APPLY ONLY
             </div>
-            <div className="text-xs font-extrabold mt-0.5">
+            <div className="text-xs font-bold mt-0.5 text-white">
               {alreadyAppliedToday || threeLevelAppliedToday
                 ? getTranslation(language, 'salaryApplied')
                 : getTranslation(language, 'min25DepositRequired')}
             </div>
           </div>
-          <div className="text-right flex-shrink-0 bg-white/10 px-3 py-1.5 rounded-xl border border-white/20">
-            <div className="text-[9px] uppercase font-bold text-zinc-300">
+          <div className="text-right flex-shrink-0 bg-[#090811]/80 px-3 py-1.5 rounded-xl border border-violet-400/25">
+            <div className="text-[9px] uppercase font-semibold text-zinc-400">
               {getTranslation(language, 'resetIn')}
             </div>
-            <div className="text-sm font-mono font-black tabular-nums">{midnightCountdown}</div>
+            <div className="text-sm font-mono font-bold dw-champagne-text tabular-nums">{midnightCountdown}</div>
           </div>
         </div>
 
@@ -352,19 +353,19 @@ export const Salary: React.FC = () => {
             setActiveTab('all-chart');
             window.location.hash = '#/all-chart';
           }}
-          className="w-full py-3.5 px-4 rounded-2xl bg-[#0D0D12] border border-white/[0.09] text-zinc-100 font-black text-xs uppercase tracking-wider shadow-xs hover:bg-white/[0.06] active:scale-98 transition-all flex items-center justify-between"
+          className="w-full py-3.5 px-4 rounded-2xl dw-glass-card text-white font-bold text-xs uppercase tracking-wider classy-card-hover flex items-center justify-between"
         >
           <span className="flex items-center gap-2">
-            <Award className="w-4 h-4 text-violet-400" />
+            <Award className="w-4 h-4 text-[#E5C88B]" />
             <span>{getTranslation(language, 'viewAllChart')}</span>
           </span>
-          <span className="px-2.5 py-1 rounded-lg bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white text-[10px] whitespace-nowrap">
+          <span className="px-2.5 py-1 rounded-lg dw-btn-primary text-white text-[10px] whitespace-nowrap">
             {getTranslation(language, 'allChartBtn')}
           </span>
         </button>
 
         {/* Dedicated 3 Level Salary Card */}
-        <div className="bg-[#0D0D12] rounded-2xl p-4 border border-violet-500/28 shadow-xs space-y-3">
+        <div className="dw-glass-card rounded-2xl p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-xl bg-violet-500/12 border border-violet-500/28 flex items-center justify-center text-violet-400">
@@ -433,12 +434,12 @@ export const Salary: React.FC = () => {
             type="button"
             onClick={handleApplyThreeLevelSalary}
             disabled={threeLevelAppliedToday || !hasMin25All || !hasPlacedBetToday}
-            className={`w-full py-3 rounded-xl font-black text-xs transition-all flex items-center justify-center gap-2 min-h-[44px] ${
+            className={`w-full py-3 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-2 min-h-[46px] ${
               threeLevelAppliedToday
-                ? 'bg-emerald-500/12 text-emerald-400 border border-emerald-500/30 cursor-not-allowed'
+                ? 'bg-emerald-500/12 text-emerald-300 border border-emerald-500/30 cursor-not-allowed'
                 : hasMin25All && hasPlacedBetToday
-                ? 'bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white shadow-sm hover:brightness-105 active:scale-98'
-                : 'bg-[#16161F] text-zinc-400 border border-white/[0.09] cursor-not-allowed'
+                ? 'dw-btn-primary text-white'
+                : 'bg-[#181622] text-zinc-500 border border-white/[0.08] cursor-not-allowed'
             }`}
           >
             {threeLevelAppliedToday ? (
@@ -461,9 +462,9 @@ export const Salary: React.FC = () => {
         </div>
 
         {/* Today's Progress Summary Card */}
-        <div className="bg-[#0D0D12] rounded-2xl p-4 border border-white/[0.09] shadow-xs space-y-3">
+        <div className="dw-glass-card rounded-2xl p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-black text-violet-400 tracking-wide">
+            <h2 className="text-sm font-bold font-display text-violet-300 tracking-wide">
               {getTranslation(language, 'todaysProgress')}
             </h2>
             <span className="text-[10px] font-bold text-zinc-400 bg-[#16161F] px-2 py-0.5 rounded-md tabular-nums">
@@ -524,12 +525,12 @@ export const Salary: React.FC = () => {
             type="button"
             onClick={handleApplyTierSalary}
             disabled={alreadyAppliedToday || !matchedFullTier}
-            className={`w-full mt-2 py-3 rounded-xl font-black text-xs transition-all flex items-center justify-center gap-1.5 min-h-[44px] ${
+            className={`w-full mt-2 py-3 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-1.5 min-h-[46px] ${
               alreadyAppliedToday
-                ? 'bg-emerald-500/12 text-emerald-400 border border-emerald-500/30 cursor-not-allowed'
+                ? 'bg-emerald-500/12 text-emerald-300 border border-emerald-500/30 cursor-not-allowed'
                 : matchedFullTier
-                ? 'bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white shadow-sm hover:brightness-105 active:scale-98'
-                : 'bg-[#16161F] text-slate-400 border border-white/[0.09] cursor-not-allowed'
+                ? 'dw-btn-primary text-white'
+                : 'bg-[#181622] text-zinc-500 border border-white/[0.08] cursor-not-allowed'
             }`}
           >
             {alreadyAppliedToday ? (
@@ -552,8 +553,8 @@ export const Salary: React.FC = () => {
         </div>
 
         {/* Agent Salary Tier Table */}
-        <div className="bg-[#0D0D12] rounded-2xl overflow-hidden border border-white/[0.09] shadow-xs">
-          <div className="bg-gradient-to-r from-[#08080C] via-[#101018] to-[#13131C] text-white grid grid-cols-2 text-center py-3 px-4 text-xs font-black tracking-wide uppercase">
+        <div className="dw-glass-card rounded-2xl overflow-hidden">
+          <div className="bg-gradient-to-r from-[#1A1230] via-[#261844] to-[#1A1230] border-b border-violet-400/25 text-white grid grid-cols-2 text-center py-3 px-4 text-xs font-bold tracking-wide uppercase">
             <div>{getTranslation(language, 'rechargeMemberCol')}</div>
             <div>{getTranslation(language, 'threeLevelSalaryCol')}</div>
           </div>
@@ -565,14 +566,14 @@ export const Salary: React.FC = () => {
                   key={row.members}
                   className={`grid grid-cols-2 text-center py-3 px-4 text-sm font-semibold transition-colors ${
                     reached
-                      ? 'bg-violet-500/12 text-violet-400'
+                      ? 'bg-violet-500/15 text-violet-200'
                       : index % 2 === 1
-                      ? 'bg-[#111117] text-zinc-300'
-                      : 'bg-[#0D0D12] text-zinc-300'
+                      ? 'bg-white/[0.02] text-zinc-300'
+                      : 'text-zinc-300'
                   }`}
                 >
                   <div>{row.members.toLocaleString()}</div>
-                  <div className="font-black text-zinc-100">৳{row.salary.toLocaleString()}</div>
+                  <div className="font-bold dw-champagne-text">৳{row.salary.toLocaleString()}</div>
                 </div>
               );
             })}
@@ -580,15 +581,15 @@ export const Salary: React.FC = () => {
         </div>
 
         {/* Terms and Conditions */}
-        <div className="bg-[#0D0D12] rounded-2xl p-4 border border-white/[0.09] shadow-xs space-y-3">
-          <h3 className="text-sm font-black text-violet-400 tracking-wide flex items-center gap-2">
+        <div className="dw-glass-card rounded-2xl p-4 space-y-3">
+          <h3 className="text-sm font-bold font-display text-violet-300 tracking-wide flex items-center gap-2">
             <Users className="w-4 h-4" />
             <span>{getTranslation(language, 'termsAndConditions')}</span>
           </h3>
           <div className="space-y-2.5">
             {SALARY_TERMS.map((term, idx) => (
               <div key={idx} className="flex items-start gap-2.5 text-xs text-zinc-400 leading-relaxed">
-                <span className="w-5 h-5 rounded-md bg-violet-500/12 border border-violet-500/28 text-violet-400 font-black text-[10px] flex items-center justify-center flex-shrink-0 mt-0.5 tabular-nums">
+                <span className="w-5 h-5 rounded-md bg-violet-500/15 border border-violet-400/30 text-violet-200 font-bold text-[10px] flex items-center justify-center flex-shrink-0 mt-0.5 tabular-nums">
                   {idx + 1}
                 </span>
                 <span>{term}</span>
@@ -598,8 +599,8 @@ export const Salary: React.FC = () => {
         </div>
 
         {/* Salary History */}
-        <div className="bg-[#0D0D12] rounded-2xl p-4 border border-white/[0.09] shadow-xs space-y-3">
-          <h3 className="text-sm font-black text-violet-400 tracking-wide flex items-center gap-2">
+        <div className="dw-glass-card rounded-2xl p-4 space-y-3">
+          <h3 className="text-sm font-bold font-display text-violet-300 tracking-wide flex items-center gap-2">
             <Clock className="w-4 h-4" />
             <span>{getTranslation(language, 'salaryHistory')}</span>
           </h3>

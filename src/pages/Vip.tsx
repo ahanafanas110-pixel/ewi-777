@@ -72,28 +72,32 @@ export const Vip: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#050507] text-zinc-100 pb-24">
+    <div className="min-h-screen dw-ambient-canvas text-white pb-24">
       {/* Header */}
-      <div className="bg-gradient-to-br from-[#08080C] via-[#101018] to-[#13131C] px-4 pt-3 pb-8 text-white rounded-b-[2rem] shadow-md">
-        <div className="flex items-center justify-between mb-4">
+      <div className="dw-hero-vault px-4 pt-3 pb-10 text-white rounded-b-2xl relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-12 right-4 w-44 h-44 rounded-full bg-fuchsia-500/20 blur-3xl"
+        />
+        <div className="relative z-10 flex items-center justify-between mb-4">
           <button
             type="button"
             onClick={() => goBack('account')}
             aria-label="Back"
-            className="relative z-20 p-2 -ml-1.5 min-w-[40px] min-h-[40px] rounded-full flex items-center justify-center text-white hover:bg-white/15 active:scale-95 transition-all cursor-pointer"
+            className="relative z-20 p-2 -ml-1.5 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-white hover:bg-white/[0.1] active:scale-95 transition-all cursor-pointer"
           >
             <ArrowLeft className="w-5 h-5 stroke-[2.5]" />
           </button>
-          <div className="flex items-center gap-1.5 font-black text-lg tracking-wide">
-            <Award className="w-5 h-5 text-violet-300" />
+          <div className="flex items-center gap-1.5 font-bold font-display text-lg tracking-wide">
+            <Award className="w-5 h-5 text-[#E5C88B]" />
             <span>{getTranslation(language, 'vipPrivilegeClub')}</span>
           </div>
-          <div className="w-6" />
+          <div className="w-10" />
         </div>
 
-        <div className="bg-[#0D0D12] rounded-2xl p-4 text-zinc-100 shadow-sm grid grid-cols-2 divide-x divide-white/[0.08] border border-white/[0.09]">
+        <div className="relative z-10 dw-glass-accent rounded-2xl p-4 text-white grid grid-cols-2 divide-x divide-white/[0.08]">
           <div className="text-center pr-2">
-            <div className="text-base font-black text-violet-400 tabular-nums">
+            <div className="text-lg font-bold font-display dw-champagne-text tabular-nums">
               ৳{userDeposited.toLocaleString()}
             </div>
             <div className="text-[11px] text-zinc-400 font-medium mt-0.5">
@@ -111,8 +115,8 @@ export const Vip: React.FC = () => {
               }
             />
             <div className="text-left">
-              <div className="text-base font-black text-zinc-100 leading-tight">
-                <span className="text-lg text-emerald-400 font-black">VIP {user.vipLevel}</span>
+              <div className="text-base font-bold font-display text-white leading-tight">
+                <span className="text-lg text-emerald-400">VIP {user.vipLevel}</span>
               </div>
               <div className="text-[11px] text-zinc-400 font-medium">
                 {getTranslation(language, 'currentRank')}
@@ -122,29 +126,30 @@ export const Vip: React.FC = () => {
         </div>
       </div>
 
-      <div className="px-4 -mt-4 space-y-4">
+      <div className="px-4 -mt-5 space-y-4 relative z-20">
         {/* Horizontal VIP 1 to 10 Selector */}
-        <div className="bg-[#0D0D12] rounded-2xl p-2.5 shadow-xs border border-white/[0.09]">
-          <div className="flex items-center justify-between text-xs font-bold text-zinc-400 mb-2 px-1">
+        <div className="dw-glass-card rounded-2xl p-2.5">
+          <div className="flex items-center justify-between text-xs font-semibold text-zinc-400 mb-2 px-1">
             <span>{getTranslation(language, 'selectVipTier')}</span>
-            <span className="text-[11px] text-violet-400 font-bold">
+            <span className="text-[11px] text-violet-300 font-semibold">
               {getTranslation(language, 'autoUnlockDeposit')}
             </span>
           </div>
-          <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+          <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-hide">
             {VIP_TIERS.map((tier) => {
               const tierUnlocked = user.vipLevel >= tier.level;
               const isSelected = selectedVipLevel === tier.level;
               return (
                 <button
                   key={tier.level}
+                  type="button"
                   onClick={() => setSelectedVipLevel(tier.level)}
-                  className={`flex-shrink-0 px-3 py-2 min-h-[44px] rounded-xl text-xs font-black transition-all flex items-center gap-1.5 whitespace-nowrap ${
+                  className={`flex-shrink-0 px-3 py-2 min-h-[44px] rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap ${
                     isSelected
-                      ? 'bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white shadow-sm'
+                      ? 'dw-btn-primary text-white'
                       : tierUnlocked
-                      ? 'bg-emerald-500/12 text-emerald-400 border border-emerald-500/30'
-                      : 'bg-[#111117] text-zinc-400 hover:bg-white/[0.09] border border-white/[0.09]'
+                      ? 'bg-emerald-500/12 text-emerald-300 border border-emerald-500/30'
+                      : 'bg-[#090811] text-zinc-400 hover:border-violet-400/40 border border-white/[0.08]'
                   }`}
                 >
                   <VipBadgeImg
@@ -166,10 +171,10 @@ export const Vip: React.FC = () => {
         </div>
 
         {/* Selected VIP Tier Card */}
-        <div className="bg-[#0D0D12] rounded-2xl p-5 shadow-xs border border-white/[0.09] space-y-4">
+        <div className="dw-glass-card rounded-2xl p-5 space-y-4">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3.5 min-w-0">
-              <div className="w-16 h-16 rounded-2xl bg-[#111117] border border-white/[0.06] flex items-center justify-center flex-shrink-0 p-1.5">
+              <div className="w-16 h-16 rounded-2xl bg-[#090811] border border-white/[0.08] flex items-center justify-center flex-shrink-0 p-1.5">
                 <VipBadgeImg
                   src={currentTier.badgeImage}
                   alt={`VIP ${currentTier.level} Emblem`}
@@ -181,13 +186,13 @@ export const Vip: React.FC = () => {
               </div>
               <div className="min-w-0 pr-2">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="font-black text-base text-zinc-100">{currentTier.title}</h3>
+                  <h3 className="font-bold font-display text-base text-white">{currentTier.title}</h3>
                   {isUnlocked ? (
-                    <span className="px-2 py-0.5 rounded-md bg-emerald-500/12 border border-emerald-500/30 text-emerald-400 font-black text-[10px] flex items-center gap-1">
+                    <span className="text-emerald-400 font-semibold text-[11px] flex items-center gap-1">
                       <Check className="w-3 h-3 stroke-[3]" /> {getTranslation(language, 'unlocked')}
                     </span>
                   ) : (
-                    <span className="px-2 py-0.5 rounded-md bg-[#16161F] border border-white/[0.09] text-zinc-400 font-bold text-[10px] flex items-center gap-1">
+                    <span className="text-zinc-400 font-medium text-[11px] flex items-center gap-1">
                       <Lock className="w-3 h-3" /> {getTranslation(language, 'locked')}
                     </span>
                   )}
@@ -198,17 +203,17 @@ export const Vip: React.FC = () => {
           </div>
 
           {/* Deposit Requirement Progress Bar */}
-          <div className="p-3.5 rounded-2xl bg-[#111117] border border-white/[0.09] space-y-2">
+          <div className="p-3.5 rounded-xl bg-[#090811] border border-white/[0.07] space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-bold text-zinc-300">Required Deposit to Unlock</span>
-              <span className="font-mono font-black text-violet-400 tabular-nums">
+              <span className="font-semibold text-zinc-300">Required Deposit to Unlock</span>
+              <span className="font-mono font-bold dw-champagne-text tabular-nums">
                 ৳{currentTier.requiredDeposit.toLocaleString()}
               </span>
             </div>
 
-            <div className="w-full bg-violet-500/20 h-2.5 rounded-full overflow-hidden">
+            <div className="w-full bg-white/[0.08] h-2 rounded-full overflow-hidden">
               <div
-                className="bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] h-full rounded-full transition-all"
+                className="bg-gradient-to-r from-[#E11D48] via-[#DC2626] to-[#991B1B] h-full rounded-full transition-all"
                 style={{ width: `${depositProgress}%` }}
               />
             </div>
@@ -216,19 +221,20 @@ export const Vip: React.FC = () => {
             <div className="flex justify-between items-center text-[11px] text-zinc-400 tabular-nums">
               <span>Deposited: ৳{userDeposited.toLocaleString()}</span>
               {isUnlocked ? (
-                <span className="text-emerald-400 font-bold">Auto-Unlocked!</span>
+                <span className="text-emerald-400 font-semibold">Auto-Unlocked!</span>
               ) : (
-                <span className="text-violet-400 font-bold">Need ৳{depositNeeded.toLocaleString()} more</span>
+                <span className="text-violet-300 font-semibold">Need ৳{depositNeeded.toLocaleString()} more</span>
               )}
             </div>
 
             {!isUnlocked && (
               <button
+                type="button"
                 onClick={() => {
                   setActiveTab('deposit');
                   window.location.hash = '#/deposit';
                 }}
-                className="w-full mt-2 py-2.5 rounded-xl bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white font-black text-xs shadow-xs flex items-center justify-center gap-1.5 active:scale-95"
+                className="w-full mt-2 py-2.5 min-h-[44px] rounded-xl dw-btn-primary text-white font-bold text-xs flex items-center justify-center gap-1.5"
               >
                 <DepositPastelIcon size={18} />
                 <span>Deposit ৳{depositNeeded.toLocaleString()} to Auto-Unlock VIP{currentTier.level}</span>
@@ -244,19 +250,19 @@ export const Vip: React.FC = () => {
             </h4>
 
             {/* Level-Up Cash Reward Card */}
-            <div className="p-3.5 rounded-2xl bg-violet-500/15 border border-violet-500/28 flex items-center justify-between gap-2">
+            <div className="p-3.5 rounded-xl dw-glass-accent flex items-center justify-between gap-2">
               <div className="flex items-center gap-3 min-w-0">
                 <img
                   src={vipLevelUpGift}
                   alt="Level-Up Gift"
-                  className="w-16 h-16 rounded-2xl object-cover border border-violet-500/28 shadow-xs flex-shrink-0 bg-[#0D0D12]"
+                  className="w-16 h-16 rounded-xl object-cover border border-violet-400/25 flex-shrink-0 bg-[#090811]"
                 />
                 <div className="min-w-0">
-                  <div className="font-black text-xs text-zinc-100 flex items-center gap-1.5">
-                    <Coins className="w-4 h-4 text-violet-400 flex-shrink-0" />
+                  <div className="font-bold text-xs text-white flex items-center gap-1.5">
+                    <Coins className="w-4 h-4 text-[#E5C88B] flex-shrink-0" />
                     <span>Level-Up Cash Reward</span>
                   </div>
-                  <div className="text-base font-black text-violet-400 mt-0.5 font-mono tabular-nums">
+                  <div className="text-base font-bold dw-champagne-text mt-0.5 font-mono tabular-nums">
                     ৳{currentTier.levelUpBonus.toLocaleString()}
                   </div>
                   <div className="text-[10px] text-zinc-400">
@@ -266,14 +272,15 @@ export const Vip: React.FC = () => {
               </div>
 
               <button
+                type="button"
                 onClick={() => handleClaim('levelUp', currentTier.levelUpBonus)}
                 disabled={!isUnlocked || isLevelUpClaimed}
-                className={`px-3.5 py-2 rounded-xl font-black text-[11px] shadow-xs transition-all flex-shrink-0 ${
+                className={`px-3.5 py-2 rounded-xl font-bold text-[11px] transition-all flex-shrink-0 ${
                   isLevelUpClaimed
-                    ? 'bg-emerald-500/20 text-emerald-400'
+                    ? 'bg-emerald-500/20 text-emerald-300'
                     : isUnlocked
-                    ? 'bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white active:scale-95'
-                    : 'bg-[#16161F] text-slate-400 cursor-not-allowed'
+                    ? 'dw-btn-primary text-white'
+                    : 'bg-[#181622] border border-white/[0.08] text-zinc-500 cursor-not-allowed'
                 }`}
               >
                 {isLevelUpClaimed
@@ -286,7 +293,7 @@ export const Vip: React.FC = () => {
 
             {/* Monthly VIP Salary Card */}
             {currentTier.level >= 2 && (
-              <div className="p-3.5 rounded-2xl bg-violet-500/15 border border-violet-500/28 flex items-center justify-between gap-2">
+              <div className="p-3.5 rounded-xl dw-glass-accent flex items-center justify-between gap-2">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="w-16 h-12 rounded-xl overflow-hidden flex-shrink-0 select-none">
                     <img
@@ -297,11 +304,11 @@ export const Vip: React.FC = () => {
                     />
                   </div>
                   <div className="min-w-0">
-                    <div className="font-black text-xs text-zinc-100 flex items-center gap-1.5">
-                      <Gift className="w-4 h-4 text-violet-400 flex-shrink-0" />
+                    <div className="font-bold text-xs text-white flex items-center gap-1.5">
+                      <Gift className="w-4 h-4 text-[#E5C88B] flex-shrink-0" />
                       <span>Monthly VIP Salary</span>
                     </div>
-                    <div className="text-base font-black text-violet-400 mt-0.5 font-mono tabular-nums">
+                    <div className="text-base font-bold dw-champagne-text mt-0.5 font-mono tabular-nums">
                       {currentTier.monthlyBonus === 0 ? '৳00' : `৳${currentTier.monthlyBonus.toLocaleString()}`}
                     </div>
                     <div className="text-[10px] text-zinc-400">
@@ -313,19 +320,20 @@ export const Vip: React.FC = () => {
                 </div>
 
                 {currentTier.monthlyBonus === 0 ? (
-                  <span className="px-3.5 py-2 rounded-xl bg-[#16161F] text-zinc-400 font-black text-xs flex-shrink-0">
+                  <span className="px-3.5 py-2 rounded-xl bg-[#181622] text-zinc-400 font-bold text-xs flex-shrink-0">
                     ৳00
                   </span>
                 ) : (
                   <button
+                    type="button"
                     onClick={() => handleClaim('monthly', currentTier.monthlyBonus)}
                     disabled={!isUnlocked || isMonthlyCreditedForCycle}
-                    className={`px-3.5 py-2 rounded-xl font-black text-[11px] shadow-xs transition-all flex-shrink-0 ${
+                    className={`px-3.5 py-2 rounded-xl font-bold text-[11px] transition-all flex-shrink-0 ${
                       isMonthlyCreditedForCycle
-                        ? 'bg-emerald-500/20 text-emerald-400'
+                        ? 'bg-emerald-500/20 text-emerald-300'
                         : isUnlocked
-                        ? 'bg-gradient-to-r from-[#13131C] via-[#1E1638] to-[#21173D] text-white active:scale-95'
-                        : 'bg-[#16161F] text-slate-400 cursor-not-allowed'
+                        ? 'dw-btn-primary text-white'
+                        : 'bg-[#181622] border border-white/[0.08] text-zinc-500 cursor-not-allowed'
                     }`}
                   >
                     {isMonthlyCreditedForCycle
@@ -340,22 +348,22 @@ export const Vip: React.FC = () => {
 
             {/* Safe Vault & Game Rebate perks */}
             <div className="grid grid-cols-2 gap-2 pt-1 text-xs">
-              <div className="p-3 rounded-2xl bg-[#111117] border border-white/[0.09] space-y-1">
-                <div className="text-zinc-400 font-bold flex items-center gap-1">
-                  <Shield className="w-3.5 h-3.5 text-violet-400" />
+              <div className="p-3 rounded-xl bg-[#090811] border border-white/[0.07] space-y-1">
+                <div className="text-zinc-400 font-semibold flex items-center gap-1">
+                  <Shield className="w-3.5 h-3.5 text-violet-300" />
                   <span>Safe Vault Daily Interest</span>
                 </div>
-                <div className="text-sm font-black text-zinc-100 font-mono">
+                <div className="text-sm font-bold text-white font-mono">
                   {currentTier.safeInterest} / day
                 </div>
               </div>
 
-              <div className="p-3 rounded-2xl bg-[#111117] border border-white/[0.09] space-y-1">
-                <div className="text-zinc-400 font-bold flex items-center gap-1">
+              <div className="p-3 rounded-xl bg-[#090811] border border-white/[0.07] space-y-1">
+                <div className="text-zinc-400 font-semibold flex items-center gap-1">
                   <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
                   <span>Game Betting Rebate</span>
                 </div>
-                <div className="text-sm font-black text-zinc-100 font-mono">
+                <div className="text-sm font-bold text-white font-mono">
                   {currentTier.rebateRate} daily
                 </div>
               </div>
@@ -364,16 +372,16 @@ export const Vip: React.FC = () => {
         </div>
 
         {/* Complete VIP Level Rules Breakdown */}
-        <div className="bg-[#0D0D12] rounded-2xl p-5 shadow-xs border border-white/[0.09] space-y-3">
-          <h3 className="font-black text-xs text-zinc-100 flex items-center gap-1.5">
-            <Award className="w-4 h-4 text-violet-400" />
+        <div className="dw-glass-card rounded-2xl p-5 space-y-3">
+          <h3 className="font-bold font-display text-xs text-white flex items-center gap-1.5">
+            <Award className="w-4 h-4 text-[#E5C88B]" />
             <span>VIP Level Unlock Tiers &amp; Auto-Credit Rules</span>
           </h3>
 
           <div className="overflow-x-auto">
             <table className="w-full text-[11px] text-left">
               <thead>
-                <tr className="text-zinc-400 border-b border-white/[0.09]">
+                <tr className="text-zinc-400 border-b border-white/[0.08]">
                   <th className="pb-2 font-semibold">Rank</th>
                   <th className="pb-2 font-semibold">Deposit Needed</th>
                   <th className="pb-2 font-semibold">Level Bonus</th>
@@ -385,7 +393,7 @@ export const Vip: React.FC = () => {
                   <tr
                     key={t.level}
                     onClick={() => setSelectedVipLevel(t.level)}
-                    className={`cursor-pointer ${selectedVipLevel === t.level ? 'bg-violet-500/12 font-bold' : ''}`}
+                    className={`cursor-pointer transition-colors ${selectedVipLevel === t.level ? 'bg-violet-500/15 font-bold' : 'hover:bg-white/[0.03]'}`}
                   >
                     <td className="py-2 text-zinc-100 font-black">
                       <div className="flex items-center gap-1.5">
