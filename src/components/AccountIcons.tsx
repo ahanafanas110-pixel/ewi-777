@@ -454,3 +454,101 @@ export const ExtraFirstDepositModal: React.FC = () => {
     </div>
   );
 };
+
+/* ---------- Service Center 6-Icon Duotone Set (Crimson-Coral & Soft Rose) ---------- */
+
+export const ServiceSettingsIcon: React.FC<{ size?: number }> = ({ size = 34 }) => (
+  <svg width={size} height={size} viewBox="0 0 40 40" fill="none" aria-hidden="true">
+    <path
+      d="M17.2 5.4c.4-1.2 1.4-1.9 2.8-1.9s2.4.7 2.8 1.9l.5 1.8c.8.2 1.6.5 2.3.9l1.6-.9c1.1-.6 2.4-.4 3.3.5l.2.2c.9.9 1.1 2.2.5 3.3l-.9 1.6c.4.7.7 1.5.9 2.3l1.8.5c1.2.4 1.9 1.4 1.9 2.8s-.7 2.4-1.9 2.8l-1.8.5c-.2.8-.5 1.6-.9 2.3l.9 1.6c.6 1.1.4 2.4-.5 3.3l-.2.2c-.9.9-2.2 1.1-3.3.5l-1.6-.9c-.7.4-1.5.7-2.3.9l-.5 1.8c-.4 1.2-1.4 1.9-2.8 1.9s-2.4-.7-2.8-1.9l-.5-1.8c-.8-.2-1.6-.5-2.3-.9l-1.6.9c-1.1.6-2.4.4-3.3-.5l-.2-.2c-.9-.9-1.1-2.2-.5-3.3l.9-1.6c-.4-.7-.7-1.5-.9-2.3l-1.8-.5C5.7 21 5 20 5 18.6s.7-2.4 1.9-2.8l1.8-.5c.2-.8.5-1.6.9-2.3l-.9-1.6c-.6-1.1-.4-2.4.5-3.3l.2-.2c.9-.9 2.2-1.1 3.3-.5l1.6.9c.7-.4 1.5-.7 2.3-.9l.6-1.8Z"
+      fill="#FDB8BB"
+    />
+    <circle cx="20" cy="18.6" r="4.8" fill="#FF5A5F" />
+  </svg>
+);
+
+export const ServiceFeedbackIcon: React.FC<{ size?: number }> = ({ size = 34 }) => (
+  <svg width={size} height={size} viewBox="0 0 40 40" fill="none" aria-hidden="true">
+    <rect x="8.5" y="7.5" width="23" height="27.5" rx="6" fill="#FDB8BB" />
+    <rect x="14" y="4.5" width="12" height="6.2" rx="3.1" fill="#FF5A5F" />
+    <rect x="13.5" y="16.5" width="13" height="2.6" rx="1.3" fill="#FF5A5F" />
+    <rect x="13.5" y="23.2" width="8.5" height="2.6" rx="1.3" fill="#FF5A5F" />
+  </svg>
+);
+
+export const ServiceAnnouncementIcon: React.FC<{ size?: number }> = ({ size = 34 }) => (
+  <svg width={size} height={size} viewBox="0 0 40 40" fill="none" aria-hidden="true">
+    <path
+      d="M11.5 23h4.2v9.5a2.1 2.1 0 0 1-4.2 0V23Z"
+      fill="#FF5A5F"
+    />
+    <path
+      d="M8.5 13.5a2.5 2.5 0 0 1 2.5-2.5h5.5l11.2-3.4a2.2 2.2 0 0 1 2.8 2.1v17.6a2.2 2.2 0 0 1-2.8 2.1L16.5 26H11a2.5 2.5 0 0 1-2.5-2.5v-10Z"
+      fill="#FDB8BB"
+    />
+    <path
+      d="M30.5 14.3a4.3 4.3 0 0 1 0 8.4v-8.4Z"
+      fill="#FF5A5F"
+    />
+    <rect x="14.5" y="11" width="2.2" height="15" fill="#FF5A5F" fillOpacity="0.28" />
+  </svg>
+);
+
+export const ServiceCustomerIcon: React.FC<{ size?: number }> = ({ size = 34 }) => (
+  <svg width={size} height={size} viewBox="0 0 40 40" fill="none" aria-hidden="true">
+    <path
+      d="M20 5.5c-8 0-14.5 6.3-14.5 14 0 3.7 1.5 7 3.9 9.5l-2.6 5.2 6.8-1.9c1.9.8 4.1 1.2 6.4 1.2 8 0 14.5-6.3 14.5-14s-6.5-14-14.5-14Z"
+      fill="#FF5A5F"
+    />
+    <path
+      d="M20 10.2c-5.4 0-9.6 4.1-9.6 9.3 0 5.1 4.2 9.2 9.6 9.2s9.6-4.1 9.6-9.2c0-2.1-.7-4-2-5.6-.9 1.6-2.4 2.5-3.8 2.5-1.1 0-1.9-.6-2.1-1.6-.2-1 .1-2.4.7-4.4a10.5 10.5 0 0 0-2.4-.2Z"
+      fill="#FDB8BB"
+    />
+    <rect x="16.2" y="18.2" width="2.5" height="5.2" rx="1.25" fill="#FF5A5F" />
+    <rect x="21.4" y="18.2" width="2.5" height="5.2" rx="1.25" fill="#FF5A5F" />
+  </svg>
+);
+
+export const ServiceGuideIcon: React.FC<{ size?: number }> = ({ size = 34 }) => (
+  <svg width={size} height={size} viewBox="0 0 40 40" fill="none" aria-hidden="true">
+    <path
+      d="M6.2 10.5c0-1.7 1.4-2.9 3.1-2.6L19.4 10v22.2l-10.3-2.1a3.2 3.2 0 0 1-2.9-3.1V10.5Z"
+      fill="#FDB8BB"
+    />
+    <path
+      d="M33.8 10.5c0-1.7-1.4-2.9-3.1-2.6L20.6 10v22.2l10.3-2.1a3.2 3.2 0 0 0 2.9-3.1V10.5Z"
+      fill="#FDB8BB"
+      fillOpacity="0.88"
+    />
+    <rect x="19.3" y="10" width="1.4" height="22.2" fill="#FF5A5F" fillOpacity="0.45" />
+    <rect x="10.2" y="14.5" width="5.8" height="2.3" rx="1.15" transform="rotate(10 10.2 14.5)" fill="#FF5A5F" />
+    <rect x="10.2" y="20" width="4.4" height="2.3" rx="1.15" transform="rotate(10 10.2 20)" fill="#FF5A5F" />
+  </svg>
+);
+
+export const ServiceAboutIcon: React.FC<{ size?: number }> = ({ size = 34 }) => (
+  <svg width={size} height={size} viewBox="0 0 40 40" fill="none" aria-hidden="true">
+    <path
+      d="M20 5.5 7.5 12.6l12.5 7.1 12.5-7.1L20 5.5Z"
+      fill="#FF5A5F"
+      stroke="#FF5A5F"
+      strokeWidth="2.4"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M7.5 15.6v11.6L18.4 33.4V21.7L7.5 15.6Z"
+      fill="#FDB8BB"
+      stroke="#FDB8BB"
+      strokeWidth="1.6"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M32.5 15.6v11.6L21.6 33.4V21.7l10.9-6.1Z"
+      fill="#F79FA4"
+      stroke="#F79FA4"
+      strokeWidth="1.6"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+

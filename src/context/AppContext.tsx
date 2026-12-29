@@ -629,7 +629,7 @@ export const DEFAULT_GAMES: GameItem[] = [
     title: 'Mines 777',
     imageUrl: '/assets/aistudio/image_9134a507.png',
     category: 'Slots',
-    badge: 'NEW',
+    badge: '',
     price: '24X+',
     sortOrder: 7,
     active: true,

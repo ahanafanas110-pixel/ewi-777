@@ -33,7 +33,6 @@ const DEPOSIT_GATED_GAME_TABS = new Set([
   'ludo',
   'slots',
   'casino',
-  'sports',
   'gold-market',
   'binary',
   'binary-market'
@@ -124,7 +123,6 @@ const CasinoLobby = lazyWithRetry(() => import('./pages/CasinoLobby').then((m) =
 const SlotsLobby = lazyWithRetry(() => import('./pages/SlotsLobby').then((m) => ({ default: m.SlotsLobby })));
 const LudoGame = lazyWithRetry(() => import('./pages/LudoGame').then((m) => ({ default: m.LudoGame })));
 const MentorPanel = lazyWithRetry(() => import('./pages/MentorPanel').then((m) => ({ default: m.MentorPanel })));
-const SportsBetting = lazyWithRetry(() => import('./pages/SportsBetting').then((m) => ({ default: m.SportsBetting })));
 const PrivacyAndRisk = lazyWithRetry(() => import('./pages/PrivacyAndRisk').then((m) => ({ default: m.PrivacyAndRisk })));
 import { ExtraFirstDepositModal } from './components/AccountIcons';
 import { WinGoResultPopupModal } from './components/WinGoAssets';
@@ -210,6 +208,13 @@ const MainApp: React.FC = () => {
       setActiveTab('home', '#/');
     }
   }, [activeTab, user, depositRequests, setActiveTab]);
+
+  // Redirect legacy #/sports route directly to #/ludo
+  useEffect(() => {
+    if (activeTab === 'sports') {
+      setActiveTab('ludo', '#/ludo');
+    }
+  }, [activeTab, setActiveTab]);
 
   // Detect returned/rejected withdrawals once per order and display WithdrawalReturnedModal
   useEffect(() => {
@@ -518,9 +523,8 @@ const MainApp: React.FC = () => {
       case 'mentor':
         return <MentorPanel />;
       case 'ludo':
-        return <LudoGame />;
       case 'sports':
-        return <SportsBetting />;
+        return <LudoGame />;
       case 'gold-market':
         return <BinaryMarket initialMarketMode="gold" />;
       case 'binary':

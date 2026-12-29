@@ -52,8 +52,7 @@ const GAME_TYPE_OPTIONS: Record<HistoryCategory, Array<{ value: string; label: s
     { value: 'plane', label: 'Plane' },
     { value: 'coinflip', label: 'Coin Flip' },
     { value: 'roulette', label: 'Roulette' },
-    { value: 'ludo', label: 'Ludo' },
-    { value: 'sports', label: 'Sports' }
+    { value: 'ludo', label: 'Ludo' }
   ],
   TRADING: [
     { value: 'all', label: 'All Trading' },

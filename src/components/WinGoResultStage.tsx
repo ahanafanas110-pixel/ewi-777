@@ -1,5 +1,4 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { Sparkles } from 'lucide-react';
 import { WinGoBall } from './WinGoAssets';
 
 interface WinGoHistoryLite {
@@ -210,12 +209,6 @@ export const WinGoResultStage: React.FC<WinGoResultStageProps> = ({
               <span className="text-[9.5px] font-bold uppercase tracking-[0.14em] text-zinc-400 truncate">
                 {isRolling ? 'Drawing' : label}
               </span>
-              {justLanded && (
-                <span className="inline-flex items-center gap-0.5 px-1 py-[1px] rounded bg-amber-400/20 border border-amber-300/40 text-[8.5px] font-black text-amber-200 uppercase tracking-wider animate-settle-digit">
-                  <Sparkles className="w-2 h-2" />
-                  <span>New</span>
-                </span>
-              )}
             </div>
 
             <div className="flex items-center gap-1.5 flex-wrap">

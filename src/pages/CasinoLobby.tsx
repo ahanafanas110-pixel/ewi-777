@@ -123,9 +123,6 @@ export const CasinoLobby: React.FC = () => {
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <span className="font-black text-base text-white font-['Outfit']">DESHI LUDO</span>
-                    <span className="text-[9px] font-black uppercase text-emerald-400">
-                      NEW
-                    </span>
                     <span className="text-[9px] font-black uppercase text-violet-300">
                       2P / 4P
                     </span>

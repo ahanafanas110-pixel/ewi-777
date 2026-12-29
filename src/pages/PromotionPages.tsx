@@ -878,11 +878,11 @@ const REBATE_CATEGORIES = [
   },
   {
     id: 'trading',
-    label: 'Trading & Sports',
+    label: 'Trading & Ludo',
     rows: [
-      { level: 'Level 1 (Direct)', rate: '0.55%', note: 'Binary, Gold, Ludo & Sports bets' },
-      { level: 'Level 2 (Team)', rate: '0.15%', note: 'L2 trading & sports stakes' },
-      { level: 'Level 3 (Extended)', rate: '0.05%', note: 'L3 trading & sports stakes' }
+      { level: 'Level 1 (Direct)', rate: '0.55%', note: 'Binary, Gold & Ludo stakes' },
+      { level: 'Level 2 (Team)', rate: '0.15%', note: 'L2 trading & ludo stakes' },
+      { level: 'Level 3 (Extended)', rate: '0.05%', note: 'L3 trading & ludo stakes' }
     ]
   }
 ];
