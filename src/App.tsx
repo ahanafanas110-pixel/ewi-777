@@ -35,7 +35,8 @@ const DEPOSIT_GATED_GAME_TABS = new Set([
   'casino',
   'gold-market',
   'binary',
-  'binary-market'
+  'binary-market',
+  'trade'
 ]);
 
 const CHUNK_ERR_RE =
@@ -529,6 +530,7 @@ const MainApp: React.FC = () => {
         return <BinaryMarket initialMarketMode="gold" />;
       case 'binary':
       case 'binary-market':
+      case 'trade':
         return <BinaryMarket initialMarketMode="binary" />;
       case 'aviator':
       case 'aviator-plane':

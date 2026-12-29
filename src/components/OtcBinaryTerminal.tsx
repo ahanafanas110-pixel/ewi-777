@@ -1,0 +1,1837 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowUp,
+  ArrowDown,
+  Briefcase,
+  ChevronDown,
+  Clock,
+  GraduationCap,
+  Minus,
+  Plus,
+  RefreshCw,
+  Search,
+  Star,
+  TrendingDown,
+  TrendingUp,
+  Volume2,
+  VolumeX,
+  Wallet,
+  X,
+  ZoomIn,
+  ZoomOut,
+  RotateCcw,
+  CheckCircle2,
+  XCircle,
+  Droplets
+} from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import {
+  OTC_CATEGORIES,
+  OTC_MARKET_MAP,
+  OTC_MARKETS,
+  OtcCategory,
+  OtcMarketItem,
+  formatOtcClock,
+  formatOtcPrice,
+  getOtcCandles,
+  getOtcLivePrice
+} from '../constants/otcMarkets';
+
+interface OtcBinaryTerminalProps {
+  onBack?: () => void;
+}
+
+type AccountMode = 'LIVE' | 'DEMO';
+
+interface DemoTrade {
+  id: string;
+  asset: string;
+  direction: 'UP' | 'DOWN';
+  amount: number;
+  payoutRate: number;
+  entryPrice: number;
+  strikePrice?: number;
+  startTime: number;
+  endTime: number;
+  durationSeconds: number;
+  status: 'active' | 'won' | 'lost' | 'tie';
+  winAmount: number;
+}
+
+interface UnifiedTrade {
+  id: string;
+  accountMode: AccountMode;
+  asset: string;
+  direction: 'UP' | 'DOWN';
+  amount: number;
+  payoutRate: number;
+  entryPrice: number;
+  strikePrice?: number;
+  startTime: number;
+  endTime: number;
+  durationSeconds: number;
+  status: 'active' | 'won' | 'lost' | 'tie';
+  winAmount: number;
+}
+
+interface ResultToast {
+  id: string;
+  asset: string;
+  direction: 'UP' | 'DOWN';
+  status: 'won' | 'lost' | 'tie';
+  amount: number;
+  payout: number;
+  entryPrice: number;
+  exitPrice: number;
+  decimals: number;
+}
+
+interface OpenToast {
+  id: string;
+  priceText: string;
+  asset: string;
+  direction: 'UP' | 'DOWN';
+}
+
+const CANDLE_TIMEFRAMES = [
+  { label: '5s', sec: 5 },
+  { label: '10s', sec: 10 },
+  { label: '15s', sec: 15 },
+  { label: '30s', sec: 30 },
+  { label: '1m', sec: 60 },
+  { label: '2m', sec: 120 },
+  { label: '3m', sec: 180 },
+  { label: '5m', sec: 300 },
+  { label: '10m', sec: 600 },
+  { label: '15m', sec: 900 },
+  { label: '30m', sec: 1800 },
+  { label: '1h', sec: 3600 },
+  { label: '4h', sec: 14400 },
+  { label: '1d', sec: 86400 }
+];
+
+const EXPIRY_TIMERS = [
+  { label: '00:05', sec: 5 },
+  { label: '00:10', sec: 10 },
+  { label: '00:15', sec: 15 },
+  { label: '00:30', sec: 30 },
+  { label: '01:00', sec: 60 },
+  { label: '02:00', sec: 120 },
+  { label: '05:00', sec: 300 },
+  { label: '10:00', sec: 600 },
+  { label: '15:00', sec: 900 },
+  { label: '30:00', sec: 1800 },
+  { label: '01:00:00', sec: 3600 },
+  { label: '02:00:00', sec: 7200 }
+];
+
+const QUICK_INVESTMENTS = [20, 50, 100, 500, 1000];
+const DEMO_BALANCE_KEY = 'dw_otc_demo_balance_v1';
+const DEMO_TRADES_KEY = 'dw_otc_demo_trades_v1';
+const OTC_FAVS_KEY = 'dw_otc_favs_v1';
+
+function playChime(kind: 'open' | 'win' | 'loss' | 'tie', muted: boolean) {
+  if (muted) return;
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+
+    const tone = (freq: number, start: number, dur: number, vol = 0.08, type: OscillatorType = 'sine') => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now + start);
+      gain.gain.setValueAtTime(0.0001, now + start);
+      gain.gain.exponentialRampToValueAtTime(vol, now + start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + start + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + start);
+      osc.stop(now + start + dur + 0.02);
+    };
+
+    if (kind === 'open') {
+      tone(520, 0, 0.09, 0.07, 'sine');
+      tone(740, 0.04, 0.1, 0.05, 'triangle');
+    } else if (kind === 'win') {
+      tone(587.33, 0, 0.14, 0.09, 'sine');
+      tone(783.99, 0.08, 0.18, 0.09, 'sine');
+      tone(1046.5, 0.16, 0.28, 0.08, 'triangle');
+    } else if (kind === 'loss') {
+      tone(320, 0, 0.16, 0.07, 'triangle');
+      tone(220, 0.1, 0.24, 0.06, 'sine');
+    } else {
+      tone(440, 0, 0.15, 0.06, 'sine');
+    }
+    window.setTimeout(() => {
+      ctx.close().catch(() => {});
+    }, 800);
+  } catch {}
+}
+
+function PairBadge({ item, size = 'md' }: { item: OtcMarketItem; size?: 'sm' | 'md' }) {
+  const dim = size === 'sm' ? 'w-5 h-5 text-[11px]' : 'w-6 h-6 text-[13px]';
+  if (item.flagB) {
+    return (
+      <div className="relative flex items-center shrink-0" style={{ width: size === 'sm' ? 32 : 36 }}>
+        <span
+          className={`${dim} rounded-full bg-[#1C2739] border border-sky-200/25 flex items-center justify-center shadow-sm z-10`}
+        >
+          {item.flagA}
+        </span>
+        <span
+          className={`${dim} rounded-full bg-[#162030] border border-sky-200/20 flex items-center justify-center shadow-sm -ml-2.5`}
+        >
+          {item.flagB}
+        </span>
+      </div>
+    );
+  }
+  return (
+    <span
+      className={`${size === 'sm' ? 'w-6 h-6 text-[11px]' : 'w-7 h-7 text-xs'} rounded-full flex items-center justify-center font-black text-white shrink-0 border border-white/25 shadow-sm`}
+      style={{
+        background: `linear-gradient(145deg, ${item.accentColor}, #0F172A)`
+      }}
+    >
+      {item.flagA}
+    </span>
+  );
+}
+
+// Reusable glossy water-drop glass class helpers
+const WATER_CARD =
+  'bg-[#131C2B]/78 backdrop-blur-xl border border-sky-200/[0.15] shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_12px_28px_-10px_rgba(0,0,0,0.72)]';
+const WATER_PILL =
+  'bg-[#182336]/80 backdrop-blur-lg border border-sky-200/[0.18] shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_6px_16px_-6px_rgba(0,0,0,0.62)]';
+
+export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) => {
+  const {
+    user,
+    binaryBets,
+    placeBinaryTrade,
+    setActiveTab,
+    goBack,
+    showToast
+  } = useApp();
+
+  // Account Mode: LIVE vs DEMO
+  const [accountMode, setAccountMode] = useState<AccountMode>('LIVE');
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [accountSwitchBanner, setAccountSwitchBanner] = useState<AccountMode | null>(null);
+
+  const [demoBalance, setDemoBalance] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem(DEMO_BALANCE_KEY));
+      if (Number.isFinite(saved) && saved >= 0) return saved;
+    } catch {}
+    return 10000;
+  });
+
+  const [demoTrades, setDemoTrades] = useState<DemoTrade[]>(() => {
+    try {
+      const raw = localStorage.getItem(DEMO_TRADES_KEY);
+      if (raw) return JSON.parse(raw) as DemoTrade[];
+    } catch {}
+    return [];
+  });
+
+  const [favorites, setFavorites] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem(OTC_FAVS_KEY);
+      if (raw) return JSON.parse(raw) as string[];
+    } catch {}
+    return ['USD/IDR (OTC)', 'USD/BDT (OTC)', 'AUD/JPY (OTC)', 'EUR/USD (OTC)', 'Gold (OTC)', 'BTC/USD (OTC)'];
+  });
+
+  // Market & Chart Controls
+  const [selectedSymbol, setSelectedSymbol] = useState<string>('USD/IDR (OTC)');
+  const [candleTfSec, setCandleTfSec] = useState<number>(60);
+  const [tfMenuOpen, setTfMenuOpen] = useState(false);
+  const [pairPickerOpen, setPairPickerOpen] = useState(false);
+  const [pairCategory, setPairCategory] = useState<OtcCategory>('CURRENCIES');
+  const [pairSearch, setPairSearch] = useState('');
+  const [onlyFavs, setOnlyFavs] = useState(false);
+
+  // Order Controls
+  const [expirySec, setExpirySec] = useState<number>(60);
+  const [timerMenuOpen, setTimerMenuOpen] = useState(false);
+  const [timerTab, setTimerTab] = useState<'TIMER' | 'TIME'>('TIMER');
+  const [investment, setInvestment] = useState<number>(100);
+  const [investmentStr, setInvestmentStr] = useState<string>('100');
+
+  // Panels & Sound
+  const [tradesDrawerOpen, setTradesDrawerOpen] = useState(false);
+  const [tradesTab, setTradesTab] = useState<'open' | 'closed'>('open');
+  const [muted, setMuted] = useState(false);
+
+  // Live feedback toasts
+  const [openToasts, setOpenToasts] = useState<OpenToast[]>([]);
+  const [resultToasts, setResultToasts] = useState<ResultToast[]>([]);
+  const seenLiveSettledRef = useRef<Set<string>>(new Set());
+  const initializedSeenRef = useRef(false);
+
+  // Smooth clock (~4 updates/sec for liquid candle tick motion)
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNowMs(Date.now()), 250);
+    return () => window.clearInterval(id);
+  }, []);
+
+  // Chart zoom & pan + hover crosshair
+  const [visibleCount, setVisibleCount] = useState<number>(36);
+  const [panOffset, setPanOffset] = useState<number>(0);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const chartWrapRef = useRef<HTMLDivElement | null>(null);
+  const dragRef = useRef<{ active: boolean; startX: number; startPan: number }>({
+    active: false,
+    startX: 0,
+    startPan: 0
+  });
+  const [hoverInfo, setHoverInfo] = useState<{
+    x: number;
+    y: number;
+    active: boolean;
+    ohlc?: { open: number; high: number; low: number; close: number; time: string };
+  }>({ x: 0, y: 0, active: false });
+
+  // Persist demo balance, trades, favorites
+  useEffect(() => {
+    try {
+      localStorage.setItem(DEMO_BALANCE_KEY, String(demoBalance));
+    } catch {}
+  }, [demoBalance]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(DEMO_TRADES_KEY, JSON.stringify(demoTrades.slice(0, 80)));
+    } catch {}
+  }, [demoTrades]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(OTC_FAVS_KEY, JSON.stringify(favorites));
+    } catch {}
+  }, [favorites]);
+
+  const activeMarket = useMemo<OtcMarketItem>(
+    () => OTC_MARKET_MAP[selectedSymbol] || OTC_MARKETS[0],
+    [selectedSymbol]
+  );
+
+  const payoutPct = expirySec >= 300 ? activeMarket.payout5m : activeMarket.payout1m;
+  const payoutRate = payoutPct / 100;
+  const potentialPayout = +(investment * (1 + payoutRate)).toFixed(2);
+  const currentBalance = accountMode === 'DEMO' ? demoBalance : Number(user.balance || 0);
+
+  const nowSec = nowMs / 1000;
+  const livePrice = useMemo(
+    () => getOtcLivePrice(activeMarket, nowSec),
+    [activeMarket, nowSec]
+  );
+
+  const candles = useMemo(
+    () => getOtcCandles(activeMarket, candleTfSec, nowSec, Math.max(visibleCount + panOffset + 8, 60)),
+    [activeMarket, candleTfSec, nowSec, visibleCount, panOffset]
+  );
+
+  // Settle DEMO trades cleanly using real live price vs entry price
+  useEffect(() => {
+    const expired = demoTrades.filter((t) => t.status === 'active' && nowMs >= t.endTime);
+    if (expired.length === 0) return;
+
+    let credit = 0;
+    const newlySettled: ResultToast[] = [];
+
+    const nextTrades = demoTrades.map((t) => {
+      if (t.status !== 'active' || nowMs < t.endTime) return t;
+      const item = OTC_MARKET_MAP[t.asset] || activeMarket;
+      const exitPrice = getOtcLivePrice(item, t.endTime / 1000);
+      let status: 'won' | 'lost' | 'tie' = 'lost';
+      let winAmount = 0;
+
+      if (Math.abs(exitPrice - t.entryPrice) < Math.pow(10, -item.decimals - 1)) {
+        status = 'tie';
+        winAmount = t.amount;
+        credit += winAmount;
+      } else if (
+        (t.direction === 'UP' && exitPrice > t.entryPrice) ||
+        (t.direction === 'DOWN' && exitPrice < t.entryPrice)
+      ) {
+        status = 'won';
+        winAmount = +(t.amount * (1 + t.payoutRate)).toFixed(2);
+        credit += winAmount;
+      }
+
+      newlySettled.push({
+        id: `res_${t.id}`,
+        asset: t.asset,
+        direction: t.direction,
+        status,
+        amount: t.amount,
+        payout: winAmount,
+        entryPrice: t.entryPrice,
+        exitPrice,
+        decimals: item.decimals
+      });
+
+      return { ...t, status, strikePrice: exitPrice, winAmount };
+    });
+
+    setDemoTrades(nextTrades);
+    if (credit > 0) {
+      setDemoBalance((b) => +(b + credit).toFixed(2));
+    }
+    if (newlySettled.length > 0) {
+      const top = newlySettled[0];
+      playChime(top.status === 'won' ? 'win' : top.status === 'tie' ? 'tie' : 'loss', muted);
+      setResultToasts((prev) => [...newlySettled, ...prev].slice(0, 4));
+      newlySettled.forEach((rt) => {
+        window.setTimeout(() => {
+          setResultToasts((prev) => prev.filter((x) => x.id !== rt.id));
+        }, 5500);
+      });
+    }
+  }, [nowMs, demoTrades, activeMarket, muted]);
+
+  // Watch LIVE binaryBets from AppContext to pop crisp Win/Loss result cards
+  useEffect(() => {
+    if (!initializedSeenRef.current) {
+      binaryBets.forEach((b) => {
+        if (b.status !== 'active') seenLiveSettledRef.current.add(b.id);
+      });
+      initializedSeenRef.current = true;
+      return;
+    }
+
+    const freshResults: ResultToast[] = [];
+    for (const b of binaryBets) {
+      if (b.status === 'active') continue;
+      if (seenLiveSettledRef.current.has(b.id)) continue;
+      if (!OTC_MARKET_MAP[b.asset]) continue;
+      seenLiveSettledRef.current.add(b.id);
+
+      const item = OTC_MARKET_MAP[b.asset];
+      const status = b.status === 'won' ? 'won' : 'lost';
+      freshResults.push({
+        id: `live_res_${b.id}`,
+        asset: b.asset,
+        direction: b.direction,
+        status,
+        amount: b.amount,
+        payout: status === 'won' ? Number(b.winAmount || +(b.amount * (1 + b.payoutRate)).toFixed(2)) : 0,
+        entryPrice: b.entryPrice,
+        exitPrice: Number(b.strikePrice ?? b.entryPrice),
+        decimals: item.decimals
+      });
+    }
+
+    if (freshResults.length > 0) {
+      const top = freshResults[0];
+      playChime(top.status === 'won' ? 'win' : 'loss', muted);
+      setResultToasts((prev) => [...freshResults, ...prev].slice(0, 4));
+      freshResults.forEach((rt) => {
+        window.setTimeout(() => {
+          setResultToasts((prev) => prev.filter((x) => x.id !== rt.id));
+        }, 5500);
+      });
+    }
+  }, [binaryBets, muted]);
+
+  // Unified trade list for active account mode
+  const activeModeTrades = useMemo<UnifiedTrade[]>(() => {
+    if (accountMode === 'DEMO') {
+      return demoTrades.map((t) => ({ ...t, accountMode: 'DEMO' as const }));
+    }
+    return binaryBets
+      .filter((b) => Boolean(OTC_MARKET_MAP[b.asset]))
+      .map((b) => ({
+        id: b.id,
+        accountMode: 'LIVE' as const,
+        asset: b.asset,
+        direction: b.direction,
+        amount: b.amount,
+        payoutRate: b.payoutRate,
+        entryPrice: b.entryPrice,
+        strikePrice: b.strikePrice,
+        startTime: b.startTime,
+        endTime: b.endTime,
+        durationSeconds: b.durationSeconds,
+        status: b.status === 'won' ? 'won' : b.status === 'lost' ? 'lost' : 'active',
+        winAmount: Number(b.winAmount || 0)
+      }));
+  }, [accountMode, demoTrades, binaryBets]);
+
+  const openTrades = useMemo(
+    () => activeModeTrades.filter((t) => t.status === 'active'),
+    [activeModeTrades]
+  );
+  const closedTrades = useMemo(
+    () => activeModeTrades.filter((t) => t.status !== 'active'),
+    [activeModeTrades]
+  );
+  const activeAssetTrades = useMemo(
+    () => openTrades.filter((t) => t.asset === activeMarket.symbol),
+    [openTrades, activeMarket.symbol]
+  );
+
+  // Trade Stats for Trades Drawer
+  const stats = useMemo(() => {
+    const wins = closedTrades.filter((t) => t.status === 'won').length;
+    const losses = closedTrades.filter((t) => t.status === 'lost').length;
+    const total = wins + losses;
+    const netPl = closedTrades.reduce((acc, t) => {
+      if (t.status === 'won') return acc + (t.winAmount - t.amount);
+      if (t.status === 'lost') return acc - t.amount;
+      return acc;
+    }, 0);
+    return {
+      wins,
+      losses,
+      winRate: total > 0 ? Math.round((wins / total) * 100) : 0,
+      netPl: +netPl.toFixed(2)
+    };
+  }, [closedTrades]);
+
+  // Execute Trade (Buy / Sell)
+  const handlePlaceTrade = useCallback(
+    (direction: 'UP' | 'DOWN') => {
+      const amt = Math.max(0, Number(investment) || 0);
+      if (amt < 10) {
+        showToast('Minimum trade investment is ৳10');
+        return;
+      }
+
+      const entryPrice = getOtcLivePrice(activeMarket, Date.now() / 1000);
+      const priceText = formatOtcPrice(entryPrice, activeMarket.decimals);
+
+      if (accountMode === 'DEMO') {
+        if (demoBalance < amt) {
+          showToast('Low Demo balance — tap Refill ৳10,000!');
+          return;
+        }
+        const now = Date.now();
+        const newDemo: DemoTrade = {
+          id: `demo_${now}_${Math.random().toString(36).slice(2, 6)}`,
+          asset: activeMarket.symbol,
+          direction,
+          amount: amt,
+          payoutRate,
+          entryPrice,
+          startTime: now,
+          endTime: now + expirySec * 1000,
+          durationSeconds: expirySec,
+          status: 'active',
+          winAmount: 0
+        };
+        setDemoBalance((b) => +(b - amt).toFixed(2));
+        setDemoTrades((prev) => [newDemo, ...prev].slice(0, 80));
+      } else {
+        const res = placeBinaryTrade(activeMarket.symbol, direction, amt, expirySec, entryPrice);
+        if (!res.success) return;
+      }
+
+      playChime('open', muted);
+      const tid = `open_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+      setOpenToasts((prev) =>
+        [{ id: tid, priceText, asset: activeMarket.symbol, direction }, ...prev].slice(0, 2)
+      );
+      window.setTimeout(() => {
+        setOpenToasts((prev) => prev.filter((x) => x.id !== tid));
+      }, 2600);
+    },
+    [investment, activeMarket, accountMode, demoBalance, payoutRate, expirySec, placeBinaryTrade, muted, showToast]
+  );
+
+  // Switch account mode with smooth confirmation banner
+  const handleSwitchAccount = (next: AccountMode) => {
+    setAccountMenuOpen(false);
+    if (next === accountMode) return;
+    setAccountMode(next);
+    setAccountSwitchBanner(next);
+    window.setTimeout(() => {
+      setAccountSwitchBanner((cur) => (cur === next ? null : cur));
+    }, 2200);
+  };
+
+  // Filtered OTC pairs for picker modal
+  const filteredPairs = useMemo(() => {
+    const q = pairSearch.trim().toLowerCase();
+    return OTC_MARKETS.filter((m) => {
+      if (onlyFavs && !favorites.includes(m.symbol)) return false;
+      if (!onlyFavs && m.category !== pairCategory) return false;
+      if (!q) return true;
+      return (
+        m.symbol.toLowerCase().includes(q) ||
+        m.displayName.toLowerCase().includes(q) ||
+        m.shortName.toLowerCase().includes(q)
+      );
+    });
+  }, [pairCategory, pairSearch, onlyFavs, favorites]);
+
+  const toggleFav = (symbol: string) => {
+    setFavorites((prev) =>
+      prev.includes(symbol) ? prev.filter((s) => s !== symbol) : [...prev, symbol]
+    );
+  };
+
+  // Upcoming clock time slots for TIME tab
+  const clockSlots = useMemo(() => {
+    const d = new Date(nowMs);
+    const baseMin = Math.floor(d.getTime() / 60000);
+    return [1, 2, 3, 5, 10, 15, 30, 45, 60].map((offsetMin) => {
+      const target = new Date((baseMin + offsetMin) * 60000);
+      const hh = String(target.getHours()).padStart(2, '0');
+      const mm = String(target.getMinutes()).padStart(2, '0');
+      const sec = Math.max(15, Math.round((target.getTime() - nowMs) / 1000));
+      return { label: `${hh}:${mm}`, sec };
+    });
+  }, [nowMs]);
+
+  // Draw crisp Quotex-style Candlestick Chart with Water-Drop accents on Retina Canvas
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const wrap = chartWrapRef.current;
+    if (!canvas || !wrap) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const rect = wrap.getBoundingClientRect();
+    const w = Math.max(240, rect.width);
+    const h = Math.max(200, rect.height);
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    // Chart padding (leave clean room on right for End-of-trade & live price droplet!)
+    const rightAxisW = 68;
+    const bottomAxisH = 26;
+    const topPad = 16;
+    const plotW = w - rightAxisW;
+    const plotH = h - bottomAxisH - topPad;
+
+    // Slice visible candles (reserve ~24% of right width for future/expiry dotted line)
+    const endIdx = Math.max(visibleCount, candles.length - panOffset);
+    const startIdx = Math.max(0, endIdx - visibleCount);
+    const viewCandles = candles.slice(startIdx, endIdx);
+    if (viewCandles.length === 0) return;
+
+    let minP = Infinity;
+    let maxP = -Infinity;
+    for (const c of viewCandles) {
+      if (c.low < minP) minP = c.low;
+      if (c.high > maxP) maxP = c.high;
+    }
+    // Include active entry prices in vertical range so entry lines always stay visible
+    for (const t of activeAssetTrades) {
+      if (t.entryPrice < minP) minP = t.entryPrice;
+      if (t.entryPrice > maxP) maxP = t.entryPrice;
+    }
+    if (livePrice < minP) minP = livePrice;
+    if (livePrice > maxP) maxP = livePrice;
+
+    const span = Math.max(maxP - minP, activeMarket.volatility * 2);
+    const padP = span * 0.16;
+    minP -= padP;
+    maxP += padP;
+    const pRange = maxP - minP;
+
+    const priceToY = (p: number) => topPad + ((maxP - p) / pRange) * plotH;
+
+    // Future slot area reserves space right of current candle for "Beginning" / "End of trade"
+    const liveFractionX = panOffset === 0 ? 0.72 : 0.94;
+    const candleAreaW = plotW * liveFractionX;
+    const stepX = candleAreaW / Math.max(1, visibleCount);
+    const bodyW = Math.max(3, Math.min(14, stepX * 0.68));
+
+    // Subtle oceanic grid lines
+    ctx.strokeStyle = 'rgba(148, 197, 255, 0.065)';
+    ctx.lineWidth = 1;
+    const hSteps = 5;
+    for (let i = 0; i <= hSteps; i++) {
+      const y = topPad + (plotH / hSteps) * i;
+      ctx.beginPath();
+      ctx.moveTo(0, Math.round(y) + 0.5);
+      ctx.lineTo(plotW, Math.round(y) + 0.5);
+      ctx.stroke();
+
+      const priceVal = maxP - (pRange / hSteps) * i;
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.68)';
+      ctx.font = '500 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(formatOtcPrice(priceVal, activeMarket.decimals), plotW + 6, y);
+    }
+
+    // Vertical grid & bottom time axis labels
+    const labelEvery = Math.max(4, Math.round(visibleCount / 5));
+    for (let i = 0; i < viewCandles.length; i++) {
+      if (i % labelEvery !== 0) continue;
+      const x = i * stepX + stepX * 0.5;
+      ctx.strokeStyle = 'rgba(148, 197, 255, 0.05)';
+      ctx.beginPath();
+      ctx.moveTo(Math.round(x) + 0.5, topPad);
+      ctx.lineTo(Math.round(x) + 0.5, topPad + plotH);
+      ctx.stroke();
+
+      const dt = new Date(viewCandles[i].timeSec * 1000);
+      const tLabel =
+        candleTfSec < 60
+          ? `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}:${String(dt.getSeconds()).padStart(2, '0')}`
+          : `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.58)';
+      ctx.font = '500 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText(tLabel, x, topPad + plotH + 7);
+    }
+
+    // Subtle DEMO watermark inside chart (exact video aesthetic!)
+    if (accountMode === 'DEMO') {
+      ctx.save();
+      ctx.fillStyle = 'rgba(148, 197, 255, 0.045)';
+      ctx.font = '900 54px "Outfit", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('DEMO', plotW * 0.48, topPad + plotH * 0.5);
+      ctx.restore();
+    }
+
+    // Draw "Beginning of trade" & "End of trade" dotted vertical lines (matching video!)
+    if (panOffset === 0) {
+      const liveX = (viewCandles.length - 1) * stepX + stepX * 0.5;
+      const beginX = Math.min(plotW - 58, liveX + stepX * 0.9);
+      const endX = Math.min(plotW - 6, beginX + Math.max(46, plotW * 0.14));
+
+      // Subtle shaded expiry zone
+      const zoneGrad = ctx.createLinearGradient(beginX, 0, endX, 0);
+      zoneGrad.addColorStop(0, 'rgba(56, 189, 248, 0.04)');
+      zoneGrad.addColorStop(1, 'rgba(14, 165, 233, 0.015)');
+      ctx.fillStyle = zoneGrad;
+      ctx.fillRect(beginX, topPad, Math.max(0, endX - beginX), plotH);
+
+      // Beginning vertical dotted line
+      ctx.save();
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.45)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(beginX, topPad);
+      ctx.lineTo(beginX, topPad + plotH);
+      ctx.stroke();
+
+      // End vertical dotted line
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+      ctx.beginPath();
+      ctx.moveTo(endX, topPad);
+      ctx.lineTo(endX, topPad + plotH);
+      ctx.stroke();
+      ctx.restore();
+
+      // Tiny top labels matching the video
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.52)';
+      ctx.font = '500 9px system-ui, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'top';
+      ctx.fillText('Beginning', beginX - 5, topPad + 6);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.45)';
+      ctx.fillText('End', Math.min(plotW - 22, endX + 4), topPad + 6);
+    }
+
+    // Draw Candlesticks (crisp emerald green & coral red)
+    let highestCandle = viewCandles[0];
+    let highestIdx = 0;
+    let lowestCandle = viewCandles[0];
+    let lowestIdx = 0;
+
+    viewCandles.forEach((c, i) => {
+      if (c.high > highestCandle.high) {
+        highestCandle = c;
+        highestIdx = i;
+      }
+      if (c.low < lowestCandle.low) {
+        lowestCandle = c;
+        lowestIdx = i;
+      }
+
+      const cx = i * stepX + stepX * 0.5;
+      const yO = priceToY(c.open);
+      const yC = priceToY(c.close);
+      const yH = priceToY(c.high);
+      const yL = priceToY(c.low);
+      const isBull = c.close >= c.open;
+      const color = isBull ? '#0FAF59' : '#EB443C';
+
+      // Wick
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.moveTo(cx, yH);
+      ctx.lineTo(cx, yL);
+      ctx.stroke();
+
+      // Body
+      const bodyTop = Math.min(yO, yC);
+      const bodyH = Math.max(2, Math.abs(yC - yO));
+      ctx.fillStyle = color;
+      ctx.fillRect(cx - bodyW / 2, bodyTop, bodyW, bodyH);
+    });
+
+    // Subtle High / Low price markers inside chart (exact video polish!)
+    ctx.font = '600 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(203, 213, 225, 0.55)';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(
+      formatOtcPrice(highestCandle.high, activeMarket.decimals),
+      Math.max(28, Math.min(plotW - 28, highestIdx * stepX + stepX * 0.5)),
+      Math.max(topPad + 12, priceToY(highestCandle.high) - 4)
+    );
+    ctx.textBaseline = 'top';
+    ctx.fillText(
+      formatOtcPrice(lowestCandle.low, activeMarket.decimals),
+      Math.max(28, Math.min(plotW - 28, lowestIdx * stepX + stepX * 0.5)),
+      Math.min(topPad + plotH - 12, priceToY(lowestCandle.low) + 4)
+    );
+
+    // Draw Active Trade Entry Lines & Water-Drop Markers right on the chart!
+    activeAssetTrades.forEach((t) => {
+      const yEntry = priceToY(t.entryPrice);
+      const isUp = t.direction === 'UP';
+      const strokeCol = isUp ? '#10B981' : '#F43F5E';
+      const remSec = Math.max(0, Math.ceil((t.endTime - nowMs) / 1000));
+      const remLabel = remSec >= 60 ? `${String(Math.floor(remSec / 60)).padStart(2, '0')}:${String(remSec % 60).padStart(2, '0')}` : `00:${String(remSec).padStart(2, '0')}`;
+
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(0, yEntry);
+      ctx.lineTo(plotW, yEntry);
+      ctx.stroke();
+      ctx.restore();
+
+      // Glowing entry marker pill
+      const pillText = `৳${t.amount} · ${remLabel}`;
+      ctx.font = '700 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+      const tw = ctx.measureText(pillText).width + 18;
+      const ph = 20;
+      const px = Math.max(8, Math.min(plotW - tw - 6, plotW * 0.52 - tw * 0.5));
+      const py = Math.max(topPad + 2, Math.min(topPad + plotH - ph - 2, yEntry - ph / 2));
+
+      ctx.save();
+      ctx.fillStyle = strokeCol;
+      ctx.shadowColor = isUp ? 'rgba(16,185,129,0.55)' : 'rgba(244,63,94,0.55)';
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.roundRect(px, py, tw, ph, 10);
+      ctx.fill();
+      ctx.restore();
+
+      // Specular droplet sheen
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      ctx.beginPath();
+      ctx.roundRect(px + 3, py + 2, tw - 6, 4.5, 3);
+      ctx.fill();
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '700 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(pillText, px + tw / 2, py + ph / 2 + 0.5);
+
+      // Entry dot on live line
+      const dotX = (viewCandles.length - 1) * stepX + stepX * 0.5;
+      ctx.fillStyle = strokeCol;
+      ctx.beginPath();
+      ctx.arc(dotX, yEntry, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    });
+
+    // Current Live Price Dashed Line + Liquid Aqua Water-Drop Price Pill on Right Axis
+    const liveY = Math.max(topPad, Math.min(topPad + plotH, priceToY(livePrice)));
+    ctx.save();
+    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(0, liveY);
+    ctx.lineTo(plotW, liveY);
+    ctx.stroke();
+    ctx.restore();
+
+    // Candle remaining seconds pill on current price line (exact video detail!)
+    if (panOffset === 0) {
+      const candleRem = Math.max(0, candleTfSec - (Math.floor(nowSec) % candleTfSec));
+      const remTxt =
+        candleRem >= 60
+          ? `${String(Math.floor(candleRem / 60)).padStart(2, '0')}:${String(candleRem % 60).padStart(2, '0')}`
+          : `00:${String(candleRem).padStart(2, '0')}`;
+      const bx = Math.min(plotW - 44, (viewCandles.length - 1) * stepX + stepX * 0.5 + 14);
+      ctx.fillStyle = 'rgba(19, 28, 43, 0.9)';
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(bx, liveY - 8, 38, 16, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#E0F2FE';
+      ctx.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(remTxt, bx + 19, liveY + 0.5);
+    }
+
+    // Glowing Aqua Droplet Price Tag on Right Axis
+    const tagGrad = ctx.createLinearGradient(plotW, liveY - 10, plotW + rightAxisW, liveY + 10);
+    tagGrad.addColorStop(0, '#0284C7');
+    tagGrad.addColorStop(1, '#2563EB');
+    ctx.save();
+    ctx.fillStyle = tagGrad;
+    ctx.shadowColor = 'rgba(14,165,233,0.45)';
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.roundRect(plotW + 2, liveY - 10.5, rightAxisW - 4, 21, 7);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.fillStyle = 'rgba(255,255,255,0.28)';
+    ctx.beginPath();
+    ctx.roundRect(plotW + 5, liveY - 8.5, rightAxisW - 10, 4.5, 2.5);
+    ctx.fill();
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '700 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(formatOtcPrice(livePrice, activeMarket.decimals), plotW + rightAxisW / 2, liveY + 0.5);
+
+    // Subtle live pulsing droplet at tip of latest candle
+    if (panOffset === 0) {
+      const tipX = (viewCandles.length - 1) * stepX + stepX * 0.5;
+      const pulse = 0.5 + 0.5 * Math.sin(nowMs * 0.008);
+      ctx.fillStyle = `rgba(56, 189, 248, ${0.18 + pulse * 0.25})`;
+      ctx.beginPath();
+      ctx.arc(tipX, liveY, 6 + pulse * 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#38BDF8';
+      ctx.beginPath();
+      ctx.arc(tipX, liveY, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Hover Crosshair
+    if (hoverInfo.active && hoverInfo.x > 0 && hoverInfo.x < plotW && hoverInfo.y > topPad && hoverInfo.y < topPad + plotH) {
+      ctx.save();
+      ctx.setLineDash([2, 3]);
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.32)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(hoverInfo.x, topPad);
+      ctx.lineTo(hoverInfo.x, topPad + plotH);
+      ctx.moveTo(0, hoverInfo.y);
+      ctx.lineTo(plotW, hoverInfo.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }, [candles, livePrice, activeMarket, activeAssetTrades, candleTfSec, visibleCount, panOffset, nowMs, nowSec, accountMode, hoverInfo]);
+
+  // Pointer drag / hover handlers for chart
+  const handleChartPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    dragRef.current = { active: true, startX: e.clientX, startPan: panOffset };
+  };
+  const handleChartPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const wrap = chartWrapRef.current;
+    if (!wrap) return;
+    const rect = wrap.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    if (dragRef.current.active) {
+      const dx = e.clientX - dragRef.current.startX;
+      const shift = Math.round(dx / 12);
+      setPanOffset(Math.max(0, Math.min(40, dragRef.current.startPan + shift)));
+    }
+
+    const plotW = Math.max(100, rect.width - 68);
+    const liveFrac = panOffset === 0 ? 0.72 : 0.94;
+    const stepX = (plotW * liveFrac) / Math.max(1, visibleCount);
+    const endIdx = Math.max(visibleCount, candles.length - panOffset);
+    const startIdx = Math.max(0, endIdx - visibleCount);
+    const view = candles.slice(startIdx, endIdx);
+    const idx = Math.max(0, Math.min(view.length - 1, Math.floor(x / stepX)));
+    const c = view[idx];
+    if (c) {
+      const dt = new Date(c.timeSec * 1000);
+      setHoverInfo({
+        x,
+        y,
+        active: true,
+        ohlc: {
+          open: c.open,
+          high: c.high,
+          low: c.low,
+          close: c.close,
+          time: `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`
+        }
+      });
+    }
+  };
+  const handleChartPointerUp = () => {
+    dragRef.current.active = false;
+  };
+
+  const adjustInvestment = (delta: number) => {
+    setInvestment((prev) => {
+      const next = Math.max(10, Math.min(50000, prev + delta));
+      setInvestmentStr(String(next));
+      return next;
+    });
+  };
+
+  const tfLabel = CANDLE_TIMEFRAMES.find((t) => t.sec === candleTfSec)?.label || '1m';
+
+  return (
+    <div className="relative h-[100dvh] w-full max-w-md mx-auto bg-[#0F1520] text-slate-100 flex flex-col overflow-hidden select-none">
+      {/* Subtle Liquid Water-Drop Ambient Caustics */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 max-w-md mx-auto overflow-hidden z-0">
+        <div
+          className="absolute -top-24 -left-16 w-72 h-72 rounded-full blur-3xl opacity-[0.18]"
+          style={{ background: 'radial-gradient(circle, #0EA5E9 0%, transparent 70%)' }}
+        />
+        <div
+          className="absolute top-[38%] -right-24 w-64 h-64 rounded-full blur-3xl opacity-[0.13]"
+          style={{ background: 'radial-gradient(circle, #10B981 0%, transparent 70%)' }}
+        />
+        <div
+          className="absolute -bottom-20 left-1/3 w-64 h-64 rounded-full blur-3xl opacity-[0.14]"
+          style={{ background: 'radial-gradient(circle, #38BDF8 0%, transparent 70%)' }}
+        />
+      </div>
+
+      {/* Top Quotex-Style Water-Drop Header */}
+      <header className="relative z-30 px-2.5 py-2 flex items-center justify-between gap-2 bg-[#111927]/88 backdrop-blur-xl border-b border-sky-200/[0.1]">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <button
+            type="button"
+            onClick={() => (onBack ? onBack() : goBack())}
+            aria-label="Back"
+            className={`w-8 h-8 rounded-full flex items-center justify-center text-slate-200 active:scale-90 transition-transform ${WATER_PILL}`}
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </button>
+
+          {/* LIVE / DEMO Account Switcher Water-Drop Pill */}
+          <button
+            type="button"
+            onClick={() => setAccountMenuOpen((o) => !o)}
+            className={`px-2.5 py-1 rounded-full flex items-center gap-1.5 active:scale-95 transition-transform min-w-0 ${WATER_PILL}`}
+          >
+            <span
+              className={`inline-flex items-center gap-1 text-[9.5px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-full ${
+                accountMode === 'DEMO'
+                  ? 'bg-amber-500/20 text-amber-300 border border-amber-400/35'
+                  : 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/35'
+              }`}
+            >
+              {accountMode === 'DEMO' ? <GraduationCap className="w-2.5 h-2.5" /> : <Droplets className="w-2.5 h-2.5" />}
+              <span>{accountMode}</span>
+            </span>
+            <span className="text-[13px] font-extrabold font-mono text-white tabular-nums truncate">
+              ৳{currentBalance.toFixed(2)}
+            </span>
+            <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+          </button>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setMuted((m) => !m)}
+            aria-label="Toggle Sound"
+            className={`w-8 h-8 rounded-full flex items-center justify-center text-slate-300 active:scale-90 transition-transform ${WATER_PILL}`}
+          >
+            {muted ? <VolumeX className="w-3.5 h-3.5 text-rose-400" /> : <Volume2 className="w-3.5 h-3.5 text-sky-300" />}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTradesDrawerOpen(true)}
+            aria-label="Trades History"
+            className={`relative w-8 h-8 rounded-full flex items-center justify-center text-slate-200 active:scale-90 transition-transform ${WATER_PILL}`}
+          >
+            <Briefcase className="w-3.5 h-3.5" />
+            {openTrades.length > 0 && (
+              <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-sky-500 text-white text-[9px] font-black flex items-center justify-center shadow">
+                {openTrades.length}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('deposit');
+              window.location.hash = '#/deposit';
+            }}
+            className="px-3 py-1.5 rounded-full text-[11.5px] font-black text-white active:scale-95 transition-transform shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_6px_14px_rgba(16,185,129,0.4)]"
+            style={{
+              background: 'linear-gradient(180deg, #22C55E 0%, #0FAF59 60%, #0A7E40 100%)'
+            }}
+          >
+            Deposit
+          </button>
+        </div>
+
+        {/* Account Switcher Dropdown (exact video style!) */}
+        {accountMenuOpen && (
+          <div className={`absolute top-12 left-2.5 z-50 w-[268px] rounded-2xl p-3 space-y-2.5 ${WATER_CARD}`}>
+            <div className="flex items-center justify-between text-[10.5px] text-slate-400">
+              <span className="font-bold uppercase tracking-wider text-sky-300">OTC Account</span>
+              <button
+                type="button"
+                onClick={() => setAccountMenuOpen(false)}
+                className="p-0.5 text-slate-400 hover:text-white"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => handleSwitchAccount('LIVE')}
+              className={`w-full rounded-xl p-2.5 flex items-center justify-between text-left border transition-all ${
+                accountMode === 'LIVE'
+                  ? 'bg-emerald-500/16 border-emerald-400/50'
+                  : 'bg-white/[0.04] border-white/[0.07] hover:bg-white/[0.08]'
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center">
+                  <Wallet className="w-4 h-4" />
+                </div>
+                <div>
+                  <div className="text-xs font-bold text-white">Live Account</div>
+                  <div className="text-[11px] font-mono font-bold text-emerald-300 tabular-nums">
+                    ৳{Number(user.balance || 0).toFixed(2)}
+                  </div>
+                </div>
+              </div>
+              {accountMode === 'LIVE' && <span className="w-2 h-2 rounded-full bg-emerald-400" />}
+            </button>
+
+            <div
+              className={`w-full rounded-xl p-2.5 flex items-center justify-between border transition-all ${
+                accountMode === 'DEMO'
+                  ? 'bg-amber-500/16 border-amber-400/50'
+                  : 'bg-white/[0.04] border-white/[0.07] hover:bg-white/[0.08]'
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => handleSwitchAccount('DEMO')}
+                className="flex items-center gap-2.5 text-left flex-1 min-w-0"
+              >
+                <div className="w-8 h-8 rounded-full bg-amber-500/20 text-amber-300 flex items-center justify-center">
+                  <GraduationCap className="w-4 h-4" />
+                </div>
+                <div>
+                  <div className="text-xs font-bold text-white">Demo Account</div>
+                  <div className="text-[11px] font-mono font-bold text-amber-300 tabular-nums">
+                    ৳{demoBalance.toFixed(2)}
+                  </div>
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setDemoBalance(10000);
+                  showToast('Demo balance refilled to ৳10,000.00');
+                }}
+                title="Refill ৳10,000"
+                className="p-1.5 rounded-lg bg-white/[0.08] hover:bg-amber-500/25 text-amber-200 active:scale-90"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
+      </header>
+
+      {/* Live Candlestick Chart Area */}
+      <div
+        ref={chartWrapRef}
+        onPointerDown={handleChartPointerDown}
+        onPointerMove={handleChartPointerMove}
+        onPointerUp={handleChartPointerUp}
+        onPointerLeave={() => {
+          dragRef.current.active = false;
+          setHoverInfo((h) => ({ ...h, active: false }));
+        }}
+        className="relative flex-1 min-h-[250px] z-10 cursor-crosshair touch-pan-y"
+      >
+        <canvas ref={canvasRef} className="w-full h-full block" />
+
+        {/* Top-left floating Water-Drop Timeframe Control (exact video ••• pill) */}
+        <div className="absolute top-2.5 left-2.5 z-20 flex flex-col gap-1.5">
+          <button
+            type="button"
+            onClick={() => setTfMenuOpen((v) => !v)}
+            className={`px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold text-sky-100 flex items-center gap-1 active:scale-95 transition-transform ${WATER_PILL}`}
+          >
+            <Clock className="w-3 h-3 text-sky-300" />
+            <span>{tfLabel}</span>
+            <ChevronDown className="w-3 h-3 text-slate-400" />
+          </button>
+
+          <div className="flex flex-col gap-1">
+            <button
+              type="button"
+              onClick={() => setVisibleCount((v) => Math.max(18, v - 8))}
+              aria-label="Zoom In"
+              className={`w-7 h-7 rounded-lg flex items-center justify-center text-slate-300 hover:text-white active:scale-90 ${WATER_PILL}`}
+            >
+              <ZoomIn className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setVisibleCount((v) => Math.min(70, v + 8))}
+              aria-label="Zoom Out"
+              className={`w-7 h-7 rounded-lg flex items-center justify-center text-slate-300 hover:text-white active:scale-90 ${WATER_PILL}`}
+            >
+              <ZoomOut className="w-3.5 h-3.5" />
+            </button>
+            {panOffset > 0 && (
+              <button
+                type="button"
+                onClick={() => setPanOffset(0)}
+                aria-label="Reset Live View"
+                className={`w-7 h-7 rounded-lg flex items-center justify-center text-sky-300 active:scale-90 ${WATER_PILL}`}
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          {tfMenuOpen && (
+            <div className={`mt-1 w-[210px] rounded-2xl p-2 grid grid-cols-3 gap-1.5 ${WATER_CARD}`}>
+              {CANDLE_TIMEFRAMES.map((tf) => (
+                <button
+                  key={tf.sec}
+                  type="button"
+                  onClick={() => {
+                    setCandleTfSec(tf.sec);
+                    setTfMenuOpen(false);
+                  }}
+                  className={`py-1.5 rounded-lg text-[11px] font-bold transition-all ${
+                    candleTfSec === tf.sec
+                      ? 'bg-sky-500 text-white shadow-[0_4px_12px_rgba(14,165,233,0.45)]'
+                      : 'bg-white/[0.05] text-slate-300 hover:bg-white/[0.12]'
+                  }`}
+                >
+                  {tf.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Trade Opened Toasts (top center, exact video emerald pill!) */}
+        <div className="pointer-events-none absolute top-2.5 inset-x-12 z-20 flex flex-col items-center gap-1.5">
+          {openToasts.map((t) => (
+            <div
+              key={t.id}
+              className="px-3 py-1.5 rounded-xl bg-emerald-600/92 backdrop-blur-md border border-emerald-300/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_8px_20px_rgba(16,185,129,0.4)] text-[10.5px] font-bold text-white flex items-center gap-1.5"
+            >
+              {t.direction === 'UP' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />}
+              <span className="truncate">
+                Trade opened: <span className="font-mono">{t.priceText}</span> {t.asset}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        {/* Account Switched Banner */}
+        {accountSwitchBanner && (
+          <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center p-4">
+            <div className={`rounded-2xl px-5 py-3.5 text-center ${WATER_CARD}`}>
+              <div className="text-[10px] font-bold uppercase tracking-widest text-sky-300">
+                Account changed
+              </div>
+              <div className="text-sm font-black text-white mt-0.5">
+                {accountSwitchBanner === 'DEMO'
+                  ? `DEMO · ৳${demoBalance.toFixed(2)}`
+                  : `LIVE · ৳${Number(user.balance || 0).toFixed(2)}`}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* RESULT (P/L) Win/Loss Floating Water-Drop Cards (exact video style!) */}
+        {resultToasts.length > 0 && (
+          <div className="absolute bottom-8 left-2.5 right-[76px] z-20 flex flex-col gap-1.5 pointer-events-none">
+            {resultToasts.slice(0, 2).map((r) => {
+              const isWin = r.status === 'won';
+              const isTie = r.status === 'tie';
+              return (
+                <div
+                  key={r.id}
+                  className={`pointer-events-auto rounded-2xl p-2.5 backdrop-blur-xl border flex items-center justify-between gap-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_12px_28px_rgba(0,0,0,0.65)] ${
+                    isWin
+                      ? 'bg-emerald-600/88 border-emerald-300/50'
+                      : isTie
+                      ? 'bg-sky-700/88 border-sky-300/50'
+                      : 'bg-rose-600/88 border-rose-300/50'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    {isWin ? (
+                      <CheckCircle2 className="w-5 h-5 text-white shrink-0" />
+                    ) : isTie ? (
+                      <Droplets className="w-5 h-5 text-sky-100 shrink-0" />
+                    ) : (
+                      <XCircle className="w-5 h-5 text-white shrink-0" />
+                    )}
+                    <div className="min-w-0">
+                      <div className="text-[10px] font-black uppercase tracking-wider text-white/85 truncate">
+                        {isWin ? 'WIN RESULT (P/L)' : isTie ? 'REFUND (TIE)' : 'LOSS RESULT (P/L)'}
+                      </div>
+                      <div className="text-[10px] font-mono text-white/80 truncate">
+                        {r.asset} · {formatOtcPrice(r.entryPrice, r.decimals)} → {formatOtcPrice(r.exitPrice, r.decimals)}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span className="text-[13px] font-black font-mono text-white tabular-nums">
+                      {isWin ? `+৳${r.payout.toFixed(2)}` : isTie ? `৳${r.amount.toFixed(2)}` : `-৳${r.amount.toFixed(2)}`}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setResultToasts((prev) => prev.filter((x) => x.id !== r.id))}
+                      className="text-white/70 hover:text-white"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* OHLC Readout on Hover (bottom-left of chart) */}
+        {hoverInfo.active && hoverInfo.ohlc && (
+          <div className="pointer-events-none absolute bottom-7 left-2.5 z-10 px-2 py-1 rounded-lg bg-[#0F172A]/85 border border-sky-200/15 text-[9px] font-mono text-slate-300 flex items-center gap-2">
+            <span>O:{formatOtcPrice(hoverInfo.ohlc.open, activeMarket.decimals)}</span>
+            <span>H:{formatOtcPrice(hoverInfo.ohlc.high, activeMarket.decimals)}</span>
+            <span>L:{formatOtcPrice(hoverInfo.ohlc.low, activeMarket.decimals)}</span>
+            <span>C:{formatOtcPrice(hoverInfo.ohlc.close, activeMarket.decimals)}</span>
+          </div>
+        )}
+      </div>
+
+      {/* Bottom Water-Drop Order Control Dock (exact video layout!) */}
+      <section className={`relative z-30 rounded-t-[26px] px-3 pt-2.5 pb-[max(4.75rem,calc(env(safe-area-inset-bottom)+4.35rem))] space-y-2.5 ${WATER_CARD}`}>
+        {/* Subtle liquid highlight crest */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-10 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-sky-300/60 to-transparent"
+        />
+
+        {/* Row 1: OTC Pair Selector + Payout % */}
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => setPairPickerOpen(true)}
+            className={`px-2.5 py-1.5 rounded-2xl flex items-center gap-2 active:scale-[0.98] transition-transform min-w-0 flex-1 ${WATER_PILL}`}
+          >
+            <PairBadge item={activeMarket} size="sm" />
+            <span className="text-[13px] font-extrabold text-white truncate">
+              {activeMarket.symbol}
+            </span>
+            <span className="text-[12px] font-black text-amber-400 tabular-nums shrink-0">
+              {payoutPct}%
+            </span>
+            <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0 ml-auto" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setTradesDrawerOpen(true);
+              setTradesTab('open');
+            }}
+            className={`px-2.5 py-2 rounded-2xl flex items-center gap-1.5 text-[10.5px] font-bold text-sky-300 shrink-0 active:scale-95 ${WATER_PILL}`}
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse" />
+            <span>OTC Live</span>
+          </button>
+        </div>
+
+        {/* Row 2: Timer & Investment 2-Column Water-Drop Inputs */}
+        <div className="grid grid-cols-2 gap-2">
+          {/* Timer Picker Box */}
+          <div className="relative">
+            <label className="block text-[9.5px] font-bold uppercase tracking-wider text-slate-400 px-1 mb-0.5">
+              Timer
+            </label>
+            <button
+              type="button"
+              onClick={() => setTimerMenuOpen((v) => !v)}
+              className={`w-full h-[40px] rounded-xl px-2.5 flex items-center justify-between text-white font-mono text-[13px] font-bold tabular-nums active:scale-[0.98] ${WATER_PILL}`}
+            >
+              <span>{formatOtcClock(expirySec)}</span>
+              <Clock className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+            </button>
+
+            {timerMenuOpen && (
+              <div className={`absolute bottom-12 left-0 z-50 w-[238px] rounded-2xl p-2.5 space-y-2 ${WATER_CARD}`}>
+                <div className="grid grid-cols-2 gap-1 p-0.5 rounded-xl bg-white/[0.06]">
+                  {(['TIMER', 'TIME'] as const).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setTimerTab(t)}
+                      className={`py-1 rounded-lg text-[10.5px] font-black tracking-wider transition-all ${
+                        timerTab === t ? 'bg-sky-500 text-white shadow' : 'text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+
+                {timerTab === 'TIMER' ? (
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {EXPIRY_TIMERS.map((p) => (
+                      <button
+                        key={p.sec}
+                        type="button"
+                        onClick={() => {
+                          setExpirySec(p.sec);
+                          setTimerMenuOpen(false);
+                        }}
+                        className={`py-1.5 rounded-lg text-[10.5px] font-mono font-bold transition-all ${
+                          expirySec === p.sec
+                            ? 'bg-sky-500 text-white shadow-[0_4px_12px_rgba(14,165,233,0.45)]'
+                            : 'bg-white/[0.05] text-slate-300 hover:bg-white/[0.12]'
+                        }`}
+                      >
+                        {p.label}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {clockSlots.map((slot) => (
+                      <button
+                        key={slot.label}
+                        type="button"
+                        onClick={() => {
+                          setExpirySec(slot.sec);
+                          setTimerMenuOpen(false);
+                        }}
+                        className="py-1.5 rounded-lg text-[10.5px] font-mono font-bold bg-white/[0.05] text-slate-200 hover:bg-sky-500 hover:text-white transition-all"
+                      >
+                        {slot.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Investment Box */}
+          <div>
+            <label className="block text-[9.5px] font-bold uppercase tracking-wider text-slate-400 px-1 mb-0.5">
+              Investment
+            </label>
+            <div className={`w-full h-[40px] rounded-xl px-1.5 flex items-center justify-between gap-1 ${WATER_PILL}`}>
+              <button
+                type="button"
+                onClick={() => adjustInvestment(-10)}
+                aria-label="Decrease investment"
+                className="w-7 h-7 rounded-lg bg-white/[0.08] hover:bg-white/[0.16] flex items-center justify-center text-white active:scale-90 shrink-0"
+              >
+                <Minus className="w-3.5 h-3.5" />
+              </button>
+              <div className="flex items-center justify-center min-w-0 flex-1">
+                <span className="text-sky-300 font-bold text-xs mr-0.5">৳</span>
+                <input
+                  type="number"
+                  min={10}
+                  max={50000}
+                  value={investmentStr}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setInvestmentStr(v);
+                    const n = Number(v);
+                    if (Number.isFinite(n) && n >= 0) setInvestment(n);
+                  }}
+                  onBlur={() => {
+                    const clamped = Math.max(10, Math.min(50000, Math.round(Number(investmentStr) || 100)));
+                    setInvestment(clamped);
+                    setInvestmentStr(String(clamped));
+                  }}
+                  className="w-full bg-transparent text-center font-mono text-[13px] font-extrabold text-white focus:outline-none tabular-nums"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => adjustInvestment(10)}
+                aria-label="Increase investment"
+                className="w-7 h-7 rounded-lg bg-white/[0.08] hover:bg-white/[0.16] flex items-center justify-center text-white active:scale-90 shrink-0"
+              >
+                <Plus className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Quick Stake Water-Drop Chips + Payout Readout */}
+        <div className="flex items-center justify-between gap-1.5">
+          <div className="flex items-center gap-1 overflow-x-auto scrollbar-hide">
+            {QUICK_INVESTMENTS.map((amt) => (
+              <button
+                key={amt}
+                type="button"
+                onClick={() => {
+                  setInvestment(amt);
+                  setInvestmentStr(String(amt));
+                }}
+                className={`px-2 py-0.5 rounded-lg text-[10px] font-bold font-mono transition-all shrink-0 ${
+                  investment === amt
+                    ? 'bg-sky-500/30 border border-sky-300/60 text-sky-100'
+                    : 'bg-white/[0.05] border border-white/[0.07] text-slate-400 hover:text-white'
+                }`}
+              >
+                ৳{amt}
+              </button>
+            ))}
+          </div>
+          <div className="text-right shrink-0">
+            <span className="text-[9.5px] text-slate-400 mr-1">Payout</span>
+            <span className="text-[12.5px] font-mono font-black text-emerald-300 tabular-nums">
+              ৳{potentialPayout.toFixed(2)}
+            </span>
+          </div>
+        </div>
+
+        {/* Row 3: Giant Glossy Water-Drop BUY & SELL Buttons */}
+        <div className="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onClick={() => handlePlaceTrade('UP')}
+            className="relative overflow-hidden h-[46px] rounded-2xl text-white font-black text-[15px] tracking-wide flex items-center justify-center gap-2 active:scale-[0.96] transition-transform shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_10px_24px_-6px_rgba(16,185,129,0.55)]"
+            style={{
+              background: 'linear-gradient(180deg, #22C55E 0%, #0FAF59 58%, #0A7B3F 100%)'
+            }}
+          >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-3 top-1 h-2.5 rounded-full bg-white/22 blur-[1px]"
+            />
+            <span className="relative z-10">Buy</span>
+            <ArrowUp className="w-4 h-4 stroke-[3] relative z-10" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handlePlaceTrade('DOWN')}
+            className="relative overflow-hidden h-[46px] rounded-2xl text-white font-black text-[15px] tracking-wide flex items-center justify-center gap-2 active:scale-[0.96] transition-transform shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_10px_24px_-6px_rgba(239,68,68,0.55)]"
+            style={{
+              background: 'linear-gradient(180deg, #F43F5E 0%, #DC3535 58%, #9F1239 100%)'
+            }}
+          >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-3 top-1 h-2.5 rounded-full bg-white/20 blur-[1px]"
+            />
+            <span className="relative z-10">Sell</span>
+            <ArrowDown className="w-4 h-4 stroke-[3] relative z-10" />
+          </button>
+        </div>
+      </section>
+
+      {/* Select Trade Pair Modal (Quotex-Style ALL OTC Pairs!) */}
+      {pairPickerOpen && (
+        <div className="fixed inset-0 z-50 max-w-md mx-auto bg-black/65 backdrop-blur-sm flex items-end sm:items-center justify-center">
+          <div className={`w-full h-[86dvh] rounded-t-[28px] flex flex-col overflow-hidden ${WATER_CARD}`}>
+            <div className="px-4 pt-3.5 pb-2.5 flex items-center justify-between border-b border-sky-200/[0.1]">
+              <div>
+                <h2 className="text-[16px] font-black text-white">Select trade pair</h2>
+                <p className="text-[10.5px] text-sky-300/85">All {OTC_MARKETS.length} OTC Markets • 24/7 Live</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPairPickerOpen(false)}
+                className="w-8 h-8 rounded-full bg-white/[0.08] text-slate-300 hover:text-white flex items-center justify-center"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Category Tabs */}
+            <div className="px-3 pt-2.5 flex items-center gap-1.5 overflow-x-auto scrollbar-hide">
+              {OTC_CATEGORIES.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => {
+                    setOnlyFavs(false);
+                    setPairCategory(cat);
+                  }}
+                  className={`px-3 py-1.5 rounded-xl text-[10.5px] font-black tracking-wide shrink-0 transition-all ${
+                    !onlyFavs && pairCategory === cat
+                      ? 'bg-sky-500 text-white shadow-[0_6px_14px_rgba(14,165,233,0.4)]'
+                      : 'bg-white/[0.06] text-slate-300 hover:bg-white/[0.12]'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+
+            {/* Star Filter + Search */}
+            <div className="px-3 py-2.5 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setOnlyFavs((v) => !v)}
+                className={`px-2.5 h-9 rounded-xl flex items-center gap-1 text-[11px] font-bold shrink-0 border transition-all ${
+                  onlyFavs
+                    ? 'bg-amber-500/20 border-amber-400/50 text-amber-300'
+                    : 'bg-white/[0.05] border-white/[0.1] text-slate-300'
+                }`}
+              >
+                <Star className={`w-3.5 h-3.5 ${onlyFavs ? 'fill-amber-400 text-amber-400' : ''}`} />
+                <span>{favorites.length}</span>
+              </button>
+              <div className="relative flex-1">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={pairSearch}
+                  onChange={(e) => setPairSearch(e.target.value)}
+                  placeholder="Search OTC pair..."
+                  className="w-full h-9 pl-8 pr-3 rounded-xl bg-white/[0.06] border border-sky-200/[0.12] text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-400/60"
+                />
+              </div>
+            </div>
+
+            {/* Table Header */}
+            <div className="px-4 py-1.5 grid grid-cols-[1fr_64px_56px_52px] text-[9.5px] font-bold uppercase tracking-wider text-slate-400 border-b border-white/[0.06]">
+              <span>Name</span>
+              <span className="text-right">24h</span>
+              <span className="text-right">1+ min</span>
+              <span className="text-right">5+ min</span>
+            </div>
+
+            {/* OTC Rows */}
+            <div className="flex-1 overflow-y-auto px-2 py-1 space-y-1">
+              {filteredPairs.length === 0 && (
+                <div className="py-12 text-center text-xs text-slate-500">
+                  No matching OTC markets found.
+                </div>
+              )}
+              {filteredPairs.map((m) => {
+                const isSelected = m.symbol === selectedSymbol;
+                const isFav = favorites.includes(m.symbol);
+                const up = m.change24h >= 0;
+                return (
+                  <div
+                    key={m.symbol}
+                    onClick={() => {
+                      setSelectedSymbol(m.symbol);
+                      setPanOffset(0);
+                      setPairPickerOpen(false);
+                    }}
+                    className={`px-2 py-2.5 rounded-xl grid grid-cols-[1fr_64px_56px_52px] items-center gap-1 cursor-pointer transition-all ${
+                      isSelected
+                        ? 'bg-sky-500/20 border border-sky-400/45'
+                        : 'hover:bg-white/[0.06] border border-transparent'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleFav(m.symbol);
+                        }}
+                        className="p-0.5 shrink-0"
+                      >
+                        <Star
+                          className={`w-3.5 h-3.5 ${
+                            isFav ? 'fill-amber-400 text-amber-400' : 'text-slate-500'
+                          }`}
+                        />
+                      </button>
+                      <PairBadge item={m} size="sm" />
+                      <span className="text-[12px] font-bold text-white truncate">
+                        {m.symbol}
+                      </span>
+                    </div>
+
+                    <div
+                      className={`text-[10.5px] font-mono font-bold flex items-center justify-end gap-0.5 ${
+                        up ? 'text-emerald-400' : 'text-rose-400'
+                      }`}
+                    >
+                      {up ? <TrendingUp className="w-2.5 h-2.5" /> : <TrendingDown className="w-2.5 h-2.5" />}
+                      <span>{Math.abs(m.change24h).toFixed(2)}%</span>
+                    </div>
+
+                    <div className="text-right text-[11.5px] font-mono font-black text-amber-400">
+                      {m.payout1m}%
+                    </div>
+
+                    <div className="text-right text-[11.5px] font-mono font-bold text-amber-300/80">
+                      {m.payout5m}%
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Trades History Drawer (Open / Closed + Win/Loss Summary!) */}
+      {tradesDrawerOpen && (
+        <div className="fixed inset-0 z-50 max-w-md mx-auto bg-black/65 backdrop-blur-sm flex items-end justify-center">
+          <div className={`w-full h-[76dvh] rounded-t-[28px] flex flex-col overflow-hidden ${WATER_CARD}`}>
+            <div className="px-4 pt-3.5 pb-2.5 flex items-center justify-between border-b border-sky-200/[0.1]">
+              <div>
+                <h2 className="text-[16px] font-black text-white">
+                  {accountMode === 'DEMO' ? 'Demo Trades' : 'Live OTC Trades'}
+                </h2>
+                <div className="flex items-center gap-3 text-[10.5px] mt-0.5">
+                  <span className="text-emerald-400 font-bold">Win: {stats.wins}</span>
+                  <span className="text-rose-400 font-bold">Loss: {stats.losses}</span>
+                  <span className="text-sky-300 font-bold">Rate: {stats.winRate}%</span>
+                  <span
+                    className={`font-mono font-bold ${
+                      stats.netPl >= 0 ? 'text-emerald-300' : 'text-rose-300'
+                    }`}
+                  >
+                    {stats.netPl >= 0 ? '+' : ''}৳{stats.netPl.toFixed(2)}
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTradesDrawerOpen(false)}
+                className="w-8 h-8 rounded-full bg-white/[0.08] text-slate-300 hover:text-white flex items-center justify-center"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="px-3 pt-2.5 grid grid-cols-2 gap-1.5">
+              {(['open', 'closed'] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => setTradesTab(t)}
+                  className={`py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all ${
+                    tradesTab === t
+                      ? 'bg-sky-500 text-white shadow-[0_6px_14px_rgba(14,165,233,0.4)]'
+                      : 'bg-white/[0.05] text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {t === 'open' ? `Open (${openTrades.length})` : `Closed (${closedTrades.length})`}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-3 py-3 space-y-2">
+              {(tradesTab === 'open' ? openTrades : closedTrades).length === 0 && (
+                <div className="py-12 text-center text-xs text-slate-500">
+                  {tradesTab === 'open' ? 'No active OTC trades right now.' : 'No closed trades yet.'}
+                </div>
+              )}
+
+              {(tradesTab === 'open' ? openTrades : closedTrades).map((t) => {
+                const item = OTC_MARKET_MAP[t.asset] || activeMarket;
+                const isUp = t.direction === 'UP';
+                const remSec = Math.max(0, Math.ceil((t.endTime - nowMs) / 1000));
+                const isWin = t.status === 'won';
+                const isTie = t.status === 'tie';
+                return (
+                  <div
+                    key={t.id}
+                    className={`rounded-2xl p-3 border flex items-center justify-between gap-2 ${
+                      t.status === 'active'
+                        ? 'bg-sky-500/[0.08] border-sky-300/25'
+                        : isWin
+                        ? 'bg-emerald-500/[0.1] border-emerald-400/30'
+                        : isTie
+                        ? 'bg-slate-500/[0.12] border-slate-400/25'
+                        : 'bg-rose-500/[0.1] border-rose-400/30'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
+                          isUp ? 'bg-emerald-500/25 text-emerald-300' : 'bg-rose-500/25 text-rose-300'
+                        }`}
+                      >
+                        {isUp ? <ArrowUp className="w-4 h-4" /> : <ArrowDown className="w-4 h-4" />}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-xs font-extrabold text-white truncate">
+                          {t.asset}
+                        </div>
+                        <div className="text-[10px] font-mono text-slate-400 truncate">
+                          {formatOtcPrice(t.entryPrice, item.decimals)}
+                          {t.strikePrice !== undefined ? ` → ${formatOtcPrice(t.strikePrice, item.decimals)}` : ''}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="text-right shrink-0">
+                      <div className="text-xs font-mono font-bold text-slate-200 tabular-nums">
+                        ৳{t.amount.toFixed(0)}
+                      </div>
+                      {t.status === 'active' ? (
+                        <div className="text-[10.5px] font-mono font-black text-sky-300 tabular-nums">
+                          {formatOtcClock(remSec)}
+                        </div>
+                      ) : (
+                        <div
+                          className={`text-[11px] font-mono font-black tabular-nums ${
+                            isWin ? 'text-emerald-400' : isTie ? 'text-sky-300' : 'text-rose-400'
+                          }`}
+                        >
+                          {isWin
+                            ? `WIN +৳${t.winAmount.toFixed(2)}`
+                            : isTie
+                            ? 'TIE'
+                            : `LOSS -৳${t.amount.toFixed(2)}`}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

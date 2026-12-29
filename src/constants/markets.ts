@@ -1,4 +1,5 @@
 import type { BinaryMarketConfig } from '../types/index.ts';
+import { OTC_AS_BINARY_MARKETS } from './otcMarkets.ts';
 
 export const BINARY_MARKETS: BinaryMarketConfig[] = [
   // Crypto
@@ -143,6 +144,7 @@ export const BINARY_MARKETS: BinaryMarketConfig[] = [
     volatility: 1.2,
     payoutRate: 0.89,
   },
+  ...OTC_AS_BINARY_MARKETS,
 ];
 
 export const BINARY_MARKET_MAP: Record<string, BinaryMarketConfig> = Object.fromEntries(

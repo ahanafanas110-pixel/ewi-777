@@ -29,7 +29,11 @@ export const BottomNav: React.FC = () => {
       id: 'binary',
       label: getTranslation(language, 'trade'),
       icon: ArrowLeftRight,
-      isActive: activeTab === 'binary' || activeTab === 'gold-market'
+      isActive:
+        activeTab === 'binary' ||
+        activeTab === 'binary-market' ||
+        activeTab === 'trade' ||
+        activeTab === 'gold-market'
     },
     {
       id: 'promotion',

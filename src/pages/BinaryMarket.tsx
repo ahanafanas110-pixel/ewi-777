@@ -23,6 +23,7 @@ import {
   Check
 } from 'lucide-react';
 import { GoldMarketLogo, BinaryWaterdropLogo } from '../components/BrandLogos';
+import { OtcBinaryTerminal } from '../components/OtcBinaryTerminal';
 import { BINARY_MARKETS, BINARY_MARKET_MAP } from '../constants/markets';
 import { BinaryMarketCategory, BinaryMarketConfig, TradeCurrency } from '../types';
 import {
@@ -413,6 +414,13 @@ interface BinaryMarketProps {
 }
 
 export const BinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 'binary' }) => {
+  if (initialMarketMode !== 'gold') {
+    return <OtcBinaryTerminal />;
+  }
+  return <LegacyGoldBinaryMarket initialMarketMode="gold" />;
+};
+
+const LegacyGoldBinaryMarket: React.FC<BinaryMarketProps> = ({ initialMarketMode = 'gold' }) => {
   const {
     user,
     binaryMarkets,
