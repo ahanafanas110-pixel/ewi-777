@@ -112,24 +112,34 @@ const CANDLE_TIMEFRAMES = [
 ];
 
 const EXPIRY_TIMERS = [
-  { label: '00:05', sec: 5 },
-  { label: '00:10', sec: 10 },
-  { label: '00:15', sec: 15 },
-  { label: '00:30', sec: 30 },
-  { label: '01:00', sec: 60 },
-  { label: '02:00', sec: 120 },
-  { label: '05:00', sec: 300 },
-  { label: '10:00', sec: 600 },
-  { label: '15:00', sec: 900 },
-  { label: '30:00', sec: 1800 },
-  { label: '01:00:00', sec: 3600 },
-  { label: '02:00:00', sec: 7200 }
+  { label: '01:00', short: '1m', sec: 60 },
+  { label: '02:00', short: '2m', sec: 120 },
+  { label: '03:00', short: '3m', sec: 180 },
+  { label: '05:00', short: '5m', sec: 300 },
+  { label: '10:00', short: '10m', sec: 600 },
+  { label: '15:00', short: '15m', sec: 900 },
+  { label: '30:00', short: '30m', sec: 1800 },
+  { label: '45:00', short: '45m', sec: 2700 },
+  { label: '01:00:00', short: '1h', sec: 3600 },
+  { label: '02:00:00', short: '2h', sec: 7200 },
+  { label: '04:00:00', short: '4h', sec: 14400 },
+  { label: '08:00:00', short: '8h', sec: 28800 }
 ];
 
+const MIN_EXPIRY_SEC = 60;
 const QUICK_INVESTMENTS = [20, 50, 100, 500, 1000];
 const DEMO_BALANCE_KEY = 'dw_otc_demo_balance_v1';
 const DEMO_TRADES_KEY = 'dw_otc_demo_trades_v1';
 const OTC_FAVS_KEY = 'dw_otc_favs_v1';
+
+function formatShortExpiry(sec: number): string {
+  if (sec >= 3600) {
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    return m > 0 ? `${h}h ${m}m` : `${h}h`;
+  }
+  return `${Math.max(1, Math.round(sec / 60))}m`;
+}
 
 function playChime(kind: 'open' | 'win' | 'loss' | 'tie', muted: boolean) {
   if (muted) return;
@@ -178,12 +188,12 @@ function PairBadge({ item, size = 'md' }: { item: OtcMarketItem; size?: 'sm' | '
     return (
       <div className="relative flex items-center shrink-0" style={{ width: size === 'sm' ? 32 : 36 }}>
         <span
-          className={`${dim} rounded-full bg-[#1C2739] border border-sky-200/25 flex items-center justify-center shadow-sm z-10`}
+          className={`${dim} rounded-full bg-[#162235] border border-white/20 flex items-center justify-center shadow-sm z-10`}
         >
           {item.flagA}
         </span>
         <span
-          className={`${dim} rounded-full bg-[#162030] border border-sky-200/20 flex items-center justify-center shadow-sm -ml-2.5`}
+          className={`${dim} rounded-full bg-[#101928] border border-white/15 flex items-center justify-center shadow-sm -ml-2.5`}
         >
           {item.flagB}
         </span>
@@ -202,11 +212,17 @@ function PairBadge({ item, size = 'md' }: { item: OtcMarketItem; size?: 'sm' | '
   );
 }
 
-// Reusable glossy water-drop glass class helpers
+// Explicit obsidian-sapphire frosted glass utilities (isolated from global crimson @theme remaps)
+const WATER_DOCK =
+  'bg-[#0B1322]/[0.96] backdrop-blur-2xl border border-[#7DD3FC]/[0.18] shadow-[inset_0_1px_0_rgba(224,242,254,0.18),0_-12px_36px_-10px_rgba(0,0,0,0.85)]';
+const WATER_POPOVER =
+  'bg-[#0A111F]/[0.99] backdrop-blur-2xl border border-[#7DD3FC]/[0.26] shadow-[inset_0_1px_0_rgba(224,242,254,0.22),0_26px_64px_-12px_rgba(0,0,0,0.96)]';
 const WATER_CARD =
-  'bg-[#131C2B]/78 backdrop-blur-xl border border-sky-200/[0.15] shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_12px_28px_-10px_rgba(0,0,0,0.72)]';
+  'bg-[#0B1322]/[0.98] backdrop-blur-2xl border border-[#7DD3FC]/[0.2] shadow-[inset_0_1px_0_rgba(224,242,254,0.18),0_18px_42px_-12px_rgba(0,0,0,0.9)]';
 const WATER_PILL =
-  'bg-[#182336]/80 backdrop-blur-lg border border-sky-200/[0.18] shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_6px_16px_-6px_rgba(0,0,0,0.62)]';
+  'bg-[#131F33] border border-white/[0.13] shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_4px_12px_-4px_rgba(0,0,0,0.65)]';
+const ACTIVE_AQUA_BTN =
+  'bg-gradient-to-b from-[#38BDF8] via-[#0EA5E9] to-[#0284C7] border border-[#BAE6FD]/60 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.42),0_6px_16px_-4px_rgba(14,165,233,0.6)]';
 
 export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) => {
   const {
@@ -505,6 +521,7 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
         return;
       }
 
+      const safeExpirySec = Math.max(MIN_EXPIRY_SEC, Math.round(expirySec));
       const entryPrice = getOtcLivePrice(activeMarket, Date.now() / 1000);
       const priceText = formatOtcPrice(entryPrice, activeMarket.decimals);
 
@@ -522,15 +539,15 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
           payoutRate,
           entryPrice,
           startTime: now,
-          endTime: now + expirySec * 1000,
-          durationSeconds: expirySec,
+          endTime: now + safeExpirySec * 1000,
+          durationSeconds: safeExpirySec,
           status: 'active',
           winAmount: 0
         };
         setDemoBalance((b) => +(b - amt).toFixed(2));
         setDemoTrades((prev) => [newDemo, ...prev].slice(0, 80));
       } else {
-        const res = placeBinaryTrade(activeMarket.symbol, direction, amt, expirySec, entryPrice);
+        const res = placeBinaryTrade(activeMarket.symbol, direction, amt, safeExpirySec, entryPrice);
         if (!res.success) return;
       }
 
@@ -578,16 +595,15 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
     );
   };
 
-  // Upcoming clock time slots for TIME tab
+  // Upcoming clock time slots for TIME tab (strictly >= 1 minute ahead)
   const clockSlots = useMemo(() => {
-    const d = new Date(nowMs);
-    const baseMin = Math.floor(d.getTime() / 60000);
-    return [1, 2, 3, 5, 10, 15, 30, 45, 60].map((offsetMin) => {
-      const target = new Date((baseMin + offsetMin) * 60000);
+    const firstValidMin = Math.ceil((nowMs + MIN_EXPIRY_SEC * 1000) / 60000);
+    return [0, 1, 2, 4, 9, 14, 29, 44, 59].map((offsetMin) => {
+      const target = new Date((firstValidMin + offsetMin) * 60000);
       const hh = String(target.getHours()).padStart(2, '0');
       const mm = String(target.getMinutes()).padStart(2, '0');
-      const sec = Math.max(15, Math.round((target.getTime() - nowMs) / 1000));
-      return { label: `${hh}:${mm}`, sec };
+      const sec = Math.max(MIN_EXPIRY_SEC, Math.round((target.getTime() - nowMs) / 1000));
+      return { label: `${hh}:${mm}`, sec, tag: formatShortExpiry(sec) };
     });
   }, [nowMs]);
 
@@ -769,21 +785,23 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
       const yH = priceToY(c.high);
       const yL = priceToY(c.low);
       const isBull = c.close >= c.open;
-      const color = isBull ? '#0FAF59' : '#EB443C';
+      const color = isBull ? '#10B981' : '#F43F5E';
 
       // Wick
-      ctx.strokeStyle = color;
+      ctx.strokeStyle = isBull ? 'rgba(16, 185, 129, 0.85)' : 'rgba(244, 63, 94, 0.85)';
       ctx.lineWidth = 1.25;
       ctx.beginPath();
       ctx.moveTo(cx, yH);
       ctx.lineTo(cx, yL);
       ctx.stroke();
 
-      // Body
+      // Body with crisp subtle rounding
       const bodyTop = Math.min(yO, yC);
       const bodyH = Math.max(2, Math.abs(yC - yO));
       ctx.fillStyle = color;
-      ctx.fillRect(cx - bodyW / 2, bodyTop, bodyW, bodyH);
+      ctx.beginPath();
+      ctx.roundRect(cx - bodyW / 2, bodyTop, bodyW, bodyH, Math.min(2, bodyW * 0.25));
+      ctx.fill();
     });
 
     // Subtle High / Low price markers inside chart (exact video polish!)
@@ -1005,46 +1023,62 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
   const tfLabel = CANDLE_TIMEFRAMES.find((t) => t.sec === candleTfSec)?.label || '1m';
 
   return (
-    <div className="relative h-[100dvh] w-full max-w-md mx-auto bg-[#0F1520] text-slate-100 flex flex-col overflow-hidden select-none">
-      {/* Subtle Liquid Water-Drop Ambient Caustics */}
+    <div className="relative h-[100dvh] w-full max-w-md mx-auto bg-[#060B14] text-slate-100 flex flex-col overflow-hidden select-none">
+      {/* Subtle Liquid Sapphire Ambient Caustics */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 max-w-md mx-auto overflow-hidden z-0">
         <div
-          className="absolute -top-24 -left-16 w-72 h-72 rounded-full blur-3xl opacity-[0.18]"
+          className="absolute -top-24 -left-16 w-72 h-72 rounded-full blur-3xl opacity-[0.14]"
           style={{ background: 'radial-gradient(circle, #0EA5E9 0%, transparent 70%)' }}
         />
         <div
-          className="absolute top-[38%] -right-24 w-64 h-64 rounded-full blur-3xl opacity-[0.13]"
-          style={{ background: 'radial-gradient(circle, #10B981 0%, transparent 70%)' }}
+          className="absolute top-[36%] -right-24 w-64 h-64 rounded-full blur-3xl opacity-[0.1]"
+          style={{ background: 'radial-gradient(circle, #22D3EE 0%, transparent 70%)' }}
         />
         <div
-          className="absolute -bottom-20 left-1/3 w-64 h-64 rounded-full blur-3xl opacity-[0.14]"
-          style={{ background: 'radial-gradient(circle, #38BDF8 0%, transparent 70%)' }}
+          className="absolute -bottom-20 left-1/3 w-64 h-64 rounded-full blur-3xl opacity-[0.11]"
+          style={{ background: 'radial-gradient(circle, #10B981 0%, transparent 70%)' }}
         />
       </div>
 
-      {/* Top Quotex-Style Water-Drop Header */}
-      <header className="relative z-30 px-2.5 py-2 flex items-center justify-between gap-2 bg-[#111927]/88 backdrop-blur-xl border-b border-sky-200/[0.1]">
+      {/* Dismiss overlay for floating popovers */}
+      {(accountMenuOpen || tfMenuOpen || timerMenuOpen) && (
+        <div
+          onClick={() => {
+            setAccountMenuOpen(false);
+            setTfMenuOpen(false);
+            setTimerMenuOpen(false);
+          }}
+          className="fixed inset-0 z-25 bg-black/25 backdrop-blur-[1px]"
+        />
+      )}
+
+      {/* Top Obsidian-Glass Trading Header */}
+      <header className="relative z-40 px-2.5 py-2 flex items-center justify-between gap-2 bg-[#0B1322]/[0.96] backdrop-blur-2xl border-b border-white/[0.08]">
         <div className="flex items-center gap-1.5 min-w-0">
           <button
             type="button"
             onClick={() => (onBack ? onBack() : goBack())}
             aria-label="Back"
-            className={`w-8 h-8 rounded-full flex items-center justify-center text-slate-200 active:scale-90 transition-transform ${WATER_PILL}`}
+            className={`w-9 h-9 rounded-full flex items-center justify-center text-slate-200 hover:text-white active:scale-90 transition-transform ${WATER_PILL}`}
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
 
-          {/* LIVE / DEMO Account Switcher Water-Drop Pill */}
+          {/* LIVE / DEMO Account Switcher Capsule */}
           <button
             type="button"
-            onClick={() => setAccountMenuOpen((o) => !o)}
-            className={`px-2.5 py-1 rounded-full flex items-center gap-1.5 active:scale-95 transition-transform min-w-0 ${WATER_PILL}`}
+            onClick={() => {
+              setTfMenuOpen(false);
+              setTimerMenuOpen(false);
+              setAccountMenuOpen((o) => !o);
+            }}
+            className={`h-9 px-2.5 rounded-full flex items-center gap-1.5 active:scale-95 transition-transform min-w-0 ${WATER_PILL}`}
           >
             <span
               className={`inline-flex items-center gap-1 text-[9.5px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-full ${
                 accountMode === 'DEMO'
-                  ? 'bg-amber-500/20 text-amber-300 border border-amber-400/35'
-                  : 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/35'
+                  ? 'bg-amber-500/20 text-amber-300 border border-amber-400/40'
+                  : 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
               }`}
             >
               {accountMode === 'DEMO' ? <GraduationCap className="w-2.5 h-2.5" /> : <Droplets className="w-2.5 h-2.5" />}
@@ -1053,7 +1087,7 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
             <span className="text-[13px] font-extrabold font-mono text-white tabular-nums truncate">
               ৳{currentBalance.toFixed(2)}
             </span>
-            <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <ChevronDown className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform ${accountMenuOpen ? 'rotate-180' : ''}`} />
           </button>
         </div>
 
@@ -1062,20 +1096,20 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
             type="button"
             onClick={() => setMuted((m) => !m)}
             aria-label="Toggle Sound"
-            className={`w-8 h-8 rounded-full flex items-center justify-center text-slate-300 active:scale-90 transition-transform ${WATER_PILL}`}
+            className={`w-9 h-9 rounded-full flex items-center justify-center active:scale-90 transition-transform ${WATER_PILL}`}
           >
-            {muted ? <VolumeX className="w-3.5 h-3.5 text-rose-400" /> : <Volume2 className="w-3.5 h-3.5 text-sky-300" />}
+            {muted ? <VolumeX className="w-3.5 h-3.5 text-rose-400" /> : <Volume2 className="w-3.5 h-3.5 text-[#7DD3FC]" />}
           </button>
 
           <button
             type="button"
             onClick={() => setTradesDrawerOpen(true)}
             aria-label="Trades History"
-            className={`relative w-8 h-8 rounded-full flex items-center justify-center text-slate-200 active:scale-90 transition-transform ${WATER_PILL}`}
+            className={`relative w-9 h-9 rounded-full flex items-center justify-center text-slate-200 hover:text-white active:scale-90 transition-transform ${WATER_PILL}`}
           >
             <Briefcase className="w-3.5 h-3.5" />
             {openTrades.length > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-sky-500 text-white text-[9px] font-black flex items-center justify-center shadow">
+              <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#0EA5E9] border border-[#060B14] text-white text-[9px] font-black flex items-center justify-center shadow">
                 {openTrades.length}
               </span>
             )}
@@ -1087,20 +1121,20 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
               setActiveTab('deposit');
               window.location.hash = '#/deposit';
             }}
-            className="px-3 py-1.5 rounded-full text-[11.5px] font-black text-white active:scale-95 transition-transform shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_6px_14px_rgba(16,185,129,0.4)]"
+            className="h-9 px-3.5 rounded-full text-[11.5px] font-black text-white active:scale-95 transition-transform border border-emerald-300/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.32),0_6px_16px_-4px_rgba(16,185,129,0.5)]"
             style={{
-              background: 'linear-gradient(180deg, #22C55E 0%, #0FAF59 60%, #0A7E40 100%)'
+              background: 'linear-gradient(180deg, #10B981 0%, #059669 65%, #047857 100%)'
             }}
           >
             Deposit
           </button>
         </div>
 
-        {/* Account Switcher Dropdown (exact video style!) */}
+        {/* Account Switcher Dropdown */}
         {accountMenuOpen && (
-          <div className={`absolute top-12 left-2.5 z-50 w-[268px] rounded-2xl p-3 space-y-2.5 ${WATER_CARD}`}>
+          <div className={`absolute top-[54px] left-2.5 z-50 w-[274px] rounded-2xl p-3 space-y-2.5 ${WATER_POPOVER}`}>
             <div className="flex items-center justify-between text-[10.5px] text-slate-400">
-              <span className="font-bold uppercase tracking-wider text-sky-300">OTC Account</span>
+              <span className="font-bold uppercase tracking-wider text-[#7DD3FC]">OTC Account</span>
               <button
                 type="button"
                 onClick={() => setAccountMenuOpen(false)}
@@ -1185,16 +1219,20 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
       >
         <canvas ref={canvasRef} className="w-full h-full block" />
 
-        {/* Top-left floating Water-Drop Timeframe Control (exact video ••• pill) */}
-        <div className="absolute top-2.5 left-2.5 z-20 flex flex-col gap-1.5">
+        {/* Top-left floating Timeframe & Zoom Controls */}
+        <div className={`absolute top-2.5 left-2.5 flex flex-col gap-1.5 ${tfMenuOpen ? 'z-40' : 'z-20'}`}>
           <button
             type="button"
-            onClick={() => setTfMenuOpen((v) => !v)}
-            className={`px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold text-sky-100 flex items-center gap-1 active:scale-95 transition-transform ${WATER_PILL}`}
+            onClick={() => {
+              setTimerMenuOpen(false);
+              setAccountMenuOpen(false);
+              setTfMenuOpen((v) => !v);
+            }}
+            className={`px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold text-[#E0F2FE] flex items-center gap-1 active:scale-95 transition-transform ${WATER_PILL}`}
           >
-            <Clock className="w-3 h-3 text-sky-300" />
+            <Clock className="w-3 h-3 text-[#38BDF8]" />
             <span>{tfLabel}</span>
-            <ChevronDown className="w-3 h-3 text-slate-400" />
+            <ChevronDown className={`w-3 h-3 text-slate-400 transition-transform ${tfMenuOpen ? 'rotate-180' : ''}`} />
           </button>
 
           <div className="flex flex-col gap-1">
@@ -1202,7 +1240,7 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
               type="button"
               onClick={() => setVisibleCount((v) => Math.max(18, v - 8))}
               aria-label="Zoom In"
-              className={`w-7 h-7 rounded-lg flex items-center justify-center text-slate-300 hover:text-white active:scale-90 ${WATER_PILL}`}
+              className={`w-8 h-8 rounded-lg flex items-center justify-center text-slate-200 hover:text-white active:scale-90 ${WATER_PILL}`}
             >
               <ZoomIn className="w-3.5 h-3.5" />
             </button>
@@ -1210,7 +1248,7 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
               type="button"
               onClick={() => setVisibleCount((v) => Math.min(70, v + 8))}
               aria-label="Zoom Out"
-              className={`w-7 h-7 rounded-lg flex items-center justify-center text-slate-300 hover:text-white active:scale-90 ${WATER_PILL}`}
+              className={`w-8 h-8 rounded-lg flex items-center justify-center text-slate-200 hover:text-white active:scale-90 ${WATER_PILL}`}
             >
               <ZoomOut className="w-3.5 h-3.5" />
             </button>
@@ -1219,7 +1257,7 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
                 type="button"
                 onClick={() => setPanOffset(0)}
                 aria-label="Reset Live View"
-                className={`w-7 h-7 rounded-lg flex items-center justify-center text-sky-300 active:scale-90 ${WATER_PILL}`}
+                className={`w-8 h-8 rounded-lg flex items-center justify-center text-[#38BDF8] active:scale-90 ${WATER_PILL}`}
               >
                 <RotateCcw className="w-3.5 h-3.5" />
               </button>
@@ -1227,24 +1265,29 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
           </div>
 
           {tfMenuOpen && (
-            <div className={`mt-1 w-[210px] rounded-2xl p-2 grid grid-cols-3 gap-1.5 ${WATER_CARD}`}>
-              {CANDLE_TIMEFRAMES.map((tf) => (
-                <button
-                  key={tf.sec}
-                  type="button"
-                  onClick={() => {
-                    setCandleTfSec(tf.sec);
-                    setTfMenuOpen(false);
-                  }}
-                  className={`py-1.5 rounded-lg text-[11px] font-bold transition-all ${
-                    candleTfSec === tf.sec
-                      ? 'bg-sky-500 text-white shadow-[0_4px_12px_rgba(14,165,233,0.45)]'
-                      : 'bg-white/[0.05] text-slate-300 hover:bg-white/[0.12]'
-                  }`}
-                >
-                  {tf.label}
-                </button>
-              ))}
+            <div className={`mt-1 w-[216px] rounded-2xl p-2.5 ${WATER_POPOVER}`}>
+              <div className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 px-1 pb-2">
+                Candle Interval
+              </div>
+              <div className="grid grid-cols-3 gap-1.5">
+                {CANDLE_TIMEFRAMES.map((tf) => (
+                  <button
+                    key={tf.sec}
+                    type="button"
+                    onClick={() => {
+                      setCandleTfSec(tf.sec);
+                      setTfMenuOpen(false);
+                    }}
+                    className={`py-2 rounded-lg text-[11px] font-mono font-bold transition-all border ${
+                      candleTfSec === tf.sec
+                        ? ACTIVE_AQUA_BTN
+                        : 'bg-[#121D32] border-white/[0.08] text-[#CBD5E1] hover:text-white hover:border-[#38BDF8]/40'
+                    }`}
+                  >
+                    {tf.label}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
         </div>
@@ -1267,11 +1310,11 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
         {/* Account Switched Banner */}
         {accountSwitchBanner && (
           <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center p-4">
-            <div className={`rounded-2xl px-5 py-3.5 text-center ${WATER_CARD}`}>
-              <div className="text-[10px] font-bold uppercase tracking-widest text-sky-300">
+            <div className={`rounded-2xl px-5 py-3.5 text-center ${WATER_POPOVER}`}>
+              <div className="text-[10px] font-bold uppercase tracking-widest text-[#7DD3FC]">
                 Account changed
               </div>
-              <div className="text-sm font-black text-white mt-0.5">
+              <div className="text-sm font-black text-white mt-0.5 tabular-nums">
                 {accountSwitchBanner === 'DEMO'
                   ? `DEMO · ৳${demoBalance.toFixed(2)}`
                   : `LIVE · ৳${Number(user.balance || 0).toFixed(2)}`}
@@ -1280,7 +1323,7 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
           </div>
         )}
 
-        {/* RESULT (P/L) Win/Loss Floating Water-Drop Cards (exact video style!) */}
+        {/* RESULT (P/L) Win/Loss Floating Result Cards */}
         {resultToasts.length > 0 && (
           <div className="absolute bottom-8 left-2.5 right-[76px] z-20 flex flex-col gap-1.5 pointer-events-none">
             {resultToasts.slice(0, 2).map((r) => {
@@ -1291,25 +1334,25 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
                   key={r.id}
                   className={`pointer-events-auto rounded-2xl p-2.5 backdrop-blur-xl border flex items-center justify-between gap-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_12px_28px_rgba(0,0,0,0.65)] ${
                     isWin
-                      ? 'bg-emerald-600/88 border-emerald-300/50'
+                      ? 'bg-[#059669]/95 border-emerald-300/50'
                       : isTie
-                      ? 'bg-sky-700/88 border-sky-300/50'
-                      : 'bg-rose-600/88 border-rose-300/50'
+                      ? 'bg-[#0369A1]/95 border-[#7DD3FC]/50'
+                      : 'bg-[#BE123C]/95 border-rose-300/50'
                   }`}
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     {isWin ? (
                       <CheckCircle2 className="w-5 h-5 text-white shrink-0" />
                     ) : isTie ? (
-                      <Droplets className="w-5 h-5 text-sky-100 shrink-0" />
+                      <Droplets className="w-5 h-5 text-[#E0F2FE] shrink-0" />
                     ) : (
                       <XCircle className="w-5 h-5 text-white shrink-0" />
                     )}
                     <div className="min-w-0">
-                      <div className="text-[10px] font-black uppercase tracking-wider text-white/85 truncate">
+                      <div className="text-[10px] font-black uppercase tracking-wider text-white/90 truncate">
                         {isWin ? 'WIN RESULT (P/L)' : isTie ? 'REFUND (TIE)' : 'LOSS RESULT (P/L)'}
                       </div>
-                      <div className="text-[10px] font-mono text-white/80 truncate">
+                      <div className="text-[10px] font-mono text-white/85 truncate">
                         {r.asset} · {formatOtcPrice(r.entryPrice, r.decimals)} → {formatOtcPrice(r.exitPrice, r.decimals)}
                       </div>
                     </div>
@@ -1321,7 +1364,7 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
                     <button
                       type="button"
                       onClick={() => setResultToasts((prev) => prev.filter((x) => x.id !== r.id))}
-                      className="text-white/70 hover:text-white"
+                      className="text-white/75 hover:text-white"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -1334,7 +1377,7 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
 
         {/* OHLC Readout on Hover (bottom-left of chart) */}
         {hoverInfo.active && hoverInfo.ohlc && (
-          <div className="pointer-events-none absolute bottom-7 left-2.5 z-10 px-2 py-1 rounded-lg bg-[#0F172A]/85 border border-sky-200/15 text-[9px] font-mono text-slate-300 flex items-center gap-2">
+          <div className="pointer-events-none absolute bottom-7 left-2.5 z-10 px-2.5 py-1 rounded-lg bg-[#0A111F]/92 border border-white/[0.12] text-[9.5px] font-mono text-slate-200 flex items-center gap-2 tabular-nums">
             <span>O:{formatOtcPrice(hoverInfo.ohlc.open, activeMarket.decimals)}</span>
             <span>H:{formatOtcPrice(hoverInfo.ohlc.high, activeMarket.decimals)}</span>
             <span>L:{formatOtcPrice(hoverInfo.ohlc.low, activeMarket.decimals)}</span>
@@ -1343,70 +1386,101 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
         )}
       </div>
 
-      {/* Bottom Water-Drop Order Control Dock (exact video layout!) */}
-      <section className={`relative z-30 rounded-t-[26px] px-3 pt-2.5 pb-[max(4.75rem,calc(env(safe-area-inset-bottom)+4.35rem))] space-y-2.5 ${WATER_CARD}`}>
-        {/* Subtle liquid highlight crest */}
+      {/* Bottom Obsidian-Sapphire Order Control Console */}
+      <section className={`relative z-40 rounded-t-[26px] px-3.5 pt-3 pb-[max(4.85rem,calc(env(safe-area-inset-bottom)+4.4rem))] space-y-2.5 ${WATER_DOCK}`}>
+        {/* Subtle aqua-silver top crest */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-10 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-sky-300/60 to-transparent"
+          className="pointer-events-none absolute inset-x-12 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#7DD3FC]/70 to-transparent"
         />
 
-        {/* Row 1: OTC Pair Selector + Payout % */}
+        {/* Row 1: OTC Pair Selector + Open Trades Action */}
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
-            onClick={() => setPairPickerOpen(true)}
-            className={`px-2.5 py-1.5 rounded-2xl flex items-center gap-2 active:scale-[0.98] transition-transform min-w-0 flex-1 ${WATER_PILL}`}
+            onClick={() => {
+              setTimerMenuOpen(false);
+              setTfMenuOpen(false);
+              setPairPickerOpen(true);
+            }}
+            className={`h-[44px] px-3 rounded-2xl flex items-center gap-2 active:scale-[0.98] transition-transform min-w-0 flex-1 ${WATER_PILL}`}
           >
             <PairBadge item={activeMarket} size="sm" />
-            <span className="text-[13px] font-extrabold text-white truncate">
-              {activeMarket.symbol}
-            </span>
-            <span className="text-[12px] font-black text-amber-400 tabular-nums shrink-0">
+            <div className="flex items-baseline gap-1.5 min-w-0">
+              <span className="text-[13.5px] font-extrabold text-white truncate">
+                {activeMarket.symbol}
+              </span>
+            </div>
+            <span className="text-[12.5px] font-mono font-black text-amber-400 tabular-nums shrink-0 ml-auto">
               {payoutPct}%
             </span>
-            <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0 ml-auto" />
+            <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
           </button>
 
           <button
             type="button"
             onClick={() => {
+              setTimerMenuOpen(false);
               setTradesDrawerOpen(true);
               setTradesTab('open');
             }}
-            className={`px-2.5 py-2 rounded-2xl flex items-center gap-1.5 text-[10.5px] font-bold text-sky-300 shrink-0 active:scale-95 ${WATER_PILL}`}
+            className={`h-[44px] px-3 rounded-2xl flex items-center gap-1.5 text-[11px] font-bold text-[#E0F2FE] shrink-0 active:scale-95 transition-transform ${WATER_PILL}`}
           >
-            <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse" />
-            <span>OTC Live</span>
+            <Briefcase className="w-3.5 h-3.5 text-[#38BDF8]" />
+            <span>{openTrades.length > 0 ? `${openTrades.length} Open` : 'Trades'}</span>
           </button>
         </div>
 
-        {/* Row 2: Timer & Investment 2-Column Water-Drop Inputs */}
-        <div className="grid grid-cols-2 gap-2">
+        {/* Row 2: Expiry Timer (>= 1m) & Investment 2-Column Instrument Panel */}
+        <div className="grid grid-cols-2 gap-2.5">
           {/* Timer Picker Box */}
           <div className="relative">
-            <label className="block text-[9.5px] font-bold uppercase tracking-wider text-slate-400 px-1 mb-0.5">
-              Timer
-            </label>
+            <div className="flex items-center justify-between px-1 mb-1">
+              <span className="text-[10px] font-semibold text-slate-400">Expiry</span>
+              <span className="text-[10px] font-mono font-semibold text-[#7DD3FC]">
+                Min 1m
+              </span>
+            </div>
             <button
               type="button"
-              onClick={() => setTimerMenuOpen((v) => !v)}
-              className={`w-full h-[40px] rounded-xl px-2.5 flex items-center justify-between text-white font-mono text-[13px] font-bold tabular-nums active:scale-[0.98] ${WATER_PILL}`}
+              onClick={() => {
+                setTfMenuOpen(false);
+                setAccountMenuOpen(false);
+                setTimerMenuOpen((v) => !v);
+              }}
+              className={`w-full h-[44px] rounded-xl px-3 flex items-center justify-between text-white active:scale-[0.98] transition-all ${
+                timerMenuOpen
+                  ? 'bg-[#15243D] border border-[#38BDF8]/70 shadow-[0_0_0_1px_rgba(56,189,248,0.28)]'
+                  : WATER_PILL
+              }`}
             >
-              <span>{formatOtcClock(expirySec)}</span>
-              <Clock className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+              <span className="font-mono text-[13.5px] font-extrabold tabular-nums text-white">
+                {formatOtcClock(expirySec)}
+              </span>
+              <span className="flex items-center gap-1 text-[10.5px] font-mono font-bold text-[#7DD3FC]">
+                <span>{formatShortExpiry(expirySec)}</span>
+                <Clock className="w-3.5 h-3.5 shrink-0" />
+              </span>
             </button>
 
             {timerMenuOpen && (
-              <div className={`absolute bottom-12 left-0 z-50 w-[238px] rounded-2xl p-2.5 space-y-2 ${WATER_CARD}`}>
-                <div className="grid grid-cols-2 gap-1 p-0.5 rounded-xl bg-white/[0.06]">
+              <div className={`absolute bottom-[54px] left-0 z-50 w-[264px] rounded-2xl p-3 space-y-2.5 ${WATER_POPOVER}`}>
+                <div className="flex items-center justify-between px-0.5">
+                  <span className="text-[11px] font-bold text-white">Select Trade Expiry</span>
+                  <span className="text-[10px] font-mono text-[#7DD3FC]">1+ min only</span>
+                </div>
+
+                {/* Segmented Toggle: TIMER | TIME */}
+                <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#070D19] border border-white/[0.08]">
                   {(['TIMER', 'TIME'] as const).map((t) => (
                     <button
                       key={t}
                       type="button"
                       onClick={() => setTimerTab(t)}
-                      className={`py-1 rounded-lg text-[10.5px] font-black tracking-wider transition-all ${
-                        timerTab === t ? 'bg-sky-500 text-white shadow' : 'text-slate-400 hover:text-white'
+                      className={`py-2 rounded-lg text-[11px] font-extrabold tracking-wider transition-all border ${
+                        timerTab === t
+                          ? ACTIVE_AQUA_BTN
+                          : 'border-transparent text-slate-300 hover:text-white'
                       }`}
                     >
                       {t}
@@ -1416,23 +1490,31 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
 
                 {timerTab === 'TIMER' ? (
                   <div className="grid grid-cols-3 gap-1.5">
-                    {EXPIRY_TIMERS.map((p) => (
-                      <button
-                        key={p.sec}
-                        type="button"
-                        onClick={() => {
-                          setExpirySec(p.sec);
-                          setTimerMenuOpen(false);
-                        }}
-                        className={`py-1.5 rounded-lg text-[10.5px] font-mono font-bold transition-all ${
-                          expirySec === p.sec
-                            ? 'bg-sky-500 text-white shadow-[0_4px_12px_rgba(14,165,233,0.45)]'
-                            : 'bg-white/[0.05] text-slate-300 hover:bg-white/[0.12]'
-                        }`}
-                      >
-                        {p.label}
-                      </button>
-                    ))}
+                    {EXPIRY_TIMERS.map((p) => {
+                      const active = expirySec === p.sec;
+                      return (
+                        <button
+                          key={p.sec}
+                          type="button"
+                          onClick={() => {
+                            setExpirySec(p.sec);
+                            setTimerMenuOpen(false);
+                          }}
+                          className={`py-2 px-1 rounded-xl flex flex-col items-center justify-center transition-all border active:scale-95 ${
+                            active
+                              ? ACTIVE_AQUA_BTN
+                              : 'bg-[#121D32] border-white/[0.09] text-slate-200 hover:text-white hover:border-[#38BDF8]/45'
+                          }`}
+                        >
+                          <span className="text-[11.5px] font-mono font-extrabold tabular-nums leading-tight">
+                            {p.label}
+                          </span>
+                          <span className={`text-[9px] font-semibold mt-0.5 ${active ? 'text-white/90' : 'text-slate-400'}`}>
+                            {p.short} · {p.sec >= 300 ? `${activeMarket.payout5m}%` : `${activeMarket.payout1m}%`}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 ) : (
                   <div className="grid grid-cols-3 gap-1.5">
@@ -1444,9 +1526,14 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
                           setExpirySec(slot.sec);
                           setTimerMenuOpen(false);
                         }}
-                        className="py-1.5 rounded-lg text-[10.5px] font-mono font-bold bg-white/[0.05] text-slate-200 hover:bg-sky-500 hover:text-white transition-all"
+                        className="py-2 px-1 rounded-xl flex flex-col items-center justify-center bg-[#121D32] border border-white/[0.09] text-slate-100 hover:bg-[#0EA5E9] hover:border-[#BAE6FD]/60 hover:text-white transition-all active:scale-95"
                       >
-                        {slot.label}
+                        <span className="text-[11.5px] font-mono font-extrabold tabular-nums leading-tight">
+                          {slot.label}
+                        </span>
+                        <span className="text-[9px] font-mono text-[#7DD3FC] mt-0.5">
+                          +{slot.tag}
+                        </span>
                       </button>
                     ))}
                   </div>
@@ -1457,20 +1544,23 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
 
           {/* Investment Box */}
           <div>
-            <label className="block text-[9.5px] font-bold uppercase tracking-wider text-slate-400 px-1 mb-0.5">
-              Investment
-            </label>
-            <div className={`w-full h-[40px] rounded-xl px-1.5 flex items-center justify-between gap-1 ${WATER_PILL}`}>
+            <div className="flex items-center justify-between px-1 mb-1">
+              <span className="text-[10px] font-semibold text-slate-400">Investment</span>
+              <span className="text-[10px] font-mono font-bold text-emerald-400 tabular-nums">
+                Payout ৳{potentialPayout.toFixed(0)}
+              </span>
+            </div>
+            <div className={`w-full h-[44px] rounded-xl px-1.5 flex items-center justify-between gap-1 ${WATER_PILL}`}>
               <button
                 type="button"
                 onClick={() => adjustInvestment(-10)}
                 aria-label="Decrease investment"
-                className="w-7 h-7 rounded-lg bg-white/[0.08] hover:bg-white/[0.16] flex items-center justify-center text-white active:scale-90 shrink-0"
+                className="w-8 h-8 rounded-lg bg-[#1E2E48] hover:bg-[#273B5C] border border-white/[0.1] flex items-center justify-center text-white active:scale-90 shrink-0 transition-colors"
               >
                 <Minus className="w-3.5 h-3.5" />
               </button>
               <div className="flex items-center justify-center min-w-0 flex-1">
-                <span className="text-sky-300 font-bold text-xs mr-0.5">৳</span>
+                <span className="text-[#38BDF8] font-extrabold text-[13px] mr-0.5">৳</span>
                 <input
                   type="number"
                   min={10}
@@ -1487,14 +1577,14 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
                     setInvestment(clamped);
                     setInvestmentStr(String(clamped));
                   }}
-                  className="w-full bg-transparent text-center font-mono text-[13px] font-extrabold text-white focus:outline-none tabular-nums"
+                  className="w-full bg-transparent text-center font-mono text-[14px] font-extrabold text-white focus:outline-none tabular-nums"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => adjustInvestment(10)}
                 aria-label="Increase investment"
-                className="w-7 h-7 rounded-lg bg-white/[0.08] hover:bg-white/[0.16] flex items-center justify-center text-white active:scale-90 shrink-0"
+                className="w-8 h-8 rounded-lg bg-[#1E2E48] hover:bg-[#273B5C] border border-white/[0.1] flex items-center justify-center text-white active:scale-90 shrink-0 transition-colors"
               >
                 <Plus className="w-3.5 h-3.5" />
               </button>
@@ -1502,10 +1592,11 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
           </div>
         </div>
 
-        {/* Quick Stake Water-Drop Chips + Payout Readout */}
-        <div className="flex items-center justify-between gap-1.5">
-          <div className="flex items-center gap-1 overflow-x-auto scrollbar-hide">
-            {QUICK_INVESTMENTS.map((amt) => (
+        {/* Balanced 5-Column Quick Stake Selector — High-Contrast Sapphire Active State */}
+        <div className="grid grid-cols-5 gap-1.5">
+          {QUICK_INVESTMENTS.map((amt) => {
+            const active = investment === amt;
+            return (
               <button
                 key={amt}
                 type="button"
@@ -1513,37 +1604,31 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
                   setInvestment(amt);
                   setInvestmentStr(String(amt));
                 }}
-                className={`px-2 py-0.5 rounded-lg text-[10px] font-bold font-mono transition-all shrink-0 ${
-                  investment === amt
-                    ? 'bg-sky-500/30 border border-sky-300/60 text-sky-100'
-                    : 'bg-white/[0.05] border border-white/[0.07] text-slate-400 hover:text-white'
+                className={`h-[34px] rounded-xl text-[11px] font-mono font-extrabold tabular-nums transition-all border active:scale-95 ${
+                  active
+                    ? ACTIVE_AQUA_BTN
+                    : 'bg-[#121D32] border-white/[0.11] text-[#CBD5E1] hover:text-white hover:border-[#38BDF8]/40'
                 }`}
               >
                 ৳{amt}
               </button>
-            ))}
-          </div>
-          <div className="text-right shrink-0">
-            <span className="text-[9.5px] text-slate-400 mr-1">Payout</span>
-            <span className="text-[12.5px] font-mono font-black text-emerald-300 tabular-nums">
-              ৳{potentialPayout.toFixed(2)}
-            </span>
-          </div>
+            );
+          })}
         </div>
 
-        {/* Row 3: Giant Glossy Water-Drop BUY & SELL Buttons */}
-        <div className="grid grid-cols-2 gap-2.5">
+        {/* Row 3: Sculpted Hydro-Glass BUY & SELL Buttons */}
+        <div className="grid grid-cols-2 gap-2.5 pt-0.5">
           <button
             type="button"
             onClick={() => handlePlaceTrade('UP')}
-            className="relative overflow-hidden h-[46px] rounded-2xl text-white font-black text-[15px] tracking-wide flex items-center justify-center gap-2 active:scale-[0.96] transition-transform shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_10px_24px_-6px_rgba(16,185,129,0.55)]"
+            className="relative overflow-hidden h-[50px] rounded-2xl text-white font-black text-[15px] tracking-wide flex items-center justify-center gap-2 border border-emerald-300/40 active:scale-[0.97] transition-transform shadow-[inset_0_1px_0_rgba(255,255,255,0.42),0_10px_24px_-6px_rgba(16,185,129,0.55)]"
             style={{
-              background: 'linear-gradient(180deg, #22C55E 0%, #0FAF59 58%, #0A7B3F 100%)'
+              background: 'linear-gradient(180deg, #10B981 0%, #059669 62%, #047857 100%)'
             }}
           >
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-3 top-1 h-2.5 rounded-full bg-white/22 blur-[1px]"
+              className="pointer-events-none absolute inset-x-4 top-1 h-2.5 rounded-full bg-white/20 blur-[1px]"
             />
             <span className="relative z-10">Buy</span>
             <ArrowUp className="w-4 h-4 stroke-[3] relative z-10" />
@@ -1552,14 +1637,14 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
           <button
             type="button"
             onClick={() => handlePlaceTrade('DOWN')}
-            className="relative overflow-hidden h-[46px] rounded-2xl text-white font-black text-[15px] tracking-wide flex items-center justify-center gap-2 active:scale-[0.96] transition-transform shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_10px_24px_-6px_rgba(239,68,68,0.55)]"
+            className="relative overflow-hidden h-[50px] rounded-2xl text-white font-black text-[15px] tracking-wide flex items-center justify-center gap-2 border border-rose-300/40 active:scale-[0.97] transition-transform shadow-[inset_0_1px_0_rgba(255,255,255,0.38),0_10px_24px_-6px_rgba(225,29,72,0.55)]"
             style={{
-              background: 'linear-gradient(180deg, #F43F5E 0%, #DC3535 58%, #9F1239 100%)'
+              background: 'linear-gradient(180deg, #F43F5E 0%, #E11D48 62%, #9F1239 100%)'
             }}
           >
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-3 top-1 h-2.5 rounded-full bg-white/20 blur-[1px]"
+              className="pointer-events-none absolute inset-x-4 top-1 h-2.5 rounded-full bg-white/18 blur-[1px]"
             />
             <span className="relative z-10">Sell</span>
             <ArrowDown className="w-4 h-4 stroke-[3] relative z-10" />
@@ -1567,19 +1652,19 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
         </div>
       </section>
 
-      {/* Select Trade Pair Modal (Quotex-Style ALL OTC Pairs!) */}
+      {/* Select Trade Pair Modal (All OTC Pairs) */}
       {pairPickerOpen && (
-        <div className="fixed inset-0 z-50 max-w-md mx-auto bg-black/65 backdrop-blur-sm flex items-end sm:items-center justify-center">
+        <div className="fixed inset-0 z-50 max-w-md mx-auto bg-black/72 backdrop-blur-sm flex items-end sm:items-center justify-center">
           <div className={`w-full h-[86dvh] rounded-t-[28px] flex flex-col overflow-hidden ${WATER_CARD}`}>
-            <div className="px-4 pt-3.5 pb-2.5 flex items-center justify-between border-b border-sky-200/[0.1]">
+            <div className="px-4 pt-3.5 pb-2.5 flex items-center justify-between border-b border-white/[0.08]">
               <div>
                 <h2 className="text-[16px] font-black text-white">Select trade pair</h2>
-                <p className="text-[10.5px] text-sky-300/85">All {OTC_MARKETS.length} OTC Markets • 24/7 Live</p>
+                <p className="text-[11px] text-[#7DD3FC]">All {OTC_MARKETS.length} OTC Markets · 24/7 Live</p>
               </div>
               <button
                 type="button"
                 onClick={() => setPairPickerOpen(false)}
-                className="w-8 h-8 rounded-full bg-white/[0.08] text-slate-300 hover:text-white flex items-center justify-center"
+                className="w-9 h-9 rounded-full bg-[#162235] border border-white/[0.1] text-slate-300 hover:text-white flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1595,10 +1680,10 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
                     setOnlyFavs(false);
                     setPairCategory(cat);
                   }}
-                  className={`px-3 py-1.5 rounded-xl text-[10.5px] font-black tracking-wide shrink-0 transition-all ${
+                  className={`px-3 py-1.5 rounded-xl text-[10.5px] font-extrabold tracking-wide shrink-0 transition-all border ${
                     !onlyFavs && pairCategory === cat
-                      ? 'bg-sky-500 text-white shadow-[0_6px_14px_rgba(14,165,233,0.4)]'
-                      : 'bg-white/[0.06] text-slate-300 hover:bg-white/[0.12]'
+                      ? ACTIVE_AQUA_BTN
+                      : 'bg-[#121D32] border-white/[0.08] text-slate-300 hover:text-white'
                   }`}
                 >
                   {cat}
@@ -1611,10 +1696,10 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
               <button
                 type="button"
                 onClick={() => setOnlyFavs((v) => !v)}
-                className={`px-2.5 h-9 rounded-xl flex items-center gap-1 text-[11px] font-bold shrink-0 border transition-all ${
+                className={`px-2.5 h-10 rounded-xl flex items-center gap-1 text-[11px] font-bold shrink-0 border transition-all ${
                   onlyFavs
                     ? 'bg-amber-500/20 border-amber-400/50 text-amber-300'
-                    : 'bg-white/[0.05] border-white/[0.1] text-slate-300'
+                    : 'bg-[#121D32] border-white/[0.1] text-slate-300'
                 }`}
               >
                 <Star className={`w-3.5 h-3.5 ${onlyFavs ? 'fill-amber-400 text-amber-400' : ''}`} />
@@ -1627,7 +1712,7 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
                   value={pairSearch}
                   onChange={(e) => setPairSearch(e.target.value)}
                   placeholder="Search OTC pair..."
-                  className="w-full h-9 pl-8 pr-3 rounded-xl bg-white/[0.06] border border-sky-200/[0.12] text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-400/60"
+                  className="w-full h-10 pl-8 pr-3 rounded-xl bg-[#121D32] border border-white/[0.12] text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-[#38BDF8]/70"
                 />
               </div>
             </div>
@@ -1661,8 +1746,8 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
                     }}
                     className={`px-2 py-2.5 rounded-xl grid grid-cols-[1fr_64px_56px_52px] items-center gap-1 cursor-pointer transition-all ${
                       isSelected
-                        ? 'bg-sky-500/20 border border-sky-400/45'
-                        : 'hover:bg-white/[0.06] border border-transparent'
+                        ? 'bg-[#0EA5E9]/20 border border-[#38BDF8]/55'
+                        : 'hover:bg-white/[0.05] border border-transparent'
                     }`}
                   >
                     <div className="flex items-center gap-2 min-w-0">
@@ -1710,19 +1795,19 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
         </div>
       )}
 
-      {/* Trades History Drawer (Open / Closed + Win/Loss Summary!) */}
+      {/* Trades History Drawer (Open / Closed + Win/Loss Summary) */}
       {tradesDrawerOpen && (
-        <div className="fixed inset-0 z-50 max-w-md mx-auto bg-black/65 backdrop-blur-sm flex items-end justify-center">
+        <div className="fixed inset-0 z-50 max-w-md mx-auto bg-black/72 backdrop-blur-sm flex items-end justify-center">
           <div className={`w-full h-[76dvh] rounded-t-[28px] flex flex-col overflow-hidden ${WATER_CARD}`}>
-            <div className="px-4 pt-3.5 pb-2.5 flex items-center justify-between border-b border-sky-200/[0.1]">
+            <div className="px-4 pt-3.5 pb-2.5 flex items-center justify-between border-b border-white/[0.08]">
               <div>
                 <h2 className="text-[16px] font-black text-white">
                   {accountMode === 'DEMO' ? 'Demo Trades' : 'Live OTC Trades'}
                 </h2>
-                <div className="flex items-center gap-3 text-[10.5px] mt-0.5">
+                <div className="flex items-center gap-3 text-[10.5px] mt-0.5 tabular-nums">
                   <span className="text-emerald-400 font-bold">Win: {stats.wins}</span>
                   <span className="text-rose-400 font-bold">Loss: {stats.losses}</span>
-                  <span className="text-sky-300 font-bold">Rate: {stats.winRate}%</span>
+                  <span className="text-[#7DD3FC] font-bold">Rate: {stats.winRate}%</span>
                   <span
                     className={`font-mono font-bold ${
                       stats.netPl >= 0 ? 'text-emerald-300' : 'text-rose-300'
@@ -1735,7 +1820,7 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
               <button
                 type="button"
                 onClick={() => setTradesDrawerOpen(false)}
-                className="w-8 h-8 rounded-full bg-white/[0.08] text-slate-300 hover:text-white flex items-center justify-center"
+                className="w-9 h-9 rounded-full bg-[#162235] border border-white/[0.1] text-slate-300 hover:text-white flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1747,10 +1832,10 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
                   key={t}
                   type="button"
                   onClick={() => setTradesTab(t)}
-                  className={`py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all ${
+                  className={`py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all border ${
                     tradesTab === t
-                      ? 'bg-sky-500 text-white shadow-[0_6px_14px_rgba(14,165,233,0.4)]'
-                      : 'bg-white/[0.05] text-slate-400 hover:text-white'
+                      ? ACTIVE_AQUA_BTN
+                      : 'bg-[#121D32] border-white/[0.08] text-slate-300 hover:text-white'
                   }`}
                 >
                   {t === 'open' ? `Open (${openTrades.length})` : `Closed (${closedTrades.length})`}
@@ -1760,7 +1845,7 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
 
             <div className="flex-1 overflow-y-auto px-3 py-3 space-y-2">
               {(tradesTab === 'open' ? openTrades : closedTrades).length === 0 && (
-                <div className="py-12 text-center text-xs text-slate-500">
+                <div className="py-12 text-center text-xs text-slate-400">
                   {tradesTab === 'open' ? 'No active OTC trades right now.' : 'No closed trades yet.'}
                 </div>
               )}
@@ -1776,12 +1861,12 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
                     key={t.id}
                     className={`rounded-2xl p-3 border flex items-center justify-between gap-2 ${
                       t.status === 'active'
-                        ? 'bg-sky-500/[0.08] border-sky-300/25'
+                        ? 'bg-[#0EA5E9]/10 border-[#38BDF8]/30'
                         : isWin
-                        ? 'bg-emerald-500/[0.1] border-emerald-400/30'
+                        ? 'bg-emerald-500/[0.1] border-emerald-400/35'
                         : isTie
                         ? 'bg-slate-500/[0.12] border-slate-400/25'
-                        : 'bg-rose-500/[0.1] border-rose-400/30'
+                        : 'bg-rose-500/[0.1] border-rose-400/35'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -1796,7 +1881,7 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
                         <div className="text-xs font-extrabold text-white truncate">
                           {t.asset}
                         </div>
-                        <div className="text-[10px] font-mono text-slate-400 truncate">
+                        <div className="text-[10px] font-mono text-slate-300 truncate">
                           {formatOtcPrice(t.entryPrice, item.decimals)}
                           {t.strikePrice !== undefined ? ` → ${formatOtcPrice(t.strikePrice, item.decimals)}` : ''}
                         </div>
@@ -1804,17 +1889,17 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
                     </div>
 
                     <div className="text-right shrink-0">
-                      <div className="text-xs font-mono font-bold text-slate-200 tabular-nums">
+                      <div className="text-xs font-mono font-bold text-slate-100 tabular-nums">
                         ৳{t.amount.toFixed(0)}
                       </div>
                       {t.status === 'active' ? (
-                        <div className="text-[10.5px] font-mono font-black text-sky-300 tabular-nums">
+                        <div className="text-[10.5px] font-mono font-black text-[#7DD3FC] tabular-nums">
                           {formatOtcClock(remSec)}
                         </div>
                       ) : (
                         <div
                           className={`text-[11px] font-mono font-black tabular-nums ${
-                            isWin ? 'text-emerald-400' : isTie ? 'text-sky-300' : 'text-rose-400'
+                            isWin ? 'text-emerald-400' : isTie ? 'text-[#7DD3FC]' : 'text-rose-400'
                           }`}
                         >
                           {isWin

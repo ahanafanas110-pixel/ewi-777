@@ -830,7 +830,7 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
             <button
               type="button"
               aria-expanded={lotteryDrawerView !== 'none'}
-              aria-label="WinGo Lottery"
+              aria-label="Lottery Games"
               onClick={() =>
                 setLotteryDrawerView((prev) => (prev === 'wingo' ? 'none' : 'wingo'))
               }
@@ -846,9 +846,23 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                     : 'drop-shadow-[0_10px_22px_rgba(0,0,0,0.55)]'
                 }`}
               />
+              {/* Sleek warm-bronze glass badge replacing removed white chevron circle */}
+              <span
+                className="pointer-events-none absolute top-[21%] left-[6%] inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 bg-[#1B1008]/60 backdrop-blur-md border border-[#FDBA74]/45 shadow-[0_6px_18px_rgba(0,0,0,0.38),inset_0_1px_0_rgba(255,255,255,0.22)] transition-transform duration-200 group-hover:scale-[1.03]"
+              >
+                <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.85)] animate-pulse" />
+                <span className="text-[10.5px] font-black uppercase tracking-[0.12em] text-[#FFEDD5] leading-none">
+                  Play Now
+                </span>
+                <ChevronRight
+                  className={`w-3.5 h-3.5 text-[#FDBA74] stroke-[2.6] transition-transform duration-200 ${
+                    lotteryDrawerView === 'wingo' ? 'rotate-90' : ''
+                  }`}
+                />
+              </span>
             </button>
 
-            {lotteryDrawerView === 'wingo' && WINGO_CARDS.length > 0 && (
+            {lotteryDrawerView === 'wingo' && (
               <div className="rounded-2xl bg-[#111015]/95 border border-white/[0.08] p-3 shadow-[0_16px_38px_-14px_rgba(0,0,0,0.85)] space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <div
@@ -857,12 +871,12 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                       background: 'linear-gradient(135deg, #F97316 0%, #E11D48 100%)'
                     }}
                   >
-                    WinGo ({WINGO_CARDS.length})
+                    Lottery Games (4)
                   </div>
                   <button
                     type="button"
                     onClick={() => setLotteryDrawerView('none')}
-                    aria-label="Close WinGo"
+                    aria-label="Close Lottery Games"
                     className="w-7 h-7 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-zinc-400 hover:text-white flex items-center justify-center transition-colors"
                   >
                     <X className="w-4 h-4" />
@@ -870,22 +884,79 @@ export const Home: React.FC<HomeProps> = ({ onOpenLanguage }) => {
                 </div>
 
                 <div className="grid grid-cols-2 gap-2.5">
-                  {WINGO_CARDS.map((card) => (
-                    <button
-                      key={card.id}
-                      type="button"
-                      onClick={card.onClick}
-                      aria-label={card.label}
-                      className="group relative aspect-[315/435] w-full rounded-xl overflow-hidden bg-[#18151D] border border-white/[0.08] shadow-[0_8px_18px_rgba(0,0,0,0.45)] active:scale-[0.96] transition-transform duration-150 focus:outline-none p-0"
-                    >
-                      <img
-                        src={card.img}
-                        alt={card.label}
-                        draggable={false}
-                        className="w-full h-full object-cover block select-none transition-transform duration-200 group-hover:scale-[1.04]"
-                      />
-                    </button>
-                  ))}
+                  {[
+                    {
+                      id: 'flagship-wingo',
+                      label: 'WINGO',
+                      sub: '30s · 1m · 3m · 5m',
+                      img: '/assets/aistudio/image_cbde6028.png',
+                      scale: 'scale-[1.02]',
+                      bg: 'bg-[#7F1D1D]',
+                      active:
+                        isGameActive('game_wingo_30s') ||
+                        isGameActive('game_wingo_1m') ||
+                        isGameActive('game_wingo_3m') ||
+                        isGameActive('game_wingo_5m'),
+                      onClick: () => {
+                        setActiveWingoMode('30s');
+                        openGameOrMaintenance('game_wingo_30s', 'wingo', 'WinGo', 'Lottery');
+                      }
+                    },
+                    {
+                      id: 'flagship-deshi-wingo',
+                      label: 'DESHI WINGO',
+                      sub: '15s · 30s · 1m · 3m',
+                      img: '/assets/aistudio/image_322cc704.png',
+                      scale: 'scale-[1.07]',
+                      bg: 'bg-[#3B060D]',
+                      active: isGameActive('game_ewi_wingo'),
+                      onClick: () => launchDeshiWingoWithMode('15s', 'Deshi WinGo')
+                    },
+                    {
+                      id: 'flagship-k3',
+                      label: 'DESHI K3',
+                      sub: '1m · 3m · 5m · 10m',
+                      img: '/assets/aistudio/image_12515a92.png',
+                      scale: 'scale-[1.02]',
+                      bg: 'bg-[#7C2D12]',
+                      active: isGameActive('game_k3'),
+                      onClick: () => launchK3WithMode('1m', 'Deshi K3')
+                    },
+                    {
+                      id: 'flagship-5d',
+                      label: 'DESHI 5D',
+                      sub: '1m · 3m · 5m · 10m',
+                      img: '/assets/aistudio/image_bef96637.png',
+                      scale: 'scale-[1.02]',
+                      bg: 'bg-[#713F12]',
+                      active: isGameActive('game_5d'),
+                      onClick: () => launchD5WithMode('1m', 'Deshi 5D')
+                    }
+                  ]
+                    .filter((item) => item.active)
+                    .map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={item.onClick}
+                        className={`group relative aspect-[4/4.4] w-full rounded-2xl overflow-hidden ${item.bg} border border-white/[0.12] shadow-[0_10px_22px_rgba(0,0,0,0.5)] active:scale-[0.96] transition-transform duration-150 focus:outline-none p-0 text-left`}
+                      >
+                        <img
+                          src={item.img}
+                          alt={item.label}
+                          draggable={false}
+                          className={`w-full h-full object-cover object-top ${item.scale} block select-none transition-transform duration-200 group-hover:scale-110`}
+                        />
+                        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/75 to-transparent px-2.5 pt-6 pb-2.5">
+                          <div className="text-[12.5px] font-black uppercase tracking-wide text-white leading-tight drop-shadow">
+                            {item.label}
+                          </div>
+                          <div className="text-[9.5px] font-semibold text-[#FDE68A]/90 mt-0.5 leading-none">
+                            {item.sub}
+                          </div>
+                        </div>
+                      </button>
+                    ))}
                 </div>
               </div>
             )}
