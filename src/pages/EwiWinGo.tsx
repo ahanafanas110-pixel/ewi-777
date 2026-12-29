@@ -44,7 +44,14 @@ export const EwiWinGo: React.FC = () => {
     showToast
   } = useApp();
 
-  const [mode, setMode] = useState<EwiWingoMode>('15s');
+  const [mode, setMode] = useState<EwiWingoMode>(() => {
+    try {
+      const init = sessionStorage.getItem('dw_init_ewi_wingo_mode');
+      sessionStorage.removeItem('dw_init_ewi_wingo_mode');
+      if (init === '15s' || init === '30s' || init === '1m' || init === '3m') return init;
+    } catch {}
+    return '15s';
+  });
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [historyTab, setHistoryTab] = useState<'history' | 'mybets'>('history');
   const [expandedBetId, setExpandedBetId] = useState<string | null>(null);

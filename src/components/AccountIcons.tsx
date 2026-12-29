@@ -552,3 +552,61 @@ export const ServiceAboutIcon: React.FC<{ size?: number }> = ({ size = 34 }) => 
   </svg>
 );
 
+export const ServicePasswordIcon: React.FC<{ size?: number }> = ({ size = 34 }) => (
+  <svg width={size} height={size} viewBox="0 0 40 40" fill="none" aria-hidden="true">
+    <path
+      d="M13.5 16.5v-3.2a6.5 6.5 0 0 1 13 0v3.2"
+      stroke="#FF5A5F"
+      strokeWidth="3.4"
+      strokeLinecap="round"
+    />
+    <rect x="8.5" y="16" width="23" height="17" rx="5.5" fill="#FDB8BB" />
+    <circle cx="20" cy="23.2" r="2.7" fill="#FF5A5F" />
+    <rect x="18.6" y="24.2" width="2.8" height="4.8" rx="1.4" fill="#FF5A5F" />
+  </svg>
+);
+
+export const ServiceNicknameIcon: React.FC<{ size?: number }> = ({ size = 34 }) => (
+  <svg width={size} height={size} viewBox="0 0 40 40" fill="none" aria-hidden="true">
+    <circle cx="17.5" cy="13.5" r="5.5" fill="#FDB8BB" />
+    <path
+      d="M7.5 31c0-5.4 4.5-9.2 10-9.2s10 3.8 10 9.2a2.2 2.2 0 0 1-2.2 2.2H9.7A2.2 2.2 0 0 1 7.5 31Z"
+      fill="#FDB8BB"
+    />
+    <path
+      d="M27.8 20.6 32 24.8l-7.2 7.2-4.8.6.6-4.8 7.2-7.2Z"
+      fill="#FF5A5F"
+      stroke="#FF5A5F"
+      strokeWidth="1.2"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
+export const ServicePrivacyIcon: React.FC<{ size?: number }> = ({ size = 34 }) => (
+  <svg width={size} height={size} viewBox="0 0 40 40" fill="none" aria-hidden="true">
+    <path
+      d="M20 5.5 8 10.6v8.8c0 7.7 5.1 13.7 12 16 6.9-2.3 12-8.3 12-16v-8.8L20 5.5Z"
+      fill="#FDB8BB"
+    />
+    <path
+      d="M15.2 20.2 18.6 23.6 25.4 16.4"
+      stroke="#FF5A5F"
+      strokeWidth="3.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
+export const ServiceOnlineIcon: React.FC<{ size?: number }> = ({ size = 34 }) => (
+  <svg width={size} height={size} viewBox="0 0 40 40" fill="none" aria-hidden="true">
+    <rect x="6.5" y="9" width="27" height="19" rx="6" fill="#FDB8BB" />
+    <path d="M12.5 27.2 10 33.4l8-5.4h-5.5Z" fill="#FDB8BB" />
+    <circle cx="14.5" cy="18.5" r="2.1" fill="#FF5A5F" />
+    <circle cx="20" cy="18.5" r="2.1" fill="#FF5A5F" />
+    <circle cx="25.5" cy="18.5" r="2.1" fill="#FF5A5F" />
+  </svg>
+);
+
+

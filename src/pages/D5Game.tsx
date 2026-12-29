@@ -46,8 +46,15 @@ export const D5Game: React.FC = () => {
     markNotificationsRead
   } = useApp();
 
-  const [mode, setMode] = useState<D5Mode>('1m');
-  const [periodInfo, setPeriodInfo] = useState(() => computeDailyIssueInfo('d5', '1m'));
+  const [mode, setMode] = useState<D5Mode>(() => {
+    try {
+      const init = sessionStorage.getItem('dw_init_5d_mode');
+      sessionStorage.removeItem('dw_init_5d_mode');
+      if (init === '1m' || init === '3m' || init === '5m' || init === '10m') return init;
+    } catch {}
+    return '1m';
+  });
+  const [periodInfo, setPeriodInfo] = useState(() => computeDailyIssueInfo('d5', mode));
   const [apiPeriod, setApiPeriod] = useState<string>('');
   const [history, setHistory] = useState<D5Result[]>([]);
   const [isRolling, setIsRolling] = useState<boolean>(false);
@@ -401,20 +408,31 @@ export const D5Game: React.FC = () => {
       </div>
 
       <div className="px-4 -mt-3 space-y-4">
-        <div className="bg-[#0D0D12] rounded-2xl p-1.5 shadow-xs border border-white/[0.09] grid grid-cols-4 gap-1.5">
-          {(['1m', '3m', '5m', '10m'] as D5Mode[]).map((m) => (
-            <button
-              key={m}
-              onClick={() => setMode(m)}
-              className={`py-2 px-1 rounded-xl text-xs font-black text-center transition-all ${
-                mode === m
-                  ? 'bg-gradient-to-r from-[#13131C] to-[#311016] text-white shadow-xs'
-                  : 'text-zinc-400 hover:bg-violet-500/18'
-              }`}
-            >
-              Deshi 5D {m === '1m' ? '1Min' : m === '3m' ? '3Min' : m === '5m' ? '5Min' : '10Min'}
-            </button>
-          ))}
+        <div className="bg-[#110C10]/95 rounded-2xl p-1.5 shadow-[0_12px_28px_-12px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.06)] border border-white/[0.09] grid grid-cols-4 gap-1.5">
+          {(['1m', '3m', '5m', '10m'] as D5Mode[]).map((m) => {
+            const active = mode === m;
+            const label = m === '1m' ? '1 Min' : m === '3m' ? '3 Min' : m === '5m' ? '5 Min' : '10 Min';
+            return (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setMode(m)}
+                className={`relative py-2.5 px-1.5 rounded-xl flex flex-col items-center justify-center gap-0.5 transition-all duration-200 active:scale-95 ${
+                  active
+                    ? 'bg-gradient-to-b from-[#E11D48] via-[#BE123C] to-[#881337] text-white border border-[#F5D79A]/45 shadow-[0_8px_20px_-6px_rgba(225,29,72,0.65),inset_0_1px_0_rgba(255,255,255,0.28)]'
+                    : 'bg-white/[0.02] text-zinc-400 border border-transparent hover:bg-white/[0.06] hover:text-zinc-200'
+                }`}
+              >
+                <span className={`inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.08em] leading-none ${active ? 'text-[#FDE68A]' : 'text-zinc-500'}`}>
+                  <Clock className="w-2.5 h-2.5" />
+                  <span>5D</span>
+                </span>
+                <span className={`text-[13px] font-extrabold font-display tracking-tight leading-tight tabular-nums ${active ? 'text-white' : 'text-zinc-300'}`}>
+                  {label}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         <div className="bg-[#0D0D12] rounded-3xl p-4 shadow-xs border border-white/[0.09] space-y-3 relative overflow-hidden">

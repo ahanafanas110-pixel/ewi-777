@@ -27,7 +27,6 @@ import {
   VoucherTicketRowIcon,
   SalaryRowIcon,
   StatsRowIcon,
-  SupportGamepadRowIcon,
   ShieldCheckRowIcon,
   HeadsetServiceRowIcon,
   GiftsRowIcon,
@@ -35,16 +34,16 @@ import {
   SettingsGearRowIcon,
   CalendarCheckRowIcon,
   VipCrownRowIcon,
-  PasswordRowIcon,
-  NicknameRowIcon,
   DepositWalletFlatIcon,
   WithdrawCardFlatIcon,
   ServiceSettingsIcon,
   ServiceFeedbackIcon,
-  ServiceAnnouncementIcon,
   ServiceCustomerIcon,
   ServiceGuideIcon,
-  ServiceAboutIcon
+  ServicePasswordIcon,
+  ServiceNicknameIcon,
+  ServicePrivacyIcon,
+  ServiceOnlineIcon
 } from '../components/AccountIcons';
 import { getVipBadgeImage } from '../constants/vipTiers';
 import { BeginnerGuideModal } from '../components/GuideAndPolicyModals';
@@ -266,44 +265,6 @@ export const Account: React.FC<AccountProps> = () => {
         />
       ),
       rightText: `VIP${user.vipLevel}`
-    },
-    {
-      id: 'change-nickname',
-      label: getTranslation(language, 'changeNickname'),
-      icon: NicknameRowIcon,
-      onClick: () => go('change-nickname'),
-      rightText: user.nickname
-    },
-    {
-      id: 'change-password',
-      label: getTranslation(language, 'changePasswordHeader'),
-      icon: PasswordRowIcon,
-      onClick: () => go('change-login-password')
-    },
-    {
-      id: 'beginner-guide',
-      label: getTranslation(language, 'beginnersGuide'),
-      icon: SettingsGearRowIcon,
-      onClick: () => setShowGuideModal(true)
-    },
-    {
-      id: 'privacy-risk',
-      label: getTranslation(language, 'privacyAndRisk'),
-      icon: ShieldCheckRowIcon,
-      onClick: () => go('privacy-&-risk')
-    },
-    {
-      id: 'online-service',
-      label: 'Online service',
-      icon: SupportGamepadRowIcon,
-      onClick: () => setActiveTab('live-chat', '#/live-chat?view=hub'),
-      rightText: '24/7 Live'
-    },
-    {
-      id: 'customer-service',
-      label: getTranslation(language, 'customerService'),
-      icon: HeadsetServiceRowIcon,
-      onClick: () => go('customer-service')
     },
     ...(user.isMentor || isAdminPhoneOwner
       ? [
@@ -732,30 +693,16 @@ export const Account: React.FC<AccountProps> = () => {
           <div className="grid grid-cols-3 gap-x-2 gap-y-5">
             {[
               {
-                id: 'settings',
-                label: 'Settings',
-                Icon: ServiceSettingsIcon,
-                onClick: () => setShowSettingsModal(true)
+                id: 'change-password',
+                label: 'Change Password',
+                Icon: ServicePasswordIcon,
+                onClick: () => go('change-login-password')
               },
               {
-                id: 'feedback',
-                label: 'Feedback',
-                Icon: ServiceFeedbackIcon,
-                onClick: () => setShowFeedbackModal(true)
-              },
-              {
-                id: 'announcement',
-                label: 'Announcement',
-                Icon: ServiceAnnouncementIcon,
-                onClick: () => {
-                  window.dispatchEvent(new CustomEvent('deshi-open-announcement', { detail: { force: true } }));
-                }
-              },
-              {
-                id: 'customer-service',
-                label: 'Customer Service',
-                Icon: ServiceCustomerIcon,
-                onClick: () => go('customer-service')
+                id: 'change-nickname',
+                label: 'Change Nickname',
+                Icon: ServiceNicknameIcon,
+                onClick: () => go('change-nickname')
               },
               {
                 id: 'beginners-guide',
@@ -764,10 +711,22 @@ export const Account: React.FC<AccountProps> = () => {
                 onClick: () => setShowGuideModal(true)
               },
               {
-                id: 'about-us',
-                label: 'About us',
-                Icon: ServiceAboutIcon,
+                id: 'privacy-risk',
+                label: 'Privacy & Risk',
+                Icon: ServicePrivacyIcon,
                 onClick: () => go('privacy-&-risk')
+              },
+              {
+                id: 'online-service',
+                label: 'Online service',
+                Icon: ServiceOnlineIcon,
+                onClick: () => setActiveTab('live-chat', '#/live-chat?view=hub')
+              },
+              {
+                id: 'customer-service',
+                label: 'Customer Service',
+                Icon: ServiceCustomerIcon,
+                onClick: () => go('customer-service')
               }
             ].map((item) => {
               const Icon = item.Icon;
