@@ -12,7 +12,6 @@ import {
   Wallet as WalletIcon,
   Mail,
   ShieldCheck,
-  ThumbsUp,
   X
 } from 'lucide-react';
 import { useApp, getLocalDateStr } from '../context/AppContext';
@@ -64,7 +63,7 @@ const EWalletBrandBadge: React.FC<{ type: EWalletBrand }> = ({ type }) => {
   if (type === 'bKash') return <BkashLogo size="sm" showText={false} />;
   if (type === 'Nagad') return <NagadLogo size="sm" showText={false} />;
   return (
-    <span className="px-2 py-1 rounded-lg bg-gradient-to-r from-[#13131C] to-[#311016] text-white font-black text-[10px] uppercase">
+    <span className="px-2 py-1 rounded-lg bg-gradient-to-r from-[#231418] to-[#3B1219] border border-[#E5C88B]/20 text-white font-black text-[10px] uppercase">
       {type}
     </span>
   );
@@ -443,7 +442,7 @@ export const Withdraw: React.FC = () => {
             type="button"
             onClick={() => setView('main')}
             aria-label="Back"
-            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl hover:bg-white/[0.08] text-zinc-200 hover:text-violet-300 active:scale-95 transition-all"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl hover:bg-white/[0.08] text-zinc-200 hover:text-[#FCA5A5] active:scale-95 transition-all"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
@@ -453,8 +452,8 @@ export const Withdraw: React.FC = () => {
 
         <div className="max-w-3xl mx-auto p-4 space-y-3">
           {savedWallets.length === 0 ? (
-            <div className="dw-glass-card rounded-2xl border-dashed border-violet-400/35 p-8 text-center space-y-2">
-              <WalletIcon className="w-8 h-8 text-violet-300 mx-auto" />
+            <div className="dw-glass-card rounded-2xl border-dashed border-red-400/35 p-8 text-center space-y-2">
+              <WalletIcon className="w-8 h-8 text-[#FCA5A5] mx-auto" />
               <div className="text-sm font-bold text-white">No E-Wallet added yet</div>
               <div className="text-xs text-zinc-400">Tap below to add bKash or Nagad.</div>
             </div>
@@ -471,8 +470,8 @@ export const Withdraw: React.FC = () => {
                   }}
                   className={`w-full text-left rounded-2xl p-4 border transition-all flex items-center justify-between gap-3 active:scale-[0.99] ${
                     isSelected
-                      ? 'dw-glass-accent border-violet-400/70 ring-1 ring-violet-500/30'
-                      : 'dw-glass-card hover:border-violet-400/40'
+                      ? 'dw-glass-accent border-[#EF4444]/70 ring-1 ring-[#EF4444]/25'
+                      : 'dw-glass-card hover:border-red-400/40'
                   }`}
                 >
                   <div className="space-y-1.5 min-w-0">
@@ -495,8 +494,8 @@ export const Withdraw: React.FC = () => {
                   <div
                     className={`w-6 h-6 rounded-full flex items-center justify-center border-2 transition-all flex-shrink-0 ${
                       isSelected
-                        ? 'bg-gradient-to-r from-[#13131C] to-[#311016] border-cyan-600 text-white'
-                        : 'border-white/[0.14] bg-[#0D0D12]'
+                        ? 'bg-gradient-to-r from-[#EF4444] to-[#B91C1C] border-[#E5C88B]/70 text-white'
+                        : 'border-white/[0.14] bg-[#140F12]'
                     }`}
                   >
                     {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
@@ -508,7 +507,7 @@ export const Withdraw: React.FC = () => {
         </div>
 
         {/* Sticky bottom Add payment method / Max 2 Limit */}
-        <div className="fixed bottom-0 left-0 right-0 z-40 p-3 bg-[#07060D]/95 backdrop-blur-md border-t border-white/[0.08]">
+        <div className="fixed bottom-0 left-0 right-0 z-40 p-3 bg-[#0B080A]/95 backdrop-blur-md border-t border-white/[0.08]">
           <div className="max-w-3xl mx-auto">
             {savedWallets.length >= 2 ? (
               <button
@@ -551,7 +550,7 @@ export const Withdraw: React.FC = () => {
             type="button"
             onClick={() => setView('methods')}
             aria-label="Back"
-            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl hover:bg-white/[0.08] text-zinc-200 hover:text-violet-300 active:scale-95 transition-all"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl hover:bg-white/[0.08] text-zinc-200 hover:text-[#FCA5A5] active:scale-95 transition-all"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
@@ -576,7 +575,7 @@ export const Withdraw: React.FC = () => {
                   setPickerDraft(newType || 'bKash');
                   setPickerOpen(true);
                 }}
-                className="w-full h-12 rounded-xl bg-[#090811] border border-white/[0.1] px-3.5 flex items-center justify-between text-sm hover:border-violet-400/50 transition-colors"
+                className="w-full h-12 rounded-xl bg-[#140F12] border border-white/[0.12] px-3.5 flex items-center justify-between text-sm hover:border-red-400/50 transition-colors"
               >
                 <span className={newType ? 'font-bold text-white uppercase' : 'text-zinc-500 font-medium'}>
                   {newType ? EWALLET_OPTIONS.find((o) => o.value === newType)?.label || newType : 'Please choose'}
@@ -592,7 +591,7 @@ export const Withdraw: React.FC = () => {
                 value={fullNameInput}
                 onChange={(e) => setFullNameInput(e.target.value)}
                 placeholder="Enter full account holder name"
-                className="w-full h-12 rounded-xl bg-[#090811] border border-white/[0.1] px-3.5 text-sm font-semibold text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-violet-400/60"
+                className="w-full h-12 rounded-xl bg-[#140F12] border border-white/[0.12] px-3.5 text-sm font-semibold text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-[#EF4444]/60 focus:border-[#EF4444]/70"
                 required
               />
             </div>
@@ -605,13 +604,13 @@ export const Withdraw: React.FC = () => {
                 value={accountInput}
                 onChange={(e) => setAccountInput(e.target.value.replace(/\D/g, '').slice(0, 16))}
                 placeholder="Please enter Account"
-                className="w-full h-12 rounded-xl bg-[#090811] border border-white/[0.1] px-3.5 text-sm font-semibold text-white placeholder-zinc-500 font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-violet-400/60"
+                className="w-full h-12 rounded-xl bg-[#140F12] border border-white/[0.12] px-3.5 text-sm font-semibold text-white placeholder-zinc-500 font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-[#EF4444]/60 focus:border-[#EF4444]/70"
                 required
               />
             </div>
           </div>
 
-          <div className="fixed bottom-0 left-0 right-0 z-40 p-3 bg-[#07060D]/95 backdrop-blur-md border-t border-white/[0.08]">
+          <div className="fixed bottom-0 left-0 right-0 z-40 p-3 bg-[#0B080A]/95 backdrop-blur-md border-t border-white/[0.08]">
             <div className="max-w-3xl mx-auto">
               <button
                 type="submit"
@@ -619,7 +618,7 @@ export const Withdraw: React.FC = () => {
                 className={`w-full h-12 rounded-xl font-bold text-sm transition-all ${
                   canSaveWallet && !isSavingWallet
                     ? 'dw-btn-primary text-white'
-                    : 'bg-[#181622] border border-white/[0.08] text-zinc-500 cursor-not-allowed'
+                    : 'bg-[#1C1518] border border-white/[0.08] text-zinc-500 cursor-not-allowed'
                 }`}
               >
                 {isSavingWallet ? 'Saving...' : 'Save'}
@@ -631,23 +630,23 @@ export const Withdraw: React.FC = () => {
         {/* Choose Type Bottom Picker Drawer */}
         {pickerOpen && (
           <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-xs">
-            <div className="w-full max-w-lg bg-[#0D0D12] rounded-t-3xl shadow-2xl overflow-hidden animate-in slide-in-from-bottom duration-150">
-              <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/[0.06]">
+            <div className="w-full max-w-lg bg-[#140E11] border-t border-white/[0.1] rounded-t-3xl shadow-2xl overflow-hidden animate-in slide-in-from-bottom duration-150">
+              <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/[0.07]">
                 <button
                   type="button"
                   onClick={() => setPickerOpen(false)}
-                  className="text-sm font-semibold text-zinc-400 hover:text-slate-800 min-h-[36px] px-2"
+                  className="text-sm font-semibold text-zinc-400 hover:text-white min-h-[36px] px-2 transition-colors"
                 >
                   Cancel
                 </button>
-                <span className="text-xs font-bold text-slate-400">Select E-Wallet</span>
+                <span className="text-xs font-bold text-zinc-300">Select E-Wallet</span>
                 <button
                   type="button"
                   onClick={() => {
                     setNewType(pickerDraft);
                     setPickerOpen(false);
                   }}
-                  className="text-sm font-black text-violet-400 hover:text-violet-300 min-h-[36px] px-2"
+                  className="text-sm font-black text-[#FCA5A5] hover:text-white min-h-[36px] px-2 transition-colors"
                 >
                   Confirm
                 </button>
@@ -662,8 +661,8 @@ export const Withdraw: React.FC = () => {
                       onClick={() => setPickerDraft(opt.value)}
                       className={`w-full py-3.5 text-center transition-colors flex items-center justify-center gap-2 ${
                         active
-                          ? 'bg-violet-500/15 text-zinc-100 font-black text-base'
-                          : 'text-slate-400 font-semibold text-sm hover:text-slate-700'
+                          ? 'bg-red-500/15 text-white font-black text-base'
+                          : 'text-zinc-400 font-semibold text-sm hover:text-zinc-100 hover:bg-white/[0.04]'
                       }`}
                     >
                       <EWalletBrandBadge type={opt.value} />
@@ -721,11 +720,33 @@ export const Withdraw: React.FC = () => {
           <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#23191D] to-[#151114] border border-white/[0.1] px-3.5 py-3.5 min-h-[92px] flex flex-col justify-between shadow-[0_10px_28px_-14px_rgba(0,0,0,0.85)]">
             <svg
               aria-hidden="true"
-              viewBox="0 0 64 56"
-              className="pointer-events-none absolute -left-2 -bottom-2 w-16 h-14 text-white/[0.08]"
-              fill="currentColor"
+              viewBox="0 0 80 72"
+              className="pointer-events-none absolute -left-0.5 bottom-0 w-[68px] h-[60px]"
+              fill="none"
             >
-              <path d="M10 14h34a6 6 0 0 1 6 6v4H10a4 4 0 0 1 0-8zm-4 12h48a4 4 0 0 1 4 4v18a6 6 0 0 1-6 6H12a6 6 0 0 1-6-6V26zm38 11a4 4 0 1 0 0 8h10v-8H44z" />
+              <defs>
+                <linearGradient id="wdCashWalletWm" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="rgba(255,255,255,0.28)" />
+                  <stop offset="100%" stopColor="rgba(255,255,255,0.12)" />
+                </linearGradient>
+              </defs>
+              {/* Two angled folded bills peeking above the wallet */}
+              <path d="M16 25 32 10a5 5 0 0 1 6.8 0.3L43 14.5 28 25H16z" fill="url(#wdCashWalletWm)" />
+              <path d="M31 25l14-10.5a4.5 4.5 0 0 1 6.2 1L56.5 25H31z" fill="url(#wdCashWalletWm)" />
+              {/* Wallet body with cutout clasp slot */}
+              <path
+                fillRule="evenodd"
+                clipRule="evenodd"
+                d="M11 28h46a8 8 0 0 1 8 8v7.5H50.5a10.5 10.5 0 0 0 0 21H65V65a8 8 0 0 1-8 8H11a8 8 0 0 1-8-8V36a8 8 0 0 1 8-8z"
+                fill="url(#wdCashWalletWm)"
+              />
+              {/* Rounded pill clasp with hollow ring dot */}
+              <path
+                fillRule="evenodd"
+                clipRule="evenodd"
+                d="M50.5 46.5H67a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4H50.5a7.5 7.5 0 0 1 0-15zm4.5 7.5a3 3 0 1 0 6 0 3 3 0 0 0-6 0z"
+                fill="url(#wdCashWalletWm)"
+              />
             </svg>
             <div className="relative z-10 flex items-center justify-center gap-1.5 text-[14px] font-bold text-white">
               <span className="truncate">Cash Balance</span>
@@ -783,15 +804,15 @@ export const Withdraw: React.FC = () => {
                 setGmailError('');
                 setShowGmailVerifyModal(true);
               }}
-              className="px-3 py-2 rounded-full bg-gradient-to-r from-[#13131C] to-[#311016] text-white text-[11px] font-black shadow-xs whitespace-nowrap flex-shrink-0 active:scale-95"
+              className="px-3 py-2 rounded-full dw-btn-primary text-white text-[11px] font-black shadow-xs whitespace-nowrap flex-shrink-0 active:scale-95"
             >
               Verify Gmail
             </button>
           </div>
         )}
         {isDemoUser && (
-          <div className="bg-violet-500/12 border border-violet-500/28 rounded-2xl p-3.5 flex items-center justify-between gap-3">
-            <div className="text-xs font-black text-violet-400">
+          <div className="bg-[#1B1316] border border-[#E5C88B]/30 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+            <div className="text-xs font-bold text-[#E5C88B]">
               Demo Mode Active — Withdrawals complete instantly without Gmail verification or turnover lock.
             </div>
           </div>
@@ -911,14 +932,14 @@ export const Withdraw: React.FC = () => {
           </button>
         )}
 
-        {/* Payment methods * Selector (Pic 4 — Crimson/Gold Theme) */}
+        {/* Payment methods * Selector (exact reference image_ac970b2e.png) */}
         <div className="space-y-2.5">
           <div className="text-[14px] font-bold text-white flex items-center gap-1 px-0.5">
             <span>Payment methods</span>
             <span className="text-rose-500 font-black">*</span>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-2 gap-3 pt-1">
             <button
               type="button"
               onClick={() => {
@@ -926,22 +947,85 @@ export const Withdraw: React.FC = () => {
                 setBdtInput('');
                 setUsdtInput('');
               }}
-              className={`relative px-3 py-3 rounded-xl flex items-center justify-center gap-2 min-h-[54px] transition-all active:scale-95 overflow-visible ${
+              style={
                 methodTab === 'ewallet'
-                  ? 'bg-gradient-to-r from-[#F43F5E] via-[#DC2626] to-[#991B1B] border border-[#FACC15] shadow-[0_6px_22px_rgba(225,29,72,0.5)] text-white'
-                  : 'bg-[#1D181B] border border-white/[0.06] text-zinc-400 hover:border-red-500/35'
+                  ? {
+                      background:
+                        'linear-gradient(125deg, #F67BFF 0%, #D96DFF 38%, #6D7CFF 85%, #4B8EFF 100%)'
+                    }
+                  : undefined
+              }
+              className={`relative px-3.5 py-3 rounded-[10px] flex items-center justify-center gap-2.5 min-h-[54px] transition-all active:scale-95 overflow-visible ${
+                methodTab === 'ewallet'
+                  ? 'border-[2px] border-[#FACC15] shadow-[0_6px_22px_rgba(217,109,255,0.45)] text-white'
+                  : 'bg-[#1C1C1E] border border-white/[0.04] text-[#8E8E93] hover:border-white/[0.12]'
               }`}
             >
               {methodTab === 'ewallet' && (
-                <span className="absolute -top-2 -left-1.5 w-5 h-5 rounded-full bg-gradient-to-br from-[#F97316] to-[#EF4444] text-white flex items-center justify-center shadow-sm z-10">
-                  <ThumbsUp className="w-2.5 h-2.5 fill-white" />
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-3.5 -left-2.5 w-7 h-7 rounded-full bg-[#9F0D18] ring-[1.5px] ring-[#F4D078] shadow-[0_3px_8px_rgba(0,0,0,0.55)] flex items-center justify-center z-10"
+                >
+                  <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none">
+                    <defs>
+                      <linearGradient id="wdThumbGold" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stopColor="#FFE8A3" />
+                        <stop offset="55%" stopColor="#F5B841" />
+                        <stop offset="100%" stopColor="#D98218" />
+                      </linearGradient>
+                    </defs>
+                    <rect x="3" y="10.5" width="3.8" height="8.5" rx="1.2" fill="url(#wdThumbGold)" />
+                    <path
+                      d="M8.5 11.2c0-.5.2-1 .5-1.4L12.7 5a1.5 1.5 0 0 1 2.7.9v3.1h3.9a2 2 0 0 1 2 2.4l-1.1 5.6a2.3 2.3 0 0 1-2.2 1.9H10a1.5 1.5 0 0 1-1.5-1.5v-6.2z"
+                      fill="url(#wdThumbGold)"
+                    />
+                  </svg>
                 </span>
               )}
-              <WalletIcon className={`w-5 h-5 ${methodTab === 'ewallet' ? 'text-white' : 'text-[#F87171]'}`} />
-              <span className="text-[13.5px] font-bold tracking-wide">E-Wallet</span>
+              {/* Digital Pixel E-Wallet Icon matching reference */}
+              <svg viewBox="0 0 36 32" className="w-7 h-6 flex-shrink-0" fill="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="wdEwIconGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor={methodTab === 'ewallet' ? '#2DB3FF' : '#636366'} />
+                    <stop offset="100%" stopColor={methodTab === 'ewallet' ? '#4F7EFF' : '#8E8E93'} />
+                  </linearGradient>
+                </defs>
+                {/* Floating digital pixels top-right */}
+                <rect x="22.5" y="2.5" width="2.5" height="2.5" rx="0.4" fill="url(#wdEwIconGrad)" />
+                <rect x="26.5" y="5.5" width="2" height="2" rx="0.4" fill="url(#wdEwIconGrad)" opacity="0.85" />
+                <rect x="24.5" y="9" width="2.4" height="2.4" rx="0.4" fill="url(#wdEwIconGrad)" />
+                <rect x="19" y="5.5" width="2" height="2" rx="0.3" fill="url(#wdEwIconGrad)" opacity="0.7" />
+                {/* Angled flap + main wallet body with cutout slot */}
+                <path
+                  fillRule="evenodd"
+                  clipRule="evenodd"
+                  d="M4 11.5L19.5 2.5v8.5h6.5a3.5 3.5 0 0 1 3.5 3.5V26a3.5 3.5 0 0 1-3.5 3.5H7.5A3.5 3.5 0 0 1 4 26V11.5zm3.5 3v6h18.5v-6H7.5zm0 8.5v2.5h18.5V23H7.5z"
+                  fill="url(#wdEwIconGrad)"
+                />
+              </svg>
+              <span className="text-[16px] font-medium tracking-wide whitespace-nowrap">E-Wallet</span>
               {methodTab === 'ewallet' && (
-                <span className="absolute bottom-0 right-0 w-4 h-4 rounded-tl-lg rounded-br-xl bg-[#D99B26] text-white flex items-center justify-center">
-                  <Check className="w-2.5 h-2.5 stroke-[3.5]" />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -bottom-[1px] -right-[1px] w-7 h-5 overflow-hidden rounded-br-[8px]"
+                >
+                  <span
+                    className="block w-full h-full bg-[#E6A04C]"
+                    style={{ clipPath: 'polygon(100% 0, 100% 100%, 0 100%)' }}
+                  />
+                  <svg
+                    viewBox="0 0 16 16"
+                    className="absolute bottom-[1px] right-[2px] w-3 h-3 text-[#2D5BE3]"
+                    fill="none"
+                  >
+                    <path
+                      d="M3.5 8.5L6.5 11.5L12.5 5"
+                      stroke="currentColor"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
                 </span>
               )}
             </button>
@@ -953,22 +1037,65 @@ export const Withdraw: React.FC = () => {
                 setBdtInput('');
                 setUsdtInput('');
               }}
-              className={`relative px-3 py-3 rounded-xl flex items-center justify-center gap-2 min-h-[54px] transition-all active:scale-95 overflow-visible ${
+              style={
                 methodTab === 'usdt'
-                  ? 'bg-gradient-to-r from-[#F43F5E] via-[#DC2626] to-[#991B1B] border border-[#FACC15] shadow-[0_6px_22px_rgba(225,29,72,0.5)] text-white'
-                  : 'bg-[#1D181B] border border-white/[0.06] text-zinc-400 hover:border-red-500/35'
+                  ? {
+                      background:
+                        'linear-gradient(125deg, #F67BFF 0%, #D96DFF 38%, #6D7CFF 85%, #4B8EFF 100%)'
+                    }
+                  : undefined
+              }
+              className={`relative px-3.5 py-3 rounded-[10px] flex items-center justify-center gap-2.5 min-h-[54px] transition-all active:scale-95 overflow-visible ${
+                methodTab === 'usdt'
+                  ? 'border-[2px] border-[#FACC15] shadow-[0_6px_22px_rgba(217,109,255,0.45)] text-white'
+                  : 'bg-[#1C1C1E] border border-white/[0.04] text-[#8E8E93] hover:border-white/[0.12]'
               }`}
             >
               {methodTab === 'usdt' && (
-                <span className="absolute -top-2 -left-1.5 w-5 h-5 rounded-full bg-gradient-to-br from-[#F97316] to-[#EF4444] text-white flex items-center justify-center shadow-sm z-10">
-                  <ThumbsUp className="w-2.5 h-2.5 fill-white" />
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-3.5 -left-2.5 w-7 h-7 rounded-full bg-[#9F0D18] ring-[1.5px] ring-[#F4D078] shadow-[0_3px_8px_rgba(0,0,0,0.55)] flex items-center justify-center z-10"
+                >
+                  <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none">
+                    <defs>
+                      <linearGradient id="wdThumbGoldUsdt" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stopColor="#FFE8A3" />
+                        <stop offset="55%" stopColor="#F5B841" />
+                        <stop offset="100%" stopColor="#D98218" />
+                      </linearGradient>
+                    </defs>
+                    <rect x="3" y="10.5" width="3.8" height="8.5" rx="1.2" fill="url(#wdThumbGoldUsdt)" />
+                    <path
+                      d="M8.5 11.2c0-.5.2-1 .5-1.4L12.7 5a1.5 1.5 0 0 1 2.7.9v3.1h3.9a2 2 0 0 1 2 2.4l-1.1 5.6a2.3 2.3 0 0 1-2.2 1.9H10a1.5 1.5 0 0 1-1.5-1.5v-6.2z"
+                      fill="url(#wdThumbGoldUsdt)"
+                    />
+                  </svg>
                 </span>
               )}
-              <TetherSvgIcon className="w-5 h-5 flex-shrink-0" />
-              <span className="text-[13.5px] font-bold tracking-wide">USDT</span>
+              <TetherSvgIcon className="w-7 h-7 flex-shrink-0" />
+              <span className="text-[16px] font-medium tracking-wide whitespace-nowrap">USDT</span>
               {methodTab === 'usdt' && (
-                <span className="absolute bottom-0 right-0 w-4 h-4 rounded-tl-lg rounded-br-xl bg-[#D99B26] text-white flex items-center justify-center">
-                  <Check className="w-2.5 h-2.5 stroke-[3.5]" />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -bottom-[1px] -right-[1px] w-7 h-5 overflow-hidden rounded-br-[8px]"
+                >
+                  <span
+                    className="block w-full h-full bg-[#E6A04C]"
+                    style={{ clipPath: 'polygon(100% 0, 100% 100%, 0 100%)' }}
+                  />
+                  <svg
+                    viewBox="0 0 16 16"
+                    className="absolute bottom-[1px] right-[2px] w-3 h-3 text-[#2D5BE3]"
+                    fill="none"
+                  >
+                    <path
+                      d="M3.5 8.5L6.5 11.5L12.5 5"
+                      stroke="currentColor"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
                 </span>
               )}
             </button>
@@ -1011,33 +1138,33 @@ export const Withdraw: React.FC = () => {
         </div>
 
         {/* Rules / Conditions Card */}
-        <div className="dw-glass-card rounded-2xl p-4 space-y-2.5 text-xs text-zinc-400 leading-relaxed">
+        <div className="dw-glass-card rounded-2xl p-4 space-y-2.5 text-xs text-zinc-300 leading-relaxed">
           <div className="flex items-start gap-2">
-            <span className="text-violet-400 text-[10px] mt-1">◆</span>
+            <span className="text-[#E5C88B] text-[10px] mt-1">◆</span>
             <span>
               Need to bet{' '}
-              <strong className="text-violet-400 tabular-nums">৳{remainingTurnover.toFixed(2)}</strong> to be able to
+              <strong className="text-[#E5C88B] tabular-nums">৳{remainingTurnover.toFixed(2)}</strong> to be able to
               withdraw
             </span>
           </div>
           <div className="flex items-start gap-2">
-            <span className="text-violet-400 text-[10px] mt-1">◆</span>
+            <span className="text-[#E5C88B] text-[10px] mt-1">◆</span>
             <span>
-              Withdraw time <strong className="text-violet-400">00:00-23:55</strong>
+              Withdraw time <strong className="text-[#E5C88B]">00:00-23:55</strong>
             </span>
           </div>
           <div className="flex items-start gap-2">
-            <span className="text-violet-400 text-[10px] mt-1">◆</span>
+            <span className="text-[#E5C88B] text-[10px] mt-1">◆</span>
             <span>
               Today Remaining Withdrawal Times{' '}
-              <strong className="text-violet-400 tabular-nums">{remainingDailyTimes}</strong>
+              <strong className="text-[#E5C88B] tabular-nums">{remainingDailyTimes}</strong>
             </span>
           </div>
           <div className="flex items-start gap-2">
-            <span className="text-violet-400 text-[10px] mt-1">◆</span>
+            <span className="text-[#E5C88B] text-[10px] mt-1">◆</span>
             <span>
               Withdrawal amount range{' '}
-              <strong className="text-violet-400 tabular-nums">
+              <strong className="text-[#E5C88B] tabular-nums">
                 ৳{rangeMin.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}-৳
                 {rangeMax.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </strong>
@@ -1046,14 +1173,14 @@ export const Withdraw: React.FC = () => {
           {methodTab === 'usdt' && (
             <>
               <div className="flex items-start gap-2">
-                <span className="text-violet-400 text-[10px] mt-1">◆</span>
+                <span className="text-[#E5C88B] text-[10px] mt-1">◆</span>
                 <span>
                   After withdraw, you need to confirm the blockchain main network 3 times before it arrives at your
                   account.
                 </span>
               </div>
               <div className="flex items-start gap-2">
-                <span className="text-violet-400 text-[10px] mt-1">◆</span>
+                <span className="text-[#E5C88B] text-[10px] mt-1">◆</span>
                 <span>
                   Please confirm that the operating environment is safe to avoid information being tampered with or
                   leaked.
@@ -1062,14 +1189,14 @@ export const Withdraw: React.FC = () => {
             </>
           )}
           <div className="flex items-start gap-2">
-            <span className="text-violet-400 text-[10px] mt-1">◆</span>
+            <span className="text-[#E5C88B] text-[10px] mt-1">◆</span>
             <span>
               Please check your registered bank information again before making a withdrawal. If your registered bank
               information is incorrect, our company will not be responsible for any losses you may incur.
             </span>
           </div>
           <div className="flex items-start gap-2">
-            <span className="text-violet-400 text-[10px] mt-1">◆</span>
+            <span className="text-[#E5C88B] text-[10px] mt-1">◆</span>
             <span>If your registered bank information is incorrect, please contact customer service.</span>
           </div>
         </div>
@@ -1078,10 +1205,10 @@ export const Withdraw: React.FC = () => {
         <div id="withdrawal-history-section" className="space-y-3 pt-1">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <FileText className="w-5 h-5 text-violet-400" />
+              <FileText className="w-5 h-5 text-[#FCA5A5]" />
               <h2 className="text-base font-black text-zinc-100">Withdrawal history</h2>
             </div>
-            <span className="text-xs font-semibold text-slate-400 tabular-nums">
+            <span className="text-xs font-semibold text-zinc-400 tabular-nums">
               {myWithdraws.length} records
             </span>
           </div>
@@ -1107,7 +1234,7 @@ export const Withdraw: React.FC = () => {
                     : w.status === 'rejected'
                     ? 'text-rose-400'
                     : w.status === 'processing'
-                    ? 'text-violet-300'
+                    ? 'text-amber-300'
                     : 'text-amber-300';
                 const orderRef = w.orderId || w.id;
                 const typeDisplay =
@@ -1126,7 +1253,7 @@ export const Withdraw: React.FC = () => {
 
                     <div className="flex items-center justify-between">
                       <span className="text-zinc-400">Balance</span>
-                      <span className="font-black text-violet-400 tabular-nums">
+                      <span className="font-black text-[#E5C88B] tabular-nums">
                         ৳{Number(w.amount || 0).toFixed(2)}
                         {w.usdAmount ? ` (${Number(w.usdAmount).toFixed(2)} USDT)` : ''}
                       </span>
@@ -1154,10 +1281,10 @@ export const Withdraw: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => copyText(orderRef, 'Order number')}
-                        className="inline-flex items-center gap-1.5 font-mono text-zinc-300 hover:text-violet-300 truncate"
+                        className="inline-flex items-center gap-1.5 font-mono text-zinc-300 hover:text-[#FCA5A5] truncate"
                       >
                         <span className="truncate">{orderRef}</span>
-                        <Copy className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
+                        <Copy className="w-3.5 h-3.5 text-zinc-400 flex-shrink-0" />
                       </button>
                     </div>
 
@@ -1221,7 +1348,7 @@ export const Withdraw: React.FC = () => {
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-xl bg-violet-500/15 border border-violet-400/30 text-violet-300 flex items-center justify-center">
+                <div className="w-10 h-10 rounded-xl bg-red-500/15 border border-[#E5C88B]/30 text-[#E5C88B] flex items-center justify-center">
                   <ShieldCheck className="w-5 h-5" />
                 </div>
                 <div>
@@ -1275,7 +1402,7 @@ export const Withdraw: React.FC = () => {
                   value={gmailInput}
                   onChange={(e) => setGmailInput(e.target.value)}
                   placeholder="yourname@gmail.com"
-                  className="w-full bg-[#090811] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-xs font-medium text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-violet-400/60"
+                  className="w-full bg-[#140F12] border border-white/[0.12] rounded-xl px-3.5 py-2.5 text-xs font-medium text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-[#EF4444]/60 focus:border-[#EF4444]/70"
                   required
                 />
               </div>

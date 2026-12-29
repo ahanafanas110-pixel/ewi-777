@@ -8,8 +8,6 @@ import {
   Camera,
   Eye,
   EyeOff,
-  Wallet as WalletIcon,
-  CreditCard,
   ShieldAlert,
   Mail,
   BadgeCheck,
@@ -470,24 +468,29 @@ export const Account: React.FC<AccountProps> = () => {
             </button>
           </div>
 
-          <div className="flex items-center gap-4 flex-shrink-0">
+          <div className="flex items-center gap-5 flex-shrink-0">
             <button
               type="button"
               onClick={() => go('deposit')}
-              className="flex flex-col items-center gap-1 active:scale-95 transition-transform group"
+              className="flex flex-col items-center gap-1.5 active:scale-95 transition-transform group"
             >
               <div className="w-10 h-9 flex items-center justify-center">
-                <svg viewBox="0 0 40 36" className="w-9 h-8 drop-shadow-[0_4px_8px_rgba(245,158,11,0.35)]" aria-hidden="true">
-                  <circle cx="20" cy="11" r="8" fill="#FDE047" />
-                  <circle cx="20" cy="11" r="6" fill="#FACC15" opacity="0.7" />
-                  <rect x="4" y="10" width="32" height="22" rx="4.5" fill="#F97316" />
-                  <rect x="4" y="13" width="32" height="19" rx="4.5" fill="#F59E0B" />
-                  <path d="M4 20h10l3.5 3.5-3.5 3.5H4z" fill="#FDE68A" opacity="0.9" />
-                  <path d="M27 19h9v8h-9a4 4 0 0 1 0-8z" fill="#EA580C" />
-                  <circle cx="30" cy="23" r="1.8" fill="#FEF08A" />
+                <svg viewBox="0 0 44 40" className="w-9 h-9" aria-hidden="true">
+                  {/* Bright coin semicircle peeking above wallet */}
+                  <circle cx="22" cy="14" r="9.5" fill="#FFE072" />
+                  {/* Dark-orange back top rim */}
+                  <rect x="4" y="13" width="36" height="8" rx="3" fill="#EA5A0C" />
+                  {/* Main amber-gold wallet body */}
+                  <rect x="4" y="16" width="36" height="20" rx="3.5" fill="#F9A10B" />
+                  {/* Cream-gold left-to-right arrow */}
+                  <path d="M4 22.8h9.5V19l6.8 6.8-6.8 6.8v-3.8H4z" fill="#FFDC73" />
+                  {/* Right clasp pill */}
+                  <path d="M31.5 21H40v10h-8.5a5 5 0 0 1 0-10z" fill="#EA5A0C" />
+                  {/* Clasp button dot */}
+                  <circle cx="32" cy="26" r="2" fill="#FFDC73" />
                 </svg>
               </div>
-              <span className="text-[11px] font-semibold text-zinc-200 group-hover:text-white leading-none whitespace-nowrap">
+              <span className="text-[11px] font-medium text-[#A1A1AA] group-hover:text-white leading-none whitespace-nowrap">
                 {getTranslation(language, 'deposit') || 'Deposit'}
               </span>
             </button>
@@ -495,18 +498,22 @@ export const Account: React.FC<AccountProps> = () => {
             <button
               type="button"
               onClick={() => go('withdraw')}
-              className="flex flex-col items-center gap-1 active:scale-95 transition-transform group"
+              className="flex flex-col items-center gap-1.5 active:scale-95 transition-transform group"
             >
               <div className="w-10 h-9 flex items-center justify-center">
-                <svg viewBox="0 0 40 36" className="w-9 h-8 drop-shadow-[0_4px_8px_rgba(16,185,129,0.35)]" aria-hidden="true">
-                  <rect x="4" y="12" width="32" height="20" rx="4" fill="#10B981" />
-                  <rect x="4" y="17" width="32" height="5" fill="#047857" />
-                  <rect x="8" y="25" width="7" height="2.6" rx="1.3" fill="#A7F3D0" />
-                  <rect x="17" y="25" width="3.5" height="2.6" rx="1.3" fill="#A7F3D0" />
-                  <path d="M25.5 18V9.5h-4L27.5 3l6 6.5h-4V18z" fill="#6EE7B7" />
+                <svg viewBox="0 0 44 40" className="w-9 h-9" aria-hidden="true">
+                  {/* Vivid flat emerald card */}
+                  <rect x="3" y="12" width="38" height="24" rx="4" fill="#00B84D" />
+                  {/* Darker green magnetic stripe */}
+                  <rect x="3" y="17.5" width="38" height="5" fill="#008036" />
+                  {/* Bottom-left mint card number dashes */}
+                  <rect x="6.5" y="26.5" width="9.5" height="2.4" rx="1.2" fill="#5FE38E" />
+                  <rect x="19" y="26.5" width="4" height="2.4" rx="1.2" fill="#5FE38E" />
+                  {/* Upward mint arrow bursting out top-right */}
+                  <path d="M26.5 17.5V9.5h-4.5L29.5 2l7.5 7.5h-4.5v8z" fill="#5FE38E" />
                 </svg>
               </div>
-              <span className="text-[11px] font-semibold text-zinc-200 group-hover:text-white leading-none whitespace-nowrap">
+              <span className="text-[11px] font-medium text-[#A1A1AA] group-hover:text-white leading-none whitespace-nowrap">
                 {getTranslation(language, 'withdraw') || 'Withdraw'}
               </span>
             </button>
@@ -716,7 +723,7 @@ export const Account: React.FC<AccountProps> = () => {
         <button
           type="button"
           onClick={() => setShowLogoutConfirm(true)}
-          className="w-full py-3.5 min-h-[46px] rounded-xl border border-rose-500/35 text-rose-300 bg-gradient-to-b from-rose-500/[0.08] to-[#0B0A12] font-bold text-xs hover:bg-rose-500/15 hover:border-rose-400/50 active:scale-[0.98] transition-all flex items-center justify-center gap-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
+          className="w-full py-3.5 min-h-[46px] rounded-xl border border-rose-500/35 text-rose-300 bg-gradient-to-b from-rose-500/[0.09] to-[#120D10] font-bold text-xs hover:bg-rose-500/15 hover:border-rose-400/50 active:scale-[0.98] transition-all flex items-center justify-center gap-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
         >
           <LogOut className="w-4 h-4" />
           <span>{getTranslation(language, 'logout') || 'Log out'}</span>
@@ -779,7 +786,7 @@ export const Account: React.FC<AccountProps> = () => {
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-500/30 text-violet-300 flex items-center justify-center">
+                <div className="w-9 h-9 rounded-xl bg-red-500/15 border border-[#E5C88B]/30 text-[#E5C88B] flex items-center justify-center">
                   <Mail className="w-4 h-4" />
                 </div>
                 <div>
@@ -822,13 +829,13 @@ export const Account: React.FC<AccountProps> = () => {
                   value={gmailInput}
                   onChange={(e) => setGmailInput(e.target.value)}
                   placeholder="yourname@gmail.com"
-                  className="w-full bg-[#110F1B] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-xs font-medium text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-violet-500"
+                  className="w-full bg-[#140F12] border border-white/[0.12] rounded-xl px-3.5 py-2.5 text-xs font-medium text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-[#EF4444]/60"
                   required
                 />
                 <button
                   type="submit"
                   disabled={gmailBusy}
-                  className="w-full py-2.5 rounded-xl dw-btn-obsidian text-violet-200 font-bold text-xs disabled:opacity-60"
+                  className="w-full py-2.5 rounded-xl dw-btn-obsidian text-[#F6E4BE] font-bold text-xs disabled:opacity-60"
                 >
                   {gmailBusy ? 'Verifying...' : 'Confirm & Verify Gmail'}
                 </button>

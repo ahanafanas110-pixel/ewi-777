@@ -47,8 +47,11 @@ export const BottomNav: React.FC = () => {
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 max-w-md mx-auto z-40 select-none pointer-events-auto">
-      <div className="bg-[#07060D]/92 backdrop-blur-2xl border-t border-white/[0.09] shadow-[0_-10px_30px_rgba(0,0,0,0.7)] px-2 pt-1.5 pb-[max(0.55rem,env(safe-area-inset-bottom))] grid grid-cols-5 items-center relative">
-        <div aria-hidden="true" className="dw-hairline-gradient absolute inset-x-0 top-0 pointer-events-none" />
+      <div className="bg-[#0B080A]/94 backdrop-blur-2xl border-t border-white/[0.08] shadow-[0_-12px_36px_rgba(0,0,0,0.82)] px-2 pt-1.5 pb-[max(0.55rem,env(safe-area-inset-bottom))] grid grid-cols-5 items-center relative">
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#E5C88B]/30 to-transparent pointer-events-none"
+        />
         {navItems.map((item) => {
           const Icon = item.icon;
           return (
@@ -56,27 +59,27 @@ export const BottomNav: React.FC = () => {
               key={item.id}
               type="button"
               onClick={() => handleNav(item.id)}
-              className="relative min-h-[50px] flex flex-col items-center justify-center gap-1 px-1 transition-all active:scale-95"
+              className="relative min-h-[52px] flex flex-col items-center justify-center gap-1 px-1 transition-all duration-150 active:scale-95"
             >
               {item.isActive && (
                 <>
-                  <span className="absolute -top-1.5 w-8 h-[2px] rounded-full bg-gradient-to-r from-violet-400 via-purple-400 to-violet-400 shadow-[0_0_14px_rgba(248,113,113,0.95)]" />
+                  <span className="absolute -top-1.5 w-9 h-[2.5px] rounded-full bg-gradient-to-r from-[#EF4444] via-[#FACC15] to-[#EF4444] shadow-[0_0_12px_rgba(239,68,68,0.85)]" />
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute top-0 w-10 h-6 bg-[radial-gradient(ellipse_at_50%_0%,rgba(239,68,68,0.28),transparent_72%)]"
+                    className="pointer-events-none absolute top-0 w-12 h-8 bg-[radial-gradient(ellipse_at_50%_0%,rgba(239,68,68,0.26),transparent_72%)]"
                   />
                 </>
               )}
               <Icon
-                className={`w-[19px] h-[19px] transition-colors ${
+                className={`w-[20px] h-[20px] transition-colors ${
                   item.isActive
-                    ? 'text-violet-300 stroke-[2.2]'
+                    ? 'text-[#FCA5A5] stroke-[2.2]'
                     : 'text-zinc-500 stroke-[1.7]'
                 }`}
               />
               <span
-                className={`text-[10px] leading-none whitespace-nowrap tracking-wide ${
-                  item.isActive ? 'font-bold text-white' : 'font-medium text-zinc-500'
+                className={`text-[10px] leading-none whitespace-nowrap tracking-wide transition-colors ${
+                  item.isActive ? 'font-bold text-[#F6E4BE]' : 'font-medium text-zinc-500'
                 }`}
               >
                 {item.label}

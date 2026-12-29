@@ -425,11 +425,33 @@ export const Deposit: React.FC = () => {
           <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#23191D] to-[#151114] border border-white/[0.1] px-3.5 py-3.5 min-h-[92px] flex flex-col justify-between shadow-[0_10px_28px_-14px_rgba(0,0,0,0.85)]">
             <svg
               aria-hidden="true"
-              viewBox="0 0 64 56"
-              className="pointer-events-none absolute -left-2 -bottom-2 w-16 h-14 text-white/[0.08]"
-              fill="currentColor"
+              viewBox="0 0 80 72"
+              className="pointer-events-none absolute -left-0.5 bottom-0 w-[68px] h-[60px]"
+              fill="none"
             >
-              <path d="M10 14h34a6 6 0 0 1 6 6v4H10a4 4 0 0 1 0-8zm-4 12h48a4 4 0 0 1 4 4v18a6 6 0 0 1-6 6H12a6 6 0 0 1-6-6V26zm38 11a4 4 0 1 0 0 8h10v-8H44z" />
+              <defs>
+                <linearGradient id="depCashWalletWm" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="rgba(255,255,255,0.28)" />
+                  <stop offset="100%" stopColor="rgba(255,255,255,0.12)" />
+                </linearGradient>
+              </defs>
+              {/* Two angled folded bills peeking above the wallet */}
+              <path d="M16 25 32 10a5 5 0 0 1 6.8 0.3L43 14.5 28 25H16z" fill="url(#depCashWalletWm)" />
+              <path d="M31 25l14-10.5a4.5 4.5 0 0 1 6.2 1L56.5 25H31z" fill="url(#depCashWalletWm)" />
+              {/* Wallet body with cutout clasp slot */}
+              <path
+                fillRule="evenodd"
+                clipRule="evenodd"
+                d="M11 28h46a8 8 0 0 1 8 8v7.5H50.5a10.5 10.5 0 0 0 0 21H65V65a8 8 0 0 1-8 8H11a8 8 0 0 1-8-8V36a8 8 0 0 1 8-8z"
+                fill="url(#depCashWalletWm)"
+              />
+              {/* Rounded pill clasp with hollow ring dot */}
+              <path
+                fillRule="evenodd"
+                clipRule="evenodd"
+                d="M50.5 46.5H67a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4H50.5a7.5 7.5 0 0 1 0-15zm4.5 7.5a3 3 0 1 0 6 0 3 3 0 0 0-6 0z"
+                fill="url(#depCashWalletWm)"
+              />
             </svg>
             <div className="relative z-10 flex items-center justify-center gap-1.5 text-[14px] font-bold text-white">
               <span className="truncate">Cash Balance</span>
@@ -492,7 +514,7 @@ export const Deposit: React.FC = () => {
             <button
               type="button"
               onClick={goToCustomerCare}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0D0D12] text-rose-400 text-xs font-black shadow-xs hover:bg-rose-500/18"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#161013] border border-white/[0.1] text-rose-300 text-xs font-black shadow-xs hover:bg-red-500/18"
             >
               <Headphones className="w-3.5 h-3.5" />
               <span>Contact Care</span>
@@ -504,11 +526,11 @@ export const Deposit: React.FC = () => {
         {activePendingGift && (
           <div className="dw-glass-accent rounded-2xl p-4 text-white space-y-1.5">
             <div className="flex items-center justify-between text-xs font-bold">
-              <span className="flex items-center gap-1.5 text-violet-300">
+              <span className="flex items-center gap-1.5 text-[#FCA5A5]">
                 <Gift className="w-4 h-4 text-[#E5C88B]" />
                 <span>GIFT BONUS ARMED ({activePendingGift.code})</span>
               </span>
-              <span className="px-2 py-0.5 rounded-lg bg-[#090811] border border-violet-400/30 dw-champagne-text text-[10.5px] font-bold">
+              <span className="px-2 py-0.5 rounded-lg bg-[#161013] border border-[#E5C88B]/30 dw-champagne-text text-[10.5px] font-bold">
                 +{activePendingGift.pct}%
               </span>
             </div>
@@ -658,8 +680,8 @@ export const Deposit: React.FC = () => {
                 onClick={() => handleCategorySwitch(category === 'custom' ? 'ewallet' : 'custom')}
                 className={`px-2.5 py-1 rounded-full text-[10px] font-black border transition-all ${
                   category === 'custom'
-                    ? 'bg-gradient-to-r from-[#E11D48] to-[#B91C1C] text-white border-fuchsia-300/40'
-                    : 'bg-[#15141C] text-purple-300 border-purple-500/30 hover:bg-purple-500/15'
+                    ? 'bg-gradient-to-r from-[#E11D48] to-[#B91C1C] text-white border-[#E5C88B]/40'
+                    : 'bg-[#181215] text-[#FCA5A5] border-red-500/30 hover:bg-red-500/15'
                 }`}
               >
                 {category === 'custom' ? 'Back' : `More (${customOtherGateways.length})`}
@@ -783,20 +805,20 @@ export const Deposit: React.FC = () => {
 
         {/* USDT Info Card */}
         {isUsdt && (
-          <div className="p-3.5 rounded-2xl bg-[#0E0D14] border border-purple-500/30 space-y-2.5 shadow-2xs">
+          <div className="p-3.5 rounded-2xl bg-[#161013] border border-[#E5C88B]/25 space-y-2.5 shadow-2xs">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
                 <img
                   src="/assets/media/image_fb99f6c5.png"
                   alt="TRC20 USDT Bonus"
                   referrerPolicy="no-referrer"
-                  className="w-11 h-11 rounded-xl object-cover border border-purple-500/35 flex-shrink-0"
+                  className="w-11 h-11 rounded-xl object-cover border border-[#E5C88B]/35 flex-shrink-0"
                 />
                 <div className="min-w-0">
                   <div className="font-extrabold text-sm text-zinc-100 truncate">
                     {activeChannelObj?.name || 'TRC20 / Binance Pay (USDT)'}
                   </div>
-                  <div className="text-[10.5px] font-bold text-purple-300">
+                  <div className="text-[10.5px] font-bold text-[#E5C88B]">
                     $1 = ৳{usdtRateBdt} • +2% Auto Bonus (10x turnover)
                   </div>
                 </div>
@@ -819,7 +841,7 @@ export const Deposit: React.FC = () => {
             <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
               {getTranslation(language, 'selectChannel')}
             </span>
-            <span className="text-[10.5px] font-semibold text-violet-300 truncate max-w-[60%]">
+            <span className="text-[10.5px] font-semibold text-[#E5C88B] truncate max-w-[60%]">
               {activeChannelObj?.name || selectedMethod}
             </span>
           </div>
@@ -837,13 +859,13 @@ export const Deposit: React.FC = () => {
                   }}
                   className={`p-3 rounded-xl border text-left transition-all active:scale-[0.99] ${
                     isSelected
-                      ? 'bg-violet-500/15 border-violet-400/70 ring-1 ring-violet-500/30'
-                      : 'bg-[#090811] border-white/[0.08] hover:border-violet-400/40'
+                      ? 'bg-red-500/15 border-[#EF4444]/70 ring-1 ring-[#EF4444]/25'
+                      : 'bg-[#140F12] border-white/[0.08] hover:border-red-400/40'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className={`text-xs font-bold truncate ${isSelected ? 'text-violet-200' : 'text-zinc-100'}`}>
+                      <span className={`text-xs font-bold truncate ${isSelected ? 'text-[#FEE2E2]' : 'text-zinc-100'}`}>
                         {ch.name}
                       </span>
                       {ch.apiUrl && (
@@ -885,7 +907,7 @@ export const Deposit: React.FC = () => {
             </div>
             <div className="flex justify-between text-zinc-400 font-medium">
               <span>Bonus Turnover (10x)</span>
-              <span className="text-violet-300 font-semibold tabular-nums">
+              <span className="text-[#E5C88B] font-semibold tabular-nums">
                 ৳{autoBonusTurnoverBdt.toFixed(2)}
               </span>
             </div>
@@ -944,15 +966,15 @@ export const Deposit: React.FC = () => {
                 </a>
               )}
 
-              <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#090811] border border-white/[0.08] text-[11px] text-zinc-400">
+              <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#140F12] border border-white/[0.08] text-[11px] text-zinc-400">
                 <span className="flex items-center gap-1.5 font-medium">
-                  <Clock className="w-3.5 h-3.5 text-violet-300 flex-shrink-0" />
+                  <Clock className="w-3.5 h-3.5 text-[#FCA5A5] flex-shrink-0" />
                   <span>Need help with deposit?</span>
                 </span>
                 <button
                   type="button"
                   onClick={goToCustomerCare}
-                  className="font-bold text-violet-300 hover:text-white whitespace-nowrap transition-colors"
+                  className="font-bold text-[#FCA5A5] hover:text-white whitespace-nowrap transition-colors"
                 >
                   Customer Care →
                 </button>
@@ -962,7 +984,7 @@ export const Deposit: React.FC = () => {
             <button
               type="button"
               disabled
-              className="w-full py-3.5 rounded-xl bg-[#181622] border border-white/[0.08] text-zinc-400 font-bold text-sm cursor-not-allowed uppercase tracking-wider"
+              className="w-full py-3.5 rounded-xl bg-[#1C1518] border border-white/[0.08] text-zinc-400 font-bold text-sm cursor-not-allowed uppercase tracking-wider"
             >
               NOW NOT AVAILABLE
             </button>
@@ -974,7 +996,7 @@ export const Deposit: React.FC = () => {
           <div className="dw-glass-card rounded-2xl p-4 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-bold font-display text-white flex items-center gap-1.5">
-                <Receipt className="w-4 h-4 text-violet-300" />
+                <Receipt className="w-4 h-4 text-[#FCA5A5]" />
                 <span>Recent Deposit Orders</span>
               </h3>
               <button
@@ -983,7 +1005,7 @@ export const Deposit: React.FC = () => {
                   setHistoryFilterTab('deposit');
                   setActiveTab('transaction-history', '#/transaction-history');
                 }}
-                className="text-[11px] font-semibold text-violet-300 hover:text-white transition-colors"
+                className="text-[11px] font-semibold text-[#FCA5A5] hover:text-white transition-colors"
               >
                 View All
               </button>
@@ -992,7 +1014,7 @@ export const Deposit: React.FC = () => {
               {myRecentDeposits.map((dep) => (
                 <div
                   key={dep.id}
-                  className="p-3 rounded-xl bg-[#090811] border border-white/[0.07] space-y-2 text-xs"
+                  className="p-3 rounded-xl bg-[#140F12] border border-white/[0.07] space-y-2 text-xs"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
@@ -1010,7 +1032,7 @@ export const Deposit: React.FC = () => {
                         dep.status === 'approved'
                           ? 'bg-emerald-500/20 text-emerald-400'
                           : dep.status === 'processing'
-                          ? 'bg-violet-500/20 text-violet-400'
+                          ? 'bg-amber-500/20 text-amber-300'
                           : dep.status === 'rejected'
                           ? 'bg-rose-500/20 text-rose-400'
                           : 'bg-amber-500/20 text-amber-400'
@@ -1040,11 +1062,11 @@ export const Deposit: React.FC = () => {
                         : getDepositBonusTurnover(bAmt);
                     const isOpen = expandedOrderId === dep.id;
                     return (
-                      <div className="rounded-xl bg-[#171622] border border-purple-500/25 overflow-hidden">
+                      <div className="rounded-xl bg-[#1A1316] border border-[#E5C88B]/25 overflow-hidden">
                         <button
                           type="button"
                           onClick={() => setExpandedOrderId((prev) => (prev === dep.id ? null : dep.id))}
-                          className="w-full px-3 py-2 flex items-center justify-between text-left hover:bg-purple-500/10 transition-colors"
+                          className="w-full px-3 py-2 flex items-center justify-between text-left hover:bg-white/[0.04] transition-colors"
                         >
                           <span className="text-[11.5px] font-semibold text-zinc-200">You get</span>
                           <span className="flex items-center gap-1 font-mono font-black text-emerald-400 text-xs tabular-nums">
@@ -1065,14 +1087,14 @@ export const Deposit: React.FC = () => {
                               </span>
                             </div>
                             <div className="flex items-center justify-between">
-                              <span className="text-fuchsia-300 font-semibold">Deposit Bonus</span>
+                              <span className="text-[#E5C88B] font-semibold">Deposit Bonus</span>
                               <span className="font-mono font-bold text-emerald-400 tabular-nums">
                                 +৳{bAmt.toFixed(2)}
                               </span>
                             </div>
                             <div className="flex items-center justify-between text-[10px]">
                               <span className="text-zinc-500">Bonus turnover (10x)</span>
-                              <span className="font-mono text-purple-300/90 tabular-nums">
+                              <span className="font-mono text-[#E5C88B]/90 tabular-nums">
                                 ৳{bTurn.toFixed(2)}
                               </span>
                             </div>
