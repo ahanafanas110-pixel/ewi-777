@@ -482,11 +482,38 @@ export const Deposit: React.FC = () => {
           >
             <svg
               aria-hidden="true"
-              viewBox="0 0 64 56"
-              className="pointer-events-none absolute -left-2 -bottom-2 w-16 h-14 text-white/[0.08]"
-              fill="currentColor"
+              viewBox="0 0 80 76"
+              className="pointer-events-none absolute -left-0.5 bottom-0 w-[68px] h-[64px]"
+              fill="none"
             >
-              <path d="M12 22h36a4 4 0 0 1 4 4v20a6 6 0 0 1-6 6H12a6 6 0 0 1-6-6V28a6 6 0 0 1 6-6zm18-16l10 10h-6v12h-8V16h-6l10-10z" />
+              <defs>
+                <linearGradient id="depWdWalletWm" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="rgba(255,255,255,0.30)" />
+                  <stop offset="100%" stopColor="rgba(255,255,255,0.12)" />
+                </linearGradient>
+              </defs>
+              {/* Wallet body with cutout for curved arrow + clasp slot */}
+              <path
+                fillRule="evenodd"
+                clipRule="evenodd"
+                d="M11 31h46a7.5 7.5 0 0 1 7.5 7.5V46H50.5a10.5 10.5 0 0 0 0 21h14v0.5a7.5 7.5 0 0 1-7.5 7.5H11a7.5 7.5 0 0 1-7.5-7.5v-29A7.5 7.5 0 0 1 11 31z"
+                fill="url(#depWdWalletWm)"
+              />
+              {/* Dark cutout border around arrow & filled curved upward-right arrow */}
+              <path
+                d="M27.5 48c-.5-11 4.5-21 15-26l-5.5-5.5H61l-7.5 19-4.5-5.5c-8.5 3.5-15.5 10-21.5 18z"
+                fill="url(#depWdWalletWm)"
+                stroke="#1B1316"
+                strokeWidth="3.2"
+                strokeLinejoin="round"
+              />
+              {/* Rounded pill clasp with hollow ring dot */}
+              <path
+                fillRule="evenodd"
+                clipRule="evenodd"
+                d="M50.5 49H67a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4H50.5a7.5 7.5 0 0 1 0-15zm4.5 7.5a3 3 0 1 0 6 0 3 3 0 0 0-6 0z"
+                fill="url(#depWdWalletWm)"
+              />
             </svg>
             <ChevronRight className="w-4 h-4 text-zinc-200 absolute right-2.5 top-1/2 -translate-y-1/2" />
             <div className="relative z-10 text-[14px] font-bold text-white">

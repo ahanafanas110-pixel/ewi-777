@@ -92,6 +92,110 @@ export const PinkSafePlateLogo: React.FC<{ size?: number; className?: string }> 
 };
 
 /**
+ * Matching Obsidian / Crimson / Champagne-Gold Bonus Vault Plate Logo
+ */
+export const BonusVaultPlateLogo: React.FC<{ size?: number; className?: string }> = ({
+  size = 40,
+  className = ''
+}) => {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 100 100"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={`inline-block flex-shrink-0 select-none ${className}`}
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id="bonusPlateGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#2A1D24" />
+          <stop offset="50%" stopColor="#140D11" />
+          <stop offset="100%" stopColor="#090608" />
+        </linearGradient>
+
+        <linearGradient id="bonusRimStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#FDE68A" />
+          <stop offset="50%" stopColor="#E5C88B" />
+          <stop offset="100%" stopColor="#DC2626" />
+        </linearGradient>
+
+        <radialGradient id="bonusCoreGlow" cx="42%" cy="35%" r="62%">
+          <stop offset="0%" stopColor="#FDE68A" />
+          <stop offset="38%" stopColor="#F59E0B" />
+          <stop offset="82%" stopColor="#B45309" />
+          <stop offset="100%" stopColor="#7C2D12" />
+        </radialGradient>
+
+        <linearGradient id="bonusStarGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#FFFBEB" />
+          <stop offset="100%" stopColor="#FDE68A" />
+        </linearGradient>
+
+        <filter id="bonusPlateShadow" x="-12%" y="-12%" width="124%" height="124%">
+          <feDropShadow dx="0" dy="4" stdDeviation="4" floodColor="#000000" floodOpacity="0.6" />
+        </filter>
+      </defs>
+
+      <rect
+        x="6"
+        y="6"
+        width="88"
+        height="88"
+        rx="22"
+        fill="url(#bonusPlateGrad)"
+        filter="url(#bonusPlateShadow)"
+        stroke="url(#bonusRimStroke)"
+        strokeWidth="2.6"
+      />
+
+      <rect
+        x="13"
+        y="13"
+        width="74"
+        height="74"
+        rx="16"
+        fill="none"
+        stroke="rgba(229, 200, 139, 0.14)"
+        strokeWidth="1.2"
+      />
+
+      <circle cx="24" cy="24" r="3" fill="#E5C88B" />
+      <circle cx="76" cy="24" r="3" fill="#E5C88B" />
+      <circle cx="24" cy="76" r="3" fill="#E5C88B" />
+      <circle cx="76" cy="76" r="3" fill="#E5C88B" />
+
+      <circle
+        cx="50"
+        cy="50"
+        r="24"
+        fill="url(#bonusCoreGlow)"
+        stroke="#FDE68A"
+        strokeWidth="2"
+      />
+      <circle
+        cx="50"
+        cy="50"
+        r="18"
+        fill="none"
+        stroke="rgba(255,255,255,0.28)"
+        strokeWidth="1.2"
+        strokeDasharray="3.5 3.5"
+      />
+      {/* Crisp 4-point luxury reward sparkle / coin emblem */}
+      <path
+        d="M50 34.5L53.8 46.2L65.5 50L53.8 53.8L50 65.5L46.2 53.8L34.5 50L46.2 46.2L50 34.5Z"
+        fill="url(#bonusStarGrad)"
+        stroke="#92400E"
+        strokeWidth="0.9"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+};
+
+/**
  * 3 Glossy Lottery Balls Emblem (Red 9, Violet 0, Green 4)
  */
 export const BrandBallsLogo: React.FC<{ size?: number; className?: string }> = ({

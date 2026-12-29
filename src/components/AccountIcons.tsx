@@ -75,6 +75,45 @@ export const WithdrawPastelIcon: React.FC<{ size?: number }> = ({ size = 40 }) =
   <SquircleIcon size={size} icon={ArrowUpCircle} tone="platinum" />
 );
 
+export const DepositWalletFlatIcon: React.FC<{ size?: number; className?: string }> = ({
+  size = 24,
+  className = ''
+}) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 44 40"
+    className={`flex-shrink-0 ${className}`}
+    aria-hidden="true"
+  >
+    <circle cx="22" cy="14" r="9.5" fill="#FFE072" />
+    <rect x="4" y="13" width="36" height="8" rx="3" fill="#EA5A0C" />
+    <rect x="4" y="16" width="36" height="20" rx="3.5" fill="#F9A10B" />
+    <path d="M4 22.8h9.5V19l6.8 6.8-6.8 6.8v-3.8H4z" fill="#FFDC73" />
+    <path d="M31.5 21H40v10h-8.5a5 5 0 0 1 0-10z" fill="#EA5A0C" />
+    <circle cx="32" cy="26" r="2" fill="#FFDC73" />
+  </svg>
+);
+
+export const WithdrawCardFlatIcon: React.FC<{ size?: number; className?: string }> = ({
+  size = 24,
+  className = ''
+}) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 44 40"
+    className={`flex-shrink-0 ${className}`}
+    aria-hidden="true"
+  >
+    <rect x="3" y="12" width="38" height="24" rx="4" fill="#00B84D" />
+    <rect x="3" y="17.5" width="38" height="5" fill="#008036" />
+    <rect x="6.5" y="26.5" width="9.5" height="2.4" rx="1.2" fill="#5FE38E" />
+    <rect x="19" y="26.5" width="4" height="2.4" rx="1.2" fill="#5FE38E" />
+    <path d="M26.5 17.5V9.5h-4.5L29.5 2l7.5 7.5h-4.5v8z" fill="#5FE38E" />
+  </svg>
+);
+
 export const VipPastelIcon: React.FC<{ size?: number }> = ({ size = 40 }) => (
   <SquircleIcon size={size} icon={Crown} tone="champagne" />
 );

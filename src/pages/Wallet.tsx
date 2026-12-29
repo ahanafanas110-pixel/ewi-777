@@ -14,8 +14,8 @@ import { BkashLogo, NagadLogo } from '../components/PaymentLogos';
 import { getTranslation } from '../utils/i18n';
 import { PinkSafePlateLogo } from '../components/BrandLogos';
 import {
-  DepositPastelIcon,
-  WithdrawPastelIcon,
+  DepositWalletFlatIcon,
+  WithdrawCardFlatIcon,
   DepositHistoryGridIcon,
   WithdrawHistoryGridIcon
 } from '../components/AccountIcons';
@@ -159,7 +159,7 @@ export const Wallet: React.FC = () => {
               }}
               className="py-3 min-h-[46px] rounded-xl dw-btn-primary text-white font-display font-bold text-xs flex items-center justify-center gap-1.5"
             >
-              <DepositPastelIcon size={18} />
+              <DepositWalletFlatIcon size={22} />
               <span>{getTranslation(language, 'deposit')}</span>
             </button>
 
@@ -169,9 +169,9 @@ export const Wallet: React.FC = () => {
                 setActiveTab('withdraw');
                 window.location.hash = '#/withdraw';
               }}
-              className="py-3 min-h-[46px] rounded-xl dw-btn-obsidian text-zinc-100 font-display font-bold text-xs flex items-center justify-center gap-1.5"
+              className="py-3 min-h-[46px] rounded-xl dw-btn-obsidian text-zinc-100 font-display font-bold text-xs flex items-center justify-center gap-2"
             >
-              <WithdrawPastelIcon size={18} />
+              <WithdrawCardFlatIcon size={22} />
               <span>{getTranslation(language, 'withdraw')}</span>
             </button>
           </div>

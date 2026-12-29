@@ -5,7 +5,7 @@ import { getLanguageBadge, getTranslation } from '../utils/i18n';
 import { Ewi777Logo, LanguageFlagBadge } from '../components/BrandLogos';
 import { SliderCaptchaModal } from '../components/SliderCaptchaModal';
 import { RegisterBonusBadge } from '../components/RegisterBonusBadge';
-import { SecurityVerifyWidget, type SecurityVerifyStatus } from '../components/SecurityVerifyWidget';
+import { SecurityVerifyWidget, HAS_LIVE_TURNSTILE_KEY, type SecurityVerifyStatus } from '../components/SecurityVerifyWidget';
 import {
   apiUrl,
   isValidBdLocalTenDigits,
@@ -166,27 +166,29 @@ export const Register: React.FC<RegisterProps> = ({ onOpenLanguage }) => {
       setRemoteInviteState('valid');
     }
 
-    if (verifyWidgetStatus !== 'verified' || !turnstileToken) {
-      showToast('Please complete Cloudflare verification first...');
-      return;
-    }
+    if (HAS_LIVE_TURNSTILE_KEY) {
+      if (verifyWidgetStatus !== 'verified' || !turnstileToken) {
+        showToast('Please complete Cloudflare verification first...');
+        return;
+      }
 
-    if (verifiedTokenRef.current !== turnstileToken) {
-      try {
-        const cfRes = await fetch(apiUrl('/api/turnstile/verify'), {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ token: turnstileToken })
-        });
-        const cfData = await cfRes.json().catch(() => null);
-        if (!cfRes.ok || !cfData?.success) {
-          showToast(cfData?.message || 'Cloudflare verification failed. Please retry.');
+      if (verifiedTokenRef.current !== turnstileToken) {
+        try {
+          const cfRes = await fetch(apiUrl('/api/turnstile/verify'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token: turnstileToken })
+          });
+          const cfData = await cfRes.json().catch(() => null);
+          if (!cfRes.ok || !cfData?.success) {
+            showToast(cfData?.message || 'Cloudflare verification failed. Please retry.');
+            return;
+          }
+          verifiedTokenRef.current = turnstileToken;
+        } catch {
+          showToast('Unable to verify Cloudflare check. Please retry.');
           return;
         }
-        verifiedTokenRef.current = turnstileToken;
-      } catch {
-        showToast('Unable to verify Cloudflare check. Please retry.');
-        return;
       }
     }
 

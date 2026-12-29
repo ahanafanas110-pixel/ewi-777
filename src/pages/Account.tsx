@@ -36,11 +36,13 @@ import {
   CalendarCheckRowIcon,
   VipCrownRowIcon,
   PasswordRowIcon,
-  NicknameRowIcon
+  NicknameRowIcon,
+  DepositWalletFlatIcon,
+  WithdrawCardFlatIcon
 } from '../components/AccountIcons';
 import { getVipBadgeImage } from '../constants/vipTiers';
 import { BeginnerGuideModal } from '../components/GuideAndPolicyModals';
-import { PinkSafePlateLogo, LanguageFlagBadge } from '../components/BrandLogos';
+import { PinkSafePlateLogo, BonusVaultPlateLogo, LanguageFlagBadge } from '../components/BrandLogos';
 
 interface AccountProps {
   onOpenLanguage?: () => void;
@@ -475,20 +477,7 @@ export const Account: React.FC<AccountProps> = () => {
               className="flex flex-col items-center gap-1.5 active:scale-95 transition-transform group"
             >
               <div className="w-10 h-9 flex items-center justify-center">
-                <svg viewBox="0 0 44 40" className="w-9 h-9" aria-hidden="true">
-                  {/* Bright coin semicircle peeking above wallet */}
-                  <circle cx="22" cy="14" r="9.5" fill="#FFE072" />
-                  {/* Dark-orange back top rim */}
-                  <rect x="4" y="13" width="36" height="8" rx="3" fill="#EA5A0C" />
-                  {/* Main amber-gold wallet body */}
-                  <rect x="4" y="16" width="36" height="20" rx="3.5" fill="#F9A10B" />
-                  {/* Cream-gold left-to-right arrow */}
-                  <path d="M4 22.8h9.5V19l6.8 6.8-6.8 6.8v-3.8H4z" fill="#FFDC73" />
-                  {/* Right clasp pill */}
-                  <path d="M31.5 21H40v10h-8.5a5 5 0 0 1 0-10z" fill="#EA5A0C" />
-                  {/* Clasp button dot */}
-                  <circle cx="32" cy="26" r="2" fill="#FFDC73" />
-                </svg>
+                <DepositWalletFlatIcon size={36} />
               </div>
               <span className="text-[11px] font-medium text-[#A1A1AA] group-hover:text-white leading-none whitespace-nowrap">
                 {getTranslation(language, 'deposit') || 'Deposit'}
@@ -501,17 +490,7 @@ export const Account: React.FC<AccountProps> = () => {
               className="flex flex-col items-center gap-1.5 active:scale-95 transition-transform group"
             >
               <div className="w-10 h-9 flex items-center justify-center">
-                <svg viewBox="0 0 44 40" className="w-9 h-9" aria-hidden="true">
-                  {/* Vivid flat emerald card */}
-                  <rect x="3" y="12" width="38" height="24" rx="4" fill="#00B84D" />
-                  {/* Darker green magnetic stripe */}
-                  <rect x="3" y="17.5" width="38" height="5" fill="#008036" />
-                  {/* Bottom-left mint card number dashes */}
-                  <rect x="6.5" y="26.5" width="9.5" height="2.4" rx="1.2" fill="#5FE38E" />
-                  <rect x="19" y="26.5" width="4" height="2.4" rx="1.2" fill="#5FE38E" />
-                  {/* Upward mint arrow bursting out top-right */}
-                  <path d="M26.5 17.5V9.5h-4.5L29.5 2l7.5 7.5h-4.5v8z" fill="#5FE38E" />
-                </svg>
+                <WithdrawCardFlatIcon size={36} />
               </div>
               <span className="text-[11px] font-medium text-[#A1A1AA] group-hover:text-white leading-none whitespace-nowrap">
                 {getTranslation(language, 'withdraw') || 'Withdraw'}
@@ -595,15 +574,10 @@ export const Account: React.FC<AccountProps> = () => {
             onClick={() => go('super-jackpot')}
             aria-label="Safe Bonus Vault"
             title="Lucky Jackpot"
-            className="dw-glass-accent rounded-2xl px-3.5 py-2.5 border border-[#FACC15]/35 hover:border-[#FACC15]/70 flex flex-col items-center justify-center gap-1 classy-card-hover active:scale-95 transition-all flex-shrink-0 min-w-[76px]"
+            className="dw-glass-accent rounded-2xl px-3.5 py-2.5 border border-[#E5C88B]/30 hover:border-[#E5C88B]/65 flex flex-col items-center justify-center gap-1.5 classy-card-hover active:scale-95 transition-all flex-shrink-0 min-w-[78px]"
           >
-            <img
-              src="/assets/aistudio/image_81572af6.png"
-              alt="Vault Bonus"
-              className="w-10 h-10 rounded-xl object-contain drop-shadow-[0_4px_10px_rgba(250,204,21,0.38)]"
-              draggable={false}
-            />
-            <span className="text-[10px] font-bold text-[#FDE047] leading-none whitespace-nowrap">
+            <BonusVaultPlateLogo size={40} />
+            <span className="text-[10.5px] font-bold text-[#E5C88B] leading-none whitespace-nowrap">
               Bonus
             </span>
           </button>
