@@ -491,37 +491,25 @@ export const Account: React.FC<AccountProps> = () => {
           </div>
         </div>
 
-        {/* Account Verification (Gmail) Card */}
-        <div className="dw-glass-card rounded-2xl p-4 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div
-              className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${
-                user.gmailVerified
-                  ? 'bg-emerald-500/12 text-emerald-400 border border-emerald-500/30'
-                  : 'bg-[#2B2316] text-[#E5C88B] border border-[#D8BE8B]/30'
-              }`}
-            >
-              {user.gmailVerified ? <BadgeCheck className="w-5 h-5" /> : <Mail className="w-5 h-5" />}
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-white">ID Verification</span>
-                <span
-                  className={`text-[10px] font-semibold ${
-                    user.gmailVerified ? 'text-emerald-400' : 'text-[#E5C88B]'
-                  }`}
-                >
-                  · {user.gmailVerified ? 'Verified' : 'Unverified'}
-                </span>
+        {/* Account Verification (Gmail) Card — hidden automatically once email is added/verified */}
+        {!(user.gmailVerified || (user.verifiedEmail && user.verifiedEmail.trim())) && (
+          <div className="dw-glass-card rounded-2xl p-4 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 bg-[#2B2316] text-[#E5C88B] border border-[#D8BE8B]/30">
+                <Mail className="w-5 h-5" />
               </div>
-              <div className="text-[11px] text-zinc-400 truncate mt-0.5">
-                {user.gmailVerified && user.verifiedEmail
-                  ? user.verifiedEmail
-                  : 'Connect your @gmail.com account to verify your ID'}
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-white">ID Verification</span>
+                  <span className="text-[10px] font-semibold text-[#E5C88B]">
+                    · Unverified
+                  </span>
+                </div>
+                <div className="text-[11px] text-zinc-400 truncate mt-0.5">
+                  Connect your @gmail.com account to verify your ID
+                </div>
               </div>
             </div>
-          </div>
-          {!user.gmailVerified && (
             <button
               type="button"
               onClick={() => {
@@ -532,8 +520,8 @@ export const Account: React.FC<AccountProps> = () => {
             >
               Verify
             </button>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* Safe Vault Card */}
         <button
