@@ -873,6 +873,11 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
 
   // Multi-touch 2D pan + pinch-to-zoom + momentum + double-tap reset
   const handleChartPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (tfMenuOpen || timerMenuOpen) {
+      setTfMenuOpen(false);
+      setTimerMenuOpen(false);
+      return;
+    }
     stopInertia();
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -1058,7 +1063,7 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
             setTfMenuOpen(false);
             setTimerMenuOpen(false);
           }}
-          className="fixed inset-0 z-25 bg-black/25 backdrop-blur-[1px]"
+          className="fixed inset-0 z-30 bg-black/30"
         />
       )}
 
@@ -1141,12 +1146,12 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
             setHoverInfo((h) => ({ ...h, active: false }));
           }
         }}
-        className="relative flex-1 min-h-[250px] z-10 cursor-grab active:cursor-grabbing touch-none"
+        className={`relative flex-1 min-h-[250px] cursor-grab active:cursor-grabbing touch-none ${tfMenuOpen ? 'z-40' : 'z-10'}`}
       >
         <canvas ref={canvasRef} className="w-full h-full block" />
 
         {/* Top-left clean floating Timeframe selector */}
-        <div className={`absolute top-2.5 left-2.5 flex flex-col gap-1.5 ${tfMenuOpen ? 'z-40' : 'z-20'}`}>
+        <div className={`absolute top-2.5 left-2.5 flex flex-col gap-1.5 ${tfMenuOpen ? 'z-50' : 'z-20'}`}>
           <button
             type="button"
             onPointerDown={(e) => e.stopPropagation()}
@@ -1154,38 +1159,46 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
               setTimerMenuOpen(false);
               setTfMenuOpen((v) => !v);
             }}
-            className={`px-3 py-1.5 rounded-xl text-[11px] font-extrabold text-[#E0F2FE] flex items-center gap-1.5 active:scale-95 transition-transform ${WATER_PILL}`}
+            className={`px-3 py-1.5 rounded-xl text-[11.5px] font-extrabold text-white flex items-center gap-1.5 active:scale-95 transition-transform ${
+              tfMenuOpen
+                ? 'bg-[#15253E] border border-[#38BDF8]/75 shadow-[0_0_0_1px_rgba(56,189,248,0.28)]'
+                : WATER_PILL
+            }`}
           >
             <Clock className="w-3.5 h-3.5 text-[#38BDF8]" />
             <span>{tfLabel}</span>
-            <ChevronDown className={`w-3 h-3 text-slate-400 transition-transform ${tfMenuOpen ? 'rotate-180' : ''}`} />
+            <ChevronDown className={`w-3.5 h-3.5 text-slate-300 transition-transform ${tfMenuOpen ? 'rotate-180' : ''}`} />
           </button>
 
           {tfMenuOpen && (
-            <div onPointerDown={(e) => e.stopPropagation()} className={`mt-1 w-[216px] rounded-2xl p-2.5 ${WATER_POPOVER}`}>
-              <div className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 px-1 pb-2">
-                Candle Interval
+            <div onPointerDown={(e) => e.stopPropagation()} className={`mt-1 w-[256px] rounded-2xl p-3 ${WATER_POPOVER}`}>
+              <div className="flex items-center justify-between px-0.5 pb-2.5">
+                <span className="text-[11px] font-bold text-white">Candle Interval</span>
+                <span className="text-[10px] font-mono font-semibold text-[#7DD3FC]">{tfLabel}</span>
               </div>
-              <div className="grid grid-cols-3 gap-1.5">
-                {CANDLE_TIMEFRAMES.map((tf) => (
-                  <button
-                    key={tf.sec}
-                    type="button"
-                    onClick={() => {
-                      setCandleTfSec(tf.sec);
-                      setPanOffset(0);
-                      setPanY(0);
-                      setTfMenuOpen(false);
-                    }}
-                    className={`py-2 rounded-lg text-[11px] font-mono font-bold transition-all border ${
-                      candleTfSec === tf.sec
-                        ? ACTIVE_AQUA_BTN
-                        : 'bg-[#121D32] border-white/[0.08] text-[#CBD5E1] hover:text-white hover:border-[#38BDF8]/40'
-                    }`}
-                  >
-                    {tf.label}
-                  </button>
-                ))}
+              <div className="grid grid-cols-4 gap-1.5">
+                {CANDLE_TIMEFRAMES.map((tf) => {
+                  const active = candleTfSec === tf.sec;
+                  return (
+                    <button
+                      key={tf.sec}
+                      type="button"
+                      onClick={() => {
+                        setCandleTfSec(tf.sec);
+                        setPanOffset(0);
+                        setPanY(0);
+                        setTfMenuOpen(false);
+                      }}
+                      className={`h-[36px] rounded-xl text-[11.5px] font-mono font-extrabold transition-all border active:scale-95 ${
+                        active
+                          ? ACTIVE_AQUA_BTN
+                          : 'bg-[#142238] border-white/[0.12] text-[#F1F5F9] hover:text-white hover:border-[#38BDF8]/55'
+                      }`}
+                    >
+                      {tf.label}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}
