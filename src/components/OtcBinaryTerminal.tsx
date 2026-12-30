@@ -6,10 +6,8 @@ import {
   Briefcase,
   ChevronDown,
   Clock,
-  GraduationCap,
   Minus,
   Plus,
-  RefreshCw,
   Search,
   Star,
   TrendingDown,
@@ -18,8 +16,6 @@ import {
   VolumeX,
   Wallet,
   X,
-  ZoomIn,
-  ZoomOut,
   RotateCcw,
   CheckCircle2,
   XCircle,
@@ -42,26 +38,8 @@ interface OtcBinaryTerminalProps {
   onBack?: () => void;
 }
 
-type AccountMode = 'LIVE' | 'DEMO';
-
-interface DemoTrade {
-  id: string;
-  asset: string;
-  direction: 'UP' | 'DOWN';
-  amount: number;
-  payoutRate: number;
-  entryPrice: number;
-  strikePrice?: number;
-  startTime: number;
-  endTime: number;
-  durationSeconds: number;
-  status: 'active' | 'won' | 'lost' | 'tie';
-  winAmount: number;
-}
-
 interface UnifiedTrade {
   id: string;
-  accountMode: AccountMode;
   asset: string;
   direction: 'UP' | 'DOWN';
   amount: number;
@@ -127,9 +105,10 @@ const EXPIRY_TIMERS = [
 ];
 
 const MIN_EXPIRY_SEC = 60;
+const MAX_PAN_CANDLES = 140;
+const MIN_VISIBLE_CANDLES = 14;
+const MAX_VISIBLE_CANDLES = 90;
 const QUICK_INVESTMENTS = [20, 50, 100, 500, 1000];
-const DEMO_BALANCE_KEY = 'dw_otc_demo_balance_v1';
-const DEMO_TRADES_KEY = 'dw_otc_demo_trades_v1';
 const OTC_FAVS_KEY = 'dw_otc_favs_v1';
 
 function formatShortExpiry(sec: number): string {
@@ -234,27 +213,6 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
     showToast
   } = useApp();
 
-  // Account Mode: LIVE vs DEMO
-  const [accountMode, setAccountMode] = useState<AccountMode>('LIVE');
-  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
-  const [accountSwitchBanner, setAccountSwitchBanner] = useState<AccountMode | null>(null);
-
-  const [demoBalance, setDemoBalance] = useState<number>(() => {
-    try {
-      const saved = Number(localStorage.getItem(DEMO_BALANCE_KEY));
-      if (Number.isFinite(saved) && saved >= 0) return saved;
-    } catch {}
-    return 10000;
-  });
-
-  const [demoTrades, setDemoTrades] = useState<DemoTrade[]>(() => {
-    try {
-      const raw = localStorage.getItem(DEMO_TRADES_KEY);
-      if (raw) return JSON.parse(raw) as DemoTrade[];
-    } catch {}
-    return [];
-  });
-
   const [favorites, setFavorites] = useState<string[]>(() => {
     try {
       const raw = localStorage.getItem(OTC_FAVS_KEY);
@@ -297,16 +255,40 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
     return () => window.clearInterval(id);
   }, []);
 
-  // Chart zoom & pan + hover crosshair
+  // Chart 2D touch pan, pinch zoom, momentum inertia & hover crosshair
   const [visibleCount, setVisibleCount] = useState<number>(36);
-  const [panOffset, setPanOffset] = useState<number>(0);
+  const [panOffset, setPanOffset] = useState<number>(0); // fractional candles back from live edge
+  const [panY, setPanY] = useState<number>(0); // vertical pixel shift
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const chartWrapRef = useRef<HTMLDivElement | null>(null);
-  const dragRef = useRef<{ active: boolean; startX: number; startPan: number }>({
-    active: false,
+
+  const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const gestureRef = useRef<{
+    startX: number;
+    startY: number;
+    startPanX: number;
+    startPanY: number;
+    pinchStartDist: number;
+    pinchStartVisible: number;
+    lastX: number;
+    lastTime: number;
+    velX: number;
+    isDragging: boolean;
+  }>({
     startX: 0,
-    startPan: 0
+    startY: 0,
+    startPanX: 0,
+    startPanY: 0,
+    pinchStartDist: 0,
+    pinchStartVisible: 36,
+    lastX: 0,
+    lastTime: 0,
+    velX: 0,
+    isDragging: false
   });
+  const inertiaRafRef = useRef<number | null>(null);
+  const lastTapRef = useRef<number>(0);
+
   const [hoverInfo, setHoverInfo] = useState<{
     x: number;
     y: number;
@@ -314,24 +296,19 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
     ohlc?: { open: number; high: number; low: number; close: number; time: string };
   }>({ x: 0, y: 0, active: false });
 
-  // Persist demo balance, trades, favorites
-  useEffect(() => {
-    try {
-      localStorage.setItem(DEMO_BALANCE_KEY, String(demoBalance));
-    } catch {}
-  }, [demoBalance]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(DEMO_TRADES_KEY, JSON.stringify(demoTrades.slice(0, 80)));
-    } catch {}
-  }, [demoTrades]);
-
+  // Persist favorites
   useEffect(() => {
     try {
       localStorage.setItem(OTC_FAVS_KEY, JSON.stringify(favorites));
     } catch {}
   }, [favorites]);
+
+  // Clean up inertia animation on unmount
+  useEffect(() => {
+    return () => {
+      if (inertiaRafRef.current !== null) cancelAnimationFrame(inertiaRafRef.current);
+    };
+  }, []);
 
   const activeMarket = useMemo<OtcMarketItem>(
     () => OTC_MARKET_MAP[selectedSymbol] || OTC_MARKETS[0],
@@ -341,7 +318,7 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
   const payoutPct = expirySec >= 300 ? activeMarket.payout5m : activeMarket.payout1m;
   const payoutRate = payoutPct / 100;
   const potentialPayout = +(investment * (1 + payoutRate)).toFixed(2);
-  const currentBalance = accountMode === 'DEMO' ? demoBalance : Number(user.balance || 0);
+  const currentBalance = Number(user.balance || 0);
 
   const nowSec = nowMs / 1000;
   const livePrice = useMemo(
@@ -349,69 +326,11 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
     [activeMarket, nowSec]
   );
 
+  // Generous candle buffer so users can pan way back through market history smoothly
   const candles = useMemo(
-    () => getOtcCandles(activeMarket, candleTfSec, nowSec, Math.max(visibleCount + panOffset + 8, 60)),
+    () => getOtcCandles(activeMarket, candleTfSec, nowSec, Math.max(Math.ceil(visibleCount + panOffset) + 18, 220)),
     [activeMarket, candleTfSec, nowSec, visibleCount, panOffset]
   );
-
-  // Settle DEMO trades cleanly using real live price vs entry price
-  useEffect(() => {
-    const expired = demoTrades.filter((t) => t.status === 'active' && nowMs >= t.endTime);
-    if (expired.length === 0) return;
-
-    let credit = 0;
-    const newlySettled: ResultToast[] = [];
-
-    const nextTrades = demoTrades.map((t) => {
-      if (t.status !== 'active' || nowMs < t.endTime) return t;
-      const item = OTC_MARKET_MAP[t.asset] || activeMarket;
-      const exitPrice = getOtcLivePrice(item, t.endTime / 1000);
-      let status: 'won' | 'lost' | 'tie' = 'lost';
-      let winAmount = 0;
-
-      if (Math.abs(exitPrice - t.entryPrice) < Math.pow(10, -item.decimals - 1)) {
-        status = 'tie';
-        winAmount = t.amount;
-        credit += winAmount;
-      } else if (
-        (t.direction === 'UP' && exitPrice > t.entryPrice) ||
-        (t.direction === 'DOWN' && exitPrice < t.entryPrice)
-      ) {
-        status = 'won';
-        winAmount = +(t.amount * (1 + t.payoutRate)).toFixed(2);
-        credit += winAmount;
-      }
-
-      newlySettled.push({
-        id: `res_${t.id}`,
-        asset: t.asset,
-        direction: t.direction,
-        status,
-        amount: t.amount,
-        payout: winAmount,
-        entryPrice: t.entryPrice,
-        exitPrice,
-        decimals: item.decimals
-      });
-
-      return { ...t, status, strikePrice: exitPrice, winAmount };
-    });
-
-    setDemoTrades(nextTrades);
-    if (credit > 0) {
-      setDemoBalance((b) => +(b + credit).toFixed(2));
-    }
-    if (newlySettled.length > 0) {
-      const top = newlySettled[0];
-      playChime(top.status === 'won' ? 'win' : top.status === 'tie' ? 'tie' : 'loss', muted);
-      setResultToasts((prev) => [...newlySettled, ...prev].slice(0, 4));
-      newlySettled.forEach((rt) => {
-        window.setTimeout(() => {
-          setResultToasts((prev) => prev.filter((x) => x.id !== rt.id));
-        }, 5500);
-      });
-    }
-  }, [nowMs, demoTrades, activeMarket, muted]);
 
   // Watch LIVE binaryBets from AppContext to pop crisp Win/Loss result cards
   useEffect(() => {
@@ -457,16 +376,12 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
     }
   }, [binaryBets, muted]);
 
-  // Unified trade list for active account mode
+  // Live OTC trade list from AppContext
   const activeModeTrades = useMemo<UnifiedTrade[]>(() => {
-    if (accountMode === 'DEMO') {
-      return demoTrades.map((t) => ({ ...t, accountMode: 'DEMO' as const }));
-    }
     return binaryBets
       .filter((b) => Boolean(OTC_MARKET_MAP[b.asset]))
       .map((b) => ({
         id: b.id,
-        accountMode: 'LIVE' as const,
         asset: b.asset,
         direction: b.direction,
         amount: b.amount,
@@ -479,7 +394,7 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
         status: b.status === 'won' ? 'won' : b.status === 'lost' ? 'lost' : 'active',
         winAmount: Number(b.winAmount || 0)
       }));
-  }, [accountMode, demoTrades, binaryBets]);
+  }, [binaryBets]);
 
   const openTrades = useMemo(
     () => activeModeTrades.filter((t) => t.status === 'active'),
@@ -525,31 +440,8 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
       const entryPrice = getOtcLivePrice(activeMarket, Date.now() / 1000);
       const priceText = formatOtcPrice(entryPrice, activeMarket.decimals);
 
-      if (accountMode === 'DEMO') {
-        if (demoBalance < amt) {
-          showToast('Low Demo balance — tap Refill ৳10,000!');
-          return;
-        }
-        const now = Date.now();
-        const newDemo: DemoTrade = {
-          id: `demo_${now}_${Math.random().toString(36).slice(2, 6)}`,
-          asset: activeMarket.symbol,
-          direction,
-          amount: amt,
-          payoutRate,
-          entryPrice,
-          startTime: now,
-          endTime: now + safeExpirySec * 1000,
-          durationSeconds: safeExpirySec,
-          status: 'active',
-          winAmount: 0
-        };
-        setDemoBalance((b) => +(b - amt).toFixed(2));
-        setDemoTrades((prev) => [newDemo, ...prev].slice(0, 80));
-      } else {
-        const res = placeBinaryTrade(activeMarket.symbol, direction, amt, safeExpirySec, entryPrice);
-        if (!res.success) return;
-      }
+      const res = placeBinaryTrade(activeMarket.symbol, direction, amt, safeExpirySec, entryPrice);
+      if (!res.success) return;
 
       playChime('open', muted);
       const tid = `open_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
@@ -560,19 +452,8 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
         setOpenToasts((prev) => prev.filter((x) => x.id !== tid));
       }, 2600);
     },
-    [investment, activeMarket, accountMode, demoBalance, payoutRate, expirySec, placeBinaryTrade, muted, showToast]
+    [investment, activeMarket, expirySec, placeBinaryTrade, muted, showToast]
   );
-
-  // Switch account mode with smooth confirmation banner
-  const handleSwitchAccount = (next: AccountMode) => {
-    setAccountMenuOpen(false);
-    if (next === accountMode) return;
-    setAccountMode(next);
-    setAccountSwitchBanner(next);
-    window.setTimeout(() => {
-      setAccountSwitchBanner((cur) => (cur === next ? null : cur));
-    }, 2200);
-  };
 
   // Filtered OTC pairs for picker modal
   const filteredPairs = useMemo(() => {
@@ -634,9 +515,11 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
     const plotW = w - rightAxisW;
     const plotH = h - bottomAxisH - topPad;
 
-    // Slice visible candles (reserve ~24% of right width for future/expiry dotted line)
-    const endIdx = Math.max(visibleCount, candles.length - panOffset);
-    const startIdx = Math.max(0, endIdx - visibleCount);
+    // Slice visible candles with fractional sub-candle horizontal pan
+    const wholeShift = Math.floor(panOffset);
+    const fracShift = panOffset - wholeShift;
+    const endIdx = Math.max(visibleCount, candles.length - wholeShift);
+    const startIdx = Math.max(0, endIdx - visibleCount - 1);
     const viewCandles = candles.slice(startIdx, endIdx);
     if (viewCandles.length === 0) return;
 
@@ -646,13 +529,15 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
       if (c.low < minP) minP = c.low;
       if (c.high > maxP) maxP = c.high;
     }
-    // Include active entry prices in vertical range so entry lines always stay visible
-    for (const t of activeAssetTrades) {
-      if (t.entryPrice < minP) minP = t.entryPrice;
-      if (t.entryPrice > maxP) maxP = t.entryPrice;
+    // Keep active entries and live price visible while near live edge
+    if (panOffset < 2) {
+      for (const t of activeAssetTrades) {
+        if (t.entryPrice < minP) minP = t.entryPrice;
+        if (t.entryPrice > maxP) maxP = t.entryPrice;
+      }
+      if (livePrice < minP) minP = livePrice;
+      if (livePrice > maxP) maxP = livePrice;
     }
-    if (livePrice < minP) minP = livePrice;
-    if (livePrice > maxP) maxP = livePrice;
 
     const span = Math.max(maxP - minP, activeMarket.volatility * 2);
     const padP = span * 0.16;
@@ -660,15 +545,22 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
     maxP += padP;
     const pRange = maxP - minP;
 
+    // Apply smooth 2D vertical drag shift in price space (natural finger tracking)
+    const priceShift = (panY / Math.max(1, plotH)) * pRange;
+    minP += priceShift;
+    maxP += priceShift;
+
     const priceToY = (p: number) => topPad + ((maxP - p) / pRange) * plotH;
 
-    // Future slot area reserves space right of current candle for "Beginning" / "End of trade"
-    const liveFractionX = panOffset === 0 ? 0.72 : 0.94;
+    // Reserve expiry area smoothly near live edge
+    const liveFractionX = panOffset < 0.5 ? 0.72 : panOffset < 6 ? 0.72 + (panOffset / 6) * 0.22 : 0.94;
     const candleAreaW = plotW * liveFractionX;
     const stepX = candleAreaW / Math.max(1, visibleCount);
-    const bodyW = Math.max(3, Math.min(14, stepX * 0.68));
+    const bodyW = Math.max(2.5, Math.min(16, stepX * 0.68));
+    const idxOffset = viewCandles.length - visibleCount;
+    const xForIndex = (i: number) => (i - idxOffset + fracShift) * stepX + stepX * 0.5;
 
-    // Subtle oceanic grid lines
+    // Subtle oceanic grid lines & right price axis
     ctx.strokeStyle = 'rgba(148, 197, 255, 0.065)';
     ctx.lineWidth = 1;
     const hSteps = 5;
@@ -680,18 +572,26 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
       ctx.stroke();
 
       const priceVal = maxP - (pRange / hSteps) * i;
-      ctx.fillStyle = 'rgba(148, 163, 184, 0.68)';
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.72)';
       ctx.font = '500 10px ui-monospace, SFMono-Regular, Menlo, monospace';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       ctx.fillText(formatOtcPrice(priceVal, activeMarket.decimals), plotW + 6, y);
     }
 
-    // Vertical grid & bottom time axis labels
+    // Clip main plot region so smoothly panned candles never overlap axes
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, topPad, plotW, plotH);
+    ctx.clip();
+
+    // Vertical grid lines (aligned to real candle buckets so they scroll with the market!)
     const labelEvery = Math.max(4, Math.round(visibleCount / 5));
+    const timeLabels: { x: number; label: string }[] = [];
     for (let i = 0; i < viewCandles.length; i++) {
-      if (i % labelEvery !== 0) continue;
-      const x = i * stepX + stepX * 0.5;
+      if (viewCandles[i].bucket % labelEvery !== 0) continue;
+      const x = xForIndex(i);
+      if (x < -10 || x > plotW + 10) continue;
       ctx.strokeStyle = 'rgba(148, 197, 255, 0.05)';
       ctx.beginPath();
       ctx.moveTo(Math.round(x) + 0.5, topPad);
@@ -703,48 +603,30 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
         candleTfSec < 60
           ? `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}:${String(dt.getSeconds()).padStart(2, '0')}`
           : `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
-      ctx.fillStyle = 'rgba(148, 163, 184, 0.58)';
-      ctx.font = '500 10px ui-monospace, SFMono-Regular, Menlo, monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
-      ctx.fillText(tLabel, x, topPad + plotH + 7);
+      timeLabels.push({ x, label: tLabel });
     }
 
-    // Subtle DEMO watermark inside chart (exact video aesthetic!)
-    if (accountMode === 'DEMO') {
-      ctx.save();
-      ctx.fillStyle = 'rgba(148, 197, 255, 0.045)';
-      ctx.font = '900 54px "Outfit", system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('DEMO', plotW * 0.48, topPad + plotH * 0.5);
-      ctx.restore();
-    }
+    // Draw "Beginning" & "End" expiry zone dotted lines when near live edge
+    const liveCandleX = xForIndex(viewCandles.length - 1);
+    if (panOffset < 6) {
+      const beginX = liveCandleX + stepX * 0.9;
+      const endX = beginX + Math.max(46, plotW * 0.14);
 
-    // Draw "Beginning of trade" & "End of trade" dotted vertical lines (matching video!)
-    if (panOffset === 0) {
-      const liveX = (viewCandles.length - 1) * stepX + stepX * 0.5;
-      const beginX = Math.min(plotW - 58, liveX + stepX * 0.9);
-      const endX = Math.min(plotW - 6, beginX + Math.max(46, plotW * 0.14));
-
-      // Subtle shaded expiry zone
       const zoneGrad = ctx.createLinearGradient(beginX, 0, endX, 0);
-      zoneGrad.addColorStop(0, 'rgba(56, 189, 248, 0.04)');
+      zoneGrad.addColorStop(0, 'rgba(56, 189, 248, 0.045)');
       zoneGrad.addColorStop(1, 'rgba(14, 165, 233, 0.015)');
       ctx.fillStyle = zoneGrad;
       ctx.fillRect(beginX, topPad, Math.max(0, endX - beginX), plotH);
 
-      // Beginning vertical dotted line
       ctx.save();
       ctx.setLineDash([3, 3]);
-      ctx.strokeStyle = 'rgba(226, 232, 240, 0.45)';
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.42)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(beginX, topPad);
       ctx.lineTo(beginX, topPad + plotH);
       ctx.stroke();
 
-      // End vertical dotted line
       ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
       ctx.beginPath();
       ctx.moveTo(endX, topPad);
@@ -752,15 +634,14 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
       ctx.stroke();
       ctx.restore();
 
-      // Tiny top labels matching the video
-      ctx.fillStyle = 'rgba(226, 232, 240, 0.52)';
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.55)';
       ctx.font = '500 9px system-ui, sans-serif';
       ctx.textAlign = 'right';
       ctx.textBaseline = 'top';
       ctx.fillText('Beginning', beginX - 5, topPad + 6);
       ctx.textAlign = 'left';
-      ctx.fillStyle = 'rgba(148, 163, 184, 0.45)';
-      ctx.fillText('End', Math.min(plotW - 22, endX + 4), topPad + 6);
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.48)';
+      ctx.fillText('End', endX + 4, topPad + 6);
     }
 
     // Draw Candlesticks (crisp emerald green & coral red)
@@ -779,7 +660,7 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
         lowestIdx = i;
       }
 
-      const cx = i * stepX + stepX * 0.5;
+      const cx = xForIndex(i);
       const yO = priceToY(c.open);
       const yC = priceToY(c.close);
       const yH = priceToY(c.high);
@@ -804,20 +685,20 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
       ctx.fill();
     });
 
-    // Subtle High / Low price markers inside chart (exact video polish!)
+    // Subtle High / Low price markers inside chart
     ctx.font = '600 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(203, 213, 225, 0.55)';
+    ctx.fillStyle = 'rgba(203, 213, 225, 0.6)';
     ctx.textBaseline = 'bottom';
     ctx.fillText(
       formatOtcPrice(highestCandle.high, activeMarket.decimals),
-      Math.max(28, Math.min(plotW - 28, highestIdx * stepX + stepX * 0.5)),
+      Math.max(28, Math.min(plotW - 28, xForIndex(highestIdx))),
       Math.max(topPad + 12, priceToY(highestCandle.high) - 4)
     );
     ctx.textBaseline = 'top';
     ctx.fillText(
       formatOtcPrice(lowestCandle.low, activeMarket.decimals),
-      Math.max(28, Math.min(plotW - 28, lowestIdx * stepX + stepX * 0.5)),
+      Math.max(28, Math.min(plotW - 28, xForIndex(lowestIdx))),
       Math.min(topPad + plotH - 12, priceToY(lowestCandle.low) + 4)
     );
 
@@ -869,7 +750,7 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
       ctx.fillText(pillText, px + tw / 2, py + ph / 2 + 0.5);
 
       // Entry dot on live line
-      const dotX = (viewCandles.length - 1) * stepX + stepX * 0.5;
+      const dotX = liveCandleX;
       ctx.fillStyle = strokeCol;
       ctx.beginPath();
       ctx.arc(dotX, yEntry, 4.5, 0, Math.PI * 2);
@@ -879,38 +760,67 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
       ctx.stroke();
     });
 
-    // Current Live Price Dashed Line + Liquid Aqua Water-Drop Price Pill on Right Axis
-    const liveY = Math.max(topPad, Math.min(topPad + plotH, priceToY(livePrice)));
-    ctx.save();
-    ctx.setLineDash([4, 3]);
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(0, liveY);
-    ctx.lineTo(plotW, liveY);
-    ctx.stroke();
-    ctx.restore();
+    // Current Live Price Dashed Line
+    const rawLiveY = priceToY(livePrice);
+    const liveY = Math.max(topPad, Math.min(topPad + plotH, rawLiveY));
+    if (rawLiveY >= topPad && rawLiveY <= topPad + plotH) {
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(0, rawLiveY);
+      ctx.lineTo(plotW, rawLiveY);
+      ctx.stroke();
+      ctx.restore();
+    }
 
-    // Candle remaining seconds pill on current price line (exact video detail!)
-    if (panOffset === 0) {
+    // Candle remaining seconds pill on current price line
+    if (panOffset < 3 && rawLiveY >= topPad + 8 && rawLiveY <= topPad + plotH - 8) {
       const candleRem = Math.max(0, candleTfSec - (Math.floor(nowSec) % candleTfSec));
       const remTxt =
         candleRem >= 60
           ? `${String(Math.floor(candleRem / 60)).padStart(2, '0')}:${String(candleRem % 60).padStart(2, '0')}`
           : `00:${String(candleRem).padStart(2, '0')}`;
-      const bx = Math.min(plotW - 44, (viewCandles.length - 1) * stepX + stepX * 0.5 + 14);
-      ctx.fillStyle = 'rgba(19, 28, 43, 0.9)';
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+      const bx = Math.min(plotW - 44, liveCandleX + 14);
+      ctx.fillStyle = 'rgba(11, 19, 34, 0.94)';
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.5)';
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.roundRect(bx, liveY - 8, 38, 16, 6);
+      ctx.roundRect(bx, rawLiveY - 8, 38, 16, 6);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#E0F2FE';
       ctx.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(remTxt, bx + 19, liveY + 0.5);
+      ctx.fillText(remTxt, bx + 19, rawLiveY + 0.5);
+    }
+
+    // Glowing aqua droplet at tip of latest candle
+    if (rawLiveY >= topPad - 8 && rawLiveY <= topPad + plotH + 8) {
+      const pulse = 0.5 + 0.5 * Math.sin(nowMs * 0.008);
+      ctx.fillStyle = `rgba(56, 189, 248, ${0.18 + pulse * 0.25})`;
+      ctx.beginPath();
+      ctx.arc(liveCandleX, rawLiveY, 6 + pulse * 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#38BDF8';
+      ctx.beginPath();
+      ctx.arc(liveCandleX, rawLiveY, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // End clip region before drawing axes labels & right price tag
+    ctx.restore();
+
+    // Bottom time axis labels
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.65)';
+    ctx.font = '500 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    for (const item of timeLabels) {
+      if (item.x < 18 || item.x > plotW - 18) continue;
+      ctx.fillText(item.label, item.x, topPad + plotH + 7);
     }
 
     // Glowing Aqua Droplet Price Tag on Right Axis
@@ -937,20 +847,6 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
     ctx.textBaseline = 'middle';
     ctx.fillText(formatOtcPrice(livePrice, activeMarket.decimals), plotW + rightAxisW / 2, liveY + 0.5);
 
-    // Subtle live pulsing droplet at tip of latest candle
-    if (panOffset === 0) {
-      const tipX = (viewCandles.length - 1) * stepX + stepX * 0.5;
-      const pulse = 0.5 + 0.5 * Math.sin(nowMs * 0.008);
-      ctx.fillStyle = `rgba(56, 189, 248, ${0.18 + pulse * 0.25})`;
-      ctx.beginPath();
-      ctx.arc(tipX, liveY, 6 + pulse * 4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#38BDF8';
-      ctx.beginPath();
-      ctx.arc(tipX, liveY, 3.2, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
     // Hover Crosshair
     if (hoverInfo.active && hoverInfo.x > 0 && hoverInfo.x < plotW && hoverInfo.y > topPad && hoverInfo.y < topPad + plotH) {
       ctx.save();
@@ -965,32 +861,108 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
       ctx.stroke();
       ctx.restore();
     }
-  }, [candles, livePrice, activeMarket, activeAssetTrades, candleTfSec, visibleCount, panOffset, nowMs, nowSec, accountMode, hoverInfo]);
+  }, [candles, livePrice, activeMarket, activeAssetTrades, candleTfSec, visibleCount, panOffset, panY, nowMs, nowSec, hoverInfo]);
 
-  // Pointer drag / hover handlers for chart
-  const handleChartPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    dragRef.current = { active: true, startX: e.clientX, startPan: panOffset };
+  // Smoothly stop running horizontal inertia animation
+  const stopInertia = () => {
+    if (inertiaRafRef.current !== null) {
+      cancelAnimationFrame(inertiaRafRef.current);
+      inertiaRafRef.current = null;
+    }
   };
+
+  // Multi-touch 2D pan + pinch-to-zoom + momentum + double-tap reset
+  const handleChartPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    stopInertia();
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {}
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    const pts = Array.from(pointersRef.current.values());
+    if (pts.length === 1) {
+      const now = performance.now();
+      if (e.pointerType === 'touch' && now - lastTapRef.current < 280) {
+        setPanOffset(0);
+        setPanY(0);
+        lastTapRef.current = 0;
+        return;
+      }
+      lastTapRef.current = now;
+      gestureRef.current = {
+        ...gestureRef.current,
+        startX: e.clientX,
+        startY: e.clientY,
+        startPanX: panOffset,
+        startPanY: panY,
+        lastX: e.clientX,
+        lastTime: now,
+        velX: 0,
+        isDragging: true
+      };
+    } else if (pts.length === 2) {
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      gestureRef.current.pinchStartDist = Math.max(12, dist);
+      gestureRef.current.pinchStartVisible = visibleCount;
+      gestureRef.current.isDragging = false;
+    }
+  };
+
   const handleChartPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const wrap = chartWrapRef.current;
     if (!wrap) return;
     const rect = wrap.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
+    const plotW = Math.max(100, rect.width - 68);
+    const liveFrac = panOffset < 0.5 ? 0.72 : panOffset < 6 ? 0.72 + (panOffset / 6) * 0.22 : 0.94;
+    const stepX = (plotW * liveFrac) / Math.max(1, visibleCount);
 
-    if (dragRef.current.active) {
-      const dx = e.clientX - dragRef.current.startX;
-      const shift = Math.round(dx / 12);
-      setPanOffset(Math.max(0, Math.min(40, dragRef.current.startPan + shift)));
+    if (pointersRef.current.has(e.pointerId)) {
+      pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     }
 
-    const plotW = Math.max(100, rect.width - 68);
-    const liveFrac = panOffset === 0 ? 0.72 : 0.94;
-    const stepX = (plotW * liveFrac) / Math.max(1, visibleCount);
-    const endIdx = Math.max(visibleCount, candles.length - panOffset);
-    const startIdx = Math.max(0, endIdx - visibleCount);
+    const pts = Array.from(pointersRef.current.values());
+    if (pts.length === 2 && gestureRef.current.pinchStartDist > 0) {
+      // Smooth 2-finger pinch zoom
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const scale = gestureRef.current.pinchStartDist / Math.max(12, dist);
+      const nextVisible = Math.max(
+        MIN_VISIBLE_CANDLES,
+        Math.min(MAX_VISIBLE_CANDLES, Math.round(gestureRef.current.pinchStartVisible * scale))
+      );
+      setVisibleCount(nextVisible);
+      return;
+    }
+
+    if (gestureRef.current.isDragging && pts.length === 1) {
+      const dx = e.clientX - gestureRef.current.startX;
+      const dy = e.clientY - gestureRef.current.startY;
+      const plotH = Math.max(160, rect.height - 42);
+
+      // Drag right => look back into history; drag left => move toward live
+      const nextPanX = Math.max(0, Math.min(MAX_PAN_CANDLES, gestureRef.current.startPanX + dx / Math.max(4, stepX)));
+      const maxVertPx = plotH * 0.45;
+      const nextPanY = Math.max(-maxVertPx, Math.min(maxVertPx, gestureRef.current.startPanY + dy));
+
+      const now = performance.now();
+      const dt = Math.max(8, now - gestureRef.current.lastTime);
+      gestureRef.current.velX = (e.clientX - gestureRef.current.lastX) / dt;
+      gestureRef.current.lastX = e.clientX;
+      gestureRef.current.lastTime = now;
+
+      setPanOffset(nextPanX);
+      setPanY(nextPanY);
+    }
+
+    // Update OHLC crosshair readout
+    const wholeShift = Math.floor(panOffset);
+    const fracShift = panOffset - wholeShift;
+    const endIdx = Math.max(visibleCount, candles.length - wholeShift);
+    const startIdx = Math.max(0, endIdx - visibleCount - 1);
     const view = candles.slice(startIdx, endIdx);
-    const idx = Math.max(0, Math.min(view.length - 1, Math.floor(x / stepX)));
+    const idxOffset = view.length - visibleCount;
+    const idx = Math.max(0, Math.min(view.length - 1, Math.floor(x / Math.max(1, stepX) + idxOffset - fracShift)));
     const c = view[idx];
     if (c) {
       const dt = new Date(c.timeSec * 1000);
@@ -1008,8 +980,47 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
       });
     }
   };
-  const handleChartPointerUp = () => {
-    dragRef.current.active = false;
+
+  const handleChartPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {}
+    pointersRef.current.delete(e.pointerId);
+
+    if (pointersRef.current.size === 0) {
+      const wasDragging = gestureRef.current.isDragging;
+      const vx = gestureRef.current.velX;
+      gestureRef.current.isDragging = false;
+      gestureRef.current.pinchStartDist = 0;
+
+      // Apply smooth flick inertia horizontally when lifting finger quickly
+      if (wasDragging && Math.abs(vx) > 0.25 && chartWrapRef.current) {
+        const rect = chartWrapRef.current.getBoundingClientRect();
+        const plotW = Math.max(100, rect.width - 68);
+        const stepX = (plotW * 0.85) / Math.max(1, visibleCount);
+        let velCandles = (vx * 16) / Math.max(4, stepX);
+
+        const step = () => {
+          velCandles *= 0.9;
+          if (Math.abs(velCandles) < 0.04) {
+            inertiaRafRef.current = null;
+            return;
+          }
+          setPanOffset((cur) => Math.max(0, Math.min(MAX_PAN_CANDLES, cur + velCandles)));
+          inertiaRafRef.current = requestAnimationFrame(step);
+        };
+        inertiaRafRef.current = requestAnimationFrame(step);
+      }
+    }
+  };
+
+  const handleChartWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    if (Math.abs(e.deltaY) >= Math.abs(e.deltaX)) {
+      const delta = e.deltaY > 0 ? 3 : -3;
+      setVisibleCount((v) => Math.max(MIN_VISIBLE_CANDLES, Math.min(MAX_VISIBLE_CANDLES, v + delta)));
+    } else {
+      setPanOffset((cur) => Math.max(0, Math.min(MAX_PAN_CANDLES, cur - e.deltaX / 14)));
+    }
   };
 
   const adjustInvestment = (delta: number) => {
@@ -1041,10 +1052,9 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
       </div>
 
       {/* Dismiss overlay for floating popovers */}
-      {(accountMenuOpen || tfMenuOpen || timerMenuOpen) && (
+      {(tfMenuOpen || timerMenuOpen) && (
         <div
           onClick={() => {
-            setAccountMenuOpen(false);
             setTfMenuOpen(false);
             setTimerMenuOpen(false);
           }}
@@ -1052,7 +1062,7 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
         />
       )}
 
-      {/* Top Obsidian-Glass Trading Header */}
+      {/* Top Obsidian-Glass Trading Header (Live Account Only) */}
       <header className="relative z-40 px-2.5 py-2 flex items-center justify-between gap-2 bg-[#0B1322]/[0.96] backdrop-blur-2xl border-b border-white/[0.08]">
         <div className="flex items-center gap-1.5 min-w-0">
           <button
@@ -1064,31 +1074,13 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
             <ArrowLeft className="w-4 h-4" />
           </button>
 
-          {/* LIVE / DEMO Account Switcher Capsule */}
-          <button
-            type="button"
-            onClick={() => {
-              setTfMenuOpen(false);
-              setTimerMenuOpen(false);
-              setAccountMenuOpen((o) => !o);
-            }}
-            className={`h-9 px-2.5 rounded-full flex items-center gap-1.5 active:scale-95 transition-transform min-w-0 ${WATER_PILL}`}
-          >
-            <span
-              className={`inline-flex items-center gap-1 text-[9.5px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-full ${
-                accountMode === 'DEMO'
-                  ? 'bg-amber-500/20 text-amber-300 border border-amber-400/40'
-                  : 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
-              }`}
-            >
-              {accountMode === 'DEMO' ? <GraduationCap className="w-2.5 h-2.5" /> : <Droplets className="w-2.5 h-2.5" />}
-              <span>{accountMode}</span>
-            </span>
-            <span className="text-[13px] font-extrabold font-mono text-white tabular-nums truncate">
+          {/* Clean Live Wallet Balance Display */}
+          <div className={`h-9 px-3 rounded-full flex items-center gap-2 min-w-0 ${WATER_PILL}`}>
+            <Wallet className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+            <span className="text-[13.5px] font-extrabold font-mono text-white tabular-nums truncate">
               ৳{currentBalance.toFixed(2)}
             </span>
-            <ChevronDown className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform ${accountMenuOpen ? 'rotate-180' : ''}`} />
-          </button>
+          </div>
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
@@ -1130,142 +1122,47 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
           </button>
         </div>
 
-        {/* Account Switcher Dropdown */}
-        {accountMenuOpen && (
-          <div className={`absolute top-[54px] left-2.5 z-50 w-[274px] rounded-2xl p-3 space-y-2.5 ${WATER_POPOVER}`}>
-            <div className="flex items-center justify-between text-[10.5px] text-slate-400">
-              <span className="font-bold uppercase tracking-wider text-[#7DD3FC]">OTC Account</span>
-              <button
-                type="button"
-                onClick={() => setAccountMenuOpen(false)}
-                className="p-0.5 text-slate-400 hover:text-white"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => handleSwitchAccount('LIVE')}
-              className={`w-full rounded-xl p-2.5 flex items-center justify-between text-left border transition-all ${
-                accountMode === 'LIVE'
-                  ? 'bg-emerald-500/16 border-emerald-400/50'
-                  : 'bg-white/[0.04] border-white/[0.07] hover:bg-white/[0.08]'
-              }`}
-            >
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center">
-                  <Wallet className="w-4 h-4" />
-                </div>
-                <div>
-                  <div className="text-xs font-bold text-white">Live Account</div>
-                  <div className="text-[11px] font-mono font-bold text-emerald-300 tabular-nums">
-                    ৳{Number(user.balance || 0).toFixed(2)}
-                  </div>
-                </div>
-              </div>
-              {accountMode === 'LIVE' && <span className="w-2 h-2 rounded-full bg-emerald-400" />}
-            </button>
-
-            <div
-              className={`w-full rounded-xl p-2.5 flex items-center justify-between border transition-all ${
-                accountMode === 'DEMO'
-                  ? 'bg-amber-500/16 border-amber-400/50'
-                  : 'bg-white/[0.04] border-white/[0.07] hover:bg-white/[0.08]'
-              }`}
-            >
-              <button
-                type="button"
-                onClick={() => handleSwitchAccount('DEMO')}
-                className="flex items-center gap-2.5 text-left flex-1 min-w-0"
-              >
-                <div className="w-8 h-8 rounded-full bg-amber-500/20 text-amber-300 flex items-center justify-center">
-                  <GraduationCap className="w-4 h-4" />
-                </div>
-                <div>
-                  <div className="text-xs font-bold text-white">Demo Account</div>
-                  <div className="text-[11px] font-mono font-bold text-amber-300 tabular-nums">
-                    ৳{demoBalance.toFixed(2)}
-                  </div>
-                </div>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setDemoBalance(10000);
-                  showToast('Demo balance refilled to ৳10,000.00');
-                }}
-                title="Refill ৳10,000"
-                className="p-1.5 rounded-lg bg-white/[0.08] hover:bg-amber-500/25 text-amber-200 active:scale-90"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-        )}
       </header>
 
-      {/* Live Candlestick Chart Area */}
+      {/* Live Candlestick Chart Area (Full 2D Touch Pan + Pinch Zoom) */}
       <div
         ref={chartWrapRef}
         onPointerDown={handleChartPointerDown}
         onPointerMove={handleChartPointerMove}
         onPointerUp={handleChartPointerUp}
-        onPointerLeave={() => {
-          dragRef.current.active = false;
-          setHoverInfo((h) => ({ ...h, active: false }));
+        onPointerCancel={handleChartPointerUp}
+        onWheel={handleChartWheel}
+        onDoubleClick={() => {
+          setPanOffset(0);
+          setPanY(0);
         }}
-        className="relative flex-1 min-h-[250px] z-10 cursor-crosshair touch-pan-y"
+        onPointerLeave={(e) => {
+          if (!pointersRef.current.has(e.pointerId)) {
+            setHoverInfo((h) => ({ ...h, active: false }));
+          }
+        }}
+        className="relative flex-1 min-h-[250px] z-10 cursor-grab active:cursor-grabbing touch-none"
       >
         <canvas ref={canvasRef} className="w-full h-full block" />
 
-        {/* Top-left floating Timeframe & Zoom Controls */}
+        {/* Top-left clean floating Timeframe selector */}
         <div className={`absolute top-2.5 left-2.5 flex flex-col gap-1.5 ${tfMenuOpen ? 'z-40' : 'z-20'}`}>
           <button
             type="button"
+            onPointerDown={(e) => e.stopPropagation()}
             onClick={() => {
               setTimerMenuOpen(false);
-              setAccountMenuOpen(false);
               setTfMenuOpen((v) => !v);
             }}
-            className={`px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold text-[#E0F2FE] flex items-center gap-1 active:scale-95 transition-transform ${WATER_PILL}`}
+            className={`px-3 py-1.5 rounded-xl text-[11px] font-extrabold text-[#E0F2FE] flex items-center gap-1.5 active:scale-95 transition-transform ${WATER_PILL}`}
           >
-            <Clock className="w-3 h-3 text-[#38BDF8]" />
+            <Clock className="w-3.5 h-3.5 text-[#38BDF8]" />
             <span>{tfLabel}</span>
             <ChevronDown className={`w-3 h-3 text-slate-400 transition-transform ${tfMenuOpen ? 'rotate-180' : ''}`} />
           </button>
 
-          <div className="flex flex-col gap-1">
-            <button
-              type="button"
-              onClick={() => setVisibleCount((v) => Math.max(18, v - 8))}
-              aria-label="Zoom In"
-              className={`w-8 h-8 rounded-lg flex items-center justify-center text-slate-200 hover:text-white active:scale-90 ${WATER_PILL}`}
-            >
-              <ZoomIn className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setVisibleCount((v) => Math.min(70, v + 8))}
-              aria-label="Zoom Out"
-              className={`w-8 h-8 rounded-lg flex items-center justify-center text-slate-200 hover:text-white active:scale-90 ${WATER_PILL}`}
-            >
-              <ZoomOut className="w-3.5 h-3.5" />
-            </button>
-            {panOffset > 0 && (
-              <button
-                type="button"
-                onClick={() => setPanOffset(0)}
-                aria-label="Reset Live View"
-                className={`w-8 h-8 rounded-lg flex items-center justify-center text-[#38BDF8] active:scale-90 ${WATER_PILL}`}
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-
           {tfMenuOpen && (
-            <div className={`mt-1 w-[216px] rounded-2xl p-2.5 ${WATER_POPOVER}`}>
+            <div onPointerDown={(e) => e.stopPropagation()} className={`mt-1 w-[216px] rounded-2xl p-2.5 ${WATER_POPOVER}`}>
               <div className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 px-1 pb-2">
                 Candle Interval
               </div>
@@ -1276,6 +1173,8 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
                     type="button"
                     onClick={() => {
                       setCandleTfSec(tf.sec);
+                      setPanOffset(0);
+                      setPanY(0);
                       setTfMenuOpen(false);
                     }}
                     className={`py-2 rounded-lg text-[11px] font-mono font-bold transition-all border ${
@@ -1292,7 +1191,24 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
           )}
         </div>
 
-        {/* Trade Opened Toasts (top center, exact video emerald pill!) */}
+        {/* Snap-back to live pill (shown only when user pans away from live edge) */}
+        {(panOffset > 0.35 || Math.abs(panY) > 6) && (
+          <button
+            type="button"
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={() => {
+              stopInertia();
+              setPanOffset(0);
+              setPanY(0);
+            }}
+            className={`absolute bottom-8 right-[74px] z-20 px-2.5 py-1.5 rounded-full flex items-center gap-1 text-[10.5px] font-bold text-[#E0F2FE] active:scale-95 transition-transform ${WATER_PILL}`}
+          >
+            <RotateCcw className="w-3 h-3 text-[#38BDF8]" />
+            <span>Live</span>
+          </button>
+        )}
+
+        {/* Trade Opened Toasts */}
         <div className="pointer-events-none absolute top-2.5 inset-x-12 z-20 flex flex-col items-center gap-1.5">
           {openToasts.map((t) => (
             <div
@@ -1306,22 +1222,6 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
             </div>
           ))}
         </div>
-
-        {/* Account Switched Banner */}
-        {accountSwitchBanner && (
-          <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center p-4">
-            <div className={`rounded-2xl px-5 py-3.5 text-center ${WATER_POPOVER}`}>
-              <div className="text-[10px] font-bold uppercase tracking-widest text-[#7DD3FC]">
-                Account changed
-              </div>
-              <div className="text-sm font-black text-white mt-0.5 tabular-nums">
-                {accountSwitchBanner === 'DEMO'
-                  ? `DEMO · ৳${demoBalance.toFixed(2)}`
-                  : `LIVE · ৳${Number(user.balance || 0).toFixed(2)}`}
-              </div>
-            </div>
-          </div>
-        )}
 
         {/* RESULT (P/L) Win/Loss Floating Result Cards */}
         {resultToasts.length > 0 && (
@@ -1445,7 +1345,6 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
               type="button"
               onClick={() => {
                 setTfMenuOpen(false);
-                setAccountMenuOpen(false);
                 setTimerMenuOpen((v) => !v);
               }}
               className={`w-full h-[44px] rounded-xl px-3 flex items-center justify-between text-white active:scale-[0.98] transition-all ${
@@ -1740,8 +1639,10 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
                   <div
                     key={m.symbol}
                     onClick={() => {
+                      stopInertia();
                       setSelectedSymbol(m.symbol);
                       setPanOffset(0);
+                      setPanY(0);
                       setPairPickerOpen(false);
                     }}
                     className={`px-2 py-2.5 rounded-xl grid grid-cols-[1fr_64px_56px_52px] items-center gap-1 cursor-pointer transition-all ${
@@ -1802,7 +1703,7 @@ export const OtcBinaryTerminal: React.FC<OtcBinaryTerminalProps> = ({ onBack }) 
             <div className="px-4 pt-3.5 pb-2.5 flex items-center justify-between border-b border-white/[0.08]">
               <div>
                 <h2 className="text-[16px] font-black text-white">
-                  {accountMode === 'DEMO' ? 'Demo Trades' : 'Live OTC Trades'}
+                  OTC Trades
                 </h2>
                 <div className="flex items-center gap-3 text-[10.5px] mt-0.5 tabular-nums">
                   <span className="text-emerald-400 font-bold">Win: {stats.wins}</span>
