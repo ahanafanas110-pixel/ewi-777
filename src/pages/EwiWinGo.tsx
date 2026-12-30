@@ -11,6 +11,7 @@ import {
 } from '../utils/syncedMarkets';
 import { ArrowLeft, RefreshCw, Clock, CheckCircle2 } from 'lucide-react';
 import { Ewi777Logo } from '../components/BrandLogos';
+import { TileEwiWingoImg } from '../components/DashboardArtwork';
 import { WinGoBall, WinGoCountdownOverlay } from '../components/WinGoAssets';
 import { WinGoResultStage } from '../components/WinGoResultStage';
 import { apiUrl } from '../utils/phoneAndApi';
@@ -53,7 +54,7 @@ export const EwiWinGo: React.FC = () => {
     return '15s';
   });
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
-  const [historyTab, setHistoryTab] = useState<'history' | 'mybets'>('history');
+  const [historyTab, setHistoryTab] = useState<'history' | 'chart' | 'mybets'>('history');
   const [expandedBetId, setExpandedBetId] = useState<string | null>(null);
   const [serverResults, setServerResults] = useState<WinGoResult[]>([]);
 
@@ -273,10 +274,22 @@ export const EwiWinGo: React.FC = () => {
         >
           <ArrowLeft className="w-5 h-5 stroke-[2.5]" />
         </button>
-        <div className="flex flex-col items-center justify-center">
-          <Ewi777Logo height={38} logoUrl={adminSettings.appLogoUrl} />
-          <div className="text-[10px] font-bold text-[#E5C88B]/90 tracking-wider mt-0.5">
-            Deshi WinGo · Min ৳10
+        <div className="flex items-center justify-center gap-2.5">
+          <div className="w-10 h-10 rounded-xl overflow-hidden border border-[#E5C88B]/50 shadow-[0_6px_16px_rgba(16,185,129,0.3)] bg-[#06221F] shrink-0">
+            <img
+              src={TileEwiWingoImg}
+              alt="Deshi WinGo"
+              className="w-full h-full object-cover"
+              draggable={false}
+            />
+          </div>
+          <div className="flex flex-col leading-tight">
+            <span className="font-display font-black text-[15px] tracking-wide text-white">
+              Deshi WinGo
+            </span>
+            <span className="text-[9.5px] font-bold text-[#E5C88B]/90 tracking-wider uppercase">
+              Min ৳10 · Live
+            </span>
           </div>
         </div>
         <button
@@ -390,26 +403,23 @@ export const EwiWinGo: React.FC = () => {
             <button
               type="button"
               onClick={() => openBetDrawer('color', 'green', 'Green', '')}
-              className="py-2.5 rounded-2xl bg-gradient-to-b from-emerald-500 to-emerald-700 border border-emerald-300/35 text-white shadow-[0_8px_18px_-6px_rgba(16,185,129,0.45)] active:scale-95 transition-all flex flex-col items-center gap-0.5"
+              className="py-3 min-h-[44px] rounded-2xl bg-gradient-to-b from-emerald-500 to-emerald-700 border border-emerald-300/35 text-white shadow-[0_8px_18px_-6px_rgba(16,185,129,0.45)] active:scale-95 transition-all flex items-center justify-center"
             >
-              <span className="font-display font-extrabold text-xs">Green</span>
-              <span className="text-[9px] font-mono font-bold text-emerald-100/85">2X</span>
+              <span className="font-display font-extrabold text-[13px]">Green</span>
             </button>
             <button
               type="button"
               onClick={() => openBetDrawer('color', 'violet', 'Violet', '4.5X')}
-              className="py-2.5 rounded-2xl bg-gradient-to-b from-[#A855F7] via-[#7C3AED] to-[#6D28D9] border border-[#C4B5FD]/40 text-white shadow-[0_8px_20px_-6px_rgba(124,58,237,0.5)] active:scale-95 transition-all flex flex-col items-center gap-0.5"
+              className="py-3 min-h-[44px] rounded-2xl bg-gradient-to-b from-[#A855F7] via-[#7C3AED] to-[#6D28D9] border border-[#C4B5FD]/40 text-white shadow-[0_8px_20px_-6px_rgba(124,58,237,0.5)] active:scale-95 transition-all flex items-center justify-center"
             >
-              <span className="font-display font-extrabold text-xs">Violet</span>
-              <span className="text-[9px] font-mono font-bold text-[#EDE9FE]/90">4.5X</span>
+              <span className="font-display font-extrabold text-[13px]">Violet</span>
             </button>
             <button
               type="button"
               onClick={() => openBetDrawer('color', 'red', 'Red', '')}
-              className="py-2.5 rounded-2xl bg-gradient-to-b from-rose-500 to-rose-700 border border-rose-300/35 text-white shadow-[0_8px_18px_-6px_rgba(244,63,94,0.45)] active:scale-95 transition-all flex flex-col items-center gap-0.5"
+              className="py-3 min-h-[44px] rounded-2xl bg-gradient-to-b from-rose-500 to-rose-700 border border-rose-300/35 text-white shadow-[0_8px_18px_-6px_rgba(244,63,94,0.45)] active:scale-95 transition-all flex items-center justify-center"
             >
-              <span className="font-display font-extrabold text-xs">Red</span>
-              <span className="text-[9px] font-mono font-bold text-rose-100/85">2X</span>
+              <span className="font-display font-extrabold text-[13px]">Red</span>
             </button>
           </div>
 
@@ -450,43 +460,48 @@ export const EwiWinGo: React.FC = () => {
             <button
               type="button"
               onClick={() => openBetDrawer('size', 'big', 'Big (5-9)', '')}
-              className="py-3 min-h-[50px] px-3 rounded-2xl bg-gradient-to-r from-[#F59E0B] via-[#D97706] to-[#B45309] border border-[#FDE68A]/40 text-white whitespace-nowrap shadow-[0_8px_22px_-6px_rgba(217,119,6,0.48)] active:scale-[0.98] transition-all flex flex-col items-center gap-0.5"
+              className="py-3 min-h-[46px] px-3 rounded-2xl bg-gradient-to-r from-[#F59E0B] via-[#D97706] to-[#B45309] border border-[#FDE68A]/40 text-white whitespace-nowrap shadow-[0_8px_22px_-6px_rgba(217,119,6,0.48)] active:scale-[0.98] transition-all flex items-center justify-center"
             >
-              <span className="font-display font-extrabold text-sm leading-tight">Big</span>
-              <span className="text-[9px] font-mono font-bold text-amber-100/90 tracking-widest">
-                5 – 9 · 2X
-              </span>
+              <span className="font-display font-extrabold text-[15px] leading-tight">Big</span>
             </button>
             <button
               type="button"
               onClick={() => openBetDrawer('size', 'small', 'Small (0-4)', '')}
-              className="py-3 min-h-[50px] px-3 rounded-2xl bg-gradient-to-r from-[#38BDF8] via-[#2563EB] to-[#1D4ED8] border border-sky-200/35 text-white whitespace-nowrap shadow-[0_8px_22px_-6px_rgba(37,99,235,0.45)] active:scale-[0.98] transition-all flex flex-col items-center gap-0.5"
+              className="py-3 min-h-[46px] px-3 rounded-2xl bg-gradient-to-r from-[#38BDF8] via-[#2563EB] to-[#1D4ED8] border border-sky-200/35 text-white whitespace-nowrap shadow-[0_8px_22px_-6px_rgba(37,99,235,0.45)] active:scale-[0.98] transition-all flex items-center justify-center"
             >
-              <span className="font-display font-extrabold text-sm leading-tight">Small</span>
-              <span className="text-[9px] font-mono font-bold text-sky-100/90 tracking-widest">
-                0 – 4 · 2X
-              </span>
+              <span className="font-display font-extrabold text-[15px] leading-tight">Small</span>
             </button>
           </div>
         </div>
 
         <div className="dw-glass-card rounded-3xl overflow-hidden">
-          <div className="p-1.5 bg-[#0E0A0C] border-b border-white/[0.06] grid grid-cols-2 gap-1.5">
+          <div className="p-1.5 bg-[#0E0A0C] border-b border-white/[0.06] grid grid-cols-3 gap-1">
             <button
               type="button"
               onClick={() => setHistoryTab('history')}
-              className={`py-2.5 rounded-xl text-xs font-bold transition-all ${
+              className={`py-2.5 rounded-xl text-[11px] font-bold transition-all ${
                 historyTab === 'history'
                   ? 'dw-btn-primary text-white'
                   : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
-              Recent 10 Results
+              History
+            </button>
+            <button
+              type="button"
+              onClick={() => setHistoryTab('chart')}
+              className={`py-2.5 rounded-xl text-[11px] font-bold transition-all ${
+                historyTab === 'chart'
+                  ? 'dw-btn-primary text-white'
+                  : 'text-zinc-400 hover:text-zinc-200'
+              }`}
+            >
+              Chart
             </button>
             <button
               type="button"
               onClick={() => setHistoryTab('mybets')}
-              className={`py-2.5 rounded-xl text-xs font-bold transition-all ${
+              className={`py-2.5 rounded-xl text-[11px] font-bold transition-all ${
                 historyTab === 'mybets'
                   ? 'dw-btn-primary text-white'
                   : 'text-zinc-400 hover:text-zinc-200'
@@ -533,6 +548,123 @@ export const EwiWinGo: React.FC = () => {
                 </div>
               ))}
             </div>
+          ) : historyTab === 'chart' ? (
+            (() => {
+              const rowH = 44;
+              const rows = historyRows.slice(0, 12);
+              const polylinePts = rows
+                .map((r, idx) => {
+                  const num = Math.max(0, Math.min(9, Number(r.number) || 0));
+                  const x = num * 100 + 50;
+                  const y = idx * rowH + rowH / 2;
+                  return `${x},${y}`;
+                })
+                .join(' ');
+              const ballCls = (d: number) =>
+                d === 0
+                  ? 'bg-gradient-to-br from-rose-500 via-rose-500 to-violet-600 text-white shadow-[0_0_8px_rgba(244,63,94,0.45)]'
+                  : d === 5
+                  ? 'bg-gradient-to-br from-emerald-500 via-emerald-500 to-violet-600 text-white shadow-[0_0_8px_rgba(16,185,129,0.45)]'
+                  : d % 2 === 1
+                  ? 'bg-emerald-500 text-white shadow-[0_0_8px_rgba(16,185,129,0.45)]'
+                  : 'bg-rose-500 text-white shadow-[0_0_8px_rgba(244,63,94,0.45)]';
+              return (
+                <div>
+                  <div className="bg-gradient-to-r from-[#1A0E10] via-[#2B0F14] to-[#311016] text-white px-3 py-2.5 flex items-center text-[11px] font-black">
+                    <div className="w-[24%] text-left">Period</div>
+                    <div className="flex-1 text-center">Number</div>
+                    <div className="w-7 text-right">B/S</div>
+                  </div>
+                  <div className="px-3 divide-y divide-white/[0.06]">
+                    {rows.length === 0 ? (
+                      <div className="py-8 text-center text-xs text-zinc-400">
+                        Waiting for Deshi WinGo draws...
+                      </div>
+                    ) : (
+                      <div className="relative flex items-stretch">
+                        <div className="w-[24%] divide-y divide-white/[0.06]">
+                          {rows.map((row) => (
+                            <div
+                              key={`dwp_${row.periodNumber}`}
+                              style={{ height: rowH }}
+                              className="flex items-center font-mono text-[10.5px] font-bold text-zinc-300 tabular-nums truncate pr-1"
+                            >
+                              {row.periodNumber.slice(-7)}
+                            </div>
+                          ))}
+                        </div>
+                        <div className="flex-1 relative">
+                          {rows.length >= 2 && (
+                            <svg
+                              viewBox={`0 0 1000 ${rows.length * rowH}`}
+                              preserveAspectRatio="none"
+                              className="pointer-events-none absolute inset-0 w-full h-full z-10"
+                              aria-hidden="true"
+                            >
+                              <polyline
+                                fill="none"
+                                stroke="#EF4444"
+                                strokeWidth="3.5"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                points={polylinePts}
+                              />
+                            </svg>
+                          )}
+                          <div className="divide-y divide-white/[0.06]">
+                            {rows.map((row) => {
+                              const winDigit = Math.max(0, Math.min(9, Number(row.number) || 0));
+                              return (
+                                <div
+                                  key={`dwm_${row.periodNumber}`}
+                                  style={{ height: rowH }}
+                                  className="grid grid-cols-10 place-items-center relative z-20"
+                                >
+                                  {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => {
+                                    const isWin = winDigit === d;
+                                    return (
+                                      <span
+                                        key={d}
+                                        className={`w-[18px] h-[18px] rounded-full text-[9.5px] font-black flex items-center justify-center tabular-nums ${
+                                          isWin
+                                            ? `${ballCls(d)} scale-110`
+                                            : 'border border-white/[0.09] bg-[#161013] text-zinc-500'
+                                        }`}
+                                      >
+                                        {d}
+                                      </span>
+                                    );
+                                  })}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                        <div className="w-7 flex flex-col divide-y divide-white/[0.06]">
+                          {rows.map((row) => (
+                            <div
+                              key={`dwb_${row.periodNumber}`}
+                              style={{ height: rowH }}
+                              className="flex items-center justify-end"
+                            >
+                              <span
+                                className={`w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center ${
+                                  row.size === 'big'
+                                    ? 'bg-[#92400E] border border-[#E5C88B]/40 text-[#FDF6E7]'
+                                    : 'bg-[#1E3A8A] border border-sky-300/35 text-sky-100'
+                                }`}
+                              >
+                                {row.size === 'big' ? 'B' : 'S'}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })()
           ) : (
             <div className="p-3 space-y-2.5">
               {myBets.length === 0 ? (

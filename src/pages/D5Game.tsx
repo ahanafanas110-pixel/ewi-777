@@ -13,7 +13,8 @@ import {
   X,
   Lock
 } from 'lucide-react';
-import { Ewi777Logo, CustomerServiceLogo } from '../components/BrandLogos';
+import { CustomerServiceLogo } from '../components/BrandLogos';
+import { TileEwi5DImg } from '../components/DashboardArtwork';
 import { computeDailyIssueInfo, nextIssueFromLatest } from '../utils/lotteryApi';
 import {
   formatTimeWithOffset,
@@ -333,8 +334,21 @@ export const D5Game: React.FC = () => {
             <ArrowLeft className="w-5 h-5 stroke-[2.5]" />
           </button>
 
-          <div className="absolute left-1/2 -translate-x-1/2 flex items-center justify-center pointer-events-none">
-            <Ewi777Logo height={40} logoUrl={adminSettings.appLogoUrl} />
+          <div className="absolute left-1/2 -translate-x-1/2 flex items-center justify-center gap-2 pointer-events-none">
+            <div className="w-9 h-9 rounded-xl overflow-hidden border border-[#E5C88B]/50 shadow-[0_6px_16px_rgba(16,185,129,0.3)] bg-[#06221B] shrink-0">
+              <img
+                src={TileEwi5DImg}
+                alt="Deshi 5D"
+                className="w-full h-full object-cover"
+                draggable={false}
+              />
+            </div>
+            <div className="flex flex-col leading-none">
+              <span className="font-display font-black text-[15px] tracking-wide text-white">Deshi 5D</span>
+              <span className="text-[8.5px] font-bold uppercase tracking-[0.18em] text-[#E5C88B]/90 mt-0.5">
+                5-Digit Draw
+              </span>
+            </div>
           </div>
 
           <div className="relative z-10 flex items-center gap-2">
@@ -698,123 +712,164 @@ export const D5Game: React.FC = () => {
             </div>
           )}
 
-          {activeRecordTab === 'chart' && (
-            <div className="space-y-3">
-              <div className="flex gap-1.5">
-                {(['A', 'B', 'C', 'D', 'E'] as const).map((p) => (
-                  <button
-                    key={p}
-                    onClick={() => setChartPos(p)}
-                    className={`w-8 h-8 rounded-t-xl font-black text-xs ${
-                      chartPos === p ? 'bg-[#13131C] text-white' : 'bg-[#16161F] text-zinc-400'
-                    }`}
-                  >
-                    {p}
-                  </button>
-                ))}
-              </div>
+          {activeRecordTab === 'chart' && (() => {
+            const rowH = 38;
+            const polylinePts = chartRows
+              .map((r, rIdx) => {
+                const v = Math.max(0, Math.min(9, Number(r.digits[cIdx]) || 0));
+                const x = v * 100 + 50;
+                const y = rIdx * rowH + rowH / 2;
+                return `${x},${y}`;
+              })
+              .join(' ');
+            const dotCls = (d: number) =>
+              d === 0
+                ? 'bg-gradient-to-br from-rose-500 via-rose-500 to-violet-600 text-white shadow-[0_0_8px_rgba(244,63,94,0.45)]'
+                : d === 5
+                ? 'bg-gradient-to-br from-emerald-500 via-emerald-500 to-violet-600 text-white shadow-[0_0_8px_rgba(16,185,129,0.45)]'
+                : d % 2 === 1
+                ? 'bg-emerald-500 text-white shadow-[0_0_8px_rgba(16,185,129,0.45)]'
+                : 'bg-rose-500 text-white shadow-[0_0_8px_rgba(244,63,94,0.45)]';
+            return (
+              <div className="space-y-3">
+                <div className="flex gap-1.5">
+                  {(['A', 'B', 'C', 'D', 'E'] as const).map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => setChartPos(p)}
+                      className={`w-9 h-8 rounded-lg font-black text-xs transition-all border ${
+                        chartPos === p
+                          ? 'bg-gradient-to-r from-[#E11D48] to-[#BE123C] text-white border-[#FDE68A]/45 shadow-sm'
+                          : 'bg-[#16161F] text-zinc-400 border-white/[0.07] hover:text-zinc-200'
+                      }`}
+                    >
+                      {p}
+                    </button>
+                  ))}
+                </div>
 
-              <div className="text-[10px] space-y-1.5 bg-[#111117] p-2.5 rounded-2xl border border-white/[0.09] overflow-x-auto">
-                <div className="font-bold text-zinc-300 mb-1">Statistic (last {history.length} Periods)</div>
-                {[
-                  { label: 'Missing', key: 'missing' as const },
-                  { label: 'Avg missing', key: 'avgMissing' as const },
-                  { label: 'Frequency', key: 'freq' as const },
-                  { label: 'Max consec', key: 'maxConsec' as const }
-                ].map((metric) => (
-                  <div key={metric.key} className="grid grid-cols-[68px_repeat(10,1fr)] items-center gap-0.5 text-center">
-                    <span className="text-left font-bold text-zinc-400">{metric.label}</span>
-                    {chartStats.map((st) => (
-                      <span key={st.digit} className="font-mono font-bold text-zinc-300">
-                        {st[metric.key]}
-                      </span>
-                    ))}
+                <div className="text-[10px] space-y-1.5 bg-[#111117] p-2.5 rounded-2xl border border-white/[0.09] overflow-x-auto">
+                  <div className="font-bold text-zinc-300 mb-1">Statistic (last {history.length} Periods)</div>
+                  {[
+                    { label: 'Missing', key: 'missing' as const },
+                    { label: 'Avg missing', key: 'avgMissing' as const },
+                    { label: 'Frequency', key: 'freq' as const },
+                    { label: 'Max consec', key: 'maxConsec' as const }
+                  ].map((metric) => (
+                    <div key={metric.key} className="grid grid-cols-[68px_repeat(10,1fr)] items-center gap-0.5 text-center">
+                      <span className="text-left font-bold text-zinc-400">{metric.label}</span>
+                      {chartStats.map((st) => (
+                        <span key={st.digit} className="font-mono font-bold text-zinc-300">
+                          {st[metric.key]}
+                        </span>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+
+                <div className="rounded-xl overflow-hidden border border-white/[0.08] bg-[#0B090E]">
+                  <div className="bg-gradient-to-r from-[#1A0E10] via-[#2B0F14] to-[#311016] text-white px-2.5 py-2 flex items-center text-[10.5px] font-black">
+                    <div className="w-[54px] text-left shrink-0">Period</div>
+                    <div className="flex-1 text-center">Position {chartPos} (0–9)</div>
+                    <div className="w-[42px] text-right shrink-0">B/S O/E</div>
                   </div>
-                ))}
-              </div>
 
-              <div className="relative overflow-x-auto">
-                <svg
-                  className="pointer-events-none absolute top-7 right-[44px] left-[92px] h-[calc(100%-28px)] w-[calc(100%-136px)] z-0"
-                  viewBox={`0 0 200 ${Math.max(1, chartRows.length) * 32}`}
-                  preserveAspectRatio="none"
-                >
-                  {chartRows.length > 1 && (
-                    <polyline
-                      fill="none"
-                      stroke="#13131C"
-                      strokeWidth="1.8"
-                      points={chartRows
-                        .map((r, rIdx) => {
-                          const x = r.digits[cIdx] * 20 + 10;
-                          const y = rIdx * 32 + 16;
-                          return `${x},${y}`;
-                        })
-                        .join(' ')}
-                    />
-                  )}
-                </svg>
+                  <div className="px-2.5 flex items-stretch">
+                    <div className="w-[54px] shrink-0 divide-y divide-white/[0.06]">
+                      {chartRows.map((row) => (
+                        <div
+                          key={`d5cp_${row.periodNumber}`}
+                          style={{ height: rowH }}
+                          className="flex items-center font-mono text-[10px] font-bold text-zinc-300 tabular-nums pr-1 truncate"
+                        >
+                          {row.periodNumber.slice(-7)}
+                        </div>
+                      ))}
+                    </div>
 
-                <table className="w-full text-[10px] relative z-10">
-                  <thead>
-                    <tr className="bg-gradient-to-r from-[#13131C] to-[#311016] text-white">
-                      <th className="py-1.5 px-1.5 text-left rounded-l-lg">Period</th>
-                      <th className="py-1.5 px-1 text-center">Number</th>
-                      <th className="py-1.5 px-1.5 text-right rounded-r-lg">B/S O/E</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-white/[0.06]">
-                    {chartRows.map((row) => {
-                      const val = row.digits[cIdx];
-                      const isBig = val >= 5;
-                      const isOdd = val % 2 !== 0;
-                      return (
-                        <tr key={row.periodNumber} className="h-8">
-                          <td className="px-1.5 font-mono font-bold text-zinc-300">
-                            {row.periodNumber.slice(-7)}
-                          </td>
-                          <td className="px-1">
-                            <div className="grid grid-cols-10 gap-0.5 text-center items-center">
+                    <div className="flex-1 relative min-w-0">
+                      {chartRows.length >= 2 && (
+                        <svg
+                          viewBox={`0 0 1000 ${chartRows.length * rowH}`}
+                          preserveAspectRatio="none"
+                          className="pointer-events-none absolute inset-0 w-full h-full z-10"
+                          aria-hidden="true"
+                        >
+                          <polyline
+                            fill="none"
+                            stroke="#EF4444"
+                            strokeWidth="3.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            points={polylinePts}
+                          />
+                        </svg>
+                      )}
+
+                      <div className="divide-y divide-white/[0.06]">
+                        {chartRows.map((row) => {
+                          const val = row.digits[cIdx];
+                          return (
+                            <div
+                              key={`d5cm_${row.periodNumber}`}
+                              style={{ height: rowH }}
+                              className="grid grid-cols-10 place-items-center relative z-20"
+                            >
                               {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
                                 <span
                                   key={n}
-                                  className={`w-4 h-4 mx-auto rounded-full flex items-center justify-center font-black text-[9px] ${
+                                  className={`w-[18px] h-[18px] rounded-full flex items-center justify-center font-black text-[9.5px] tabular-nums ${
                                     val === n
-                                      ? 'bg-[#13131C] text-white shadow-xs'
-                                      : 'text-slate-400'
+                                      ? `${dotCls(n)} scale-110`
+                                      : 'border border-white/[0.09] bg-[#161013] text-zinc-500'
                                   }`}
                                 >
                                   {n}
                                 </span>
                               ))}
                             </div>
-                          </td>
-                          <td className="px-1.5 text-right">
-                            <div className="inline-flex gap-1">
-                              <span
-                                className={`w-4 h-4 rounded-full text-white font-black text-[9px] flex items-center justify-center ${
-                                  isBig ? 'bg-[#FFA74F]' : 'bg-[#6BA6FF]'
-                                }`}
-                              >
-                                {isBig ? 'B' : 'S'}
-                              </span>
-                              <span
-                                className={`w-4 h-4 rounded-full text-white font-black text-[9px] flex items-center justify-center ${
-                                  isOdd ? 'bg-indigo-600' : 'bg-emerald-500'
-                                }`}
-                              >
-                                {isOdd ? 'O' : 'E'}
-                              </span>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="w-[42px] shrink-0 flex flex-col divide-y divide-white/[0.06]">
+                      {chartRows.map((row) => {
+                        const val = row.digits[cIdx];
+                        const isBig = val >= 5;
+                        const isOdd = val % 2 !== 0;
+                        return (
+                          <div
+                            key={`d5cb_${row.periodNumber}`}
+                            style={{ height: rowH }}
+                            className="flex items-center justify-end gap-1"
+                          >
+                            <span
+                              className={`w-[17px] h-[17px] rounded-full text-white font-bold text-[8.5px] flex items-center justify-center ${
+                                isBig
+                                  ? 'bg-[#92400E] border border-[#E5C88B]/40 text-[#FDF6E7]'
+                                  : 'bg-[#1E3A8A] border border-sky-300/35 text-sky-100'
+                              }`}
+                            >
+                              {isBig ? 'B' : 'S'}
+                            </span>
+                            <span
+                              className={`w-[17px] h-[17px] rounded-full text-white font-bold text-[8.5px] flex items-center justify-center ${
+                                isOdd ? 'bg-violet-600' : 'bg-emerald-600'
+                              }`}
+                            >
+                              {isOdd ? 'O' : 'E'}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           {activeRecordTab === 'my' && (
             <div className="space-y-2.5">

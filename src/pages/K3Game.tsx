@@ -13,7 +13,8 @@ import {
   X,
   Lock
 } from 'lucide-react';
-import { Ewi777Logo, CustomerServiceLogo } from '../components/BrandLogos';
+import { CustomerServiceLogo } from '../components/BrandLogos';
+import { TileEwiK3Img } from '../components/DashboardArtwork';
 import { computeDailyIssueInfo, nextIssueFromLatest } from '../utils/lotteryApi';
 import {
   formatTimeWithOffset,
@@ -249,6 +250,7 @@ export const K3Game: React.FC = () => {
   const [rollingDice, setRollingDice] = useState<[number, number, number]>([1, 5, 6]);
   const [activeBetTab, setActiveBetTab] = useState<'total' | '2same' | '3same' | 'different'>('total');
   const [activeRecordTab, setActiveRecordTab] = useState<'history' | 'chart' | 'my'>('history');
+  const [chartTarget, setChartTarget] = useState<'sum' | 'd1' | 'd2' | 'd3'>('sum');
   const [expandedBetId, setExpandedBetId] = useState<string | null>(null);
   const [page, setPage] = useState<number>(1);
   const [showRulesModal, setShowRulesModal] = useState<boolean>(false);
@@ -613,8 +615,21 @@ export const K3Game: React.FC = () => {
             <ArrowLeft className="w-5 h-5 stroke-[2.5]" />
           </button>
 
-          <div className="absolute left-1/2 -translate-x-1/2 flex items-center justify-center pointer-events-none">
-            <Ewi777Logo height={40} logoUrl={adminSettings.appLogoUrl} />
+          <div className="absolute left-1/2 -translate-x-1/2 flex items-center justify-center gap-2 pointer-events-none">
+            <div className="w-9 h-9 rounded-xl overflow-hidden border border-[#E5C88B]/50 shadow-[0_6px_16px_rgba(99,102,241,0.35)] bg-[#0F1035] shrink-0">
+              <img
+                src={TileEwiK3Img}
+                alt="Deshi K3"
+                className="w-full h-full object-cover"
+                draggable={false}
+              />
+            </div>
+            <div className="flex flex-col leading-none">
+              <span className="font-display font-black text-[15px] tracking-wide text-white">Deshi K3</span>
+              <span className="text-[8.5px] font-bold uppercase tracking-[0.18em] text-[#E5C88B]/90 mt-0.5">
+                Dice Draw
+              </span>
+            </div>
           </div>
 
           <div className="relative z-10 flex items-center gap-2">
@@ -1291,29 +1306,169 @@ export const K3Game: React.FC = () => {
             </div>
           )}
 
-          {activeRecordTab === 'chart' && (
-            <div className="space-y-2">
-              {history.slice(0, 15).map((row) => {
-                const isThreeSame = row.dice[0] === row.dice[1] && row.dice[1] === row.dice[2];
-                const isTwoSame = !isThreeSame && new Set(row.dice).size === 2;
-                const tag = isThreeSame ? '3 same numbers' : isTwoSame ? '2 same numbers' : '3 different numbers';
-                return (
-                  <div
-                    key={row.periodNumber}
-                    className="flex items-center justify-between text-[11px] py-2 border-b border-white/[0.06] last:border-0"
-                  >
-                    <span className="font-mono font-bold text-zinc-300">{row.periodNumber}</span>
-                    <div className="flex items-center gap-1">
-                      {row.dice.map((d, i) => (
-                        <Dice3DSvg key={i} value={d} size={20} />
-                      ))}
+          {activeRecordTab === 'chart' && (() => {
+            const rows = history.slice(0, 15);
+            const rowH = 38;
+            const values = chartTarget === 'sum'
+              ? Array.from({ length: 16 }, (_, i) => i + 3)
+              : [1, 2, 3, 4, 5, 6];
+            const getRowVal = (r: K3Result) =>
+              chartTarget === 'sum'
+                ? r.sum
+                : chartTarget === 'd1'
+                ? r.dice[0]
+                : chartTarget === 'd2'
+                ? r.dice[1]
+                : r.dice[2];
+            const colCount = values.length;
+            const polylinePts = rows
+              .map((r, idx) => {
+                const v = getRowVal(r);
+                const cIdx = Math.max(0, values.indexOf(v));
+                const x = (cIdx + 0.5) * (1000 / colCount);
+                const y = idx * rowH + rowH / 2;
+                return `${x},${y}`;
+              })
+              .join(' ');
+            const dotCls = (val: number) =>
+              val % 2 === 1
+                ? 'bg-emerald-500 text-white shadow-[0_0_8px_rgba(16,185,129,0.45)]'
+                : 'bg-rose-500 text-white shadow-[0_0_8px_rgba(244,63,94,0.45)]';
+
+            return (
+              <div className="space-y-2.5">
+                <div className="flex items-center gap-1.5">
+                  {(
+                    [
+                      { id: 'sum', label: 'Sum 3–18' },
+                      { id: 'd1', label: 'Die 1' },
+                      { id: 'd2', label: 'Die 2' },
+                      { id: 'd3', label: 'Die 3' }
+                    ] as const
+                  ).map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setChartTarget(t.id)}
+                      className={`px-2.5 py-1.5 rounded-lg text-[10.5px] font-bold transition-all border ${
+                        chartTarget === t.id
+                          ? 'bg-gradient-to-r from-[#E11D48] to-[#BE123C] text-white border-[#FDE68A]/45 shadow-sm'
+                          : 'bg-[#16161F] text-zinc-400 border-white/[0.07] hover:text-zinc-200'
+                      }`}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="rounded-xl overflow-hidden border border-white/[0.08] bg-[#0B090E]">
+                  <div className="bg-gradient-to-r from-[#1A0E10] via-[#2B0F14] to-[#311016] text-white px-2.5 py-2 flex items-center text-[10.5px] font-black">
+                    <div className="w-[54px] text-left shrink-0">Period</div>
+                    <div className="flex-1 text-center">
+                      {chartTarget === 'sum' ? 'Total Sum (3–18)' : `${chartTarget.toUpperCase()} Value (1–6)`}
                     </div>
-                    <span className="text-zinc-400 font-semibold">{tag}</span>
+                    <div className="w-6 text-right shrink-0">B/S</div>
                   </div>
-                );
-              })}
-            </div>
-          )}
+
+                  {rows.length === 0 ? (
+                    <div className="py-8 text-center text-xs text-zinc-400">
+                      Waiting for Deshi K3 draws...
+                    </div>
+                  ) : (
+                    <div className="px-2.5 relative flex items-stretch divide-x divide-white/[0.04]">
+                      <div className="w-[54px] shrink-0 divide-y divide-white/[0.06]">
+                        {rows.map((row) => (
+                          <div
+                            key={`k3cp_${row.periodNumber}`}
+                            style={{ height: rowH }}
+                            className="flex items-center font-mono text-[10px] font-bold text-zinc-300 tabular-nums pr-1 truncate"
+                          >
+                            {row.periodNumber.slice(-6)}
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="flex-1 relative min-w-0">
+                        {rows.length >= 2 && (
+                          <svg
+                            viewBox={`0 0 1000 ${rows.length * rowH}`}
+                            preserveAspectRatio="none"
+                            className="pointer-events-none absolute inset-0 w-full h-full z-10"
+                            aria-hidden="true"
+                          >
+                            <polyline
+                              fill="none"
+                              stroke="#EF4444"
+                              strokeWidth={chartTarget === 'sum' ? '5' : '3.5'}
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              points={polylinePts}
+                            />
+                          </svg>
+                        )}
+
+                        <div className="divide-y divide-white/[0.06]">
+                          {rows.map((row) => {
+                            const winVal = getRowVal(row);
+                            return (
+                              <div
+                                key={`k3cm_${row.periodNumber}`}
+                                style={{ height: rowH, gridTemplateColumns: `repeat(${colCount}, minmax(0, 1fr))` }}
+                                className="grid place-items-center relative z-20"
+                              >
+                                {values.map((v) => {
+                                  const isWin = v === winVal;
+                                  return (
+                                    <span
+                                      key={v}
+                                      className={`rounded-full font-black flex items-center justify-center tabular-nums ${
+                                        chartTarget === 'sum'
+                                          ? 'w-[15px] h-[15px] text-[8px]'
+                                          : 'w-[22px] h-[22px] text-[10.5px]'
+                                      } ${
+                                        isWin
+                                          ? `${dotCls(v)} scale-110`
+                                          : 'border border-white/[0.08] bg-[#141016] text-zinc-500'
+                                      }`}
+                                    >
+                                      {v}
+                                    </span>
+                                  );
+                                })}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div className="w-6 shrink-0 flex flex-col divide-y divide-white/[0.06]">
+                        {rows.map((row) => {
+                          const isBig = row.sum >= 11;
+                          return (
+                            <div
+                              key={`k3cb_${row.periodNumber}`}
+                              style={{ height: rowH }}
+                              className="flex items-center justify-end"
+                            >
+                              <span
+                                className={`w-[18px] h-[18px] rounded-full text-[9px] font-bold flex items-center justify-center ${
+                                  isBig
+                                    ? 'bg-[#92400E] border border-[#E5C88B]/40 text-[#FDF6E7]'
+                                    : 'bg-[#1E3A8A] border border-sky-300/35 text-sky-100'
+                                }`}
+                              >
+                                {isBig ? 'B' : 'S'}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
 
           {activeRecordTab === 'my' && (
             <div className="space-y-2.5">

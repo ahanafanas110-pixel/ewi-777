@@ -1201,14 +1201,19 @@ function mergeWingoHistoryServer(existingList: any[], incomingList: any[], maxIt
       const numVal = Number(raw?.number ?? raw?.num ?? NaN);
       if (!issue || Number.isNaN(numVal)) continue;
       const cleanNum = Math.min(9, Math.max(0, Math.round(numVal)));
-      const normalized = {
+      const src = raw?.source === 'api' ? 'api' : raw?.source === 'local' ? 'local' : raw?.source === 'synced' ? 'synced' : undefined;
+      const normalized: Record<string, any> = {
         issueNumber: issue,
         periodNumber: issue,
         number: String(cleanNum),
         time: String(raw?.time || raw?.drawTime || raw?.createTime || ''),
-        ...(raw?.premium !== undefined ? { premium: String(raw.premium) } : {})
+        ...(raw?.premium !== undefined ? { premium: String(raw.premium) } : {}),
+        ...(src ? { source: src } : {})
       };
-      if (!byIssue.has(issue)) {
+      const prev = byIssue.get(issue);
+      if (!prev) {
+        byIssue.set(issue, normalized);
+      } else if (src === 'api' && prev.source !== 'api') {
         byIssue.set(issue, normalized);
       }
     }
@@ -7078,7 +7083,7 @@ async function startServer() {
     return hash.readUInt32BE(0) % mod;
   };
 
-  const lotteryUpstreamCache: Record<string, { list: any[]; expiresAt: number; freshUntil: number }> = {};
+  const lotteryUpstreamCache: Record<string, { list: any[]; expiresAt: number; freshUntil: number; source?: string }> = {};
   const lotteryUpstreamInFlight = new Map<string, Promise<{ list: any[]; source: string }>>();
   const wingoFbSyncAt: Record<string, { head: string; count: number; ts: number }> = {};
 
@@ -7105,7 +7110,8 @@ async function startServer() {
           issueNumber: String(item.issueNumber || ''),
           number: Math.min(9, Math.max(0, Math.round(Number(item.number) || 0))),
           time: String(item.time || ''),
-          ...(item.premium !== undefined ? { premium: String(item.premium) } : {})
+          ...(item.premium !== undefined ? { premium: String(item.premium) } : {}),
+          ...(item.source ? { source: String(item.source) } : {})
         })),
         updatedAt: now
       }).catch(() => false);
@@ -7155,11 +7161,15 @@ async function startServer() {
       const cleanMode = mode.toLowerCase();
       const key = `${game}:${cleanMode}`;
       const now = Date.now();
-      const mergedList = game === 'wingo' ? persistWingoHistoryModeServer(cleanMode, list) : list.slice(0, 50);
+      const taggedList = game === 'wingo'
+        ? list.map((x: any) => ({ ...x, source: x?.source === 'local' || x?.source === 'synced' ? x.source : 'api' }))
+        : list.slice(0, 50);
+      const mergedList = game === 'wingo' ? persistWingoHistoryModeServer(cleanMode, taggedList) : taggedList;
       lotteryUpstreamCache[key] = {
         list: mergedList,
         freshUntil: now + 10_000,
-        expiresAt: now + 90_000
+        expiresAt: now + 90_000,
+        source: 'api'
       };
     }
     res.json({ success: true });
@@ -7168,7 +7178,8 @@ async function startServer() {
   app.post('/api/wingo/history/push', (req, res) => {
     const { mode, list, item } = req.body || {};
     const modeParam = String(mode || '30s').toLowerCase();
-    const incoming = Array.isArray(list) ? list : item ? [item] : [];
+    const rawIncoming = Array.isArray(list) ? list : item ? [item] : [];
+    const incoming = rawIncoming.filter((x: any) => x?.source !== 'synced');
     if (incoming.length > 0) {
       const merged = persistWingoHistoryModeServer(modeParam, incoming);
       return res.json({ success: true, count: merged.length, list: merged });
@@ -7182,11 +7193,19 @@ async function startServer() {
     const cacheKey = `wingo:${modeParam}`;
     const existingCache = lotteryUpstreamCache[cacheKey];
     if (existingCache && existingCache.freshUntil > Date.now() && existingCache.list.length > 0) {
-      const mergedCached = persistWingoHistoryModeServer(modeParam, existingCache.list);
+      const cacheSrc = existingCache.source || 'cache';
+      if (cacheSrc === 'api' || cacheSrc === 'cache') {
+        const mergedCached = mergeWingoHistoryServer(store.wingoHistory?.[modeParam] || [], existingCache.list, 2000);
+        return res.json({
+          success: true,
+          list: (mergedCached.length > 0 ? mergedCached : existingCache.list).slice(0, limitParam),
+          source: cacheSrc
+        });
+      }
       return res.json({
         success: true,
-        list: (mergedCached.length > 0 ? mergedCached : existingCache.list).slice(0, limitParam),
-        source: 'cache'
+        list: existingCache.list.slice(0, limitParam),
+        source: cacheSrc
       });
     }
 
@@ -7266,12 +7285,14 @@ async function startServer() {
                     }
                   } catch {}
                 }
-                const merged500 = persistWingoHistoryModeServer(modeParam, list);
+                const taggedApiList = list.map((x: any) => ({ ...x, source: 'api' }));
+                const merged500 = persistWingoHistoryModeServer(modeParam, taggedApiList);
                 const now = Date.now();
                 lotteryUpstreamCache[cacheKey] = {
                   list: merged500,
                   freshUntil: now + 10_000,
-                  expiresAt: now + 90_000
+                  expiresAt: now + 90_000,
+                  source: 'api'
                 };
                 return { list: merged500, source: 'api' };
               }
@@ -7281,11 +7302,14 @@ async function startServer() {
 
         const storedHistory = store.wingoHistory?.[modeParam];
         if (Array.isArray(storedHistory) && storedHistory.length > 0) {
-          return { list: storedHistory.slice(0, 2000), source: 'cache' };
+          const hasRealApi = storedHistory.some((x: any) => x?.source === 'api');
+          if (hasRealApi) {
+            return { list: storedHistory.slice(0, 2000), source: 'cache' };
+          }
         }
 
         const cached = lotteryUpstreamCache[cacheKey];
-        if (cached && cached.expiresAt > Date.now() && cached.list.length > 0) {
+        if (cached && cached.expiresAt > Date.now() && cached.list.length > 0 && cached.source === 'api') {
           return { list: cached.list, source: 'cache' };
         }
 
@@ -7302,16 +7326,18 @@ async function startServer() {
           list.push({
             issueNumber,
             number: String(num),
-            time: d.toTimeString().slice(0, 8)
+            time: d.toTimeString().slice(0, 8),
+            source: 'synced'
           });
         }
-        const mergedFallback = persistWingoHistoryModeServer(modeParam, list);
+        // Keep synthetic fallback ephemeral — NEVER persist fake draws over official API history!
         lotteryUpstreamCache[cacheKey] = {
-          list: mergedFallback,
+          list,
           freshUntil: nowMs + 8_000,
-          expiresAt: nowMs + 30_000
+          expiresAt: nowMs + 30_000,
+          source: 'synced'
         };
-        return { list: mergedFallback, source: 'synced' };
+        return { list, source: 'synced' };
       })().finally(() => {
         lotteryUpstreamInFlight.delete(cacheKey);
       });

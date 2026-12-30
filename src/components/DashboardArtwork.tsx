@@ -19,7 +19,7 @@ import pubg1minPosterImg from '../assets/images/pubg_1min_poster_1796207546171.j
 import chickenRoad2PosterImg from '../assets/images/chicken_road_2_poster_1796207546548.jpg';
 
 const tileWingoImg = '/assets/aistudio/image_55ec9cb1.png';
-const ludoBoardTileImg = '/assets/aistudio/image_0de7fd21.png';
+const ludoBoardTileImg = '/assets/brand/ref-cat-ludo-icon.png';
 const coinFlipTileImg = '/assets/aistudio/image_117e1039.png';
 
 export const CatCrash3dImg = catCrash3dImg;
@@ -269,7 +269,7 @@ export const TileLudoIcon: React.FC<IconProps> = ({ className = '', size = 48 })
     height={size}
     style={{ width: size, height: size }}
     referrerPolicy="no-referrer"
-    className={`rounded-2xl object-cover shadow-xs select-none ${className}`}
+    className={`rounded-2xl object-contain p-0.5 drop-shadow-[0_6px_14px_rgba(0,0,0,0.45)] select-none ${className}`}
     draggable={false}
   />
 );

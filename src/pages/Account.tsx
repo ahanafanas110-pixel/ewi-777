@@ -47,7 +47,7 @@ import {
 } from '../components/AccountIcons';
 import { getVipBadgeImage } from '../constants/vipTiers';
 import { BeginnerGuideModal } from '../components/GuideAndPolicyModals';
-import { PinkSafePlateLogo, BonusVaultPlateLogo, LanguageFlagBadge } from '../components/BrandLogos';
+import { PinkSafePlateLogo, LanguageFlagBadge } from '../components/BrandLogos';
 
 interface AccountProps {
   onOpenLanguage?: () => void;
@@ -422,15 +422,15 @@ export const Account: React.FC<AccountProps> = () => {
 
       <div className="px-4 -mt-11 space-y-4">
         {/* Compact Balance Strip with Deposit & Withdraw Icons (matching Pic 5 in Crimson/Gold UI) */}
-        <div className="dw-glass-accent rounded-2xl px-4 py-3.5 flex items-center justify-between gap-3 relative overflow-hidden">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <div className="dw-glass-accent rounded-2xl px-4 py-3.5 flex items-center justify-between gap-2 relative overflow-hidden">
+          <div className="flex items-center gap-1.5 min-w-0">
             <button
               type="button"
               onClick={() => go('wallet')}
-              className="flex items-center gap-1.5 text-left active:scale-98 transition-transform min-w-0"
+              className="flex items-center text-left active:scale-98 transition-transform min-w-0"
             >
               <span
-                className={`text-[28px] sm:text-[31px] font-extrabold font-display tracking-tight tabular-nums leading-none truncate ${
+                className={`text-[24px] sm:text-[28px] font-extrabold font-display tracking-tight tabular-nums leading-[1.25] whitespace-nowrap px-0.5 ${
                   hideBalance ? 'text-white' : 'text-[#F87171]'
                 }`}
               >
@@ -449,16 +449,16 @@ export const Account: React.FC<AccountProps> = () => {
               aria-label="Refresh balance"
               className="p-1.5 rounded-full text-zinc-300 hover:text-white hover:bg-white/[0.08] active:scale-90 transition-all flex-shrink-0"
             >
-              <RefreshCw className={`w-4.5 h-4.5 ${isRefreshingBal ? 'animate-spin text-[#E5C88B]' : ''}`} />
+              <RefreshCw className={`w-4 h-4 ${isRefreshingBal ? 'animate-spin text-[#E5C88B]' : ''}`} />
             </button>
 
             <button
               type="button"
               onClick={() => setHideBalance((prev) => !prev)}
               aria-label="Toggle balance visibility"
-              className="p-1 rounded-full text-zinc-500 hover:text-zinc-200 transition-colors flex-shrink-0"
+              className="p-1.5 rounded-full text-zinc-400 hover:text-white transition-colors flex-shrink-0"
             >
-              {hideBalance ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+              {hideBalance ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
           </div>
 
@@ -535,45 +535,30 @@ export const Account: React.FC<AccountProps> = () => {
           )}
         </div>
 
-        {/* Safe Vault & Lucky Vault Quick Pair */}
-        <div className="grid grid-cols-[1fr_auto] gap-2.5 items-stretch">
-          <button
-            type="button"
-            onClick={() => go('safe')}
-            className="dw-glass-accent rounded-2xl px-3.5 py-3.5 flex items-center justify-between gap-2.5 text-left classy-card-hover active:scale-[0.99] min-w-0"
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <PinkSafePlateLogo size={40} />
-              <div className="min-w-0">
-                <div className="text-[13.5px] font-bold font-display text-white leading-tight truncate">
-                  {getTranslation(language, 'safeVaultMenu') || 'Safe Vault'}
-                </div>
-                <div className="text-[10.5px] text-zinc-400 mt-0.5 leading-snug truncate">
-                  Daily interest 0.1%
-                </div>
+        {/* Safe Vault Card */}
+        <button
+          type="button"
+          onClick={() => go('safe')}
+          className="w-full dw-glass-accent rounded-2xl px-4 py-3.5 flex items-center justify-between gap-2.5 text-left classy-card-hover active:scale-[0.99] min-w-0"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <PinkSafePlateLogo size={40} />
+            <div className="min-w-0">
+              <div className="text-[14px] font-bold font-display text-white leading-tight truncate">
+                {getTranslation(language, 'safeVaultMenu') || 'Safe Vault'}
+              </div>
+              <div className="text-[10.5px] text-zinc-400 mt-0.5 leading-snug truncate">
+                Daily interest 0.1%
               </div>
             </div>
-            <div className="flex items-center gap-1 flex-shrink-0">
-              <span className="text-xs font-bold font-display dw-champagne-text tabular-nums">
-                {hideBalance ? '••••' : `৳${(user.safeBalance || 0).toFixed(2)}`}
-              </span>
-              <ChevronRight className="w-4 h-4 text-violet-300" />
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => go('super-jackpot')}
-            aria-label="Safe Bonus Vault"
-            title="Lucky Jackpot"
-            className="dw-glass-accent rounded-2xl px-3.5 py-2.5 border border-[#E5C88B]/30 hover:border-[#E5C88B]/65 flex flex-col items-center justify-center gap-1.5 classy-card-hover active:scale-95 transition-all flex-shrink-0 min-w-[78px]"
-          >
-            <BonusVaultPlateLogo size={40} />
-            <span className="text-[10.5px] font-bold text-[#E5C88B] leading-none whitespace-nowrap">
-              Bonus
+          </div>
+          <div className="flex items-center gap-1 flex-shrink-0">
+            <span className="text-xs font-bold font-display dw-champagne-text tabular-nums">
+              {hideBalance ? '••••' : `৳${(user.safeBalance || 0).toFixed(2)}`}
             </span>
-          </button>
-        </div>
+            <ChevronRight className="w-4 h-4 text-violet-300" />
+          </div>
+        </button>
 
         {/* 2×2 Quick History Cards */}
         <div className="grid grid-cols-2 gap-2.5">

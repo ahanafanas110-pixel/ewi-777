@@ -1622,17 +1622,21 @@ function mergeWingoResults500(
       if (!period || Number.isNaN(numVal)) continue;
       const safeNum = Math.min(9, Math.max(0, Math.round(numVal)));
       const { color, size } = deriveWingoMeta(safeNum);
-      if (!map.has(period)) {
-        map.set(period, {
-          periodNumber: period,
-          number: safeNum,
-          color,
-          size,
-          time: String(item.time || new Date().toTimeString().slice(0, 8)),
-          mode,
-          ...(item.premium !== undefined ? { premium: String(item.premium) } : {}),
-          ...(item.source ? { source: item.source } : {})
-        });
+      const nextEntry: WinGoResult = {
+        periodNumber: period,
+        number: safeNum,
+        color,
+        size,
+        time: String(item.time || new Date().toTimeString().slice(0, 8)),
+        mode,
+        ...(item.premium !== undefined ? { premium: String(item.premium) } : {}),
+        ...(item.source ? { source: item.source } : {})
+      };
+      const prev = map.get(period);
+      if (!prev) {
+        map.set(period, nextEntry);
+      } else if (nextEntry.source === 'api' && prev.source !== 'api') {
+        map.set(period, nextEntry);
       }
     }
   };
@@ -4368,6 +4372,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const fetched = await fetchLotteryHistory('wingo', mode);
     if (!fetched || !Array.isArray(fetched.list) || fetched.list.length === 0) return null;
 
+    const batchSource: 'api' | 'local' = fetched.source === 'api' || fetched.source === 'cache' ? 'api' : 'local';
     const mapped: WinGoResult[] = fetched.list
       .map((item: any) => {
         const issue = String(item?.issueNumber ?? item?.issue ?? item?.periodNumber ?? '').trim();
@@ -4375,6 +4380,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (!issue || Number.isNaN(num)) return null;
         const safeNum = Math.min(9, Math.max(0, Math.round(num)));
         const { color, size } = deriveWingoMeta(safeNum);
+        const itemSrc: 'api' | 'local' =
+          item?.source === 'api' ? 'api' : item?.source === 'synced' || item?.source === 'local' ? 'local' : batchSource;
         return {
           periodNumber: issue,
           number: safeNum,
@@ -4383,7 +4390,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           time: String(item?.time || item?.drawTime || item?.createTime || new Date().toTimeString().slice(0, 8)),
           mode,
           premium: item?.premium !== undefined ? String(item.premium) : undefined,
-          source: 'api'
+          source: itemSrc
         } as WinGoResult;
       })
       .filter((x): x is WinGoResult => x !== null)
@@ -4400,23 +4407,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const top500 = mergedHistory.slice(0, 500);
     if (!top500.length) return;
     const head = top500[0];
-    const sig = `${head.periodNumber}:${top500.length}`;
+    const sig = `${head.periodNumber}:${top500.length}:${head.source || ''}`;
     if (wingoSyncedHeadRef.current[mode] === sig) return;
     wingoSyncedHeadRef.current[mode] = sig;
 
-    fetch(apiUrl('/api/wingo/history/push'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        mode,
-        list: top500.slice(0, 80).map((r) => ({
-          issueNumber: r.periodNumber,
-          number: r.number,
-          time: r.time,
-          ...(r.premium !== undefined ? { premium: r.premium } : {})
-        }))
-      })
-    }).catch(() => {});
+    // Only push official API draws to the shared server history endpoint
+    const pushList = top500.slice(0, 80).filter((r) => r.source === 'api');
+    if (pushList.length > 0) {
+      fetch(apiUrl('/api/wingo/history/push'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode,
+          list: pushList.map((r) => ({
+            issueNumber: r.periodNumber,
+            number: r.number,
+            time: r.time,
+            source: 'api',
+            ...(r.premium !== undefined ? { premium: r.premium } : {})
+          }))
+        })
+      }).catch(() => {});
+    }
 
     const canWriteFb =
       allowFirebaseWrite &&
@@ -4686,11 +4698,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           return;
         }
 
+        const hasOfficialApi = liveList.some((x) => x.source === 'api');
+        if (!hasOfficialApi) {
+          setWingoApiStatus((prev) => ({ ...prev, [mode]: prev[mode] === 'live' ? 'live' : 'fallback' }));
+          return;
+        }
+
+        const apiOnlyList = liveList.filter((x) => x.source === 'api');
         const lookupMap = new Map<string, number>();
-        liveList.forEach((item) => lookupMap.set(item.periodNumber, item.number));
+        apiOnlyList.forEach((item) => lookupMap.set(item.periodNumber, item.number));
         apiLatestResultsRef.current[mode] = lookupMap;
 
-        const latestIssue = liveList[0].periodNumber;
+        const latestIssue = apiOnlyList[0].periodNumber;
         const nextPeriod = nextIssueFromLatest(latestIssue);
         if (nextPeriod) {
           apiNextPeriodRef.current[mode] = nextPeriod;
@@ -4706,7 +4725,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             if (!settledPeriods.has(b.periodNumber)) {
               settledPeriods.add(b.periodNumber);
               const apiNum = lookupMap.get(b.periodNumber);
-              const apiRow = liveList.find((x) => x.periodNumber === b.periodNumber);
+              const apiRow = apiOnlyList.find((x) => x.periodNumber === b.periodNumber);
               if (apiNum !== undefined) {
                 applyResolvedWingoOutcome(mode, b.periodNumber, apiNum, apiRow?.time);
               }
@@ -4718,13 +4737,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setWingoLastSyncTime(new Date().toLocaleTimeString());
 
         const existingHist = wingoMarketsRef.current[mode]?.history || [];
-        const mergedOutside = mergeWingoResults500(existingHist, liveList, mode);
+        const mergedOutside = mergeWingoResults500(existingHist, apiOnlyList, mode);
 
         setWingoMarkets((prev) => {
           const cur = prev[mode];
           if (!cur) return prev;
           const nextApiPeriod = apiNextPeriodRef.current[mode] || cur.period;
-          const merged500 = mergeWingoResults500(cur.history, liveList, mode);
+          const merged500 = mergeWingoResults500(cur.history, apiOnlyList, mode);
           return {
             ...prev,
             [mode]: {
@@ -5416,15 +5435,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                         new Promise<null>((resolve) => setTimeout(() => resolve(null), 650))
                       ]);
                       if (freshList && freshList.length > 0) {
-                        const lookupMap = new Map<string, number>();
-                        freshList.forEach((item) => lookupMap.set(item.periodNumber, item.number));
-                        apiLatestResultsRef.current[mode] = lookupMap;
-                        const nextP = nextIssueFromLatest(freshList[0].periodNumber);
-                        if (nextP) apiNextPeriodRef.current[mode] = nextP;
-                        const matched = freshList.find((x) => x.periodNumber === resolvingPeriod);
-                        if (matched) {
-                          finalNum = matched.number;
-                          finalTime = matched.time;
+                        const apiRows = freshList.filter((item) => item.source === 'api');
+                        if (apiRows.length > 0) {
+                          const lookupMap = new Map<string, number>();
+                          apiRows.forEach((item) => lookupMap.set(item.periodNumber, item.number));
+                          apiLatestResultsRef.current[mode] = lookupMap;
+                          const nextP = nextIssueFromLatest(apiRows[0].periodNumber);
+                          if (nextP) apiNextPeriodRef.current[mode] = nextP;
+                          const matched = apiRows.find((x) => x.periodNumber === resolvingPeriod);
+                          if (matched) {
+                            finalNum = matched.number;
+                            finalTime = matched.time;
+                          }
                         }
                       }
                     } catch {}
